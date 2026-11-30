@@ -157,7 +157,7 @@ test("logotipo de cliente: tinta a su cm real y sin punto verde encima", async (
   test.setTimeout(420_000);
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
   await alCarrito(page, "polo", 2);
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await marcarDesdeElCarrito(page, /POLO/i);
   await subir(page);
   const siguiente = page.getByTestId("siguiente-al-tamano");

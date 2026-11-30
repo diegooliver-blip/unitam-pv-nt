@@ -27,7 +27,7 @@ const PEDIDO = [
 ] as const;
 
 const buscador = (page: Page) => page.getByPlaceholder(/Buscar: playera, polo/i);
-const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 
 test.beforeEach(() => {
   test.slow();
@@ -59,8 +59,8 @@ test("Al carrito cierra la ficha y el catálogo conserva su scroll", async ({ pa
     .getByLabel(/Cantidad exacta talla/i)
     .first()
     .fill("1");
-  await page.getByRole("button", { name: "Al carrito" }).click();
-  await expect(page.getByTestId("catalogo-agregado")).toContainText("Agregado al carrito");
+  await page.getByTestId("agregar-al-pedido").click();
+  await expect(page.getByTestId("catalogo-agregado")).toContainText("Agregado al pedido");
   await expect(page.getByTestId("catalogo-agregado")).toContainText("1 pieza");
   await expect(page.locator("section.prendas-hoja")).toHaveCount(0);
   await expect(buscador(page)).toHaveValue("camisa");
@@ -77,7 +77,7 @@ test("Al carrito agrega varias prendas, y el carrito lleva a pagar", async ({ pa
     await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toHaveCount(0);
   }
 
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   const hoja = carrito(page);
   await expect(hoja).toBeVisible();
   /* El resumen completo: cada modelo, y el IVA de la sucursal. */
@@ -102,9 +102,9 @@ test("quitar una prenda del carrito pide confirmación", async ({ page }) => {
   await clienteNuevo(page, "CLIENTE QUITAR");
   await alCarrito(page, PEDIDO[0].sku, 1);
   await alCarrito(page, PEDIDO[1].sku, 3);
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   const hoja = carrito(page);
-  const quitar = hoja.getByRole("button", { name: /^Quitar .+ del carrito$/ }).first();
+  const quitar = hoja.getByRole("button", { name: /^Quitar .+ del pedido$/ }).first();
   await quitar.click();
   await expect(page.getByRole("alertdialog")).toContainText(/¿Quitar .+\? Se pierden? \d+ pieza/);
   await page.getByRole("button", { name: "Conservar" }).click();
@@ -119,7 +119,7 @@ test("se marca qué lleva bordado, se copia a todas y se paga", async ({ page })
   await clienteNuevo(page, "CLIENTE CARRITO");
   for (const p of PEDIDO) await alCarrito(page, p.sku, p.piezas);
 
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   const hoja = carrito(page);
   /* «Personalizar bordado» de la primera prenda manda directo a personalizarla. */
   await hoja.getByTestId("personalizar-bordado-partida").nth(0).click();
@@ -141,7 +141,7 @@ test("se marca qué lleva bordado, se copia a todas y se paga", async ({ page })
   /* Con un bordado ya definido, la primera lleva bordado y las demás siguen
    * lisas, cada una con su botón al estudio (sin «Lleva / Sin bordado»
    * desde el 2026-11-23). */
-  await page.getByTitle("Ver lo que llevas en el carrito").click();
+  await page.getByTestId("abrir-pedido").click();
   await expect(carrito(page)).toBeVisible();
   const llevan = carrito(page).locator(
     '[data-testid="estado-logotipo-partida"]:is([data-estado="definido"], [data-estado="falta"])',
@@ -167,7 +167,7 @@ test("un bordado se aplica a todas las familias desde Revisa y cierra", async ({
   await clienteNuevo(page, "CLIENTE CARRITO");
   for (const p of PEDIDO) await alCarrito(page, p.sku, p.piezas);
 
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   /* Solo la primera lleva bordado: se define y se va al cierre. */
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
@@ -179,7 +179,7 @@ test("un bordado se aplica a todas las familias desde Revisa y cierra", async ({
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
   await letraYColorDelTexto(page);
 
-  await page.getByTitle("Ver lo que llevas en el carrito").click();
+  await page.getByTestId("abrir-pedido").click();
   /* EMPEZADO SIN POSICIÓN = PENDIENTE (2026-11-23): sin «Lleva bordado» en el
    * carrito, el texto ya escrito basta para que la prenda diga «Falta definir
    * el bordado» y «Pagar ahora» se frene; las otras, lisas, no cuentan. El

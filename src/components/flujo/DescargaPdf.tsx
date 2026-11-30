@@ -339,7 +339,7 @@ export function DescargaPdf({
               ["Peso", `${(resultado.bytes / 1024).toFixed(0)} KB`],
               ["Generado en", `${resultado.msGeneracion} ms`],
               ["Adjuntos", resultado.adjuntos.map((a) => a.nombre).join(" · ")],
-              ["Marcas DEMO o PENDIENTE impresas", String(resultado.marcasDemo)],
+              ["Marcas «por confirmar» o «pendiente» impresas", String(resultado.marcasDemo)],
               ["Conformidad", resultado.estandar],
               ["SHA-256 del archivo", resultado.sha256Pdf],
             ] as const

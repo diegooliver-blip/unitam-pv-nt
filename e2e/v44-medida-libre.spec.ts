@@ -25,7 +25,7 @@ test("medida libre: sugerida llena; la que no cabe se ajusta sola a lo más cerc
 }, info) => {
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
   await alCarrito(page, "PLCSTPCJ6316C", 2);
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await marcarDesdeElCarrito(page, /POLO/i);
 
   /* 4.1 Logotipo SUBIDO: el del índice de otra sucursal tiene el tamaño fijo

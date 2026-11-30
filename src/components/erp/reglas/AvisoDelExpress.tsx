@@ -37,6 +37,7 @@
  * lo va a aceptar, pero no prometas la fecha».
  */
 
+import { TEXTOS } from "@/lib/textos";
 import { useMemo, useState } from "react";
 import { Clock, FileText, Trash2 } from "lucide-react";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
@@ -113,7 +114,7 @@ export function AvisoDelExpress({
       className="space-y-3 rounded-3xl border border-border bg-card p-4"
     >
       <header className="space-y-1">
-        <Rotulo>Pedido Fast · Super Fast</Rotulo>
+        <Rotulo>{TEXTOS.fast.nombre}</Rotulo>
         <Titulo>
           {v.aplica ? "Este pedido sí entra al pedido Fast" : "Este pedido no entra al pedido Fast"}
         </Titulo>

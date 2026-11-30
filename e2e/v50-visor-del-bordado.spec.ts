@@ -25,7 +25,7 @@ test.beforeEach(() => {
 async function hastaElModelado(page: Page) {
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
   await alCarrito(page, "PLCSTPCJ6316C", 2);
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await marcarDesdeElCarrito(page, /POLO/i);
   await page.getByTestId("ver-indice").click();
   await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");

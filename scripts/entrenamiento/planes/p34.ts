@@ -36,7 +36,7 @@ log(
 );
 await foto("p34-02-pendiente");
 await page.getByTestId("digitalizacion-agregar").click();
-await page.getByRole("button", { name: /Ver carrito y continuar/ }).click();
+await page.getByTestId("ver-pedido-y-continuar").click();
 await page.waitForTimeout(1500);
 await foto("p34-03-carrito");
 await page.getByRole("button", { name: "Pagar ahora" }).click();

@@ -14,11 +14,8 @@ test("hoja del pedido: cifras, cantidad editable, resumen y JSON al día", async
   await clienteNuevo(page, "GRUPO GUSI");
   await alCarrito(page, "CACSMC0A2979C", 2);
   await alCarrito(page, "BAISTCBA6830U", 3);
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  await page
-    .getByRole("dialog", { name: "Carrito del pedido" })
-    .getByRole("button", { name: "Pagar ahora" })
-    .click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
+  await page.getByTestId("panel-del-pedido").getByRole("button", { name: "Pagar ahora" }).click();
 
   const hoja = page.getByTestId("hoja-del-pedido");
   await expect(hoja).toBeVisible();

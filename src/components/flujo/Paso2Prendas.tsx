@@ -1,5 +1,6 @@
+import { TEXTOS } from "@/lib/textos";
 import { recorteDeMangaPara } from "@/lib/manga-de-la-prenda";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNivelAtras, useSubNodo } from "@/lib/atras";
 import { BotonAtras } from "./BotonAtras";
 import { useMarcarPaso, volverComoElNavegador } from "./navegacion";
@@ -40,8 +41,19 @@ import "./catalogo-alta-costura.css";
 import { abrirFotoDesdeLaTarjeta, recordarFotoDeLaTarjeta, volarConHilo } from "./vuelo-al-carrito";
 import { listaErp, precioDelRenglon, tablaDeLaRespuesta } from "@/server/pedidos/precio-vivo";
 import { HistorialDePedidos } from "./HistorialDePedidos";
+import { TarjetaPrenda } from "./TarjetaPrenda";
+import { LoQueSueleComprar } from "./LoQueSueleComprar";
+import {
+  calcularHabituales,
+  desempateHabitual,
+  MAX_EN_SECCION,
+  razonDeHabitual,
+  TEXTO_DEL_MOTIVO,
+  type Habitual,
+} from "@/lib/habituales";
 import {
   useAgotadosDelErp,
+  useComprasDelCliente,
   useArticuloDelErpActualizable,
   usePreciosDelModelo,
   useProductosDelErp,
@@ -117,6 +129,9 @@ export function Paso2Prendas({
   const { ref: carretesRef, centrar: centrarChip } = useCarretes();
   const [pagina, setPagina] = useState(mem.pagina);
   const [abierto, setAbierto] = useState<Prenda | null>(null);
+  /* v44 · Abierta desde «Lo que suele comprar»: los colores para cambiar el
+   * propuesto (el habitual primero). `null` = abierta desde la rejilla. */
+  const [coloresAbierto, setColoresAbierto] = useState<Prenda[] | null>(null);
   /* EL AVISO DE «AL CARRITO» VIVE EN EL CATÁLOGO (Diego, 2026-10-19): la
    * ficha se cierra sola al agregar, y el catálogo dice qué entró. `k`
    * reinicia el temporizador si se agrega otra prenda antes de que se apague. */
@@ -130,11 +145,12 @@ export function Paso2Prendas({
     const t = window.setTimeout(() => setAgregado(null), 4000);
     return () => window.clearTimeout(t);
   }, [agregado]);
-  const abrirFicha = (m: Prenda) => {
+  const abrirFicha = (m: Prenda, colores: Prenda[] | null = null) => {
     scrollGuardado.current = {
       ventana: window.scrollY,
       momento: document.querySelector(".armazon__momento")?.scrollTop ?? 0,
     };
+    setColoresAbierto(colores);
     setAbierto(m);
   };
   useEffect(() => {
@@ -164,6 +180,67 @@ export function Paso2Prendas({
     () => clasesConPrendas(catalogo, nombresVivos(productosErp)),
     [catalogo, productosErp],
   );
+  /* «LO QUE SUELE COMPRAR» (Diego, 2026-11-30; `habituales.ts`). Se pide al
+   * identificar al cliente (precarga en el paso 1) y aquí sale de la caché.
+   * Atado a la clave: con otro cliente, lo del anterior no se ve nunca. */
+  const claveCliente = encabezado.registrado ? encabezado.clienteClave.trim().toUpperCase() : "";
+  const comprasCli = useComprasDelCliente(claveCliente || null);
+  const datosCli = comprasCli.datos;
+  const baseHabituales = useMemo(
+    () =>
+      datosCli ? calcularHabituales(datosCli.compras, catalogo, { ahora: datosCli.ahora }) : null,
+    [datosCli, catalogo],
+  );
+  /* Agotadas al final y no agregables: se pregunta por las primeras 16. */
+  const agotadosHabituales = useAgotadosDelErp(
+    (baseHabituales?.habituales ?? []).slice(0, 16).map((h) => h.prenda.sku),
+  );
+  const resultadoHabituales = useMemo(
+    () =>
+      datosCli && baseHabituales
+        ? calcularHabituales(datosCli.compras, catalogo, {
+            ahora: datosCli.ahora,
+            agotados: agotadosHabituales,
+          })
+        : null,
+    [datosCli, baseHabituales, catalogo, agotadosHabituales],
+  );
+  const habituales = useMemo(() => resultadoHabituales?.habituales ?? [], [resultadoHabituales]);
+  /* Las descontinuadas (sin equivalente en el catálogo) no se muestran: van
+   * al reporte de la consola, con su modelo, para revisarlas. */
+  useEffect(() => {
+    const d = resultadoHabituales?.descontinuadas ?? [];
+    if (d.length > 0)
+      console.info(
+        `[habituales] ${d.length} sin equivalente en el catálogo (no se muestran): ${d
+          .map((x) => `${x.estilo} (${x.modelos.join("/")}, ${x.pedidos} ped.)`)
+          .join(", ")}`,
+      );
+  }, [resultadoHabituales]);
+  const puntajePorEstilo = useMemo(
+    () => new Map(habituales.map((h) => [h.estilo, h.puntaje] as const)),
+    [habituales],
+  );
+  const loCompra = (sku: string) => puntajePorEstilo.has(sku.trim().toUpperCase().slice(0, 10));
+  /* Tocar una habitual: la ficha con el color habitual PROPUESTO; los demás
+   * colores del modelo quedan a un toque (los que ha comprado, primero). */
+  const abrirHabitual = (h: Habitual) => {
+    const otros = catalogo.filter(
+      (p) => p.sku.toUpperCase().slice(0, 10) === h.estilo && !h.colores.includes(p),
+    );
+    abrirFicha(h.prenda, [...h.colores, ...otros]);
+  };
+  /* Plegada / «Ver todas», atadas al cliente: con otro cliente, de cero. */
+  const [vistaHab, setVistaHab] = useState({ clave: "", plegada: false, todas: false });
+  const vistaViva =
+    vistaHab.clave === claveCliente
+      ? vistaHab
+      : { clave: claveCliente, plegada: false, todas: false };
+  const plegarHabituales = useCallback(
+    () => setVistaHab({ clave: claveCliente, plegada: true, todas: false }),
+    [claveCliente],
+  );
+
   /* Una vitrina sin prendas no se pinta. */
   const vitrinas = useMemo(
     () =>
@@ -211,8 +288,8 @@ export function Paso2Prendas({
          * en mostrador se compra viendo, pero no se ofrece lo que no se cobra.
          * Con ranking real del ERP, lo más vendido primero (`compararPrendas`). */
       })
-      .sort(compararPrendas());
-  }, [consulta.texto, genero, vitrinaViva, lista, catalogo]);
+      .sort(compararPrendas(undefined, t ? desempateHabitual(puntajePorEstilo) : undefined));
+  }, [consulta.texto, genero, vitrinaViva, lista, catalogo, puntajePorEstilo]);
   const resultados = useMemo(
     () =>
       clase === "Todas" ? resultadosDeTodas : resultadosDeTodas.filter((m) => m.clase === clase),
@@ -328,17 +405,57 @@ export function Paso2Prendas({
   /* La tarjeta DIGITALIZACIÓN va primero en la página 1, sin filtro de familia
    * ni vitrina, y con la búsqueda vacía o que diga «digit». Ocupa un lugar de la
    * rejilla: las prendas se recorren uno, no se esconde ninguna. */
+  /* «LO QUE SUELE COMPRAR» (v44): sus tarjetas son las primeras de la página 1,
+   * después de DIGITALIZACIÓN; sólo con el catálogo sin filtros ni búsqueda.
+   * Con «Ver todas», la rejilla enseña sólo las habituales. */
+  const sinFiltros =
+    !conTexto && clase === "Todas" && vitrina === MEMORIA_VACIA.vitrina && genero === "Todos";
+  const conHabituales =
+    !!claveCliente &&
+    sinFiltros &&
+    !esperandoCatalogo &&
+    habituales.length > 0 &&
+    !vistaViva.plegada;
+  const soloHabituales = conHabituales && vistaViva.todas;
   const conDigi =
+    !soloHabituales &&
     clase === "Todas" &&
     vitrina === MEMORIA_VACIA.vitrina &&
     (consulta.texto.trim() === "" || /digit/i.test(consulta.texto));
-  const extra = conDigi ? 1 : 0;
-  const paginas = Math.max(1, Math.ceil((resultados.length + extra) / porPagina));
+  const enRejilla = Math.max(
+    1,
+    Math.min(MAX_EN_SECCION, porPagina - (conDigi ? 1 : 0) - Math.min(2, medida.cols - 1)),
+  );
+  const habEnRejilla = conHabituales
+    ? soloHabituales
+      ? habituales
+      : habituales.slice(0, enRejilla)
+    : [];
+  /* La que ya va arriba no se repite abajo. */
+  const yaArriba = new Set(habEnRejilla.map((h) => h.prenda.sku));
+  const cuerpo = soloHabituales
+    ? []
+    : yaArriba.size
+      ? resultados.filter((m) => !yaArriba.has(m.sku))
+      : resultados;
+  const cabeza: ({ t: "digi" } | { t: "hab"; h: Habitual })[] = [
+    ...(conDigi ? [{ t: "digi" as const }] : []),
+    ...habEnRejilla.map((h) => ({ t: "hab" as const, h })),
+  ];
+  const totalCeldas = cabeza.length + cuerpo.length;
+  const paginas = Math.max(1, Math.ceil(totalCeldas / porPagina));
   const paginaViva = Math.min(pagina, paginas - 1);
-  const inicio = Math.max(0, paginaViva * porPagina - extra);
-  const visibles = resultados.slice(inicio, paginaViva * porPagina + porPagina - extra);
+  const desde = paginaViva * porPagina;
+  const cabezaVisible = cabeza.slice(desde, desde + porPagina);
+  const visibles = cuerpo.slice(
+    Math.max(0, desde - cabeza.length),
+    Math.max(0, desde + porPagina - cabeza.length),
+  );
   /* Lo que distingue a cada prenda de sus vecinas va primero (CAB, DAMA, ML). */
   const nombresEnTarjeta = nombresParaTarjetas(visibles.map((m) => m.descripcion));
+  const nombresHabituales = nombresParaTarjetas(
+    cabezaVisible.flatMap((c) => (c.t === "hab" ? [c.h.prenda.descripcion] : [])),
+  );
   /* v41 · 7-D. La prenda que el ERP da por agotada en todas sus tallas se
    * queda en la rejilla, deshabilitada y diciendo por qué. */
   const agotados = useAgotadosDelErp(visibles.map((m) => m.sku));
@@ -380,10 +497,16 @@ export function Paso2Prendas({
     return (
       <div className="mx-auto w-full max-w-6xl min-[1600px]:max-w-[1720px]">
         <FichaPrenda
+          key={abierto.sku}
           porAsignar={consulta.cantidad}
           prenda={abierto}
           lista={lista}
-          onCerrar={() => setAbierto(null)}
+          colores={coloresAbierto}
+          onCambiarColor={setAbierto}
+          onCerrar={() => {
+            setAbierto(null);
+            setColoresAbierto(null);
+          }}
           onAgregar={(renglones, irABordado) => {
             const id = agregarPartida({
               modelo: abierto.sku,
@@ -441,9 +564,7 @@ export function Paso2Prendas({
         data-testid="catalogo-agregado"
         className="mt-1 min-h-5 text-sm font-semibold text-[var(--tela-azure)]"
       >
-        {agregado
-          ? `Agregado al carrito · ${agregado.descripcion} · ${agregado.piezas} ${agregado.piezas === 1 ? "pieza" : "piezas"}`
-          : ""}
+        {agregado ? TEXTOS.pedido.agregado(agregado.descripcion, agregado.piezas) : ""}
       </p>
 
       <div className="mt-4">
@@ -536,6 +657,25 @@ export function Paso2Prendas({
         </div>
       </div>
 
+      {/* «LO QUE SUELE COMPRAR» al inicio del catálogo; al buscar se oculta y
+       * las habituales llevan «Lo compra» en la rejilla. */}
+      {claveCliente && sinFiltros && !esperandoCatalogo && (
+        <LoQueSueleComprar
+          n={habituales.length}
+          enRejilla={enRejilla}
+          cargando={comprasCli.cargando}
+          plegada={vistaViva.plegada}
+          todas={vistaViva.todas}
+          origen={datosCli?.origen ?? null}
+          onPlegar={plegarHabituales}
+          onDesplegar={() => setVistaHab({ clave: claveCliente, plegada: false, todas: false })}
+          onTodas={(todas) => {
+            setVistaHab({ clave: claveCliente, plegada: false, todas });
+            setPagina(0);
+          }}
+        />
+      )}
+
       <div ref={rejillaRef} className="mt-2 min-w-0">
         {/* ESTADO VACÍO: Paso1 y Paso3 ya dicen "sin resultados" cuando la
          * búsqueda no encuentra nada; este catálogo se quedaba mudo. */}
@@ -571,7 +711,7 @@ export function Paso2Prendas({
             </ul>
             <span aria-hidden className="prendas-flecha" />
           </div>
-        ) : resultados.length === 0 && !conDigi ? (
+        ) : totalCeldas === 0 ? (
           <div className="grid place-items-center" style={{ minHeight: medida.alto }}>
             <EstadoVacio
               icono={SearchX}
@@ -591,7 +731,7 @@ export function Paso2Prendas({
               <ChevronLeft className="size-6" />
             </button>
             <ul
-              key={`${paginaViva}-${clase}-${vitrina}-${consulta.texto}`}
+              key={`${paginaViva}-${clase}-${vitrina}-${consulta.texto}-${soloHabituales}`}
               data-direccion={direccion}
               className="grid prendas-rejilla"
               style={
@@ -601,118 +741,42 @@ export function Paso2Prendas({
                 } as React.CSSProperties
               }
             >
-              {conDigi && paginaViva === 0 && (
-                <li key="digitalizacion">
-                  <TarjetaDigitalizacion lista={lista} onAbrir={() => setDigiAbierta(true)} />
-                </li>
-              )}
-              {visibles.map((m, i) => {
-                const foto = fotoDe(m.foto);
-                const rango = rangoPrenda(m.sku, lista);
-                const agotada = agotados.has(m.sku.toUpperCase());
-                return (
-                  <li key={m.sku} style={{ "--i": i } as React.CSSProperties}>
-                    <button
-                      type="button"
-                      data-testid="tarjeta-prenda"
-                      onClick={(ev) => {
-                        recordarFotoDeLaTarjeta(ev.currentTarget);
-                        abrirFicha(m);
-                      }}
-                      disabled={agotada}
-                      aria-disabled={agotada}
-                      className={`prendas-tarjeta ${agotada ? "opacity-60" : ""}`}
-                    >
-                      {/* La prenda es lo que se compra: la foto manda. Sin foto
-                       * el campo queda vacío y lo dice (placeholder honesto). */}
-                      <span className="prendas-tarjeta__foto">
-                        {foto ? (
-                          <img
-                            src={foto.mini}
-                            alt={m.descripcion}
-                            loading={i < 12 ? "eager" : "lazy"}
-                            decoding="async"
-                            ref={(el) => {
-                              if (el?.complete) el.dataset["cargada"] = "true";
-                            }}
-                            onLoad={(ev) => {
-                              (ev.currentTarget as HTMLImageElement).dataset["cargada"] = "true";
-                            }}
-                            className="foto-lazy"
-                          />
-                        ) : (
-                          <span className="prendas-tarjeta__pendiente">
-                            <span>
-                              <ImageOff
-                                className="mx-auto size-7 text-[var(--tela-texto-2)] opacity-50"
-                                strokeWidth={1.3}
-                              />
-                              <span className="mt-1.5 block text-[11px] leading-tight text-[var(--tela-texto-2)]">
-                                Foto pendiente
-                              </span>
-                            </span>
-                          </span>
-                        )}
-                        {agotada && m.cotizable && (
-                          <span className="absolute top-2 left-2 rounded bg-warning px-2 py-1 text-[10px] font-medium text-warning-foreground">
-                            Agotado en tienda y almacén
-                          </span>
-                        )}
-                      </span>
-                      <span className="prendas-tarjeta__info">
-                        {/* SIN NOMBRE EN LA TARJETA (Diego, 2026-11-19): la foto
-                         * manda y el nombre sale al picarle, en la ficha. Sólo
-                         * la prenda SIN foto lo conserva: sin foto ni nombre
-                         * la tarjeta no diría qué es (placeholder honesto). */}
-                        {/* EL NOMBRE VUELVE, EN GRANDE (Diego, 2026-11-25: «no me salen
-                         * los nombres, sólo su precio; pon en grande su nombre y en
-                         * chiquito sus precios»). Sustituye el 2026-11-19. */}
-                        <span className="prendas-tarjeta__nombre" title={m.descripcion}>
-                          {nombresEnTarjeta[i] ?? m.descripcion}
-                        </span>
-                        <span className="prendas-familia" data-testid="familia-prenda">
-                          {/* La familia solo cuando el filtro es «Todas»: con
-                           * una familia elegida arriba, repetirla aquí truncaba
-                           * el nombre del modelo. */}
-                          {/* Sin color no se dice nada (Diego, 2026-10-16). */}
-                          {[m.color, clase === "Todas" ? nombreDeFamilia(m.clase) : ""]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </span>
-                        {chipsDeRestriccion(m).length > 0 && (
-                          <span className="flex flex-wrap gap-1" data-testid="chips-restriccion">
-                            {chipsDeRestriccion(m).map((c) => (
-                              <span
-                                key={c.texto}
-                                className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                                  c.tono === "aviso"
-                                    ? "bg-warning text-warning-foreground"
-                                    : "border border-[var(--tela-borde)] text-[var(--tela-texto-2)]"
-                                }`}
-                              >
-                                {c.texto}
-                              </span>
-                            ))}
-                          </span>
-                        )}
-                        <span className="prendas-tarjeta__precio">
-                          {!m.cotizable ? null : rango ? (
-                            <>
-                              {/* Etiqueta de papel: el monto manda, «desde» y
-                               * «+ IVA» bajan de voz (mismo texto). */}
-                              {rango.max > rango.min && <small>desde </small>}
-                              <b>{formatoMXN(rango.min)}</b>
-                              <small> + IVA</small>
-                            </>
-                          ) : (
-                            "sin precio en esta lista"
-                          )}
-                        </span>
-                      </span>
-                    </button>
+              {cabezaVisible.map((c, i) =>
+                c.t === "digi" ? (
+                  <li key="digitalizacion">
+                    <TarjetaDigitalizacion lista={lista} onAbrir={() => setDigiAbierta(true)} />
                   </li>
-                );
-              })}
+                ) : (
+                  <li key={`hab-${c.h.estilo}`} style={{ "--i": i } as React.CSSProperties}>
+                    <TarjetaPrenda
+                      prenda={c.h.prenda}
+                      indice={i}
+                      nombre={nombresHabituales[i - (cabezaVisible[0]?.t === "digi" ? 1 : 0)]}
+                      clase={clase}
+                      lista={lista}
+                      agotada={c.h.agotada}
+                      onAbrir={() => abrirHabitual(c.h)}
+                      marca={TEXTO_DEL_MOTIVO[c.h.motivo]}
+                      razon={razonDeHabitual(c.h, datosCli?.ahora ?? 0)}
+                      testId="tarjeta-habitual"
+                    />
+                  </li>
+                ),
+              )}
+              {visibles.map((m, i) => (
+                <li key={m.sku} style={{ "--i": i + cabezaVisible.length } as React.CSSProperties}>
+                  <TarjetaPrenda
+                    prenda={m}
+                    indice={i}
+                    nombre={nombresEnTarjeta[i]}
+                    clase={clase}
+                    lista={lista}
+                    agotada={agotados.has(m.sku.toUpperCase())}
+                    onAbrir={() => abrirFicha(m)}
+                    marca={conTexto && loCompra(m.sku) ? "Lo compra" : undefined}
+                  />
+                </li>
+              ))}
             </ul>
             <button
               type="button"
@@ -754,10 +818,11 @@ export function Paso2Prendas({
           onClick={() => (onVerCarrito ? onVerCarrito() : onContinuar())}
           disabled={partidas.length === 0 && digitalizaciones.length === 0}
           data-avanza="si"
+          data-testid="ver-pedido-y-continuar"
           className="tela-boton-hilo ml-auto"
         >
           <ShoppingCart className="size-5" />
-          Ver carrito y continuar
+          {TEXTOS.pedido.verYContinuar}
           {enCarrito > 0 && (
             <span className="rounded-full bg-[var(--tela-azure)] px-2 py-0.5 text-xs tabular-nums">
               {enCarrito}
@@ -776,11 +841,17 @@ function FichaPrenda({
   porAsignar,
   prenda,
   lista,
+  colores,
+  onCambiarColor,
   onCerrar,
   onAgregar,
 }: {
   prenda: Prenda;
   lista: Lista;
+  /** v44 · Abierta desde «Lo que suele comprar»: el color habitual viene
+   *  propuesto y estos son los demás colores del modelo para cambiarlo. */
+  colores?: Prenda[] | null;
+  onCambiarColor?: (p: Prenda) => void;
   onCerrar: () => void;
   onAgregar: (r: RenglonTalla[], irABordado: boolean) => void;
   /** Piezas tecleadas con el multiplicador, listas para la talla que se toque. */
@@ -1053,6 +1124,31 @@ function FichaPrenda({
                   <span className="prendas-familia mt-2" data-testid="familia-ficha">
                     Familia · {nombreDeFamilia(prenda.clase)}
                   </span>
+                  {colores && colores.length > 1 && (
+                    <div
+                      role="group"
+                      aria-label="Color"
+                      className="mt-2 flex flex-wrap items-center gap-1"
+                      data-testid="ficha-colores"
+                    >
+                      <span className="mr-1 text-xs text-[var(--tela-texto-2)]">
+                        El color que suele llevar; si hoy es otro, tócalo:
+                      </span>
+                      {colores.map((c) => (
+                        <button
+                          key={c.sku}
+                          type="button"
+                          className="prendas-genero"
+                          aria-pressed={c.sku === prenda.sku}
+                          onClick={() => c.sku !== prenda.sku && onCambiarColor?.(c)}
+                          data-testid="ficha-color"
+                          data-sku={c.sku}
+                        >
+                          <span>{c.color || c.sku}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -1435,9 +1531,10 @@ function FichaPrenda({
                 cerrar();
               }}
               className="tela-boton-hilo"
+              data-testid="agregar-al-pedido"
             >
               <ShoppingCart className="size-5" />
-              Al carrito
+              {TEXTOS.pedido.agregar}
             </button>
             <button
               type="button"

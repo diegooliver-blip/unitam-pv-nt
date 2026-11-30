@@ -15,7 +15,7 @@ import { pngDeLogo } from "./logo-de-prueba";
 test.use({ viewport: { width: 1920, height: 1080 } });
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
-const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 const CAPTURAS = process.env.CAPTURAS ?? "test-results";
 
 async function subirLogo(page: Page) {
@@ -45,7 +45,7 @@ test("la ventana abre la prenda 2, le pone un logotipo y la prenda 1 no cambia",
   await clienteNuevo(page, "CLIENTE VENTANA ESTUDIO");
   await alCarrito(page, "CACSML0A2203C");
   await alCarrito(page, "CACSMC0A2979C");
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await subirLogo(page);
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");

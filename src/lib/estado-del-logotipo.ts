@@ -1,3 +1,4 @@
+import { TEXTOS } from "@/lib/textos";
 import { cuentaComoBordado, empezoBordado, type Eleccion, type Partida } from "@/lib/calculo";
 import { nombreDeLogo } from "@/lib/logos-norte-url";
 import { nombreDePosicion } from "@/lib/mapa-de-posiciones";
@@ -7,7 +8,7 @@ import { nombreDePosicion } from "@/lib/mapa-de-posiciones";
  *  agregar logotipos, eliminar ese botón en cada prenda y dejar solo el de
  *  personalizar el logotipo». La etiqueta es fija; lo que cambia es la línea
  *  de estado que va debajo. */
-export const TEXTO_PERSONALIZAR_LOGOTIPO = "Personalizar logotipo";
+export const TEXTO_PERSONALIZAR_LOGOTIPO = TEXTOS.logotipo.personalizar;
 
 /** La línea de estado bajo «Personalizar logotipo»: «Sin logotipo», o el
  *  primer bordado de la prenda con su posición («AC2249 · Pecho izquierdo»),

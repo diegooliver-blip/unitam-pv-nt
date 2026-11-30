@@ -154,7 +154,7 @@ const t = textoParaQuitarLogotipo({
 });
 comprobar(
   "texto",
-  t === "¿Quitar el logo IMSS GOBIERNO de pecho izquierdo de la prenda POLO PIQUE · talla M?",
+  t === "¿Quitar el logotipo IMSS GOBIERNO de pecho izquierdo de la prenda POLO PIQUE · talla M?",
   t,
 );
 comprobar(

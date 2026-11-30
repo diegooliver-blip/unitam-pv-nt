@@ -20,7 +20,7 @@ import {
 /** Polo y camisa casual: dos modelos distintos, así que no se fusionan. */
 const PEDIDO = ["PLCSTPCJ6316C", "CACSML0A2203C"] as const;
 
-const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 
 async function bordarConTexto(page: Page, texto: string) {
   await pasarPrendas(page);
@@ -45,7 +45,7 @@ test("un render por prenda bordada, y el visor gira entre sus vistas", async ({ 
   await clienteNuevo(page, "CLIENTE RENDER POR PRENDA");
   for (const sku of PEDIDO) await alCarrito(page, sku, 3);
 
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await expect(carrito(page)).toBeVisible();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();

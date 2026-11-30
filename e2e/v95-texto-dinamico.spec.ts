@@ -24,7 +24,7 @@ const conScroll = (page: Page) =>
       .map((e) => `${e.tagName}.${String(e.className).slice(0, 40)}`),
   );
 
-const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 const logo = (cve: string) => ({
   modo: "imagen",
   logo: cve,
@@ -75,7 +75,7 @@ for (const vista of ["propia", "1536x730"] as const)
       [logo("LN00001"), logo("LN00002"), logo("LN00003")],
     );
     await page.reload();
-    await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+    await page.getByTestId("ver-pedido-y-continuar").click();
     await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
     await page.waitForTimeout(1200);
     const ir = page.getByTestId("subpaso-ir-logotipo");

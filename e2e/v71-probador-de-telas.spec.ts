@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
   await cruzarElMarcado(page);
 });
 
-const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 const CAPTURAS = process.env.CAPTURAS_PROBADOR ?? "";
 
 for (const vp of [
@@ -27,7 +27,7 @@ for (const vp of [
     page.on("dialog", (d) => void d.accept());
     await clienteNuevo(page, "CLIENTE PROBADOR");
     await alCarrito(page, "CACSML0A2203C");
-    await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+    await page.getByTestId("ver-pedido-y-continuar").click();
     await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
     await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', {
       name: "logo-unitam.png",
@@ -42,7 +42,7 @@ for (const vp of [
     await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({
       timeout: 30_000,
     });
-    await page.getByTitle("Ver lo que llevas en el carrito").click();
+    await page.getByTestId("abrir-pedido").click();
     await carrito(page).getByRole("button", { name: "Pagar ahora" }).click();
     await expect(page.getByTestId("hoja-del-pedido")).toBeVisible();
 

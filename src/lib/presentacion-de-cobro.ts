@@ -198,7 +198,7 @@ function prendaDe(p: Partida, incluirLogo: boolean): RenglonDePrenda {
         texto: textoDeBordado(e, clave, p.modelo, sobre),
         claveInterna: [
           `posición ${clave}`,
-          e.modo === "imagen" && e.logo && !e.arteDelCliente ? `logo ${e.logo}` : "",
+          e.modo === "imagen" && e.logo && !e.arteDelCliente ? `logotipo ${e.logo}` : "",
           `lista ${lista}`,
         ]
           .filter(Boolean)
@@ -246,7 +246,10 @@ function digitalizacionesDeLaNota(
       texto: `${nombreParaCliente(c)} · ${c.tecnica.toLowerCase()} · ${c.tamano}`,
       nota: cobra ? NOTA_SE_COBRA : NOTA_POR_CONFIRMAR,
       motivo: c.motivo,
-      claveInterna: [clave ? `logo ${clave}` : "arte sin clave", c.sku ? `artículo ${c.sku}` : ""]
+      claveInterna: [
+        clave ? `logotipo ${clave}` : "arte sin clave",
+        c.sku ? `artículo ${c.sku}` : "",
+      ]
         .filter(Boolean)
         .join(" · "),
       importe: cobra ? c.monto : null,

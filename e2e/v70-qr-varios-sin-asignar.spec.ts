@@ -73,7 +73,7 @@ test("tres logotipos por un QR llegan a la bandeja sin posición; «agregar otro
   test.setTimeout(480_000);
   await clienteNuevo(page, "CLIENTE QR VARIOS");
   await alCarrito(page, "polo", 2);
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await marcarDesdeElCarrito(page, /POLO/i);
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
   await page.getByRole("button", { name: /Con QR desde su celular/i }).click();

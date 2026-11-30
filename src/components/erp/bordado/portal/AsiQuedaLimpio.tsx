@@ -301,16 +301,16 @@ export function AsiQuedaLimpio({
                     id: "recorte-original",
                     img: alternas.recorteOriginal,
                     boton: "Usar el recorte original",
-                    nota: "Como quedó en el paso 1, con su fondo.",
+                    nota: "Como quedó al recortarlo, con su fondo.",
                   },
                   {
                     id: "logotipo-paso-2",
                     img: alternas.pasoDos,
-                    boton: "Usar el logotipo del paso 2",
+                    boton: "Usar el logotipo preparado",
                     nota:
                       alternas.fondoDelPasoDos === "quitado"
-                        ? "Como quedó en el paso 2, sin fondo."
-                        : "Como quedó en el paso 2: ahí se dejó el fondo.",
+                        ? "Como quedó preparado, sin fondo."
+                        : "Como quedó preparado, con su fondo.",
                   },
                 ] as const
               ).map((a) => (

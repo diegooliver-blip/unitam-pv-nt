@@ -1,6 +1,11 @@
 import { useRef, useState, type ReactNode } from "react";
 import { RotateCcw, X } from "lucide-react";
-import { bridge, useHistorialDelCliente, usePedidosDelCliente } from "@/lib/erp/bridge-cliente";
+import {
+  bridge,
+  useComprasDelCliente,
+  useHistorialDelCliente,
+  usePedidosDelCliente,
+} from "@/lib/erp/bridge-cliente";
 import {
   comprarOtraVez,
   modelosFueraDelCatalogo,
@@ -171,7 +176,7 @@ export function useRepetirCompra() {
             {lleno && (
               <p className="mt-2 font-semibold text-[var(--tela-tinta)]">
                 «Reemplazar» quita {plural(hoy.prendas, "la prenda", "las prendas")} que ya hay en
-                el carrito ({plural(hoy.piezas, "pieza", "piezas")}).
+                el pedido ({plural(hoy.piezas, "pieza", "piezas")}).
               </p>
             )}
           </>
@@ -335,6 +340,9 @@ export function RepetirUltimoPedido() {
   /* Precarga del «Historial de pedidos» del catálogo (2026-11-24): la lista
    * total se pide al identificar al cliente, en segundo plano. */
   useHistorialDelCliente(clave && bridge.activo ? clave : null);
+  /* v44 · «Lo que suele comprar» también se pide aquí, en paralelo: al
+   * llegar al catálogo ya está en la caché (10 min por cliente). */
+  useComprasDelCliente(clave || null);
   const repetir = useRepetirCompra();
   if (!clave || !bridge.activo) return null;
   if (cargando) return <CargandoEnLinea className="mt-3" texto="Buscando su última compra…" />;

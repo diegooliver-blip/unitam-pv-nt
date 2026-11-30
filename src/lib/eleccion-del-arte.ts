@@ -85,8 +85,8 @@ export type EleccionDelArte = {
 
 export const NOMBRE_DEL_ARTE: Readonly<Record<ArteElegido, string>> = {
   "vector-aprobado": "Vector aprobado",
-  "recorte-original": "Recorte original (paso 1), sin vectorizar",
-  "logotipo-paso-2": "Logotipo del paso 2, sin vectorizar",
+  "recorte-original": "Recorte original, sin vectorizar",
+  "logotipo-paso-2": "Logotipo preparado, sin vectorizar",
   "trazo-fallido": "Recorte plano, el trazo no salió",
 };
 
@@ -100,9 +100,9 @@ export function declaracionDelArte(arte: ArteElegido, confianza: number | null):
     case "vector-aprobado":
       return null;
     case "recorte-original":
-      return `El arte NO es un vector aprobado: se rechazó el vector (${pct}) y viaja el recorte original del paso 1. Diseño tiene que trazarlo.`;
+      return `El arte NO es un vector aprobado: se rechazó el vector (${pct}) y viaja el recorte original. Diseño tiene que trazarlo.`;
     case "logotipo-paso-2":
-      return `El arte NO es un vector aprobado: se rechazó el vector (${pct}) y viaja el logotipo como quedó en el paso 2. Diseño tiene que trazarlo.`;
+      return `El arte NO es un vector aprobado: se rechazó el vector (${pct}) y viaja el logotipo como quedó preparado (sin fondo). Diseño tiene que trazarlo.`;
     case "trazo-fallido":
       return "El arte NO es un vector: el trazo no salió y se siguió con el recorte plano. Diseño tiene que trazarlo.";
   }

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Copy, Sparkles } from "lucide-react";
 import { usePedido, type Partida } from "@/lib/pedido-erp";
 import { estadoDelLogotipo, TEXTO_PERSONALIZAR_LOGOTIPO } from "@/lib/estado-del-logotipo";
+import { TEXTOS } from "@/lib/textos";
 import {
   agruparPorFamilia,
   llevaBordado,
@@ -139,7 +140,8 @@ const COMO: Record<RepartoPorFamilia["como"], string> = {
   "por-equivalencia": "posiciones equivalentes de su familia",
 };
 
-/** EL BOTÓN «Personalizar el bordado» del carrito (Diego, 2026-10-15 tarde):
+/** EL BOTÓN «Personalizar logotipo (N faltan)» del pedido (Diego, 2026-10-15 tarde;
+ *  hasta el 2026-11-30 decía «Personalizar el bordado», glosario v44 · P3):
  *  grande, centrado y en el azure de la marca. Vive pegado arriba de los
  *  totales del carrito (`CarritoHoja`), fuera del scroll: siempre a la vista.
  *
@@ -166,14 +168,15 @@ export function BotonPersonalizarElBordado({
       >
         <Sparkles className="size-5" aria-hidden="true" />
         {faltan.length > 0
-          ? `Personalizar el bordado (${faltan.length} ${faltan.length === 1 ? "falta" : "faltan"})`
-          : "Personalizar el bordado"}
+          ? TEXTOS.logotipo.personalizarFaltan(faltan.length)
+          : TEXTOS.logotipo.personalizar}
       </button>
     </div>
   );
 }
 
-/** «EDITAR LOGOTIPO NUEVO» (Diego, 2026-10-16, segunda vuelta): en el carrito,
+/** «PERSONALIZAR LOGOTIPO» al pie del pedido (Diego, 2026-10-16, segunda vuelta;
+ *  hasta el 2026-11-30 decía «Editar logotipo nuevo», glosario v44 · P3): en el carrito,
  *  debajo de la lista, donde estaba el recuadro «Ninguna prenda lleva
  *  bordado»; azul claro vivo con letras blancas (`.boton-logotipo-nuevo`).
  *  Abre el estudio (4.1) en la misma prenda que «Personalizar el bordado»
@@ -202,7 +205,7 @@ export function BotonEditarLogotipoNuevo({
       className="boton-logotipo-nuevo press"
     >
       <Sparkles className="size-5" aria-hidden="true" />
-      Editar logotipo nuevo
+      {TEXTOS.logotipo.personalizar}
     </button>
   );
 }

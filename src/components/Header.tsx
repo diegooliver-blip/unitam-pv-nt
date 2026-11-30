@@ -5,6 +5,7 @@ import { usePedido } from "@/lib/pedido-erp";
 import { useLlaveDeCambio } from "@/lib/motion";
 import { CarritoHoja } from "@/components/CarritoHoja";
 import { MarcaUnitam } from "@/components/MarcaUnitam";
+import { TEXTOS } from "@/lib/textos";
 
 /* El ancla de marca.
  *
@@ -109,7 +110,8 @@ export function Header({
           onClick={() => setCarritoAbierto(true)}
           aria-haspopup="dialog"
           aria-expanded={carritoAbierto}
-          title="Ver lo que llevas en el carrito"
+          title={TEXTOS.pedido.abrir}
+          data-testid="abrir-pedido"
           className="armazon-carrete"
         >
           <span id="icono-carrito" className="armazon-carrete__bobina">
@@ -122,7 +124,7 @@ export function Header({
               </span>
             )}
           </span>
-          <span className="armazon-carrete__rotulo">Carrito</span>
+          <span className="armazon-carrete__rotulo">{TEXTOS.pedido.nombre}</span>
           <span className="sr-only">
             {totales.prendas === 0
               ? "vacío"

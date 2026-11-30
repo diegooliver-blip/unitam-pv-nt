@@ -49,8 +49,8 @@ export async function abrirPrenda(page: Page, busqueda: string, filtro?: RegExp)
 
 /** «Al carrito» y espera el aviso. */
 export async function alCarrito(page: Page) {
-  await page.getByRole("button", { name: "Al carrito" }).click();
-  await expect(page.getByTestId("catalogo-agregado")).toContainText("Agregado al carrito");
+  await page.getByTestId("agregar-al-pedido").click();
+  await expect(page.getByTestId("catalogo-agregado")).toContainText("Agregado al pedido");
 }
 
 const FOTOS = "evals/logos-de-prueba/entrenamiento-herramienta-logo/fotos";
@@ -214,13 +214,13 @@ export async function idaYVuelta(
   P: string,
 ) {
   const contar = async () => {
-    await page.getByTitle("Ver lo que llevas en el carrito").click();
-    const hoja = page.getByRole("dialog", { name: "Carrito del pedido" });
+    await page.getByTestId("abrir-pedido").click();
+    const hoja = page.getByTestId("hoja-del-pedido");
     await expect(hoja).toBeVisible();
     await page.waitForTimeout(800);
     const n = await hoja.getByLabel("Lista de precios de la prenda").count();
     const txt = (await hoja.innerText()).replace(/\s+/g, " ");
-    await page.getByRole("button", { name: "Cerrar el carrito" }).click();
+    await page.getByTestId("cerrar-pedido").click();
     await expect(hoja).toBeHidden();
     return { n, total: /Total[^$]*\$[\d,.]+/.exec(txt)?.[0] ?? txt.slice(-80) };
   };

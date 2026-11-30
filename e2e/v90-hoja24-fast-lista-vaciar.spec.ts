@@ -10,8 +10,8 @@ test("vaciar carrito con deshacer; Fast y lista para todo en la hoja final", asy
   await clienteNuevo(page, "GRUPO GUSI");
   await alCarrito(page, "CACSMC0A2979C", 2);
   await alCarrito(page, "BAISTCBA6830U", 3);
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  const carrito = page.getByRole("dialog", { name: "Carrito del pedido" });
+  await page.getByTestId("ver-pedido-y-continuar").click();
+  const carrito = page.getByTestId("panel-del-pedido");
   await expect(carrito.getByTestId("vaciar-carrito")).toBeVisible();
   /* Diego 25-nov: «no debería de verse el fondo». El carrito es opaco por sí
    * mismo: su color de fondo no lleva transparencia. */

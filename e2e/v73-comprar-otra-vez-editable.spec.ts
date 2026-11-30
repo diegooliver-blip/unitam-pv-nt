@@ -62,9 +62,9 @@ async function copiaDeCompra(page: Page) {
     localStorage.setItem("unitam:borrador", JSON.stringify(b));
   });
   await page.reload();
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await page
-    .getByRole("dialog", { name: "Carrito del pedido" })
+    .getByTestId("panel-del-pedido")
     .getByRole("button", { name: /Pagar ahora|Continuar|Revisar/i })
     .first()
     .click();

@@ -79,7 +79,9 @@ const ANCHO_ETIQUETA = 155;
 /* ── Marcas ──────────────────────────────────────────────────────────────── */
 
 function dibujarMarca(hoja: Hoja, x: number, y: number, marca: "DEMO" | "PENDIENTE"): number {
-  const texto = marca;
+  /* Lo que se imprime habla en lenguaje de mostrador (glosario v44 · P3): el
+   * papel lo lee el cliente, y «DEMO» no le dice nada. El tipo interno sigue. */
+  const texto = marca === "DEMO" ? "POR CONFIRMAR" : marca;
   const tamano = 6;
   const ancho = hoja.fuentes.fuerte.widthOfTextAtSize(texto, tamano) + 6;
   const color = marca === "DEMO" ? ALERTA : AVISO;
@@ -105,7 +107,7 @@ function bloqueRenglones(hoja: Hoja, b: Extract<Bloque, { tipo: "renglones" }>):
     hoja.avanzar(1);
   }
   for (const r of b.renglones) {
-    const anchoValor = ANCHO_UTIL - ANCHO_ETIQUETA - (r.marca ? 52 : 0);
+    const anchoValor = ANCHO_UTIL - ANCHO_ETIQUETA - (r.marca ? 64 : 0);
     const lineasValor = partirEnRenglones(r.valor, hoja.fuentes.normal, 8.5, anchoValor);
     const lineasEtiqueta = partirEnRenglones(
       r.etiqueta,

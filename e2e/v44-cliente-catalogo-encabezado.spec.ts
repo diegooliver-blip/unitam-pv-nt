@@ -81,7 +81,7 @@ test("T-H7 · S-H12 · H11 · la ficha: talla sobre la barra, Bordar distinto e 
     page
       .getByRole("button", { name: n, exact: true })
       .evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect.soft(await fondo("Bordar")).not.toBe(await fondo("Al carrito"));
+  expect.soft(await fondo("Bordar")).not.toBe(await fondo("Agregar al pedido"));
 
   /* T-H7: el campo de piezas de la talla tocada queda arriba de la barra. */
   const campo = await abrirTalla(page, 3);
@@ -101,10 +101,7 @@ test("H11 · H17 · el carrito: cada monto con su marca de IVA y etiquetas sin c
   await entrar(page);
   await altaRapida(page);
   await alCarrito(page, "polo", 2);
-  await page
-    .getByRole("button", { name: /carrito/i })
-    .first()
-    .click();
+  await page.getByTestId("abrir-pedido").click();
   const contadores = page.getByTestId("contadores-carrito");
   await expect(contadores).toBeVisible();
   await expect.soft(page.getByTestId("contador-total")).toContainText("con IVA");

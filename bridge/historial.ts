@@ -1,4 +1,4 @@
-import type { CompraAnterior, PedidoDelErp } from "@/lib/erp/contrato-bridge";
+import type { CompraAnterior, PedidoDelErp, PrendaCompradaDelErp } from "@/lib/erp/contrato-bridge";
 import type { Fila } from "./adaptadores";
 
 /* HISTORIAL DE COMPRAS (v45 · 2026-10-06) · adaptadores puros.
@@ -157,4 +157,72 @@ export function resumirPedido(p: PedidoDelErp): CompraAnterior {
     piezas: prendas.reduce((a, x) => a + Math.round(x.cantidad), 0),
     modelos: [...new Set(prendas.map((x) => x.clave.slice(0, 13)))],
   };
+}
+
+/* v44 · «LO QUE SUELE COMPRAR» (Diego, 2026-11-30) · solo lectura.
+ *
+ * Una sola consulta en lugar de un spu_Pedidos_Sel por pedido. Columnas
+ * tomadas de spu_Pedidos_Sel (sys.sql_modules, leído en vivo el 2026-10-06):
+ *  - encabezado: pvPedidos.cve_cte, fechagen, [status] ⋈ Pvcatestatus.clave →
+ *    Descripcion (el «Estatus» del historial). Cancelado = la descripción
+ *    dice CANCEL, la MISMA regla que `esCancelada` (repetir-ultimo-pedido.ts):
+ *    el catálogo de estatus no está en conocimiento/ y no se supone un código.
+ *  - partidas: pvPedMod.clave (modelo de 13), talla, cantidad, SKU; la clase
+ *    es la del SP: ISNULL(ISNULL(inv.ITMCLSCD, srv.ITMCLSCD), nin.ITMCLSCD)
+ *    con inv = iv00101 de SUBSTRING(clave,1,10) ITEMTYPE 1, srv = clave+talla
+ *    ITEMTYPE 5, nin = SKU (o clave+'ST' si es PROPCLI). Sólo PT_ menos
+ *    PT_CONCEPT, como `esPrendaDelPedido`.
+ * Agrupa por modelo, talla y pedido: el agregado por modelo y talla lo arma
+ * `adaptarPrendasCompradas` (la afinidad necesita la fecha de CADA pedido).
+ * Parámetros: @cte (varchar 15) y @meses (int, 1-60). TOP 5000 renglones. */
+export const SQL_PRENDAS_DEL_CLIENTE = `SELECT TOP 5000
+  LEFT(RTRIM(m.clave), 13) AS modelo, RTRIM(m.talla) AS talla,
+  RTRIM(p.serie) + RTRIM(p.folio) AS pedido, p.fechagen AS fecha,
+  SUM(m.cantidad) AS piezas
+FROM pvPedidos p
+INNER JOIN pvPedMod m ON m.cve_sucursal = p.cve_sucursal AND m.serie = p.serie AND m.folio = p.folio
+LEFT JOIN Pvcatestatus e ON p.[status] = e.clave
+LEFT JOIN unita..iv00101 inv ON inv.ITEMNMBR = SUBSTRING(m.clave, 1, 10) AND inv.ITEMTYPE = 1
+LEFT JOIN unita..iv00101 srv ON srv.ITEMNMBR = (m.clave + m.talla) AND srv.ITEMTYPE = 5
+LEFT JOIN unita..iv00101 nin ON nin.ITEMNMBR = CASE WHEN m.SKU LIKE '%PROPCLI%' THEN m.clave + 'ST' ELSE m.SKU END
+WHERE p.cve_cte = @cte
+  AND p.fechagen >= DATEADD(month, -@meses, GETDATE())
+  AND ISNULL(e.Descripcion, '') NOT LIKE '%CANCEL%'
+  AND RTRIM(ISNULL(ISNULL(inv.ITMCLSCD, srv.ITMCLSCD), nin.ITMCLSCD)) LIKE 'PT[_]%'
+  AND RTRIM(ISNULL(ISNULL(inv.ITMCLSCD, srv.ITMCLSCD), nin.ITMCLSCD)) <> 'PT_CONCEPT'
+GROUP BY LEFT(RTRIM(m.clave), 13), RTRIM(m.talla), p.cve_sucursal, p.serie, p.folio, p.fechagen
+ORDER BY p.fechagen DESC`;
+
+/** Renglones (modelo, talla, pedido, fecha, piezas) → el agregado por modelo
+ *  de 13 y talla. Un modelo de menos de 13 o sin pedido no entra; las fechas
+ *  ilegibles tampoco (no se inventa cuándo se compró). */
+export function adaptarPrendasCompradas(filas: Fila[]): PrendaCompradaDelErp[] {
+  const grupos = new Map<string, PrendaCompradaDelErp>();
+  for (const f of filas) {
+    const modelo = t(f["modelo"]).toUpperCase().slice(0, 13);
+    const talla = t(f["talla"]).toUpperCase();
+    const pedido = t(f["pedido"]).toUpperCase();
+    const fecha = iso(f["fecha"]);
+    const piezas = n(f["piezas"]);
+    if (modelo.length !== 13 || !pedido || !fecha) continue;
+    const k = `${modelo}|${talla}`;
+    const g = grupos.get(k) ?? {
+      modelo,
+      talla,
+      piezas: 0,
+      pedidos: 0,
+      ultimaFecha: "",
+      compras: [],
+    };
+    const ya = g.compras.find((c) => c.pedido === pedido);
+    if (ya) ya.piezas += piezas;
+    else g.compras.push({ pedido, fecha, piezas });
+    g.piezas += piezas;
+    g.pedidos = g.compras.length;
+    if (fecha > g.ultimaFecha) g.ultimaFecha = fecha;
+    grupos.set(k, g);
+  }
+  return [...grupos.values()]
+    .map((g) => ({ ...g, compras: g.compras.sort((a, b) => b.fecha.localeCompare(a.fecha)) }))
+    .sort((a, b) => b.ultimaFecha.localeCompare(a.ultimaFecha) || a.modelo.localeCompare(b.modelo));
 }

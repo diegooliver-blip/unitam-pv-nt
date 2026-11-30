@@ -8,7 +8,7 @@ import { alCarrito, clienteNuevo, letraYColorDelTexto, sinCompuertaPorOmision } 
  * estudio no lo pintaba en la prenda ni lo ponía en la tira: no había nada que
  * tocar ni arrastrar, y «Generar el bordado» quedaba apagado sin salida. */
 
-const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 
 test("texto desde «Personalizar esta prenda»: sale en la tira y se arrastra a un punto", async ({
   page,
@@ -19,7 +19,7 @@ test("texto desde «Personalizar esta prenda»: sale en la tira y se arrastra a 
   await clienteNuevo(page, "CLIENTE TEXTO C36");
   await sinCompuertaPorOmision(page);
   await alCarrito(page, "CACSML0A2203C");
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await carrito(page).getByRole("button", { name: "Pagar ahora" }).click();
   await page.getByTestId("hoja-personalizar-prenda").first().click();
   const ventana = page.getByTestId("estudio-de-la-prenda");

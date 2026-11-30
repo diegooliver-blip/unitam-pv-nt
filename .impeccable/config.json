@@ -23,6 +23,15 @@
         "value": "geist mono",
         "createdAt": "2026-10-06T19:47:00.902Z",
         "reason": "Claude: Geist Mono ya es la fuente --font-mono del proyecto (src/styles.css:71); falta sólo en DESIGN.md"
+      },
+      {
+        "rule": "layout-transition",
+        "value": "*",
+        "files": [
+          "src/components/flujo/paso3/estudio-ola24.css"
+        ],
+        "createdAt": "2026-11-25T15:04:22.570Z",
+        "reason": "intentional design (ola 24-nov): one-line workshop-note textarea grows 36->60px on focus; single element, reduced-motion handled; not touched in this change"
       }
     ]
   }

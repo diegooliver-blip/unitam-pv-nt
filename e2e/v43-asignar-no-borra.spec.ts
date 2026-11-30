@@ -40,7 +40,7 @@ async function alDondeVa(page: Page) {
 test("tocar el logotipo y una parte que ya lo lleva no la apaga", async ({ page }) => {
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
   await alCarrito(page, "PLCSTPCJ6316C", 2);
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await marcarDesdeElCarrito(page, /POLO/i);
 
   await expect(subpaso(page)).toContainText("Logotipo");

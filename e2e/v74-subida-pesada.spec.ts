@@ -28,7 +28,7 @@ for (const archivo of ["foto-4000x3000.jpg", "grande-4000x3000.png"]) {
     });
     await clienteNuevo(page, "CLIENTE DE PRUEBA");
     await alCarrito(page, "PLCSTPCJ6316C", 2);
-    await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+    await page.getByTestId("ver-pedido-y-continuar").click();
     await marcarDesdeElCarrito(page, /POLO/i);
     const burbuja = page.getByTestId("abrir-archivo");
     await expect(burbuja).toBeVisible({ timeout: 20_000 });

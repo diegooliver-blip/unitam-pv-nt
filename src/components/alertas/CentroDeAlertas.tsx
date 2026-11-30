@@ -150,7 +150,7 @@ export function CentroDeAlertas({ onIr }: { onIr?: ((alerta: Alerta) => void) | 
   useLayoutEffect(() => {
     if (!toast && !restriccion) return;
     const cajas = [
-      document.querySelector('[title="Ver lo que llevas en el carrito"]'),
+      document.querySelector('[data-testid="abrir-pedido"]'),
       document.querySelector('[data-testid="campana-de-alertas"]'),
     ]
       .filter((e): e is Element => !!e)

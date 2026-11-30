@@ -163,7 +163,7 @@ function huecosDeArmar(p: EstadoDelPedido): Hueco[] {
           : "Falta el WhatsApp, diez dígitos.",
     patron: "P3.telefono",
     motivo: hayBordado
-      ? "Es para mandarle el logo a autorizar antes de bordarlo."
+      ? "Es para mandarle el logotipo a autorizar antes de bordarlo."
       : "Es para avisarle cuando el pedido esté listo.",
   });
 

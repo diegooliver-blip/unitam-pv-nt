@@ -111,8 +111,8 @@ export function solicitudesSinCerrar(
     if (est === "cerrada") return [];
     return [
       est === "reabierta"
-        ? `Logo ${i + 1}: la solicitud de logotipo se reabrió porque cambió; ciérrala otra vez.`
-        : `Logo ${i + 1}: falta cerrar la solicitud de logotipo.`,
+        ? `Logotipo ${i + 1}: la solicitud de logotipo se reabrió porque cambió; ciérrala otra vez.`
+        : `Logotipo ${i + 1}: falta cerrar la solicitud de logotipo.`,
     ];
   });
 }

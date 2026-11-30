@@ -25,7 +25,7 @@ const CAMISAS = ["CACSML0A2203C", "CACSML0A2245C", "CACSML0A2284C"] as const;
 /** Polo con catálogo de posiciones que admite la espalda: PT_PLAYERA. */
 const POLO = "PLCSTPCJ6316C";
 
-const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 const estudio = (page: Page) => page.getByRole("heading", { name: /personaliza el bordado/i });
 const cierre = (page: Page) =>
   page.getByRole("heading", { name: /revisa y cierra|revisa tu bordado y cierra/i });
@@ -33,7 +33,7 @@ const cierre = (page: Page) =>
 /** Borda la primera prenda con un texto en `parte`, lo genera (toque 4) y
  *  abre el carrito para aplicarlo a todas las familias. */
 async function bordarGenerarYAplicar(page: Page, parte: string) {
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await expect(estudio(page)).toBeVisible();
   await pasarPrendas(page);
@@ -48,7 +48,7 @@ async function bordarGenerarYAplicar(page: Page, parte: string) {
     timeout: 20_000,
   });
 
-  await page.getByTitle("Ver lo que llevas en el carrito").click();
+  await page.getByTestId("abrir-pedido").click();
   await expect(carrito(page)).toBeVisible();
   await carrito(page).getByTestId("aplicar-a-todas-las-familias").click();
 }

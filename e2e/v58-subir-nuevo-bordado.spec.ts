@@ -61,7 +61,7 @@ test("subir nuevo bordado desde el estudio: se suma, se asigna y se ve", async (
   test.setTimeout(420_000);
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
   await alCarrito(page, "PLCSTPCJ6316C", 2);
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await marcarDesdeElCarrito(page, /POLO/i);
 
   await subir(page, "#c0392b", "logo-1.png");

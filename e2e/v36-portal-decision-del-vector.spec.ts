@@ -165,9 +165,7 @@ test.describe("La decisión del vector", () => {
       expect(caja!.height).toBeGreaterThanOrEqual(44);
     }
     await expect(page.getByTestId("usar-recorte-original")).toHaveText(/Usar el recorte original/);
-    await expect(page.getByTestId("usar-logotipo-paso-2")).toHaveText(
-      /Usar el logotipo del paso 2/,
-    );
+    await expect(page.getByTestId("usar-logotipo-paso-2")).toHaveText(/Usar el logotipo preparado/);
     await capturar(page, info, "decision-3-rechazado-alternas");
 
     await page.getByTestId("usar-recorte-original").click();
@@ -203,7 +201,7 @@ test.describe("La decisión del vector", () => {
     /* En el paso 2 se quitó el fondo: lo que viaja NO es el recorte con fondo. */
     expect(s!.eleccion.png).toBeTruthy();
     expect(s!.eleccion.png).not.toBe(s!.recortePng);
-    expect(s!.eleccion.declaracion).toMatch(/paso 2/);
+    expect(s!.eleccion.declaracion).toMatch(/preparado/);
     await capturar(page, info, "decision-5-logotipo-paso-2");
   });
 });

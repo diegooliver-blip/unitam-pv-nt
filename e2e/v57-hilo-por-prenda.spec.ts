@@ -10,7 +10,7 @@ import { pngDeLogo } from "./logo-de-prueba";
 test.use({ viewport: { width: 1920, height: 1080 } });
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
-const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 
 /** El color promedio de la tinta de una imagen ya cargada. */
 const pixelCentral = (page: Page, testId: string) =>
@@ -48,7 +48,7 @@ test("cambiar el hilo de un color en la hoja: ficha con clave nueva e imagen rec
   await clienteNuevo(page, "CLIENTE HILO POR PRENDA");
   await alCarrito(page, "CACSML0A2203C");
 
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   /* Placa roja con figura al centro (`logo-de-prueba.ts`). */
   const arte = await pngDeLogo(page, {
@@ -73,7 +73,7 @@ test("cambiar el hilo de un color en la hoja: ficha con clave nueva e imagen rec
   await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({
     timeout: 30_000,
   });
-  await page.getByTitle("Ver lo que llevas en el carrito").click();
+  await page.getByTestId("abrir-pedido").click();
   await carrito(page).getByRole("button", { name: "Pagar ahora" }).click();
 
   const hoja = page.getByTestId("hoja-del-pedido");

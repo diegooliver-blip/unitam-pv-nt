@@ -951,9 +951,9 @@ export function PortalDelLogotipo({
             >
               Este arte viaja marcado <span className="font-mono">sin-vectorizar</span>
               {elegida === "recorte-original"
-                ? ": se rechazó el vector y va el recorte original del paso 1."
+                ? ": se rechazó el vector y va el recorte original."
                 : elegida === "logotipo-paso-2"
-                  ? ": se rechazó el vector y va el logotipo del paso 2."
+                  ? ": se rechazó el vector y va el logotipo preparado."
                   : "."}
             </p>
           )}

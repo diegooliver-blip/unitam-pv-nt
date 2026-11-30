@@ -1,3 +1,4 @@
+import { TEXTOS } from "@/lib/textos";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   abrirAlertas,
@@ -322,7 +323,7 @@ function Flujo() {
       : !pasoVivo
         ? null
         : carritoAbierto
-          ? { id: `${pasoVivo}·carrito`, etiqueta: "Carrito" }
+          ? { id: `${pasoVivo}·carrito`, etiqueta: TEXTOS.pedido.nombre }
           : {
               id: subNodo.startsWith(`${pasoVivo}·`) ? subNodo : pasoVivo,
               etiqueta: PASOS_DEL_FLUJO[pasoVivo] ?? pasoVivo,

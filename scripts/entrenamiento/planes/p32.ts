@@ -22,7 +22,7 @@ await page.getByTestId("digitalizacion-pendiente").click();
 await page.getByTestId("digitalizacion-tamano").filter({ hasText: "Mediano" }).click();
 await foto("p32-02-pendiente");
 await page.getByTestId("digitalizacion-agregar").click();
-await page.getByRole("button", { name: /Ver carrito y continuar/ }).click();
+await page.getByTestId("ver-pedido-y-continuar").click();
 await page.waitForTimeout(1500);
 await foto("p32-03-carrito");
 await page.getByRole("button", { name: "Pagar ahora" }).click();

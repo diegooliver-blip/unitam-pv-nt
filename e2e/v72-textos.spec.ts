@@ -19,7 +19,7 @@ import {
  *     pedido con la miniatura del texto, como la del logotipo → firma.
  *  3. Logotipo sigue igual, y el ir y venir no pierde el camino. */
 
-const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 const CAPTURAS = process.env.CAPTURAS_V72 ?? "test-results/v72";
 
 async function alEstudio(page: Page, nombre: string) {
@@ -27,7 +27,7 @@ async function alEstudio(page: Page, nombre: string) {
   /* Esta prueba mira la compuerta cerrada: sin el manejador que la cruza. */
   await sinCompuertaPorOmision(page);
   await alCarrito(page, "CACSML0A2203C");
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await pasarPrendas(page);
 }
@@ -84,7 +84,7 @@ test("texto JUAN PÉREZ: generar, miniatura en la hoja del pedido y firma", asyn
   });
   await page.screenshot({ path: `${CAPTURAS}/textos-generado-${info.project.name}.png` });
 
-  await page.getByTitle("Ver lo que llevas en el carrito").click();
+  await page.getByTestId("abrir-pedido").click();
   await carrito(page).getByRole("button", { name: "Pagar ahora" }).click();
   const hoja = page.getByTestId("hoja-del-pedido");
   await expect(hoja).toBeVisible();

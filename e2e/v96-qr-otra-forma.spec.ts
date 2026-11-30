@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { alCarrito, clienteNuevo, cruzarElMarcado, sinCompuertaPorOmision } from "./entrar";
 
 const SALIDA = process.env.SALIDA_QR ?? "test-results/qr";
-const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 const logo = (cve: string) => ({
   modo: "imagen",
   logo: cve,
@@ -44,12 +44,15 @@ test("estudio: con el QR abierto se puede volver a las 3 formas", async ({ page 
     localStorage.setItem("unitam:borrador", JSON.stringify(b));
   }, logo("LN00001"));
   await page.reload();
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await page.waitForTimeout(1500);
   const ir = page.getByTestId("subpaso-ir-logotipo");
   if (await ir.isVisible()) await ir.click();
-  await page.getByRole("button", { name: /Estudio de bordado/ }).first().click();
+  await page
+    .getByRole("button", { name: /Estudio de bordado/ })
+    .first()
+    .click();
   await page.getByTestId("subir-nuevo-bordado").click();
   await expect(page.getByTestId("ventana-subir-nuevo-bordado")).toBeVisible();
   await page.waitForTimeout(800);

@@ -14,7 +14,7 @@ await page.locator("form").getByText("EQPRUEBAS", { exact: true }).click({ timeo
 await page.waitForTimeout(3000);
 await page.getByRole("button", { name: /sí, son sus datos/i }).click();
 await h.prenda(page, "polo azul marino", { CH: 3, "0M": 3 }, /CAB AZUL MARINO/i);
-await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+await page.getByTestId("ver-pedido-y-continuar").click();
 await page.waitForTimeout(1500);
 await e.marcarDesdeElCarrito(page, /PLAYERA TIPO POLO/i);
 await page.waitForTimeout(1500);

@@ -308,7 +308,7 @@ export const SITUACIONES: Situacion[] = [
         /* Sólo posiciones del ERP (Diego, 2026-10-08): cuáles hay depende de
          * la prenda y la técnica; no se recitan las cinco genéricas. */
         `Las posiciones son las que la prenda tiene dadas de alta en el ERP para esa técnica; ` +
-        `en el paso 3 se ven todas las de la prenda elegida. Se pueden usar varias en la misma ` +
+        `en «Personalizar logotipo» se ven todas las de la prenda elegida. Se pueden usar varias en la misma ` +
         `prenda y cada posición se cobra aparte, por prenda.`,
       chips: ["Ver sus logotipos", "¿Cuánto cuesta cada bordado?"],
     }),
@@ -319,7 +319,7 @@ export const SITUACIONES: Situacion[] = [
     responder: () => ({
       texto:
         "Sí se puede bordar texto en vez de logotipo: se escribe, se elige la fuente y el color de hilo, y se ve " +
-        "sobre la prenda antes de firmar. Se hace en el paso 3, en la posición que elijas.",
+        "sobre la prenda antes de firmar. Se hace en «Personalizar logotipo», en la posición que elijas.",
       chips: ["Llévame al bordado", "Ver sus logotipos"],
     }),
   },
@@ -408,7 +408,7 @@ export const SITUACIONES: Situacion[] = [
       /(no es ese cliente|otro cliente|me equivoque de cliente|cambiar de cliente|es otra persona)/,
     responder: () => ({
       texto:
-        "Para cambiar de cliente se regresa al paso 1 con el botón Atrás y se busca el correcto. Lo capturado no " +
+        "Para cambiar de cliente se regresa con Atrás a «Datos del cliente» y se busca el correcto. Lo capturado no " +
         "se pierde. Si el pedido ya era de otra persona, mejor empezar de cero con el botón de inicio: te avisa " +
         "qué se pierde antes de borrar nada.",
       chips: ["Llévame con el cliente"],
@@ -496,8 +496,8 @@ export const SITUACIONES: Situacion[] = [
     prueba: /(como (le )?cobro|como capturo|donde pongo|como le hago para|como se hace)/,
     responder: () => ({
       texto:
-        "Dímelo con tus palabras y yo lo hago: «12 polos negras», «que sean 8 de la M», «pon el logo en la espalda», " +
-        "«¿cuánto es?». Si prefieres tocarlo tú, todo está en los cuatro pasos de arriba y funciona sin mí.",
+        "Dímelo con tus palabras y yo lo hago: «12 polos negras», «que sean 8 de la M», «pon el logotipo en la espalda», " +
+        "«¿cuánto es?». Si prefieres tocarlo tú, todo está en la pantalla y funciona sin mí.",
       chips: ["Quiero una polo negra", "¿Cuánto es el total?"],
     }),
   },

@@ -105,11 +105,11 @@ export function DatosDelAltaEnElCierre({
           />
         ) : null}
         <div className="min-w-0 flex-1 text-[12px] text-foreground">
-          <p className="font-bold">Logo {numero}</p>
+          <p className="font-bold">Logotipo {numero}</p>
           {faltas.length > 0 ? (
             faltas.map((f) => (
               <p key={f} data-testid="falta-del-alta">
-                Logo {numero}: {TEXTO_DE_LA_FALTA[f]}
+                Logotipo {numero}: {TEXTO_DE_LA_FALTA[f]}
               </p>
             ))
           ) : (
@@ -227,7 +227,7 @@ export function SolicitudesDeLogotipo() {
                   />
                 ) : null}
                 <dl className="grid min-w-0 flex-1 grid-cols-[auto_1fr] gap-x-2">
-                  <dt className="font-bold">Logo {i + 1}</dt>
+                  <dt className="font-bold">Logotipo {i + 1}</dt>
                   <dd>{l.eleccion.descripcion?.trim() || "Sin descripción"}</dd>
                   <dt className="text-muted-foreground">Medidas</dt>
                   <dd>{r.medida}</dd>

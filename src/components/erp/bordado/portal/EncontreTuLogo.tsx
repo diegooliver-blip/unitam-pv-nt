@@ -128,7 +128,7 @@ export function EncontreTuLogo({
   return (
     <section data-testid="parada-recorte" className="space-y-3">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <Titulo>Encontré tu logo aquí</Titulo>
+        <Titulo>Encontré tu logotipo aquí</Titulo>
         <MarcaDePropuesta confianza={deteccion.confianza} />
       </header>
 

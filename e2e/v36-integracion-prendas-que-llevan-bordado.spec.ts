@@ -36,9 +36,9 @@ test("el estudio no pregunta qué prendas: abre en la prenda con la que se lleg�
 
   /* Sin ninguna marcada, «Personalizar el bordado» abre en la PRIMERA del
    * pedido, y abre directo en «¿Dónde va el bordado?». */
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await page
-    .getByRole("dialog", { name: "Carrito del pedido" })
+    .getByTestId("panel-del-pedido")
     /* UN solo botón (Diego, 2026-10-15): sin marcadas no hay «Personalizar el
      * bordado»; marcar «Lleva bordado» en la PRIMERA abre el estudio en ella. */
     .getByTestId("personalizar-bordado-partida")
@@ -65,8 +65,8 @@ test("el estudio no pregunta qué prendas: abre en la prenda con la que se lleg�
    * abrió desde su renglón), no a la primera del pedido. Desde el 2026-11-23
    * no hay «Lleva bordado» que leer: la bata sigue lisa (sin bordado
    * definido) y su renglón ofrece «Personalizar logotipo». */
-  await page.getByTitle("Ver lo que llevas en el carrito").click();
-  const hoja = page.getByRole("dialog", { name: "Carrito del pedido" });
+  await page.getByTestId("abrir-pedido").click();
+  const hoja = page.getByTestId("panel-del-pedido");
   await expect(
     hoja
       .getByTestId("carrito-partida")

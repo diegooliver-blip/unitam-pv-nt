@@ -21,7 +21,7 @@ import {
 const CAPTURAS =
   process.env.CAPTURAS_V73 ??
   "C:/Users/SISTEM~1/AppData/Local/Temp/claude/8b89d31a2f6aa6e0/03539d75-2bdd-40fd-aa0f-70cfeaae42eb/scratchpad";
-const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 
 test.beforeEach(({ page }) => {
   test.slow();
@@ -52,7 +52,7 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
   await clienteNuevo(page, "CLIENTE TEXTO CON LOGO V73");
   await sinCompuertaPorOmision(page);
   await alCarrito(page, "CACSML0A2203C");
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await expect(page.getByTestId("que-va-en-la-posicion")).toBeVisible({ timeout: 15_000 });
   await elegirLogotipo(page);
@@ -341,7 +341,7 @@ test("polo: texto arriba a 5 cm y abajo a 2 cm del logotipo arrastrando el texto
   await clienteNuevo(page, "CLIENTE PREVIA POLO P4");
   await sinCompuertaPorOmision(page);
   await alCarrito(page, "PLCSTPCJ6316C");
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await expect(page.getByTestId("que-va-en-la-posicion")).toBeVisible({ timeout: 15_000 });
   await elegirLogotipo(page);

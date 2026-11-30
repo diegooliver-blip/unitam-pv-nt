@@ -8,8 +8,8 @@ test("carrito: «Editar logotipo nuevo» bajo la lista; resumen: carrusel con mi
   await alCarrito(page, "CACSMC0A2979C", 1);
   await alCarrito(page, "BAISTCBA6830U", 3);
   await alCarrito(page, "PLCSCR0A3715U", 2);
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  const hoja = page.getByRole("dialog", { name: "Carrito del pedido" });
+  await page.getByTestId("ver-pedido-y-continuar").click();
+  const hoja = page.getByTestId("panel-del-pedido");
   await expect(hoja).toBeVisible();
   const nuevo = hoja.getByTestId("editar-logotipo-nuevo");
   /* Desde la segunda vuelta del 16-oct vive debajo de la lista (donde

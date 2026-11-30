@@ -1111,7 +1111,7 @@ function cargos(e: EntradaDelPdf): Seccion {
   for (const concepto of marcados) {
     bloques.push({
       tipo: "nota",
-      texto: `«${concepto}» es un cargo DEMO: su tarifa no sale de ninguna fuente documentada de UNITAM.`,
+      texto: `«${concepto}» es un cargo por confirmar: su tarifa todavía no sale de una fuente de UNITAM.`,
       marca: "DEMO",
     });
   }
@@ -1299,12 +1299,12 @@ function firma(e: EntradaDelPdf): Seccion {
       renglones: [
         ev.sha256Preview === SIN_SIMULADOR
           ? {
-              etiqueta: "Simulación (preview)",
+              etiqueta: "Simulación sobre la prenda",
               valor: SIN_SIMULADOR,
               marca: "PENDIENTE",
               porque: "El simulador sobre tela no existe todavía. El hueco se declara.",
             }
-          : { etiqueta: "Simulación (preview)", valor: ev.sha256Preview },
+          : { etiqueta: "Simulación sobre la prenda", valor: ev.sha256Preview },
         { etiqueta: "Posición sobre la prenda", valor: ev.sha256Posicion },
         { etiqueta: "Parámetros del pedido", valor: ev.sha256Params },
         { etiqueta: "Folio provisional", valor: ev.folioProvisional },

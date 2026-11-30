@@ -145,7 +145,7 @@ export type PedidoPvArmado = {
 const r2 = (n: number): number => Math.round(n * 100) / 100;
 
 export const MOTIVO_CARGO_SIN_SKU = (concepto: string, monto: number) =>
-  `«${concepto}» ($${monto.toFixed(2)}) no tiene artículo de servicio en el ERP (IV00101 sin SKU de express ni de recorte de manga, consultado 2026-10-08): no viaja como partida de pvpedmod y su monto es de demostración`;
+  `«${concepto}» ($${monto.toFixed(2)}) no tiene artículo de servicio en el ERP (IV00101 sin SKU de Pedido Fast ni de recorte de manga, consultado 2026-10-08): no viaja como partida de pvpedmod y su monto está por confirmar`;
 
 export function armarPedidoPv(
   entrada: EntradaPedidoPv,

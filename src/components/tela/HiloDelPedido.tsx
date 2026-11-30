@@ -268,7 +268,13 @@ export function HiloDelPedidoVista({
                   onClick={tocable ? () => onIrA?.(e.paso) : undefined}
                   data-falta={e.falta?.length ? "" : undefined}
                   data-completo={e.completo ? "" : undefined}
-                  aria-label={`${e.titulo}: ${e.valor}${e.ejemplo ? " (ejemplo)" : ""}${
+                  /* El nombre accesible contiene lo que se ve, «N pendientes»
+                   * incluido (WCAG 2.5.3; v44 · P3, e2e v44-p3-vocabulario). */
+                  aria-label={`${e.titulo}: ${e.valor}${
+                    e.pendientes
+                      ? ` ${e.pendientes} ${e.pendientes === 1 ? "pendiente" : "pendientes"}`
+                      : ""
+                  }${e.ejemplo ? " (ejemplo)" : ""}${
                     e.falta?.length ? `. Falta: ${e.falta.join(" ")}` : ""
                   }${tocable ? ". Ir a este paso" : ""}${
                     motivo && !e.valor.startsWith("Falta:") ? `. Falta: ${motivo}` : ""

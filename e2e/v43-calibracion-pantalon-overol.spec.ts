@@ -40,7 +40,7 @@ const CASOS = [
   { sku: "JQHSCBAB5510C", familia: /Hospital/i, zona: "Pecho izquierdo", x: 66, y: 30 },
 ] as const;
 
-const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 
 /** OLA 24-NOV: un LOGOTIPO del índice, no un texto. Con texto tomado sólo se
  *  dibujan los puntos con posiciones de texto (R5: pechos, en su clave de
@@ -62,7 +62,7 @@ for (const caso of CASOS) {
     await clienteNuevo(page, `CLIENTE ${caso.sku}`);
     for (const sku of [POLO, caso.sku]) await alCarrito(page, sku);
 
-    await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+    await page.getByTestId("ver-pedido-y-continuar").click();
     await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
     await pasarPrendas(page);
     await logoDelIndice(page);

@@ -35,6 +35,7 @@ import { ContadoresEnVivo, EditorDePartida } from "@/components/EditorDePartida"
 import { useEffect, useState } from "react";
 import "@/components/flujo/prendas-tela.css";
 import { EstadoVacio } from "./estados/EstadoVacio";
+import { TEXTOS } from "@/lib/textos";
 
 /* EL CARRITO, ABIERTO DESDE EL HEADER.
  *
@@ -132,7 +133,8 @@ export function CarritoHoja({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Carrito del pedido"
+          aria-label={TEXTOS.pedido.nombre}
+          data-testid="panel-del-pedido"
           onClick={(ev) => ev.stopPropagation()}
           className={`prendas-hoja flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-[28px] sm:max-w-xl carrito-hoja vidrio-menu ${
             saliendo ? "sheet-down" : "sheet-up"
@@ -140,7 +142,7 @@ export function CarritoHoja({
         >
           <header className="flex shrink-0 items-center gap-2.5 border-b border-dashed border-[var(--tela-papel-borde)] px-5 py-3.5">
             <ShoppingCart className="size-5 shrink-0 text-[var(--tela-azure)]" />
-            <h2 className="prendas-hoja__titulo text-xl">Carrito</h2>
+            <h2 className="prendas-hoja__titulo text-xl">{TEXTOS.pedido.nombre}</h2>
             {totales.prendas > 0 && (
               <span className="rounded-full bg-[var(--tela-navy)] px-2.5 py-0.5 text-xs font-bold tabular-nums text-white">
                 {totales.partidas} · {totales.prendas} {totales.prendas === 1 ? "pza" : "pzas"}
@@ -156,13 +158,14 @@ export function CarritoHoja({
                 }}
                 className="ml-auto inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[var(--tela-papel-borde)] px-3.5 text-sm font-semibold text-destructive hover:bg-destructive/5"
               >
-                <Trash2 className="size-4" aria-hidden /> Vaciar carrito
+                <Trash2 className="size-4" aria-hidden /> {TEXTOS.pedido.vaciar}
               </button>
             )}
             <button
               type="button"
               onClick={onCerrar}
-              aria-label="Cerrar el carrito"
+              aria-label={TEXTOS.pedido.cerrar}
+              data-testid="cerrar-pedido"
               className={`prendas-flecha shrink-0 ${partidas.length > 0 && !folio ? "" : "ml-auto"}`}
               style={{ width: 48, height: 48 }}
             >
@@ -176,7 +179,7 @@ export function CarritoHoja({
               data-testid="carrito-vaciado"
               className="mx-4 mt-3 flex items-center gap-3 rounded-2xl bg-[var(--tela-navy)] px-4 py-2.5 text-sm text-white"
             >
-              <span className="flex-1">Se vació el carrito.</span>
+              <span className="flex-1">{TEXTOS.pedido.vaciado}</span>
               <button
                 type="button"
                 data-testid="deshacer-vaciar"
@@ -196,7 +199,7 @@ export function CarritoHoja({
                * nada" deja a quien atiende preguntándose si se le borró algo. */
               <EstadoVacio
                 icono={ShoppingCart}
-                titulo="Todavía no hay prendas en el pedido"
+                titulo={TEXTOS.pedido.vacioTitulo}
                 detalle="Elige una prenda del catálogo y marca cuántas piezas lleva cada talla."
                 accion={{ texto: "Ir al catálogo", onClick: onCerrar }}
               />
@@ -355,7 +358,7 @@ export function CarritoHoja({
                                   piezas,
                                 });
                               }}
-                              aria-label={`Quitar ${p.descripcion} del carrito`}
+                              aria-label={TEXTOS.pedido.quitar(p.descripcion)}
                               className="press mt-1 inline-grid size-11 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
                             >
                               <Trash2 className="size-4" />

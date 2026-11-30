@@ -1,7 +1,7 @@
 # Dudas de la plataforma
 
-**¿Puedo levantar el pedido sin hablarle a RENO?** Sí. El chat es un atajo; los
-cuatro pasos funcionan solos.
+**¿Puedo levantar el pedido sin hablarle a RENO?** Sí. El chat es un atajo; la
+pantalla funciona sola.
 
 **¿RENO puede firmar por mí?** No. Ni firmar, ni marcar el consentimiento, ni
 activar el bordado, ni generar la vista, ni confirmar. Esos seis toques son la
@@ -9,7 +9,7 @@ constancia de que el cliente vio y aprobó; los dan sus dedos.
 
 **¿Se pierde lo capturado si regreso un paso?** No. El botón Atrás no borra nada.
 
-**¿Qué pasa si me equivoco de camino en la bienvenida?** Se regresa con Atrás y se
+**¿Qué pasa si me equivoco de camino en Inicio?** Se regresa con Atrás y se
 elige el otro.
 
 **¿RENO ve mis datos?** Solo el nombre y lo que lleva el pedido. No maneja RFC ni

@@ -431,6 +431,25 @@ export const PedidoEnLista = z.object({
 });
 export type PedidoEnLista = z.infer<typeof PedidoEnLista>;
 
+/** v44 · «Lo que suele comprar» (Diego, 2026-11-30). `GET /clientes/:clave/prendas?meses=24`:
+ *  lo que el cliente compró, agregado por modelo de 13 y talla, en los últimos
+ *  `meses` (pvPedidos ⋈ pvPedMod, sin cancelados por `Pvcatestatus.Descripcion`,
+ *  sólo clases PT_ menos PT_CONCEPT). `compras` trae cada pedido distinto con
+ *  su fecha y sus piezas en esa talla: la afinidad decae por pedido
+ *  (`src/lib/habituales.ts`). Sin RFC, sin nombre, sin montos. */
+export const PrendaCompradaDelErp = z.object({
+  /** `pvPedMod.clave` recortada a 13 (modelo + color). */
+  modelo: z.string(),
+  talla: z.string(),
+  piezas: z.number(),
+  /** Pedidos distintos (sucursal + serie + folio) que la contienen. */
+  pedidos: z.number().int(),
+  /** `MAX(pvPedidos.fechagen)` (ISO). */
+  ultimaFecha: z.string(),
+  compras: z.array(z.object({ pedido: z.string(), fecha: z.string(), piezas: z.number() })),
+});
+export type PrendaCompradaDelErp = z.infer<typeof PrendaCompradaDelErp>;
+
 export const LogoDePartidaDelErp = z.object({
   /** `pvPedKitLog.logo` (LN…): la clave del logotipo en `pvCatLogotipos`. */
   logo: z.string(),

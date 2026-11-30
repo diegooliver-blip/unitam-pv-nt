@@ -39,7 +39,7 @@ async function subir(page: Page, color: string, nombre: string) {
 async function dosLogotiposSinPosicion(page: Page) {
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
   await alCarrito(page, "polo", 2);
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await marcarDesdeElCarrito(page, /POLO/i);
   await subir(page, "#c0392b", "logo-1.png");
   await page.getByTestId("otro-logotipo").getByTestId("agregar-otro-logotipo").click();

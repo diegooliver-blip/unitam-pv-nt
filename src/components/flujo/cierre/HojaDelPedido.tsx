@@ -525,7 +525,7 @@ export function HojaDelPedido() {
               <td>{formatoMXN(vista.personalizaciones)}</td>
             </tr>
             <tr className="hoja-resumen__hijo">
-              <td>Total de logos</td>
+              <td>Total de logotipos</td>
               <td>{n(resumen.logos.piezas)}</td>
               <td>{formatoMXN(vista.logos.importe)}</td>
             </tr>

@@ -271,7 +271,7 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
   {
     nombre: "quitar_logo",
     descripcion:
-      "Quita el bordado de una o varias posiciones de una partida. ÁMBAR: primero desambigua. Si el pedido trae más de un bordado y el cliente dijo «quítame el logo» sin decir cuál, pregunta con las opciones tocables; solo cuando quede uno llamas a la herramienta. La plataforma confirma con el eco exacto («¿Quito el logo ACME del pecho izquierdo de la filipina azul?») y deja «Deshacer».",
+      "Quita el bordado de una o varias posiciones de una partida. ÁMBAR: primero desambigua. Si el pedido trae más de un bordado y el cliente dijo «quítame el logo» sin decir cuál, pregunta con las opciones tocables; solo cuando quede uno llamas a la herramienta. La plataforma confirma con el eco exacto («¿Quito el logotipo ACME del pecho izquierdo de la filipina azul?») y deja «Deshacer».",
     riesgo: "ambar",
     lado: "cliente",
     escribe: true,
@@ -316,7 +316,7 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
   {
     nombre: "navegar",
     descripcion:
-      "Lleva la pantalla al paso que corresponde: bienvenida, cliente, prendas, bordado o cerrar. Úsala cuando el cliente pida algo que se hace en otra pantalla, y SIEMPRE que te pidan algo que no puedes hacer —firmar, confirmar, marcar el consentimiento— para dejarlo justo frente al botón. Mueve la pantalla; no toca ningún control.",
+      "Lleva la pantalla a donde corresponde: inicio (`bienvenida`), datos del cliente (`cliente`), prendas (`prendas`), personalizar logotipo (`bordado`) o cerrar (`cerrar`). Úsala cuando el cliente pida algo que se hace en otra pantalla, y SIEMPRE que te pidan algo que no puedes hacer —firmar, confirmar, marcar el consentimiento— para dejarlo justo frente al botón. Mueve la pantalla; no toca ningún control.",
     riesgo: "verde",
     lado: "cliente",
     escribe: false,
