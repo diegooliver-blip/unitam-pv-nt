@@ -147,6 +147,59 @@ async function alEstudioCon(page: Page, sku: string) {
   await expect(page.getByTestId("logotipo-para-asignar").first()).toBeVisible();
 }
 
+/* DESDE EL 30-NOV (Diego: «al arrastrar un logotipo, que me salgan solo las 3
+ * posiciones MÁS usadas, las demás, agregar un botón de "MÁS" y ahí dentro
+ * esconder TODAS las demás»): mientras se arrastra un logotipo sólo se
+ * encienden las 3 + «Más»; los demás puntos se ocultan. Las posiciones de las
+ * 3 se asignan por ARRASTRE (a su zona o a su punto); las demás, por «Más»
+ * (abrir la hoja y elegir la posición por su nombre). Siempre se verifica la
+ * clave exacta en `unitam:borrador`. */
+const zonaTop = (page: Page) => page.getByTestId("zona-top");
+const hojaMas = (page: Page) => page.getByTestId("hoja-mas-posiciones");
+
+/** Arrastra `desde` y, con el gesto ya vivo (las 3 y «Más» sólo salen al
+ *  arrastrar), suelta en lo que diga `hacia`. */
+async function arrastrarHasta(
+  page: Page,
+  desde: Locator,
+  hacia: () => Promise<{ x: number; y: number }>,
+) {
+  const o = await centro(desde);
+  await page.mouse.move(o.x, o.y);
+  await page.mouse.down();
+  await page.mouse.move(o.x + 30, o.y - 30, { steps: 6 });
+  await page.waitForTimeout(150);
+  const a = await hacia();
+  await page.mouse.move(a.x, a.y, { steps: 16 });
+  await page.waitForTimeout(150);
+  await page.mouse.up();
+  await page.waitForTimeout(400);
+}
+
+/** Por «Más»: soltar en «Más», y en la hoja elegir la posición POR SU NOMBRE
+ *  (el primer nombre de `nombres` que la hoja ofrezca libre). */
+async function porMas(page: Page, desde: Locator, nombres: RegExp[]) {
+  await arrastrarHasta(page, desde, () => centro(page.getByTestId("zona-mas")));
+  await expect(hojaMas(page)).toBeVisible();
+  const ops = hojaMas(page).locator('[data-testid="mas-posicion"]:enabled');
+  for (const n of nombres) {
+    const op = ops.filter({ has: page.locator("span", { hasText: n }) }).first();
+    if ((await op.count()) === 0) continue;
+    const nombre = (await op.locator("span").first().textContent())!;
+    const clave = (await op.getAttribute("data-clave"))!;
+    const antes = JSON.stringify(await puestas(page));
+    await op.click();
+    await expect(hojaMas(page)).toHaveCount(0);
+    await expect
+      .poll(async () => JSON.stringify(await puestas(page)), { timeout: 4000 })
+      .not.toBe(antes)
+      .catch(() => {});
+    return { clave, nombre };
+  }
+  await page.keyboard.press("Escape");
+  return null;
+}
+
 /** Casos 0, 9, 2, 9b, 1, 4, 3 y 10 con logotipos de la tira. */
 async function barridoDeLogotipos(page: Page, tag: string) {
   const tira = page.getByTestId("logotipo-para-asignar");
@@ -157,50 +210,49 @@ async function barridoDeLogotipos(page: Page, tag: string) {
   expect.soft(nPecho, `${tag} 0: abre de frente`).toBeGreaterThan(0);
   await page.screenshot({ path: `${FINAL}/${tag}-0-estudio.png` });
 
-  /* 9 · Soltar fuera de la prenda: nada cambia. */
+  /* 9 · Soltar fuera de la prenda y de las zonas: nada cambia. */
   const a9 = await puestas(page);
-  await arrastrar(page, tira.first(), { x: 1200, y: 600 });
+  await arrastrar(page, tira.first(), { x: 5, y: 400 });
   expect.soft(await puestas(page), `${tag} 9`).toEqual(a9);
 
-  /* 2 · Zona con varias: selector; la 2.ª opción cae exacta. */
-  const a2 = await puestas(page);
-  await arrastrar(page, tira.first(), await centro(pecho(page).first()));
-  const sel2 = await elegirSiPregunta(page, 1, `${FINAL}/${tag}-2-selector.png`);
+  /* 2 · Una de las 3, por ARRASTRE a su zona: cae EXACTA en su clave. */
+  let clave2 = "";
+  await arrastrarHasta(page, tira.first(), async () => {
+    await expect(zonaTop(page)).toHaveCount(3);
+    clave2 = (await zonaTop(page).first().getAttribute("data-clave"))!;
+    return centro(zonaTop(page).first());
+  });
   const d2 = await puestas(page);
-  const clave2 = sel2 ?? Object.keys(d2).find((c) => !(c in a2)) ?? "";
-  console.log(tag, "CASO2 selector", Boolean(sel2), clave2, JSON.stringify(d2));
-  expect.soft(sel2, `${tag} 2: salió el selector`).not.toBeNull();
-  expect.soft(d2[clave2], `${tag} 2: en ${clave2}`).toMatch(/^L:/);
+  console.log(tag, "CASO2 de las 3", clave2, JSON.stringify(d2));
+  expect.soft(d2[clave2], `${tag} 2: en ${clave2}`).toBe("L:LN00001");
   await enSuZona(page, clave2, `${tag} 2`);
+  await page.screenshot({ path: `${FINAL}/${tag}-2-de-las-3.png` });
 
-  /* 9b · Escape con el selector abierto: nada cambia. */
-  if ((await pecho(page).count()) > 0) {
-    const a9b = await puestas(page);
-    await arrastrar(page, tira.last(), await centro(pecho(page).first()));
-    if (await menu(page).isVisible()) await page.keyboard.press("Escape");
-    await expect.soft(menu(page)).toBeHidden();
-    expect.soft(await puestas(page), `${tag} 9b`).toEqual(a9b);
-  }
+  /* 9b · «Más» y Escape con la hoja abierta: nada cambia. */
+  const a9b = await puestas(page);
+  await arrastrarHasta(page, tira.last(), () => centro(page.getByTestId("zona-mas")));
+  await expect.soft(hojaMas(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect.soft(hojaMas(page)).toHaveCount(0);
+  expect.soft(await puestas(page), `${tag} 9b`).toEqual(a9b);
 
-  /* 1 · Otra zona libre (no pecho): una clave nueva, exacta si se eligió. */
-  /* De frente: una zona cuya marca se vea de frente (la manga se pinta en su
-   * vista lateral y no se podría arrastrar contra el pecho en el caso 4). */
-  const otra = noPecho(page)
-    .filter({
-      hasNot: page.locator(
-        "xpath=self::*[contains(@data-posicion,'anga') or contains(@data-posicion,'Puño')]",
-      ),
-    })
-    .first();
-  const zona1 = await otra.getAttribute("data-posicion");
+  /* 1 · Una que NO es de las 3 (de frente: cuello primero; ni manga ni puño,
+   * que se pintan en su vista lateral), por «MÁS» y su nombre: exacta. */
   const a1 = await puestas(page);
-  await arrastrar(page, tira.last(), await centro(otra));
-  const sel1 = await elegirSiPregunta(page, 0);
+  const m1 = await porMas(page, tira.last(), [/^Cuello derecho$/, /^Cuello/, /^(?!Manga|Puño)/]);
+  const clave1 = m1?.clave ?? "";
   const d1 = await puestas(page);
-  const clave1 = Object.keys(d1).find((c) => !(c in a1)) ?? "";
-  console.log(tag, "CASO1", zona1, sel1, clave1, JSON.stringify(d1));
-  expect.soft(clave1, `${tag} 1: clave nueva en ${zona1}`).not.toBe("");
-  if (sel1) expect.soft(clave1, `${tag} 1: la elegida`).toBe(sel1);
+  console.log(
+    tag,
+    "CASO1 por Más",
+    m1?.nombre,
+    clave1,
+    JSON.stringify(a1),
+    "→",
+    JSON.stringify(d1),
+  );
+  expect.soft(clave1, `${tag} 1: se eligió en «Más»`).not.toBe("");
+  expect.soft(d1[clave1], `${tag} 1: en ${clave1}`).toBe("L:LN00002");
   if (clave1) await enSuZona(page, clave1, `${tag} 1`);
 
   /* 4 · Puesto → zona ocupada por otro logotipo: intercambian. */
@@ -214,15 +266,34 @@ async function barridoDeLogotipos(page: Page, tag: string) {
     expect.soft(d4[clave2], `${tag} 4: ${clave2}`).toBe(a4[clave1]);
   }
 
-  /* 3 · Puesto → otra zona libre: se muda, la vieja vacía. */
-  if (clave1 && (await pecho(page).count()) > 0) {
+  /* 3 · Puesto → el PUNTO VERDE de otra de las 3, libre: se muda EXACTO a esa
+   * clave y la vieja queda vacía (si ningún punto de las 3 libre se ve de
+   * frente, su zona junto a la prenda). */
+  if (clave1) {
     const a3 = await puestas(page);
-    await arrastrar(page, marca(page, clave1), await centro(pecho(page).first()));
-    const sel3 = await elegirSiPregunta(page, 1);
+    let nueva = "";
+    let por = "";
+    await arrastrarHasta(page, marca(page, clave1), async () => {
+      const puntos = page.locator(
+        '[data-testid="posicion-libre-en-la-prenda"][data-top-clave]:visible',
+      );
+      for (let i = 0; i < (await puntos.count()); i++) {
+        const t = (await puntos.nth(i).getAttribute("data-top-clave"))!;
+        if (t in a3) continue;
+        [nueva, por] = [t, `punto ${await puntos.nth(i).getAttribute("data-posicion")}`];
+        return centro(puntos.nth(i));
+      }
+      for (let i = 0; i < (await zonaTop(page).count()); i++) {
+        const t = (await zonaTop(page).nth(i).getAttribute("data-clave"))!;
+        if (t in a3) continue;
+        [nueva, por] = [t, "zona"];
+        return centro(zonaTop(page).nth(i));
+      }
+      return { x: 5, y: 400 };
+    });
     await expect.poll(async () => (await puestas(page))[clave1]).toBeUndefined();
     const d3 = await puestas(page);
-    const nueva = sel3 ?? Object.keys(d3).find((c) => !(c in a3)) ?? "";
-    console.log(tag, "CASO3", sel3, JSON.stringify(a3), "→", JSON.stringify(d3));
+    console.log(tag, "CASO3", por, nueva, JSON.stringify(a3), "→", JSON.stringify(d3));
     expect.soft(d3[clave1], `${tag} 3: vieja vacía`).toBeUndefined();
     expect.soft(d3[nueva], `${tag} 3: en ${nueva}`).toBe(a3[clave1]);
     if (nueva) await enSuZona(page, nueva, `${tag} 3`);
