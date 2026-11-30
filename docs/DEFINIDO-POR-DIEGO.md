@@ -2889,3 +2889,11 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   servidores) no la alcanza ningún celular; sólo la VPN. En la compilación para IIS el QR lleva a la dirección
   pública (`VITE_URL_PUBLICA`), el celular sube ahí y el servidor de IIS lo recoge por `/api/relevo-logo` (de
   servidor a servidor). Requiere salida a internet (HTTPS) del servidor de IIS.
+
+## 2026-11-30 · Temporada de diciembre en la fecha de entrega (v44 · 8A)
+
+- **En diciembre se suman 5 días a la fecha de entrega, aunque sea Super Fast** (Diego, 30-nov-2026: «si es
+  DICIEMBRE, agregar 5 días a la fecha de entrega aunque sea SUPER FAST»). La temporada es un dato
+  (`datos-reales/negocio/temporadas-de-entrega.json`), la regla vive en `src/lib/entrega/temporada.ts` y se aplica
+  a la fecha del plazo que viaja al punto de venta (`fechaent`). El comprobante enseña la fecha para el cliente
+  con su desglose. Prueba: `npm run datos:probar:temporada`.

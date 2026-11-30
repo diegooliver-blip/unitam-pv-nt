@@ -10,6 +10,7 @@ import { llaveDeLogo } from "@/lib/erp/pedido-nt/armar";
 import { refLogoDe } from "@/lib/erp/pedido-pv/logotipos";
 import type { JsonPedidoPv } from "@/lib/erp/pedido-pv/tipos";
 import { CVE_ENTREGA_DE_PRUEBAS, plazosDeSucursal } from "@/lib/erp/plazos-de-entrega";
+import type { EntregaDelPedido } from "@/lib/erp/pedido-pv/armar";
 import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
 import { nombreParaElServidor } from "@/lib/pedido-solicitud";
 import type { fichasConArte } from "@/components/flujo/ficha-del-pedido";
@@ -167,6 +168,7 @@ export function EnvioAlPuntoDeVenta({
   altasNT,
   onFolio,
   onFase,
+  onEntrega,
 }: {
   llave: string | null;
   conArte: ReturnType<typeof fichasConArte>;
@@ -175,6 +177,9 @@ export function EnvioAlPuntoDeVenta({
   onFolio?: ((folio: string) => void) | undefined;
   /** En qué va el envío: «Siguiente cliente» pregunta si aún no llegó. */
   onFase?: ((fase: FaseDelEnvio) => void) | undefined;
+  /** La fecha para el cliente con su desglose (v44 · 8A): la MISMA que viaja
+   *  como `fechaent`. El comprobante la enseña aunque esta caja vaya en silencio. */
+  onEntrega?: ((entrega: EntregaDelPedido | null) => void) | undefined;
 }) {
   const plazos = useMemo(() => plazosDeSucursal(SUCURSAL_DEL_ENVIO), []);
   const [cveEntrega, setCveEntrega] = useState<string>(CVE_ENTREGA_DE_PRUEBAS);
@@ -198,6 +203,14 @@ export function EnvioAlPuntoDeVenta({
   useEffect(() => {
     if (folioPv) onFolio?.(folioPv);
   }, [folioPv, onFolio]);
+  const entregaDelPlan = plan.envio.entrega;
+  const llaveEntrega = entregaDelPlan
+    ? `${entregaDelPlan.fechaFinal}|${entregaDelPlan.fechaBase}|${entregaDelPlan.ajustes.length}`
+    : "";
+  useEffect(() => {
+    onEntrega?.(entregaDelPlan);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- cambia sólo cuando cambia la fecha
+  }, [llaveEntrega, onEntrega]);
   useEffect(() => {
     if (!saliendo) onFase?.(estado.fase);
   }, [estado.fase, onFase, saliendo]);

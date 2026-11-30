@@ -578,6 +578,10 @@
   ],
   "bitacora": [
     {
+      "fecha": "2026-11-30T21:00:00-06:00",
+      "texto": "v44 · 8A: temporada de diciembre (+5 días hábiles, también en Super Fast) sumada a la fecha de entrega que va al punto de venta, con su desglose en el comprobante. Las temporadas son una tabla de datos."
+    },
+    {
       "fecha": "2026-11-23T20:00:00-06:00",
       "texto": "Upgrade de la previsualización: motor de escena único, logo y texto en el mismo pecho, satín en el texto, arriba/abajo con cm y estudio interactivo. Textos con clave y tope de 3 renglones. Ajustes de carrito, buscador y catálogo."
     },

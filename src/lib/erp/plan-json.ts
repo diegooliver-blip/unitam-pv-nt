@@ -14,7 +14,12 @@ import {
   entradaDesdeEleccion,
   type EntradaDelAlta,
 } from "@/lib/alta-nt/armar";
-import { armarPedidoPv, pendienteEnClaro, type ExtrasPedidoPv } from "@/lib/erp/pedido-pv/armar";
+import {
+  armarPedidoPv,
+  pendienteEnClaro,
+  type EntregaDelPedido,
+  type ExtrasPedidoPv,
+} from "@/lib/erp/pedido-pv/armar";
 import { altaDelClienteNuevo, type AltaClienteNt } from "@/lib/erp/pedido-pv/alta-cliente";
 import type { JsonPedidoPv, TipoDePendiente } from "@/lib/erp/pedido-pv/tipos";
 import { bordadosDeRenglon, type Eleccion, type Encabezado, type Partida } from "@/lib/calculo";
@@ -78,6 +83,8 @@ export type EnvioPedidoPv = {
   /** Los mismos, agrupados por de quién dependen (`TipoDePendiente`). */
   porTipo: Record<TipoDePendiente, string[]>;
   json: JsonPedidoPv;
+  /** La fecha de entrega con su desglose (plazo + temporada, v44 · 8A). */
+  entrega: EntregaDelPedido | null;
   /** Cliente nuevo: los parámetros de `spu_GuardaCliente` que el bridge
    *  ejecuta ANTES del pedido (`alta-cliente.ts`, `bridge/alta-cliente.ts`). */
   clienteNuevo?: AltaClienteNt;
@@ -337,6 +344,7 @@ export function envioPedidoPvDelPlan(e: EntradaDelPlan): EnvioPedidoPv {
       erp: pendientesTodos.filter((p) => p.tipo === "erp").map(pendienteEnClaro),
     },
     json: r.json,
+    entrega: r.entrega,
     ...(alta.datos ? { clienteNuevo: alta.datos } : {}),
   };
 }

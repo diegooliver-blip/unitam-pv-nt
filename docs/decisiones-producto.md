@@ -137,3 +137,14 @@ su propia verificación, no como efecto secundario de otra tarea.
   "versión limpia de Diseño" no se puede medir si el trazador mejora o empeora.
 - **Qué telas admiten qué técnica** no está en ninguna tabla del ERP. Se buscó.
   Es una pregunta para Bordado.
+
+## v44 · decisiones autónomas
+
+| Proyecto | Decisión | Alternativa descartada | Por qué | Cómo revertir |
+|---|---|---|---|---|
+| 8A | Los 5 días de diciembre se cuentan **hábiles** (sin sábado ni domingo) | Días naturales | El plazo del NT cuenta hábiles (`EditorPedido.cs:1387-1402`); el default del prompt es «la misma unidad que el ERP» | `unidad: "naturales"` en `temporadas-de-entrega.json` |
+| 8A | Activación conservadora: aplica si se levanta en temporada **o** si la fecha del plazo cae en ella | Sólo por fecha de levantamiento | Un pedido del 30-nov que se entrega el 3-dic también se atrasa | Quitar `porEntrega` en `aplicarTemporada` |
+| 8A | Aplica a Super Fast y a normal | Sólo Super Fast | Diego: «aunque sea SUPER FAST» implica también el normal | `aplicaA` en la tabla |
+| 8A | Una fecha **capturada a mano** no recibe temporada | Sumársela también | La capturada es la que ya se acordó con el cliente; hoy ninguna pantalla la captura | `armar.ts`, rama `capturada` |
+| 8A | La tabla de temporadas vive en un JSON del repo (cambiarla requiere publicar) | Panel editable sin desplegar | 8A tenía que salir hoy; el panel editable queda para 8B/8C (C36 sigue pendiente) | — |
+| 8A | Sin calendario de días inhábiles del ERP: sólo se saltan fines de semana | Inventar festivos | NO verificado que el ERP tenga calendario; no se inventa | — |

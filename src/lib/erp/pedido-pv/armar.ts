@@ -10,6 +10,7 @@ import {
   SUCURSAL_DEL_ENVIO_LOCAL,
 } from "@/lib/erp/entrega-domicilio";
 import { superFastDelPedido } from "@/lib/erp/marca-super-fast";
+import { aplicarTemporada, type FechaConTemporada } from "@/lib/entrega/temporada";
 import { IVA_FIJO, SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
 import {
   CVE_ENTREGA_DE_PRUEBAS,
@@ -91,8 +92,20 @@ export function fechaDiasHabiles(hoy: Date, dias: number): string {
   return fin.toISOString().slice(0, 10).replaceAll("-", "");
 }
 
+/** La fecha de entrega con su desglose (v44 · 8A): de dónde sale y qué se le
+ *  sumó. `null` cuando no hay fecha (sin plazo válido ni captura). */
+export type EntregaDelPedido = FechaConTemporada & {
+  origen: "plazo" | "capturada";
+  plazo: { clave: string; descripcion: string; dias: number } | null;
+};
+
+/** yyyymmdd de un instante, en la hora de Tampico. */
+export const diaEnTampico = (d: Date): string =>
+  new Date(d.getTime() + DESFASE_MX_MS).toISOString().slice(0, 10).replaceAll("-", "");
+
 export type PedidoPvArmado = {
   json: JsonPedidoPv;
+  entrega: EntregaDelPedido | null;
   pendientes: Pendiente[];
   /** Sin pendientes de captura ni de plataforma (sistemas/erp son avisos). */
   listoParaEnviar: boolean;
@@ -249,15 +262,37 @@ export function armarPedidoPv(
   /* fechaent: la capturada; si no, la que el NT pone sola al elegir el plazo,
    * hoy + sus días HÁBILES (EditorPedido.cs:1387-1402, `fechaDiasHabiles`). */
   const fecha = sol.entrega.fechaEntrega.trim();
-  const diasDelPlazo = plazoValido
-    ? plazosDeSucursal(SUCURSAL_DEL_ENVIO).find((p) => p.clave === cveEntrega)?.dias
-    : undefined;
   const hoy = extras.hoy ?? new Date(registro.levantadoEn);
-  const fechaent = /^\d{4}-\d{2}-\d{2}$/.test(fecha)
-    ? fecha.replaceAll("-", "")
-    : diasDelPlazo != null && !Number.isNaN(hoy.getTime())
-      ? fechaDiasHabiles(hoy, diasDelPlazo)
+  /* v44 · 8A: a la fecha del plazo se le suma la temporada (diciembre +5 días
+   * hábiles, Diego 30-nov-2026, `entrega/temporada.ts`). Una fecha CAPTURADA a
+   * mano es la que se acordó con el cliente y no se toca. */
+  const plazoElegido = plazoValido
+    ? (plazosDeSucursal(SUCURSAL_DEL_ENVIO).find((p) => p.clave === cveEntrega) ?? null)
+    : null;
+  const entrega: EntregaDelPedido | null = /^\d{4}-\d{2}-\d{2}$/.test(fecha)
+    ? {
+        origen: "capturada",
+        plazo: null,
+        fechaBase: fecha.replaceAll("-", ""),
+        fechaFinal: fecha.replaceAll("-", ""),
+        ajustes: [],
+      }
+    : plazoElegido && !Number.isNaN(hoy.getTime())
+      ? {
+          origen: "plazo",
+          plazo: {
+            clave: plazoElegido.clave,
+            descripcion: plazoElegido.descripcion,
+            dias: plazoElegido.dias,
+          },
+          ...aplicarTemporada({
+            fechaBase: fechaDiasHabiles(hoy, plazoElegido.dias),
+            levantadoEl: diaEnTampico(hoy),
+            modalidad: superFastDelPedido(sol.partidas) === "S" ? "super-fast" : "normal",
+          }),
+        }
       : null;
+  const fechaent = entrega?.fechaFinal ?? null;
   if (!fechaent) falta("pedidoEnc.fechaent", "Sin fecha de entrega capturada.", "captura");
 
   /* ── Notas para el taller (MenuDeTamano.tsx, `nota` del bordado) ───────
@@ -443,6 +478,7 @@ export function armarPedidoPv(
 
   return {
     json: salida,
+    entrega,
     pendientes: finalesRenombrados,
     listoParaEnviar: z.success && !finalesRenombrados.some(bloqueaElEnvio),
   };

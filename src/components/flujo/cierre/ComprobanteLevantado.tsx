@@ -17,6 +17,8 @@ import { Celebracion } from "@/components/tela";
 import "./cierre-tela.css";
 import "./cierre-alta-costura.css";
 import { MarcaUnitam } from "@/components/MarcaUnitam";
+import { FechaDeEntrega } from "./FechaDeEntrega";
+import type { EntregaDelPedido } from "@/lib/erp/pedido-pv/armar";
 
 export function ComprobanteLevantado({
   folio,
@@ -46,6 +48,7 @@ export function ComprobanteLevantado({
    * provisional EV… como si fuera el folio (Diego, 2026-10-28: «es un folio
    * falso»). */
   const [folioPv, setFolioPv] = useState<string | null>(null);
+  const [fechaEntrega, setFechaEntrega] = useState<EntregaDelPedido | null>(null);
   const folioVisible = folioPv ?? "Asignando folio…";
   /* «SIGUIENTE CLIENTE» NO TIRA UN PEDIDO QUE NO LLEGÓ (auditoría,
    * 2026-11-12). Sin folio del punto de venta, la tablet es la única copia del
@@ -193,6 +196,7 @@ export function ComprobanteLevantado({
                 </div>
               ))}
             </dl>
+            {fechaEntrega && <FechaDeEntrega entrega={fechaEntrega} />}
             {/* EL TOTAL DEL SERVIDOR, no el de la tablet: es el que quedó
              * guardado con el folio. Coinciden al centavo o no habría folio. */}
             <p className="mt-3 border-t-2 border-foreground/15 pt-3 font-display text-4xl font-black tracking-tight tabular-nums text-foreground">
@@ -230,6 +234,7 @@ export function ComprobanteLevantado({
             altasNT={altasNT}
             onFolio={setFolioPv}
             onFase={setFaseEnvio}
+            onEntrega={setFechaEntrega}
           />
         </div>
 

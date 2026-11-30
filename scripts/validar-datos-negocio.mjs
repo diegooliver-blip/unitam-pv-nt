@@ -25,6 +25,7 @@ const ESTADOS = ["REAL", "PARCIAL", "PENDIENTE"];
  * notas, encabezado) no cuenta como valor. */
 const COLECCIONES = [
   "equivalencias",
+  "temporadas",
   "posiciones",
   "tecnicas",
   "tamanos",
