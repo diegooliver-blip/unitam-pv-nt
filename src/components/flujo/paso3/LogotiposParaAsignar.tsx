@@ -67,7 +67,6 @@ export function LogotiposParaAsignar({
   onSoltarEn,
   anchoAlSoltar,
   onArrastrando,
-  excluir,
 }: {
   logotipos: readonly LogotipoParaAsignar[];
   /** La huella del logotipo tomado (o el que va tomado de entrada). */
@@ -83,12 +82,8 @@ export function LogotiposParaAsignar({
   /** v44 · P5: qué logotipo va con el dedo (null al soltar), para enseñar las
    *  3 posiciones más usadas y «Más» junto a la prenda. */
   onArrastrando?: (huella: string | null) => void;
-  /** v44 · P5 (30-nov): zonas que no reciben a ESTE logotipo (los puntos fuera
-   *  de las 3 más usadas, ocultos mientras se arrastra). */
-  excluir?: (huella: string) => (parte: string) => boolean;
 }) {
   const arrastre = useArrastreDelLogo<string>({
-    excluir: (h) => (parte) => excluir?.(h)(parte) ?? false,
     /* Arrastrar toma el logotipo; nunca lo suelta (tocar sí). */
     alTomar: (h) => {
       if (tomado !== h) onTomar(h);

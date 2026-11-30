@@ -1848,10 +1848,7 @@ export function Editor({
    * `principalDeLaZona`. */
   const movimiento = useArrastreDelLogo<string>({
     /* R5: su propia zona no cuenta; soltar ahí lo regresa sin cambiar nada. */
-    excluir: (clave) => (parte) =>
-      Boolean(puntoDeParte(parte)?.claves.includes(clave)) ||
-      /* v44 · P5 (30-nov): un logotipo sólo cae en las 3 o en «Más»; un texto, nunca ahí. */
-      (renglon?.elecciones[clave]?.modo === "texto" ? esZonaRapida(parte) : fueraDelTop(parte)),
+    excluir: (clave) => (parte) => Boolean(puntoDeParte(parte)?.claves.includes(clave)),
     /* R5 (Diego, 25-nov: «sólo se puede poner en pecho izquierdo y derecho y sus
      * variaciones de altura»): arrastrando un TEXTO, toda zona sin posición de
      * texto del pecho se ve «no disponible» y soltar ahí lo regresa. */
@@ -3452,67 +3449,9 @@ export function Editor({
     const g = h ? [...logotipos, ...bancoAjeno].find((x) => x.huella === h) : null;
     return g?.posiciones.some((x) => x.clave === clave) ? "aqui" : "otra";
   };
-  /* SÓLO LAS 3 SOBRE LA PRENDA (Diego, 30-nov: «que me salgan solo las 3
-   * posiciones MÁS usadas, las demás, agregar un botón de "MÁS" y ahí dentro
-   * esconder TODAS las demás»). Con un LOGOTIPO en la mano (arrastrado desde la
-   * tira, uno puesto que se mueve, o tomado con un toque) sólo quedan las 3
-   * zonas + «Más (n)»; de los puntos verdes sólo se ven los de una de las 3
-   * (y soltar ahí coloca en ESA clave). Los demás se ocultan y no reciben el
-   * arrastre: soltar donde estaban regresa el logotipo. Nada se elimina: siguen
-   * en «Más». Un TEXTO no entra aquí: su regla es R5 (25-nov, pecho y «no
-   * disponible»), que ya deja ≤ 2 zonas. */
-  const esTextoEnMano = Boolean(
-    (arrastrandoTira && arrastrandoTira.startsWith("texto:")) ||
-    (movimiento.activo && renglon.elecciones[movimiento.activo.id]?.modo === "texto") ||
-    (!arrastrandoTira &&
-      !movimiento.activo &&
-      zonasPara &&
-      zonasPara === logoSel &&
-      logoActivo?.e.modo === "texto"),
+  const zonasVisibles = Boolean(
+    arrastrandoTira || movimiento.activo || (zonasPara && zonasPara === logoSel),
   );
-  const zonasVisibles =
-    !esTextoEnMano &&
-    Boolean(arrastrandoTira || movimiento.activo || (zonasPara && zonasPara === logoSel));
-  const soloTres = zonasVisibles && rapidas !== null;
-  const topPorParte = new Map<string, string | null>();
-  /** La clave de las 3 que vive en ese punto (la mejor rankeada), o null. */
-  const topDeParte = (parte: string): string | null => {
-    if (!rapidas) return null;
-    if (topPorParte.has(parte)) return topPorParte.get(parte)!;
-    const claves = new Set([
-      ...renglonesDelPunto(parte).map((r) => r.clave),
-      ...(puntoDeParte(parte)?.claves ?? []),
-    ]);
-    const t = rapidas.top.find((x) => claves.has(x.clave))?.clave ?? null;
-    topPorParte.set(parte, t);
-    return t;
-  };
-  /** Un punto de la prenda que NO es destino mientras va un logotipo en la mano. */
-  const fueraDelTop = (parte: string) =>
-    rapidas !== null &&
-    parte !== PARTE_MAS &&
-    claveDeParteTop(parte) === null &&
-    topDeParte(parte) === null;
-  /** Un texto en la mano no va a las zonas de logotipo (las 3 ni «Más»). */
-  const esZonaRapida = (parte: string) => parte === PARTE_MAS || claveDeParteTop(parte) !== null;
-  /** Soltado (o tocado) en un punto de una de las 3: va EXACTO a esa clave si
-   *  está libre; si la ocupa otro bordado, sigue la regla de siempre. */
-  const claveTopLibre = (parte: string) => {
-    const t = topDeParte(parte);
-    return t && ocupadaRapida(t) !== "otra" ? t : null;
-  };
-  /** «Es donde está»: el logotipo en la mano ya está puesto en este punto; su
-   *  punto se sigue viendo aunque no sea de las 3 (no recibe el arrastre). */
-  const esDondeEsta = (parte: string) => {
-    if (!soloTres) return false;
-    const claves = puntoDeParte(parte)?.claves ?? [];
-    if (movimiento.activo) return claves.includes(movimiento.activo.id);
-    const h = arrastrandoTira ?? zonasPara;
-    const g = h ? [...logotipos, ...bancoAjeno].find((x) => x.huella === h) : null;
-    return Boolean(
-      g?.posiciones.some((x) => !estacionadas.has(x.clave) && claves.includes(x.clave)),
-    );
-  };
   /** Coloca en ESA clave: el logotipo de la tira (`huella`) o el bordado ya
    *  puesto que se mueve (`desde`). Igual que escoger en el menú del punto. */
   const colocarEnClave = (
@@ -3605,9 +3544,6 @@ export function Editor({
     if (parte === PARTE_MAS) return setHojaMas({ desde });
     const q = puntoDeParte(parte);
     const eDesde = renglon.elecciones[desde];
-    /* El punto de una de las 3: EXACTO en su clave (si está libre). */
-    const t = eDesde?.modo !== "texto" ? claveTopLibre(parte) : null;
-    if (t) return colocarEnClave(t, { desde });
     /* Mover un texto: a su pecho, sin intercambiar con el logotipo. */
     if (eDesde?.modo === "texto") {
       const [nombre, exacta] = parte.split("#") as [string, string | undefined];
@@ -4362,15 +4298,10 @@ export function Editor({
                       if (!h) setZonasPara(null);
                     }}
                     onSoltar={() => setLogoSel(null)}
-                    excluir={(h) => (parte) =>
-                      h.startsWith("texto:") ? esZonaRapida(parte) : fueraDelTop(parte)
-                    }
                     onSoltarEn={(h, parte, x, y) => {
                       const c = claveDeParteTop(parte);
                       if (c) return colocarEnClave(c, { huella: h });
                       if (parte === PARTE_MAS) return setHojaMas({ huella: h });
-                      const t = h.startsWith("texto:") ? null : claveTopLibre(parte);
-                      if (t) return colocarEnClave(t, { huella: h });
                       soltarLogotipoEn(h, parte, x, y);
                     }}
                     /* El fantasma a la escala con que caerá (Diego, 2026-10-23). */
@@ -6043,7 +5974,6 @@ export function Editor({
                  * dato (`data-espalda-pendiente`), no como letrero sobre la prenda. */}
                 <div
                   className="prenda-coordenadas"
-                  data-solo-tres={soloTres ? "si" : undefined}
                   data-espalda-pendiente={
                     puntosDeEspalda?.pendientes.map((x) => x.nombre).join(" · ") || undefined
                   }
@@ -6099,9 +6029,6 @@ export function Editor({
                           data-soltar-parte={p.parte}
                           data-clave={p.clave}
                           data-puesta={puesta}
-                          data-top-clave={topDeParte(p.parte) ?? undefined}
-                          data-fuera-del-top={fueraDelTop(p.parte) ? "si" : undefined}
-                          data-es-donde-esta={esDondeEsta(p.parte) ? "si" : undefined}
                           title={`${p.nombre} · ocupada`}
                           className="prenda-libre prenda-libre--ocupada"
                           style={{ left: `${enc.xPct}%`, top: `${enc.yPct}%` }}
@@ -6165,10 +6092,6 @@ export function Editor({
                           /* En el estudio la prenda es el mapa: con un logotipo a la
                            * mano, tocar un punto libre lo pone ahí también desde
                            * «Tamaño y ajustes» (activar lo enfoca con su tamaño). */
-                          /* Con las 3 a la vista, el punto de una de las 3 la pone EXACTA. */
-                          const t = soloTres ? claveTopLibre(p.parte) : null;
-                          if (t)
-                            return colocarEnClave(t, { huella: zonasPara ?? logoSel ?? undefined });
                           if (seccion === "donde" || logoActivo) return ponerEnParte(p.parte);
                           setAMano(null);
                           setSeccion("donde");
@@ -6184,8 +6107,6 @@ export function Editor({
                             : undefined
                         }
                         data-clave={p.clave}
-                        data-top-clave={topDeParte(p.parte) ?? undefined}
-                        data-fuera-del-top={fueraDelTop(p.parte) ? "si" : undefined}
                         aria-label={
                           seccion === "donde"
                             ? `${p.nombre}: libre. Poner aquí el logotipo tomado`

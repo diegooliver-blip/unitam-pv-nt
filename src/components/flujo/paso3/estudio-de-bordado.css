@@ -2170,13 +2170,6 @@ body:has([data-testid="estudio-de-arreglo"]) .agregar-otro {
   opacity: 0;
   pointer-events: none;
 }
-/* Con un logotipo en la mano, de los puntos verdes sólo quedan los de las 3
- * (Diego, 30-nov: «las demás… esconder TODAS»); siguen en «Más». El punto
- * donde ya está ese logotipo se sigue viendo. */
-.prenda-coordenadas[data-solo-tres="si"] [data-fuera-del-top="si"]:not([data-es-donde-esta="si"]) {
-  visibility: hidden;
-  pointer-events: none;
-}
 .zonas-rapidas__zona {
   display: grid;
   justify-items: start;

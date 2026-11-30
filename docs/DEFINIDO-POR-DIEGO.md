@@ -2887,7 +2887,6 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
 ## 2026-11-25 (noche 3) · Barrido del arrastre
 
 - Diego: «BARRIDO COMPLETO de la función de arrastre y asignación… asignando cada cosa EXACTAMENTE en la posición que se desee». Matriz permanente `e2e/v98-barrido-arrastre.spec.ts` (ratón, 1536×730, clave exacta en `unitam:borrador` y la marca `[data-se-mueve]` de esa clave dentro de la prenda), en camisa CACSML0A2203C y playera PLCSTPCJ6316C: `npx playwright test -c e2e/v98.config.ts` contra un build levantado (REPRO_URL).
-  **Desde el 2026-11-30 (orden de Diego: «al arrastrar un logotipo, que me salgan solo las 3 posiciones MÁS usadas, las demás, agregar un botón de "MÁS" y ahí dentro esconder TODAS las demás»)** las posiciones que no están entre las 3 más usadas se asignan en el barrido por «Más» (abrir la hoja y elegir la posición por su nombre, p. ej. «Cuello derecho»); las que sí están entre las 3, por arrastre (a su zona o a su punto verde). La clave exacta en `unitam:borrador` se verifica igual.
 - Con logotipos «sin posición» y nada puesto, el estudio abre de FRENTE (antes abría en la vista de la manga porque el cajón vacío vivía en una clave de manga).
 - Un texto junto a su logotipo arrastrado DE LADO se muda al punto donde se suelta (selector de posiciones de texto si hay varias; fuera del pecho, no disponible y regresa). Arrastrarlo arriba/abajo sigue pasándolo arriba/abajo del logotipo.
 - Clic derecho sobre un texto en una clave de texto del ERP fuera de las claves de la fila (p. ej. 080701, «abajo del logotipo») abre sus posiciones de texto del pecho.
@@ -3006,10 +3005,6 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   «Más» abre una hoja con TODAS las demás válidas por región (Frente, Espalda, Mangas, Cuello, Otras) y
   buscador. Orden: lo que ya usa el cliente → uso real 6 meses → clase → orden del ERP. También con
   toque (tomar el logotipo y tocar la zona). e2e `v44-p5-tres-posiciones.spec.ts`.
-  **Con un logotipo en la mano (arrastre o toque), los demás puntos verdes se ocultan:** sólo quedan
-  las 3 zonas + «Más» y los puntos de esas 3 (soltar o tocar ahí la pone exacta); soltar donde estaba
-  un punto oculto regresa el logotipo. El punto donde ya está ese logotipo se sigue viendo. En reposo
-  se ven todos. El texto sigue con su regla del 25-nov (pecho, «no disponible»).
 - **Avisos por prenda en el estudio:** una zona, un aviso a la vez («AVISO», zona resaltada sobre la
   prenda, alternativas). REAL importante → «Ya se lo dije al cliente» (quién y cuándo), viaja a las
   observaciones del pedido, al resumen del cierre y al PDF. REAL que impide → no deja generar ahí.

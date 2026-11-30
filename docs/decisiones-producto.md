@@ -460,31 +460,3 @@ máxima. «Quién» = agente de la tablet · sucursal. `pvpedobserv.observacione
 tope de columna; cada línea se recorta a 240 caracteres con «…». La compuerta «Logotipo/Texto» conserva
 `aria-label` «Un logotipo»/«Un texto»: ya sin subtítulo, el texto visible está contenido en el nombre
 (WCAG 2.5.3) y no se migraron las pruebas que lo usan.
-
-## v44 · decisiones autónomas · P5 · Sólo las 3 sobre la prenda (2026-11-30)
-
-**Sustituye la «Decisión» de P5 de arriba** («los puntos verdes NO se esconden al arrastrar»). Manda el
-texto de Diego del 30-nov («al arrastrar un logotipo, que me salgan solo las 3 posiciones MÁS usadas,
-las demás, agregar un botón de "MÁS" y ahí dentro esconder TODAS las demás»), más reciente que el
-barrido v98 del 25-nov.
-
-- **Con un logotipo en la mano** (arrastrado desde la tira, uno puesto que se mueve, o tomado con un
-  toque): las 3 zonas + «Más (n)»; de los puntos verdes sólo se ven los que contienen una de las 3
-  (`data-top-clave`), y soltar o tocar ahí la coloca EXACTA en esa clave si está libre (si la ocupa
-  otro bordado, sigue la regla de siempre: intercambio o selector). Los demás puntos se ocultan
-  (`visibility: hidden` bajo `.prenda-coordenadas[data-solo-tres]`) y además **no se miden** como
-  destino (`excluir` del gesto): soltar donde estaban regresa el logotipo, nunca cae en el oculto más
-  cercano. Nada se elimina: siguen en «Más» y, en reposo, se ven todos.
-- **El punto donde ya está ese logotipo** se sigue viendo aunque no sea de las 3
-  (`data-es-donde-esta`); no recibe el arrastre (su propia zona lo regresa).
-- **Un TEXTO no entra en la regla de 3**: su regla es la del 25-nov (DEFINIDO «El texto sólo se
-  arrastra al pecho»: las zonas sin posición de texto se ven «no disponible»), que ya deja ≤ 2 zonas
-  válidas. Con un texto en la mano las 3 zonas y «Más» (posiciones de logotipo) no salen ni lo reciben.
-  *Propuesta para Diego:* si quiere el texto también sin los puntos «no disponible», es cambiar esa
-  entrada del 25-nov.
-- **Barrido v98** reescrito: las 3 por arrastre (caso 2 a su zona; caso 3 al punto verde de otra de
-  las 3), las demás por «Más» y su nombre (caso 1 «Cuello derecho»; 9b «Más» + Escape). Al soltar un
-  logotipo en un punto ya no sale selector (sigue en el menú del punto y para el texto).
-- Medido (build de producción, `vite preview`): camisa CACSML0A2203C, durante el arrastre 3 zonas +
-  «Más (120)» y 3 puntos visibles (Pecho derecho 0803O2, Pecho izquierdo 0803O0, Manga derecha
-  0801YZ); 7 puntos ocultos. v44-p5 9/9, v98 2/2, v44-p7-aviso 9/9, v44-p2 + v44-p4 9/9.
