@@ -21,6 +21,7 @@ import { bordadosImposibles, falta3D, motivo3D } from "@/lib/limites-logo";
 import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
 import { bordadosDeRenglon } from "@/lib/calculo";
 import { logosSinPosicion, motivoSinPosicion } from "@/lib/logo-sin-posicion";
+import { logosEncimados, motivoEncimados } from "@/lib/logos-encimados";
 import {
   AVISO_NO_CONTINUA,
   medidasFueraDelBastidor,
@@ -252,6 +253,19 @@ export function revisarCierre(
       titulo: "Dónde va el logotipo",
       estado: "bloquea",
       detalle: motivoSinPosicion(l),
+      paso: 2,
+    });
+  /* v46 · A1 · dos logotipos distintos cobrados en la MISMA parte. Con claves
+   * distintas la previa los pinta cada uno en su punto, pero no hay certeza de
+   * que la parte los distinga (alturas de un mismo pecho): AVISA, no bloquea
+   * (coordinación v46, 1-dic). Que no nazcan así lo cuida el Editor
+   * (`cajonParaEstacionar`, `parteConOtroLogotipo`). */
+  for (const l of logosEncimados(partidas))
+    puntos.push({
+      id: `encimados-${l.partida}-${l.parte}`,
+      titulo: "Dónde va el logotipo",
+      estado: "avisa",
+      detalle: motivoEncimados(l),
       paso: 2,
     });
 
