@@ -1670,6 +1670,7 @@ export function Editor({
       const barra = document.querySelector<HTMLElement>(".estudio-acciones");
       if (!esc || esc.hidden || !barra) {
         ed.style.removeProperty("--bajo-la-barra");
+        ed.style.removeProperty("--hasta-la-barra");
         return;
       }
       /* El pie del escenario sin scroll contra el tope de la barra pegada. */
@@ -1682,6 +1683,19 @@ export function Editor({
        * observador durante el arrastre (la página se trababa). */
       if (ed.style.getPropertyValue("--bajo-la-barra") !== `${bajo}px`)
         ed.style.setProperty("--bajo-la-barra", `${bajo}px`);
+      /* «TAMAÑO Y AJUSTES» NUNCA BAJO LA BARRA (v46, diagnóstico 1-dic, hallazgo
+       * 13): el alto que hay entre el tope de la hoja y el tope de la barra
+       * pegada. El piso de la hoja no pasa de ahí (estudio-ola24.css §19): ya
+       * no se estira vacía por debajo de la barra. */
+      const hoja = ed.querySelector<HTMLElement>(
+        ":scope > .estudio-entrevista > [data-testid='paso-4']",
+      );
+      const cabe = hoja
+        ? `${Math.max(0, Math.floor(topeBarra - 8 - (hoja.getBoundingClientRect().top + corrido)))}px`
+        : "";
+      if (ed.style.getPropertyValue("--hasta-la-barra") !== cabe)
+        if (cabe) ed.style.setProperty("--hasta-la-barra", cabe);
+        else ed.style.removeProperty("--hasta-la-barra");
     };
     medir();
     const raf = requestAnimationFrame(medir);
@@ -1689,12 +1703,16 @@ export function Editor({
     const barra = document.querySelector<HTMLElement>(".estudio-acciones");
     if (barra) ro.observe(barra);
     if (padre) ro.observe(padre);
+    /* La hoja aparece y cambia de alto al cambiar de pestaña o de logotipo. */
+    const entrevista = ed.querySelector<HTMLElement>(":scope > .estudio-entrevista");
+    if (entrevista) ro.observe(entrevista);
     window.addEventListener("resize", medir);
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
       window.removeEventListener("resize", medir);
       ed.style.removeProperty("--bajo-la-barra");
+      ed.style.removeProperty("--hasta-la-barra");
     };
   }, [subpaso]);
   /** Pestaña «Tamaño y ajustes»: lo que hacía «Siguiente: tamaño» (4.2 → 4.3). */

@@ -1040,3 +1040,92 @@
     gap: 8px;
   }
 }
+
+/* ── 19 · «TAMAÑO Y AJUSTES» NUNCA BAJO LA BARRA (v46, diagnóstico 1-dic,
+ * hallazgo 13) ─────────────────────────────────────────────────────────────
+ * Medido en el build a 1536×730: la hoja bajaba hasta y=726 y la barra pegada
+ * de «Atrás · Generar» arranca en y=610 (1366×650: 717 contra 530). Parte era
+ * contenido y parte era el piso «la hoja llega al pie de la prenda», que la
+ * estiraba vacía por debajo de la barra (la prenda sí sigue bajo la barra:
+ * DEFINIDO, alto del escenario). `Editor.tsx` mide `--hasta-la-barra` (del
+ * tope de la hoja al tope de la barra): el piso no pasa de ahí. El contenido
+ * que no cabe sigue la regla del 24-nov (noche 2): un solo desplazamiento, el
+ * de la página; la hoja NO se desplaza por dentro. */
+@media (min-width: 1200px) {
+  .estudio-editor.estudio-editor[data-estudio="si"][data-subpaso]
+    > .estudio-entrevista
+    > [data-testid="paso-4"] {
+    min-height: min(
+      max(
+        calc(var(--alto-estudio) - var(--bajo-la-barra, 0px) - 112px),
+        calc(var(--alto-caja-prenda, 0px) - var(--tope-prenda, 0px))
+      ),
+      var(--hasta-la-barra, 100000px)
+    );
+  }
+}
+/* «Posición» con la lista vacía (las posiciones viven en los puntos verdes de
+ * la prenda desde el 24-nov): la sección sólo guarda el título para el lector
+ * de pantalla y se pintaba como una caja blanca vacía (hallazgo 14). */
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-2"]:not(:has(> :not(#titulo-posiciones))) {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  box-shadow: none;
+}
+/* Laptop chica (1366×650): con el inspector a 640 px la columna de la prenda
+ * mide ≈400 y la tira de pasos (≈385) dejaba al nombre de la prenda en 0 px:
+ * «Talla 30 · 25 piezas» caía en tres renglones y empujaba la hoja 70 px
+ * abajo. Como en el iPad, los pasos que no son el actual enseñan sólo su
+ * número y el inspector cede 40 px; el nombre vuelve a un renglón. */
+@media (min-width: 1200px) and (max-width: 1439px) {
+  .estudio-editor.estudio-editor[data-estudio="si"][data-subpaso] {
+    grid-template-columns: minmax(0, 1fr) minmax(560px, 600px);
+  }
+  .estudio-editor.estudio-editor[data-estudio="si"]
+    .estudio-subpasos__paso:not([data-estado="actual"])
+    .estudio-subpasos__titulo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .estudio-editor.estudio-editor[data-estudio="si"]
+    .estudio-subpasos
+    .estudio-subpasos__paso.estudio-subpasos__paso:not([data-estado="actual"]) {
+    padding: 0 6px;
+  }
+  /* Dos columnas de ≈270 px cortaban el nombre del logotipo («CLIENTE ESTU…»)
+   * y partían «Más opciones»: si no caben, UNA columna (lista, tamaño, avisos
+   * y más opciones, cada uno en su fila); lo que no cabe, con la página. */
+  .estudio-editor.estudio-editor[data-estudio="si"][data-subpaso]
+    [data-testid="paso-4"]
+    > .menu-tam {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  .estudio-editor.estudio-editor[data-estudio="si"][data-subpaso]
+    [data-testid="paso-4"]
+    :is(.menu-tam__titulo, .menu-tam__lista, .menu-tam__inspector-izq, .menu-tam__inspector-der) {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .estudio-editor.estudio-editor[data-estudio="si"][data-subpaso]
+    [data-testid="paso-4"]
+    .menu-tam__inspector-der {
+    padding-left: 0;
+    padding-top: 8px;
+    border-left: 0;
+    border-top: 1px solid var(--vidrio-menu-borde, var(--tela-borde));
+  }
+  .estudio-editor.estudio-editor[data-estudio="si"] .estudio-ayuda-puntos,
+  .estudio-editor.estudio-editor[data-estudio="si"] [data-testid="ayuda-puntos"] {
+    min-width: 0;
+    white-space: normal;
+  }
+}
