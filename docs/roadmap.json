@@ -884,6 +884,14 @@
     {
       "fecha": "2026-11-27T18:30:00-06:00",
       "texto": "V5 verificada en réplica de IIS por http no seguro (como 172.16.0.17): QR desde otro celular por la dirección pública llega a la tablet en ~1 s y el pedido se levanta en PRUEBAS con firma (PB 10665, logotipo PB545 con imagen). Arreglos: el build de IIS ya no se rompe desde Git Bash (bridge «/.»), el sitio acepta abrirse por nombre de red interna, y el comprobante ya no dice «folio de prueba» cuando el ERP ya dio su folio PB."
+    },
+    {
+      "fecha": "2026-11-30T23:00:00-06:00",
+      "texto": "v45 integrada: búsqueda semántica del catálogo (precisión@5 18.5 % → 85.5 % en 40 consultas; apagada en Vercel), alarmas con un solo modelo (qué pasa + tip + lugar exacto), pulido del estudio (+ Texto en el pecho en 4.1, pellizco, canesú de blusa chico por omisión), calibración sin choques (el logotipo por omisión no pisa bolsa, cuello, botones, cierre ni costura) y sin «Personalizar logotipo» en cada prenda del carrito."
+    },
+    {
+      "fecha": "2026-12-01T16:30:00-06:00",
+      "texto": "RENO contesta citando archivo:línea o dice «No lo sé», y consulta el ERP en vivo sólo lectura (existencia, fecha de entrega, historial del cliente atendido, posiciones, estado del pedido); 30/30 preguntas de mostrador. main f98e2522 en producción (deploy unitam-pv-f2lqyjy0x) y bridge actualizado. Batería: 0 fallas nuevas; quedan 3 viejas (hoja del pedido sin server fn, idOrigen sin explicación en el JSON, acuse del QR) y 2 de RENO en catálogo. e2e contra producción: mismas fallas que el deploy de ayer (0 nuevas); casi todas porque la polo de prueba PLCSTPCJ6316C quedó en el ERP con sólo CH vigente."
     }
   ]
 }
