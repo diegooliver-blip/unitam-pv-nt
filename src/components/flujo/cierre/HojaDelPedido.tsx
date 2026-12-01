@@ -680,6 +680,10 @@ function FilaPersonalizacion({
 }) {
   useArtesConHilos();
   const mini = f.logo ? arteConHilos(f.logo.arteSrc, f.logo.mapa) : null;
+  /* RESPALDO DE LA MINIATURA (v46 · A3): si la imagen no llega (logotipo del
+   * catálogo del NT sin foto), la celda dice su clave en vez de quedar vacía. */
+  const [noCargo, setNoCargo] = useState(false);
+  const respaldo = f.logo?.clave || f.logo?.nombre || null;
   return (
     <tr data-tipo={f.tipo}>
       <td>
@@ -694,8 +698,18 @@ function FilaPersonalizacion({
             aria-label={`Ver el logotipo ${f.logo.nombre}${f.posicion ? `, ${f.posicion}` : ""}, en grande`}
             title={f.posicion ?? undefined}
           >
-            {mini ? (
-              <img src={mini} alt="" loading="lazy" data-testid="hoja-logo-mini" />
+            {mini && !noCargo ? (
+              <img
+                src={mini}
+                alt=""
+                loading="lazy"
+                data-testid="hoja-logo-mini"
+                onError={() => setNoCargo(true)}
+              />
+            ) : respaldo ? (
+              <span className="text-[12px] font-bold" data-testid="hoja-logo-clave">
+                {respaldo}
+              </span>
             ) : (
               <ImageOff aria-hidden className="size-4" />
             )}

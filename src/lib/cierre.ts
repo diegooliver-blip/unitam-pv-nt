@@ -255,13 +255,16 @@ export function revisarCierre(
       detalle: motivoSinPosicion(l),
       paso: 2,
     });
-  /* v46 · A1 · dos logotipos distintos cobrados en la MISMA parte: la hoja
-   * los cobra y la previa sólo dibuja uno. Se arregla en «Dónde va». */
+  /* v46 · A1 · dos logotipos distintos cobrados en la MISMA parte. Con claves
+   * distintas la previa los pinta cada uno en su punto, pero no hay certeza de
+   * que la parte los distinga (alturas de un mismo pecho): AVISA, no bloquea
+   * (coordinación v46, 1-dic). Que no nazcan así lo cuida el Editor
+   * (`cajonParaEstacionar`, `parteConOtroLogotipo`). */
   for (const l of logosEncimados(partidas))
     puntos.push({
       id: `encimados-${l.partida}-${l.parte}`,
       titulo: "Dónde va el logotipo",
-      estado: "bloquea",
+      estado: "avisa",
       detalle: motivoEncimados(l),
       paso: 2,
     });
@@ -539,7 +542,6 @@ export function bloqueosConPaso(c: ContextoDeLevantar): BloqueoConPaso[] {
 
   /* 2026-10-15 · un logotipo elegido en 4.1 sin posición en 4.2. */
   for (const l of logosSinPosicion(c.partidas)) falta("pedido", motivoSinPosicion(l));
-  for (const l of logosEncimados(c.partidas)) falta("pedido", motivoEncimados(l));
   /* 2026-10-15 · medida escrita fuera del bastidor: del 2026-10-16 al 24-nov sólo
    * avisaba; desde el 2026-11-24 (Diego, orden 11) vuelve a frenar «Levantar». */
   for (const f of medidasFueraDelBastidor(c.partidas))

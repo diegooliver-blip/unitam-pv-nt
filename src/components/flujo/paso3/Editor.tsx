@@ -87,7 +87,12 @@ import { medidasDeLaVista, zonaDeLaPosicion } from "@/lib/calibracion-por-modelo
 import { formatoMXN, listaValida } from "@/lib/precios";
 import { fotoDe } from "@/lib/fotos";
 import { SIN_COSTO_POR_AHORA } from "@/lib/calculo";
-import { claveSinPosicion } from "@/lib/logo-sin-posicion";
+import {
+  cajonParaEstacionar,
+  claveSinPosicion,
+  nombreDelEstacionado,
+  parteConOtroLogotipo,
+} from "@/lib/logo-sin-posicion";
 import {
   cmDeTamano,
   encuadreEnVista,
@@ -1110,8 +1115,23 @@ export function Editor({
       : [],
   );
   /** Quitar la marca: el logotipo ya tiene posición elegida. */
-  const soltarProvisional = (clave: string | null = provisional) => {
-    if (renglon && clave) setEleccion(partida.id, renglon.sku, clave, { sinPosicion: undefined });
+  const soltarProvisional = (clave: string | null = provisional): boolean => {
+    if (!renglon || !clave) return false;
+    /* v46 · A1: si la parte del cajón ya lleva OTRO logotipo, soltarlo aquí lo
+     * encimaría (la hoja cobra los dos y la previa dibuja uno). Se queda «sin
+     * posición» y se pide una parte libre. */
+    const fila = filaDeClave(clave);
+    const claves = fila ? [...deLaFila(fila).claves, ...clavesDe(fila)] : [];
+    if (parteConOtroLogotipo(claves, clave, renglon.elecciones)) {
+      const e = renglon.elecciones[clave];
+      notificar({
+        tipo: "restriccion",
+        texto: `${fila?.nombre ?? "Esa parte"} ya lleva otro logotipo: toca una parte libre para ${e ? nombreDelEstacionado(e) : "este logotipo"}.`,
+      });
+      return false;
+    }
+    setEleccion(partida.id, renglon.sku, clave, { sinPosicion: undefined });
+    return true;
   };
   /** El logotipo tocado en 4.2 (su huella), para asignarlo a una posición. */
   const [logoSel, setLogoSel] = useState<string | null>(null);
@@ -2488,9 +2508,10 @@ export function Editor({
    *  no hay dónde estacionarlo: no se asigna, porque asignar nunca borra. */
   const desalojarCajon = (clave: string, tambienEvita: string | null = null): boolean => {
     if (!estacionadas.has(clave) || !renglon.elecciones[clave]) return true;
-    const libre = mapa
-      .flatMap((x) => clavesDe(x))
-      .find((c) => c !== clave && c !== tambienEvita && !renglon.elecciones[c]);
+    const libre = cajonParaEstacionar(mapa.map(clavesDe), renglon.elecciones, [
+      clave,
+      tambienEvita,
+    ]);
     if (!libre) return false;
     setEleccion(partida.id, renglon.sku, libre, {
       ...renglon.elecciones[clave]!,
@@ -2595,7 +2616,10 @@ export function Editor({
    *  quitar, se suelta el logotipo (se vuelve a tocar, o «Soltar») y se toca la
    *  parte: sin logotipo tomado se apaga como siempre. */
   const tocarEncendida = (p: PosicionDelMapa, k: string) => {
-    if (k === provisional) return soltarProvisional(k);
+    if (k === provisional) {
+      soltarProvisional(k);
+      return;
+    }
     if (logoSel) return asignarEnEncendida(k);
     return desactivar(p);
   };
@@ -2651,7 +2675,7 @@ export function Editor({
     /* Tocar una posición exacta de la parte donde está el cajón del 4.1 es
      * elegirla: el logotipo deja de estar «sin posición». */
     if (estacionadas.has(k)) {
-      soltarProvisional(k);
+      if (!soltarProvisional(k)) return;
       setAlTamano((m) => ({ ...m, [clave]: true }));
     }
     if (k === clave) return;
@@ -3129,7 +3153,7 @@ export function Editor({
   const marcarComoLogotipo = (clave: string) =>
     setQueVaElegido((m) => ({ ...m, [`${partida.id}:${renglon?.sku ?? ""}:${clave}`]: true }));
   const agregarOtroLogotipo = () => {
-    const libre = mapa.flatMap((x) => clavesDe(x)).find((c) => !renglon.elecciones[c]);
+    const libre = cajonParaEstacionar(mapa.map(clavesDe), renglon.elecciones);
     if (!libre) return;
     marcarComoLogotipo(libre);
     if (mismoLogo) {
@@ -3615,7 +3639,7 @@ export function Editor({
    * nada regrese tal cual; un logotipo ya subido nunca se quita al cerrar.
    * (El estado vive junto a `ventanaLogo`, antes de los retornos tempranos.) */
   const subirNuevoBordado = () => {
-    const libre = mapa.flatMap((x) => clavesDe(x)).find((c) => !renglon.elecciones[c]);
+    const libre = cajonParaEstacionar(mapa.map(clavesDe), renglon.elecciones);
     if (!libre || !caben) return;
     setPorReemplazar(null);
     setSelector(null);
@@ -4805,7 +4829,7 @@ export function Editor({
                           onAjusteDelBordado={(parche) =>
                             setEleccion(partida.id, renglon.sku, enfocada, parche)
                           }
-                          lugarElegido={pos.nombre}
+                          lugarElegido={enfocadaSinPosicion ? "Sin posición" : pos.nombre}
                           onSinLogotipo={cancelarOtroLogotipo}
                           /* EL VECTOR TAMBIÉN SE ANOTA CONTRA EL ARTE. Es lo que va
                            * dentro de la carpeta de Diseño, y sin esto se quedaba en

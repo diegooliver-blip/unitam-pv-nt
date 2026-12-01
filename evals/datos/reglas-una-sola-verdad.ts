@@ -1,5 +1,10 @@
 import { bordadosDeRenglon, type Eleccion, type Partida } from "@/lib/calculo";
-import { logosSinPosicion } from "@/lib/logo-sin-posicion";
+import {
+  cajonParaEstacionar,
+  logosSinPosicion,
+  parteConOtroLogotipo,
+} from "@/lib/logo-sin-posicion";
+import { posicionesDelMapa } from "@/lib/mapa-de-posiciones";
 import { logosEncimados, motivoEncimados } from "@/lib/logos-encimados";
 import { nombreDePosicion } from "@/lib/mapa-de-posiciones";
 import { partida } from "./fixture-pedido-pv";
@@ -106,6 +111,39 @@ comprobar(
 {
   const p = conElecciones({ [CAJONES[0]]: logo(1, false), [CAJONES[1]]: logo(1, false) });
   comprobar("mismo logotipo dos veces: no se marca", logosEncimados([p]).length === 0);
+}
+
+// 6 · LA CAUSA DE FONDO: dónde nace el cajón. Tres logotipos agregados
+//     seguidos caen cada uno en una parte DISTINTA (antes: los 3 en Pecho izq.).
+{
+  const partes = posicionesDelMapa(sku0).map((f) => [...new Set(f.claves)]);
+  const el: Record<string, Eleccion> = {};
+  const nacidos: string[] = [];
+  for (let i = 0; i < 3; i++) {
+    const k = cajonParaEstacionar(partes, el);
+    if (!k) break;
+    el[k] = logo(i, true);
+    nacidos.push(nombreDePosicion(k, sku0));
+  }
+  comprobar(
+    "3 logotipos nuevos nacen en 3 partes distintas",
+    new Set(nacidos).size === 3,
+    nacidos.join(" · "),
+  );
+  const pi = partes[0]!;
+  const dos = { [pi[0]!]: logo(0, false), [pi[1]!]: logo(1, true) };
+  comprobar(
+    "soltar el estacionado donde ya hay OTRO logotipo: no",
+    parteConOtroLogotipo(pi, pi[1]!, dos),
+  );
+  comprobar(
+    "soltar el estacionado en una parte vacía: sí",
+    !parteConOtroLogotipo(pi, pi[1]!, { [pi[1]!]: logo(1, true) }),
+  );
+  comprobar(
+    "mismo logotipo en la parte: sí se suelta",
+    !parteConOtroLogotipo(pi, pi[1]!, { [pi[0]!]: logo(1, false), [pi[1]!]: logo(1, true) }),
+  );
 }
 
 console.log(fallas === 0 ? "\nuna sola verdad: todo ok" : `\n${fallas} falla(s)`);
