@@ -21,6 +21,7 @@ import { bordadosImposibles, falta3D, motivo3D } from "@/lib/limites-logo";
 import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
 import { bordadosDeRenglon } from "@/lib/calculo";
 import { logosSinPosicion, motivoSinPosicion } from "@/lib/logo-sin-posicion";
+import { logosEncimados, motivoEncimados } from "@/lib/logos-encimados";
 import {
   AVISO_NO_CONTINUA,
   medidasFueraDelBastidor,
@@ -252,6 +253,16 @@ export function revisarCierre(
       titulo: "Dónde va el logotipo",
       estado: "bloquea",
       detalle: motivoSinPosicion(l),
+      paso: 2,
+    });
+  /* v46 · A1 · dos logotipos distintos cobrados en la MISMA parte: la hoja
+   * los cobra y la previa sólo dibuja uno. Se arregla en «Dónde va». */
+  for (const l of logosEncimados(partidas))
+    puntos.push({
+      id: `encimados-${l.partida}-${l.parte}`,
+      titulo: "Dónde va el logotipo",
+      estado: "bloquea",
+      detalle: motivoEncimados(l),
       paso: 2,
     });
 
@@ -528,6 +539,7 @@ export function bloqueosConPaso(c: ContextoDeLevantar): BloqueoConPaso[] {
 
   /* 2026-10-15 · un logotipo elegido en 4.1 sin posición en 4.2. */
   for (const l of logosSinPosicion(c.partidas)) falta("pedido", motivoSinPosicion(l));
+  for (const l of logosEncimados(c.partidas)) falta("pedido", motivoEncimados(l));
   /* 2026-10-15 · medida escrita fuera del bastidor: del 2026-10-16 al 24-nov sólo
    * avisaba; desde el 2026-11-24 (Diego, orden 11) vuelve a frenar «Levantar». */
   for (const f of medidasFueraDelBastidor(c.partidas))
