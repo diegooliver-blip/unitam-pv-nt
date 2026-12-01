@@ -1,0 +1,11 @@
+# Imágenes que no aportan al grafo del proyecto (2026-11-30): las fotos de las
+# prendas del catálogo, capturas de revisión y fixtures de pruebas.
+public/prendas/
+.impeccable/
+docs/rediseno/
+e2e/fixtures/
+test-results/
+modelos/
+evals/logos-de-prueba/
+habilidades/codigo-funcion-recorte/fuente/evals/
+public/*.png
