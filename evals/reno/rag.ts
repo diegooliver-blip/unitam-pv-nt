@@ -526,9 +526,7 @@ const frontera = [
     ? "existe una herramienta prohibida"
     : null,
   HERRAMIENTAS.some((h) => h.nombre === "consultar_guia") ? "consultar_guia sigue suelta" : null,
-  leerFuentes().huella === disco.huella
-    ? null
-    : "el índice está viejo: corre npm run reno:indice",
+  leerFuentes().huella === disco.huella ? null : "el índice está viejo: corre npm run reno:indice",
   llamadasErp.some((l) => /prendas (?!C-PRUEBA-1)/.test(l))
     ? "leyó el historial de otro cliente"
     : null,

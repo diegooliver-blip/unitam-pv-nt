@@ -19,7 +19,7 @@ Ni otros clientes, ni RFC, ni el WhatsApp completo.
 
 ## La existencia se consulta en vivo, nunca de memoria
 
-Desde v45 RENO lee la existencia del ERP en vivo (`existencia_en_tiendas`,
+RENO lee la existencia del ERP en vivo (`existencia_en_tiendas`,
 Spu_ExistenciaxSuc por sucursal, con el teléfono de cada tienda). Si el ERP no
 contesta, se dice así y no se da ningún número: se levanta el pedido y el
 surtido lo confirma la sucursal.

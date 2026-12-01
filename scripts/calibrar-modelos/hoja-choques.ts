@@ -13,12 +13,23 @@ import { auditar, cuelloDeLaFoto, type Caso } from "./auditar-choques";
 const W = 450;
 const H = 600;
 
-async function hoja(foto: string, vista: VistaDeLaPrenda, sku: string, casos: Caso[], salida: string) {
+async function hoja(
+  foto: string,
+  vista: VistaDeLaPrenda,
+  sku: string,
+  casos: Caso[],
+  salida: string,
+) {
   const img = sharp(`public/prendas/${foto}.webp`);
   const { width: w = 0, height: h = 0 } = await img.metadata();
   const alto = Math.round((w * 4) / 3);
   const base = await img
-    .extract({ left: 0, top: Math.max(0, Math.round((h - alto) / 2)), width: w, height: Math.min(h, alto) })
+    .extract({
+      left: 0,
+      top: Math.max(0, Math.round((h - alto) / 2)),
+      width: w,
+      height: Math.min(h, alto),
+    })
     .resize(W, H, { fit: "fill" })
     .png()
     .toBuffer();
@@ -51,8 +62,13 @@ async function hoja(foto: string, vista: VistaDeLaPrenda, sku: string, casos: Ca
       `<text x="${px(k.caja.cx) - 18}" y="${py(k.caja.cy) - 4}" font-size="9" fill="${color}">${k.clave}</text>`,
     );
   }
-  const svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${els.join("")}</svg>`);
-  await sharp(base).composite([{ input: svg }]).png().toFile(salida);
+  const svg = Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${els.join("")}</svg>`,
+  );
+  await sharp(base)
+    .composite([{ input: svg }])
+    .png()
+    .toFile(salida);
 }
 
 async function main() {
@@ -60,7 +76,10 @@ async function main() {
   const carpeta = args[0]!;
   const modelos = args.slice(1);
   mkdirSync(carpeta, { recursive: true });
-  const casos = await auditar({ todas: process.argv.includes("--todas"), modelos: modelos.length ? modelos : undefined });
+  const casos = await auditar({
+    todas: process.argv.includes("--todas"),
+    modelos: modelos.length ? modelos : undefined,
+  });
   const porFoto = new Map<string, Caso[]>();
   for (const c of casos) porFoto.set(c.foto, [...(porFoto.get(c.foto) ?? []), c]);
   for (const [foto, cs] of porFoto) {

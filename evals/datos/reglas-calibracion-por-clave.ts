@@ -36,6 +36,7 @@ import {
 } from "@/lib/mapa-de-posiciones";
 import { posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 import { dibujarEnSuFamilia } from "@/lib/calibracion-de-dibujo";
+import { topePorOmisionCm } from "@/lib/bordado";
 import { medidasDeLaVista } from "@/lib/calibracion-por-modelo";
 import {
   MODELOS_SIN_TIPO_ERP,
@@ -326,10 +327,17 @@ const TORSO = new Set(["pecho", "bolsa", "bajo-bolsa", "espalda", "frente-inferi
   const malos: string[] = [];
   let total = 0;
   let sinCuello = 0;
+  let canesu = 0;
   for (const d of dibujadas) {
     if (d.vista !== "Espalda" || parteDe(d) !== "espalda") continue;
     const nivel = NIVEL.get(d.clave)?.nivel ?? d.gen?.nivel;
     if (nivel === "cuello") continue;
+    /* Canesú de blusa (DEFINIDO 2026-11-30): entra chico dentro de la franja del canesú, que es
+     * justo la de bajo el cuello; el despeje ya esquiva la caja del cuello con su margen. */
+    if (topePorOmisionCm(d.descripcion) != null) {
+      canesu++;
+      continue;
+    }
     const c = medidasDeLaVista(d.sku, "Espalda")?.cuelloAtras?.y;
     if (c == null) {
       sinCuello++;
@@ -341,7 +349,7 @@ const TORSO = new Set(["pecho", "bolsa", "bajo-bolsa", "espalda", "frente-inferi
   }
   invariante(
     "I4",
-    `espalda (nivel ≠ cuello) pegada al cuello (${sinCuello} sin cuelloAtras medido, no evaluadas)`,
+    `espalda (nivel ≠ cuello) pegada al cuello (${sinCuello} sin cuelloAtras medido, no evaluadas; ${canesu} del canesú de blusa, aparte)`,
     malos,
     total,
   );
@@ -556,7 +564,13 @@ const TORSO = new Set(["pecho", "bolsa", "bajo-bolsa", "espalda", "frente-inferi
   console.log(
     `          (colapsos exceptuados: ${colapsosMismaMedida} con la misma medida en cm, ${colapsosDeLaMedidaAMano} de dos claves sin punto por clave en la medida a mano)`,
   );
-  invariante("I9b", "colapsos (mismo y con |ΔPoscTop| ≥ 30, sin razón escrita)", colapsos, pares, TOPE.I9b);
+  invariante(
+    "I9b",
+    "colapsos (mismo y con |ΔPoscTop| ≥ 30, sin razón escrita)",
+    colapsos,
+    pares,
+    TOPE.I9b,
+  );
 }
 
 /* ── I10 ── */

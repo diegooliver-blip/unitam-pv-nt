@@ -1,6 +1,12 @@
 import { writeFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { aceptarRecodificacionSiAparece, clienteNuevo, alCarrito, pasarPrendas, alTamanoEnLaPrenda } from "./entrar";
+import {
+  aceptarRecodificacionSiAparece,
+  clienteNuevo,
+  alCarrito,
+  pasarPrendas,
+  alTamanoEnLaPrenda,
+} from "./entrar";
 
 /* EL MISMO LOGOTIPO EN OVEROL, RESTAURANTE, HOTEL Y 9 CAMISAS (Diego, 2026-11-30: «a todo se le
  * ponga el logotipo exactamente en donde debe de ir, no sobre una bolsa de camisa, no sobre un

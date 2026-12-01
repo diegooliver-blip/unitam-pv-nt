@@ -150,7 +150,8 @@ export function cajasQueNoSePisan(
     out.push({ tipo: "cuello", caja: c });
     /* Los hombros: de frente, arriba de la punta del cuello (−2 %) ya no hay pecho; la orilla
      * del hombro baja hacia la manga y un logotipo subido ahí se sale de la prenda. */
-    if (vista === "Frente" && c[3] - 3 > 0) out.push({ tipo: "cuello", caja: [0, 0, 100, c[3] - 3] });
+    if (vista === "Frente" && c[3] - 3 > 0)
+      out.push({ tipo: "cuello", caja: [0, 0, 100, c[3] - 3] });
   }
   return out;
 }
@@ -190,8 +191,20 @@ export function centroLibre(
   /* El mejor lugar libre queda pegado a la orilla de alguna caja (o en la coordenada original):
    * basta probar esas x y esas y, redondeadas hacia afuera a la décima. */
   const e = 0.05;
-  const ys = [y, ...cajas.flatMap(([, y0, , y1]) => [Math.floor((y0 - my - e) * 10) / 10, Math.ceil((y1 + my + e) * 10) / 10])];
-  const xs = [x, ...cajas.flatMap(([x0, , x1]) => [Math.floor((x0 - mx - e) * 10) / 10, Math.ceil((x1 + mx + e) * 10) / 10])];
+  const ys = [
+    y,
+    ...cajas.flatMap(([, y0, , y1]) => [
+      Math.floor((y0 - my - e) * 10) / 10,
+      Math.ceil((y1 + my + e) * 10) / 10,
+    ]),
+  ];
+  const xs = [
+    x,
+    ...cajas.flatMap(([x0, , x1]) => [
+      Math.floor((x0 - mx - e) * 10) / 10,
+      Math.ceil((x1 + mx + e) * 10) / 10,
+    ]),
+  ];
   let mejor: { x: number; y: number; costo: number } | null = null;
   for (const cy of ys)
     for (const cx of xs) {

@@ -164,7 +164,8 @@ export async function auditar(
         bordados: [{ tipo: "logo", clave, proporcion: opciones.proporcion ?? 1, tamano: "grande" }],
       });
       let item = null as null | (typeof esc)["Frente"]["items"][number];
-      for (const v of VISTAS_DE_LA_ESCENA) item ??= esc[v].items.find((i) => i.clave === clave) ?? null;
+      for (const v of VISTAS_DE_LA_ESCENA)
+        item ??= esc[v].items.find((i) => i.clave === clave) ?? null;
       if (!item || !vistas.has(item.vista)) continue;
       const foto = `${modelo}-${ARCHIVO[item.vista]}`;
       const caja = { ...item.cajaPct, giro: item.giroGrados };
@@ -186,7 +187,12 @@ export async function auditar(
         choques: [],
       };
       const rect = rectDe(caja);
-      const zona = parte === "bolsa" ? "bolsa" : parte === "cuello" || parte === "cuello-atras" ? "cuello" : item.zona;
+      const zona =
+        parte === "bolsa"
+          ? "bolsa"
+          : parte === "cuello" || parte === "cuello-atras"
+            ? "cuello"
+            : item.zona;
       const cajas = cajasQueNoSePisan(
         medidasDeLaVista(sku, item.vista),
         item.vista,
@@ -219,16 +225,33 @@ export function paresDesalineados(casos: readonly Caso[]): string[] {
     const i = cs.find((c) => c.zona === "pecho-izquierdo");
     const d = cs.find((c) => c.zona === "pecho-derecho");
     if (i && d && Math.abs(i.caja.cy - d.caja.cy) > 2.5)
-      out.push(`${foto}: ${i.clave} y ${d.clave} (${i.caja.cy.toFixed(1)} vs ${d.caja.cy.toFixed(1)})`);
+      out.push(
+        `${foto}: ${i.clave} y ${d.clave} (${i.caja.cy.toFixed(1)} vs ${d.caja.cy.toFixed(1)})`,
+      );
   }
   return out;
 }
 
 export function resumen(casos: readonly Caso[]) {
-  const porFam = new Map<string, { casos: number; chocan: number; modelos: Set<string>; malos: Set<string>; tipos: Map<string, number> }>();
+  const porFam = new Map<
+    string,
+    {
+      casos: number;
+      chocan: number;
+      modelos: Set<string>;
+      malos: Set<string>;
+      tipos: Map<string, number>;
+    }
+  >();
   for (const c of casos) {
     const f = nombreFamilia(c.modelo);
-    const r = porFam.get(f) ?? { casos: 0, chocan: 0, modelos: new Set(), malos: new Set(), tipos: new Map() };
+    const r = porFam.get(f) ?? {
+      casos: 0,
+      chocan: 0,
+      modelos: new Set(),
+      malos: new Set(),
+      tipos: new Map(),
+    };
     r.casos += 1;
     r.modelos.add(c.modelo);
     if (c.choques.length) {
@@ -246,7 +269,11 @@ async function main() {
   const i = process.argv.indexOf("--json");
   const j = process.argv.indexOf("--proporcion");
   const proporcion = j > 0 ? Number(process.argv[j + 1]) : 1;
-  const casos = await auditar({ todas, proporcion, tallaMayor: process.argv.includes("--talla-mayor") });
+  const casos = await auditar({
+    todas,
+    proporcion,
+    tallaMayor: process.argv.includes("--talla-mayor"),
+  });
   const porFam = resumen(casos);
   console.log(`familia | posiciones | chocan | modelos con choque/modelos | por tipo`);
   let t = 0;
