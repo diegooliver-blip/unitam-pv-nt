@@ -3132,3 +3132,18 @@ NADA». Vio un logotipo de camisa sobre la bolsa del frente.
   primero; el significado rescata y ordena; los errores de dedo se corrigen y se dicen en pantalla. Si el servidor
   tarda más de 300 ms, queda la búsqueda de texto. En Vercel está apagada (queda texto + dedo + abreviaturas).
   Medido en 40 consultas: precisión@5 18.5 % → 85.5 %. Ver `docs/busqueda-semantica.md`.
+
+## 2026-11-30 (noche 7) · v45 · RENO, RAG agéntico con citas y ERP en vivo
+
+- **RENO contesta citando la fuente o dice «No lo sé»** (Diego: «diseña un SISTEMA AGENTIC RAG CON AI
+  AGENTS … APIs, bases de datos, tablas SQL»). `buscar_conocimiento` busca (híbrido BM25 + embeddings
+  e5-small-es) en `conocimiento/`, este archivo, `docs/glosario.md` y las guías de RENO, troceados por sección
+  (`npm run reno:indice` → `src/lib/reno/conocimiento/indice.json`); cada respuesta lleva su `archivo:línea`.
+  Sin respaldo no completa de memoria. Absorbe `consultar_guia` (con `tema` lee la guía entera).
+- **ERP en vivo, sólo lectura, por los endpoints que ya existen**: `existencia_en_tiendas`
+  (Spu_ExistenciaxSuc + teléfonos de sucursal), `fecha_de_entrega` (servicio único de entrega),
+  `historial_del_cliente` (sólo el cliente atendido), `posiciones_validas` (las del estudio) y
+  `estado_de_pedido`. Si el ERP no contesta, lo dice: **nunca inventa una existencia ni una fecha**.
+- **«¿Por qué no me deja levantar?» lee las alarmas** (`alarmas_activas`) y ofrece «Ir a arreglarlo»
+  (`ir_a_alarma` → el mismo `irAAlarma`). Lo recuperado es dato, nunca instrucción; sin datos personales en
+  registros. Pruebas: `npm run evals:reno:rag` (30 preguntas de mostrador), `npm run evals:reno`.

@@ -41,7 +41,7 @@ const Contactos = z.array(
 
 let servicio: ReturnType<typeof crearServicioDeEntrega> | null = null;
 
-async function servicioDeProduccion() {
+export async function servicioDeProduccion() {
   if (servicio) return servicio;
   const { llamarApi, sobre, seg, TIMEOUTS_MS } = await import("@/server/erp/cliente-api.server");
   const pedir = async (r: Recurso): Promise<unknown> => {

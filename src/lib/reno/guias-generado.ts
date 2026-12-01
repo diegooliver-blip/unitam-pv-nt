@@ -256,11 +256,12 @@ No fija ni descuenta precios, y no calcula montos: los pide al servidor.
 
 Ni otros clientes, ni RFC, ni el WhatsApp completo.
 
-## No hay inventario en línea
+## La existencia se consulta en vivo, nunca de memoria
 
-La plataforma no está conectada al inventario del ERP: no puede decir cuántas
-piezas hay disponibles hoy. Se levanta el pedido y el surtido lo confirma la
-sucursal.
+Desde v45 RENO lee la existencia del ERP en vivo (\`existencia_en_tiendas\`,
+Spu_ExistenciaxSuc por sucursal, con el teléfono de cada tienda). Si el ERP no
+contesta, se dice así y no se da ningún número: se levanta el pedido y el
+surtido lo confirma la sucursal.
 
 ## No se estima el flete
 
@@ -374,8 +375,9 @@ la tablet aunque se recargue el navegador.
 
 ## No hay existencia
 
-La plataforma no está conectada al inventario. No se afirma que "sí hay": se
-levanta el pedido y el surtido lo confirma la sucursal. El pedido lleva dos
+La existencia se consulta en vivo en el ERP (\`existencia_en_tiendas\`): qué
+tienda tiene piezas y su teléfono. Si el ERP no contesta, no se afirma que "sí
+hay": se levanta el pedido y el surtido lo confirma la sucursal. El pedido lleva dos
 banderas para eso: surtir parcial y prendas dañadas.
 
 ## PENDIENTE DE UNITAM · política de cambios y garantía

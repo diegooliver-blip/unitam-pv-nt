@@ -60,7 +60,7 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
   {
     nombre: "buscar_productos",
     descripcion:
-      "Busca prendas en el catálogo real por tipo, color, manga o texto libre y devuelve hasta tres opciones con su foto y su precio de arranque en la lista del cliente. Úsala siempre que el cliente describa una prenda, aunque creas saber el precio: los precios y los colores no se contestan de memoria. No la uses para saber si hay existencia — la plataforma no está conectada al inventario. `consulta` es lo que dijo el cliente tal cual.",
+      "Busca prendas en el catálogo real por tipo, color, manga o texto libre y devuelve hasta tres opciones con su foto y su precio de arranque en la lista del cliente. Úsala siempre que el cliente describa una prenda, aunque creas saber el precio: los precios y los colores no se contestan de memoria. Para saber si hay existencia usa existencia_en_tiendas. `consulta` es lo que dijo el cliente tal cual.",
     riesgo: "verde",
     lado: "servidor",
     escribe: false,
@@ -117,15 +117,18 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
     },
   },
   {
-    nombre: "consultar_guia",
+    nombre: "buscar_conocimiento",
     descripcion:
-      "Lee la base de conocimiento de la plataforma: proceso, reglas y preguntas frecuentes. Úsala cuando la duda sea de «cómo funciona» o «qué pasa si»: el flujo, las tallas, el bordado, subir un logotipo, la entrega, los precios, o lo que la plataforma no hace. No la uses para datos —precios, tallas, colores, logotipos— que se consultan con las otras herramientas; si una guía contradice un dato, gana el dato. Si el tema está marcado PENDIENTE DE UNITAM, dilo y ofrece al asesor.",
+      "Busca en la base de conocimiento CITABLE: las reglas del ERP leídas de su código (conocimiento/, con archivo:línea), lo que Diego dejó definido, el glosario de la sucursal y las guías de RENO; devuelve los fragmentos más cercanos con su fuente. Úsala para toda duda de «cómo funciona», «qué pasa si», «por qué el sistema…», reglas de Super Fast, temporada, anticipo, posiciones o digitalización, y contesta CITANDO la fuente entre corchetes. Si responde `respaldo: false`, di «no lo sé» y ofrece al asesor: nunca completes de memoria. No la uses para datos vivos —precios, existencias, fechas, pedidos— que tienen su herramienta; si un fragmento contradice a un dato vivo, gana el dato. Con `tema` y sin `pregunta` lee la guía entera (lo que antes hacía consultar_guia).",
     riesgo: "verde",
     lado: "servidor",
     escribe: false,
     esquema: {
       type: "object",
       properties: {
+        pregunta: texto(
+          "La duda tal cual la dijeron, sin interpretar: «¿por qué no me deja levantar sin firma?».",
+        ),
         tema: {
           type: "string",
           enum: [
@@ -141,13 +144,117 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
             "giros",
             "problemas",
           ],
-          description: "Tema de la guía.",
+          description:
+            "Opcional: limita la búsqueda a una guía de RENO, o la lee entera si no hay pregunta.",
         },
-        pregunta: texto("La pregunta del cliente, para escoger el tema si no lo sabes."),
+        k: entero("Cuántos fragmentos devolver.", 1, 6),
       },
       required: [],
       additionalProperties: false,
     },
+  },
+  {
+    nombre: "existencia_en_tiendas",
+    descripcion:
+      "Consulta EN VIVO en el ERP (Spu_ExistenciaxSuc) cuántas piezas disponibles hay de un modelo, por sucursal, con el teléfono de cada tienda. Úsala cuando pregunten «¿hay en otra tienda?», «¿cuántas quedan?» o «¿dónde lo consigo?». Si el ERP no contesta, dilo así: nunca des una existencia de memoria ni la estimes. `sku13` es el modelo de la partida (13 caracteres); si hay una sola prenda en el pedido puedes omitirlo.",
+    riesgo: "verde",
+    lado: "servidor",
+    escribe: false,
+    esquema: {
+      type: "object",
+      properties: {
+        sku13: texto("Modelo + color, 13 caracteres, como viene en la partida."),
+        talla: texto("Opcional: la talla (código del ERP, p. ej. «0M», «36»)."),
+        partidaId: texto("Opcional: la partida, en vez del modelo."),
+      },
+      required: [],
+      additionalProperties: false,
+    },
+  },
+  {
+    nombre: "fecha_de_entrega",
+    descripcion:
+      "Calcula la fecha de entrega del pedido actual con el servicio único de entrega: calendario Super Fast, festivos, plazos y existencia, todo del ERP en vivo. Úsala cuando pregunten «¿para cuándo?», «¿si es Super Fast cuándo sale?» o antes de prometer un día. Si el ERP no contesta, la respuesta lo dice y tú NO das fecha; si es fecha mínima, di «a partir de». `modalidad` es super-fast o normal; `partidaIds` limita a ciertas prendas.",
+    riesgo: "verde",
+    lado: "servidor",
+    escribe: false,
+    esquema: {
+      type: "object",
+      properties: {
+        modalidad: {
+          type: "string",
+          enum: ["super-fast", "normal"],
+          description: "Super Fast o entrega normal.",
+        },
+        partidaIds: {
+          type: "array",
+          items: { type: "string" },
+          maxItems: 40,
+          description: "Opcional: sólo estas partidas.",
+        },
+      },
+      required: ["modalidad"],
+      additionalProperties: false,
+    },
+  },
+  {
+    nombre: "historial_del_cliente",
+    descripcion:
+      "Lee del ERP lo que el cliente QUE SE ESTÁ ATENDIENDO compró en los últimos 24 meses: modelo, talla, piezas y cuántos pedidos. Úsala para «lo mismo de la vez pasada» o para sugerir su talla de siempre. No sirve para ningún otro cliente: la clave la pone la tablet y si mandas otra se rechaza.",
+    riesgo: "verde",
+    lado: "servidor",
+    escribe: false,
+    esquema: {
+      type: "object",
+      properties: {
+        clave: texto("Opcional: la clave del cliente atendido; se ignora si no coincide."),
+      },
+      required: [],
+      additionalProperties: false,
+    },
+  },
+  {
+    nombre: "posiciones_validas",
+    descripcion:
+      "Devuelve las posiciones de bordado que el ERP da de alta para un modelo —las mismas que ofrece el estudio— con su clave y medida máxima. Úsala cuando pregunten «¿dónde se le puede bordar?» o «¿cabe en la manga?» sobre una prenda que no está en la situación. Si no hay posiciones, devuelve el motivo del ERP: dilo, no propongas otras.",
+    riesgo: "verde",
+    lado: "servidor",
+    escribe: false,
+    esquema: {
+      type: "object",
+      properties: {
+        sku: texto("Modelo de 13 caracteres."),
+        partidaId: texto("Opcional: la partida, en vez del modelo."),
+      },
+      required: [],
+      additionalProperties: false,
+    },
+  },
+  {
+    nombre: "estado_de_pedido",
+    descripcion:
+      "Consulta en el ERP cómo va un pedido ya levantado: estatus, fecha de entrega de la hoja, producción, si es Super Fast y total. Úsala cuando den serie y folio («¿cómo va el A-12345?»). Sin datos personales: no devuelve nombre, teléfono ni domicilio; si el ERP no contesta, dilo.",
+    riesgo: "verde",
+    lado: "servidor",
+    escribe: false,
+    esquema: {
+      type: "object",
+      properties: {
+        serie: texto("Serie del pedido."),
+        folio: texto("Folio del pedido."),
+      },
+      required: ["serie", "folio"],
+      additionalProperties: false,
+    },
+  },
+  {
+    nombre: "alarmas_activas",
+    descripcion:
+      "Lee las alarmas vivas del pedido —las mismas de la campana y del cierre— con qué está pasando, el tip para resolverlo y dónde se arregla. Úsala SIEMPRE ante «¿por qué no me deja levantar?», «¿qué falta?» o «¿qué es ese aviso?», antes de buscar en el conocimiento. Explica primero las que no dejan avanzar y ofrece llevar al lugar con ir_a_alarma.",
+    riesgo: "verde",
+    lado: "servidor",
+    escribe: false,
+    esquema: { type: "object", properties: {}, required: [], additionalProperties: false },
   },
   {
     nombre: "resumen_pedido",
@@ -331,6 +438,20 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
         porque: texto("Una frase de por qué se mueve, para decirla al cliente."),
       },
       required: ["paso"],
+      additionalProperties: false,
+    },
+  },
+  {
+    nombre: "ir_a_alarma",
+    descripcion:
+      "Lleva la pantalla al control exacto donde se arregla una alarma, igual que el botón «Ir a arreglarlo»: abre la pantalla, la prenda y la posición, y resalta el control. Úsala después de alarmas_activas cuando el cliente acepte ir a arreglarlo. No arregla nada por sí misma: el toque lo sigue dando la persona.",
+    riesgo: "verde",
+    lado: "cliente",
+    escribe: false,
+    esquema: {
+      type: "object",
+      properties: { id: texto("El `id` de la alarma, tal como lo dio alarmas_activas.") },
+      required: ["id"],
       additionalProperties: false,
     },
   },

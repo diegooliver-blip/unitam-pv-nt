@@ -140,7 +140,9 @@
     "erp:keys": "tsx scripts/erp-llaves.ts",
     "panel": "tsx panel/servidor.ts",
     "modelo:embeddings": "tsx scripts/modelo-embeddings.ts",
-    "catalogo:embeddings": "tsx scripts/catalogo-embeddings.ts"
+    "catalogo:embeddings": "tsx scripts/catalogo-embeddings.ts",
+    "reno:indice": "tsx scripts/reno-indice.ts",
+    "evals:reno:rag": "tsx evals/reno/rag.ts"
   },
   "overrides": {
     "rolldown": "1.2.1"
