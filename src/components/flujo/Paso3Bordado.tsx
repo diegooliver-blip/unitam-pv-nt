@@ -1,3 +1,4 @@
+import { resaltarControl } from "@/lib/alarmas/ir";
 import { useEffect, useState } from "react";
 import { ArrowRight, TriangleAlert } from "lucide-react";
 import { AVISO_CORTE_EN_POSICION, tallasConCorteEnConflicto } from "@/lib/manga-del-renglon";
@@ -260,6 +261,10 @@ export function Paso3Bordado({
         ]),
       ]
     : [];
+  /* v46 · hallazgo 7: el bloqueo de letra/color del NT (R9, UscPedidosEdit.cs:
+   * 1868-1888) sigue igual; sólo se dice en lenguaje de mostrador y lleva al
+   * control: «Falta el color de hilo de "CHEF MARIO" · Elegir hilo». */
+  const faltaEnTexto = partida ? loQueFaltaEnTexto(bordadosDe(partida)) : null;
   /* Medida libre fuera del bastidor (Diego, 2026-10-15; `lib/medida-libre.ts`).
    * Desde el 2026-11-24 (Diego, orden 11) vuelve a apagar «Generar» con la razón. */
   const fueraDelBastidor = partida ? medidasFueraDelBastidor([partida]) : [];
@@ -607,8 +612,25 @@ export function Paso3Bordado({
                   data-testid="texto-bloquea-generar"
                   className="estudio-acciones__ayuda mt-2 text-center text-xs font-semibold text-destructive"
                 >
-                  Antes de generar, corrige el texto: {bloqueosTexto[0]}
-                  {bloqueosTexto.length > 1 ? ` (y ${bloqueosTexto.length - 1} más)` : ""}
+                  {faltaEnTexto ? (
+                    <>
+                      Falta {faltaEnTexto.que === "hilo" ? "el color de hilo" : "la letra"} de «
+                      {faltaEnTexto.texto}»{" "}
+                      <button
+                        type="button"
+                        data-testid="texto-ir-a-lo-que-falta"
+                        onClick={() => irALoQueFaltaEnTexto(faltaEnTexto.renglon)}
+                        className="press ml-1 inline-flex min-h-11 items-center rounded-full border border-destructive px-3 font-bold underline-offset-2"
+                      >
+                        {faltaEnTexto.que === "hilo" ? "Elegir hilo" : "Elegir letra"}
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      Antes de generar, corrige el texto: {bloqueosTexto[0]}
+                      {bloqueosTexto.length > 1 ? ` (y ${bloqueosTexto.length - 1} más)` : ""}
+                    </>
+                  )}
                 </p>
               )}
               {listos && enEstudio && fueraDelBastidor.length > 0 && (
@@ -641,4 +663,42 @@ export function Paso3Bordado({
       )}
     </div>
   );
+}
+
+/** El primer renglón de texto sin hilo (o sin letra), con su texto, para
+ *  decir el bloqueo del NT en palabras de mostrador. */
+function loQueFaltaEnTexto(
+  elecciones: readonly {
+    modo: string;
+    texto: {
+      texto: string;
+      hiloClave: string | null;
+      tipoLetra: string | null;
+      porRenglon?: readonly { hiloClave: string | null; tipoLetra: string | null }[] | undefined;
+    };
+  }[],
+): { que: "hilo" | "letra"; texto: string; renglon: number } | null {
+  for (const e of elecciones) {
+    if (e.modo !== "texto") continue;
+    /* Igual que `bloqueosDeTextos`: los renglones con texto, hasta tres. */
+    const lineas = e.texto.texto
+      .split("\n")
+      .map((r) => r.trim())
+      .filter((r) => r !== "");
+    for (let i = 0; i < lineas.length && i < 3; i++) {
+      const linea = lineas[i]!;
+      const propio = e.texto.porRenglon?.[i];
+      if (!(propio?.hiloClave ?? e.texto.hiloClave))
+        return { que: "hilo", texto: linea, renglon: i + 1 };
+      if (!(propio?.tipoLetra ?? e.texto.tipoLetra))
+        return { que: "letra", texto: linea, renglon: i + 1 };
+    }
+  }
+  return null;
+}
+
+/** Lleva al control del renglón (las pastillas de hilo) con el mismo resalte
+ *  que «Ir a arreglarlo» (`resaltarControl`, v45). */
+function irALoQueFaltaEnTexto(renglon: number) {
+  resaltarControl({ pantalla: "aqui", control: `hilo-renglon-${renglon}` });
 }

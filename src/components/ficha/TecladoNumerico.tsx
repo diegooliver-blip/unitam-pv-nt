@@ -48,6 +48,7 @@ export function TecladoNumerico({
   marcador = "833 123 4567",
   /** Cómo se lee lo tecleado mientras se teclea. */
   formato = formatoTelefono,
+  tecladoFisico = false,
 }: {
   valor: string;
   onCambio: (v: string) => void;
@@ -58,6 +59,10 @@ export function TecladoNumerico({
   /** El ejemplo que se lee mientras está vacío. */
   marcador?: string;
   formato?: (v: string) => string;
+  /** v46 · hallazgo 9: el teclado físico escribe aunque no se haya tocado el
+   *  campo (laptop del mostrador). Sólo para un teclado que es la pregunta
+   *  única en pantalla (el WhatsApp del alta). */
+  tecladoFisico?: boolean;
 }) {
   const digitos = valor.replace(/\D/g, "").slice(0, largo);
 
@@ -82,6 +87,43 @@ export function TecladoNumerico({
     return () => clearTimeout(t);
   }, [digitos, largo, onCompleto]);
 
+  const campo = useRef<HTMLInputElement>(null);
+  const ultimo = useRef({ digitos, onCambio });
+  ultimo.current = { digitos, onCambio };
+  useEffect(() => {
+    if (!tecladoFisico) return;
+    /* Enfoca el campo al abrir (inputMode="none": no levanta el teclado del
+     * sistema en la tablet) y, si el foco anda en otro lado que no sea un
+     * campo editable, recoge los dígitos y el borrar del teclado físico. */
+    campo.current?.focus({ preventScroll: true });
+    function alTeclear(ev: KeyboardEvent) {
+      if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      const activo = document.activeElement as HTMLElement | null;
+      if (activo === campo.current) return;
+      if (
+        activo &&
+        (activo.isContentEditable ||
+          activo.tagName === "TEXTAREA" ||
+          activo.tagName === "SELECT" ||
+          (activo.tagName === "INPUT" &&
+            !["button", "checkbox", "radio"].includes((activo as HTMLInputElement).type)))
+      )
+        return;
+      const { digitos: d, onCambio: cambiar } = ultimo.current;
+      if (/^[0-9]$/.test(ev.key)) {
+        ev.preventDefault();
+        if (d.length < largo) cambiar(d + ev.key);
+        campo.current?.focus({ preventScroll: true });
+      } else if (ev.key === "Backspace") {
+        ev.preventDefault();
+        cambiar(d.slice(0, -1));
+        campo.current?.focus({ preventScroll: true });
+      }
+    }
+    window.addEventListener("keydown", alTeclear);
+    return () => window.removeEventListener("keydown", alTeclear);
+  }, [tecladoFisico, largo]);
+
   function teclear(t: string) {
     if (t === "borrar") {
       onCambio(digitos.slice(0, -1));
@@ -98,6 +140,7 @@ export function TecladoNumerico({
        * justo el dato que más caro cuesta equivocar: sin WhatsApp correcto no
        * hay cómo mandarle el logotipo a autorizar. */}
       <input
+        ref={campo}
         type="tel"
         /* `none` es la pieza clave: el campo es real para dictar, pegar y
          * teclear, pero tocarlo no levanta el teclado del sistema. */

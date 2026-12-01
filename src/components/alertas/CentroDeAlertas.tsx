@@ -13,6 +13,7 @@ import {
 import { alarmaDeAlerta, alarmaDeNotificacion } from "@/lib/alarmas/adaptadores";
 import { irAAlarma } from "@/lib/alarmas/ir";
 import { TarjetaDeAlarma } from "./TarjetaDeAlarma";
+import { cuentaEnLaCampana, pasoDelPedido } from "@/lib/alarmas/que-sigue";
 
 /* EL CENTRO DE ALERTAS (punto 9, Diego 2026-10-14).
  *
@@ -131,8 +132,14 @@ export function CentroDeAlertas() {
     return () => window.clearTimeout(t);
   }, [toast, enPausa]);
 
-  const graves = alertas.filter((a) => a.nivel !== "info").length + sinLeer;
-  const bloquean = alertas.some((a) => a.nivel === "bloquea");
+  /* v46 · hallazgo 17: la campana no arranca con alertas rojas al elegir
+   * «cliente nuevo». Lo que falta del paso donde va el pedido (o de los que
+   * siguen) es lo pendiente normal, no una alarma: sigue en el panel, pero el
+   * contador sólo cuenta lo que impide o importa (`cuentaEnLaCampana`). */
+  const frontera = pasoDelPedido(partidas);
+  const importan = alertas.filter((a) => cuentaEnLaCampana(a, frontera));
+  const graves = importan.length + sinLeer;
+  const bloquean = importan.some((a) => a.nivel === "bloquea");
 
   /* El aviso cuelga 8 px bajo la caja del CARRITO (y de la campana, si
    * quedara más abajo). Sin el botón en pantalla, 104 px: debajo del encabezado. */
