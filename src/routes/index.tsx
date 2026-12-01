@@ -41,6 +41,7 @@ import { AjusteAlBastidor } from "@/components/flujo/AjusteAlBastidor";
 import { PASOS_DEL_FLUJO, ProveedorPaso, type MarcaPaso } from "@/components/flujo/navegacion";
 import { limpiarNotificaciones } from "@/lib/notificaciones";
 import { BarraResolviendo } from "@/components/flujo/BarraResolviendo";
+import { useBarrasDeAbajo } from "@/lib/barras-de-abajo";
 import { ABRIR_ESTUDIO_EN } from "@/lib/banco-de-logotipos";
 import {
   destinoDeAlarma,
@@ -170,6 +171,8 @@ function Flujo() {
    * con lo nuevo fuera de la vista. Se vigila el estado, no cada botón. */
   const vezQueAbre = abrirEnArmar?.n ?? 0;
   const lienzo = useRef<HTMLElement>(null);
+  /* v46 · el alto real de las barras de abajo, para que nada quede debajo. */
+  useBarrasDeAbajo(lienzo);
   useEffect(() => {
     window.scrollTo({ top: 0 });
     lienzo.current?.scrollTo({ top: 0 });

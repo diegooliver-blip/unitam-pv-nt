@@ -960,10 +960,27 @@
   position: sticky;
   bottom: -12px;
   z-index: 6;
-  margin-inline: -16px;
-  padding: 10px 16px 12px;
+  /* v46 · PIE COSIDO, NO FRANJA (diagnóstico 1-dic, hallazgo 12): ya no es una
+   * banda blanca a todo lo ancho que corta la pantalla; es una bandeja del
+   * mismo ancho que el contenido, con su puntada arriba, que se asienta sobre
+   * el pie del armazón. Su alto real se mide (index.tsx) y el momento lo
+   * reserva: nada queda debajo. */
+  margin-inline: 0;
+  padding: 10px clamp(12px, 1.2vw, 24px) 12px;
   background: var(--tela-fondo);
+  border: 1.5px solid var(--tela-borde);
+  border-bottom: 0;
+  border-radius: var(--tela-radio-l) var(--tela-radio-l) 0 0;
+  box-shadow: 0 -6px 18px color-mix(in oklab, var(--tela-navy) 8%, transparent);
+}
+.estudio-acciones::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 18px;
+  right: 18px;
   border-top: 1.5px dashed color-mix(in oklab, var(--tela-azure) 45%, var(--tela-fondo));
+  pointer-events: none;
 }
 .estudio-acciones .estudio-generar {
   min-height: 64px;
@@ -1607,17 +1624,24 @@ button.estudio-subpasos__paso[aria-current="step"] {
  * momento que hace scroll). */
 .estudio-subpasos__acciones:has([data-testid="siguiente-al-tamano"]) {
   position: sticky;
-  bottom: 58px;
+  /* v46 · justo encima de la barra de «Atrás», con su alto MEDIDO (index.tsx
+   * escribe --alto-barra-atras en el momento); 58 px era el de 1536 nada más. */
+  bottom: calc(var(--alto-barra-atras, 70px) - 12px);
   z-index: 5;
   padding-block: 8px;
-  background: var(--tela-fondo);
+  /* Sin franja blanca: el botón flota sobre un degradado de la misma tela. */
+  background: linear-gradient(
+    to top,
+    var(--tela-fondo) 70%,
+    color-mix(in oklab, var(--tela-fondo) 0%, transparent)
+  );
 }
 /* DEFECTO 8 (cierre 23-nov): las dos barras pegadas al pie (Siguiente ~84 px +
  * Atrás 58 px) tapaban el campo o el botón al que se llegaba con el teclado o
  * al enfocarlo. Todo control del editor se desplaza con ese margen abajo: al
  * enfocarse queda ENCIMA de las barras, nunca debajo. */
 .estudio-editor :is(input, textarea, select, button) {
-  scroll-margin-bottom: 160px;
+  scroll-margin-bottom: calc(var(--alto-barras-abajo, 148px) + 12px);
   scroll-margin-top: 12px;
 }
 

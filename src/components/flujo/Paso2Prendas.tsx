@@ -1355,9 +1355,15 @@ function FichaPrenda({
                   )}
                 </>
               )}
-              {skus.length > 1 && !skus.some((s) => visible(s.sku)) && (
-                <p className="mt-2 text-xs text-[var(--tela-texto-2)]">
-                  Toca una talla para escribir cuántas piezas lleva.
+              {/* v46 · SIN SALTOS (hallazgo 18): la indicación ya no desaparece
+               * al abrir la primera talla —eso recorría todo lo de abajo y el
+               * siguiente toque caía en otro lado—; cambia de texto en el mismo
+               * renglón y el renglón conserva su alto. */}
+              {skus.length > 1 && (
+                <p className="mt-2 min-h-[1.25rem] text-xs text-[var(--tela-texto-2)]">
+                  {skus.some((s) => visible(s.sku))
+                    ? "Toca otra talla para agregarla."
+                    : "Toca una talla para escribir cuántas piezas lleva."}
                 </p>
               )}
 

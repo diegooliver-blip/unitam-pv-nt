@@ -778,7 +778,11 @@ export function BloqueCliente({
             {visible === "factura" && (
               /* Venta de mostrador va primera: es la respuesta de casi todos
                * los pedidos, y el primer lugar es el toque más barato. */
-              <div role="group" aria-labelledby="turno-factura" className="tela-burbujas">
+              <div
+                role="group"
+                aria-labelledby="turno-factura"
+                className="tela-burbujas tela-burbujas--pareja"
+              >
                 <BurbujaOpcion
                   desfase={0}
                   icono={Store}

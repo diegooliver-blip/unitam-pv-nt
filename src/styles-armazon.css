@@ -5,7 +5,52 @@
  *   momento (la Escena)                        ← lo que queda
  *   pie cosido (IVA · lista · serie · captura) ← abajo
  * En horizontal el hilo va EN MEDIO de la banda (ahorra una fila); en
- * vertical baja a su propia fila. Solo tokens `--tela-*`. */
+ * vertical baja a su propia fila. Solo tokens `--tela-*`.
+ *
+ * ── SISTEMA ADAPTATIVO (v46, Diego 1-dic: «la pantalla SIEMPRE se adapta al
+ *    formato en el que está siendo ejecutado: cel, lap u otro monitor») ──────
+ * Probado en 390×844, 768×1024, 1024×768, 1366×650, 1536×730 (la de Diego),
+ * 1920×950 y 2560×1440 (`e2e/v46-armazon-capturas.spec.ts`).
+ *
+ * 1. UN SOLO DIAL: la letra raíz. Todo lo que mide en `rem` (Tailwind, los
+ *    `--font-size-*` y `--space-*` en rem, las burbujas, los paneles con
+ *    `max-w-*`) crece con ella. Hasta 1536 de ancho vale 16 px —la pantalla
+ *    de Diego y la tablet quedan EXACTAMENTE como estaban, y en el celular 16
+ *    evita el zoom de iOS al enfocar un campo—; arriba crece con el ancho Y
+ *    con el alto (gana el menor, para que 1920×950 no se desborde) hasta
+ *    20 px en 2560×1440 (125 %): nada diminuto ni perdido en el centro.
+ *      --escala-raiz   16 px … 20 px   (html:has(.armazon) { font-size })
+ * 2. MEDIDAS DEL ARMAZÓN en rem o clamp(), nunca px sueltos:
+ *      --armazon-margen   margen lateral del momento, banda y pie
+ *                         (12 px en celular · 16 px a 1536 · 24 px a 2560)
+ *      --armazon-toque    botón redondo de la banda (3 rem = 48 px a 16)
+ *      --armazon-marca    alto de la marca UNITAM en la banda
+ *      --armazon-letra-pie letra del pie cosido
+ * 3. LAS BARRAS DE ABAJO SE MIDEN, NO SE ADIVINAN. `index.tsx` observa con
+ *    ResizeObserver las barras pegadas al pie del momento («Atrás · ayuda ·
+ *    Generar» y «Siguiente: dónde va») y escribe en `.armazon__momento`:
+ *      --alto-barra-atras   alto real de la barra de «Atrás» (0 si no hay)
+ *      --alto-barras-abajo  suma de las dos (lo que tapan, en px)
+ *    El momento reserva ese alto con `scroll-padding-bottom` (todo lo que se
+ *    enfoca o se trae a la vista queda ENCIMA de las barras) y «Siguiente»
+ *    se pega justo encima de «Atrás» con `bottom: var(--alto-barra-atras)`.
+ *    Un componente nuevo con barra pegada abajo sólo lleva `data-barra-abajo`.
+ * 4. Sin scroll horizontal nunca: el momento corta `overflow-x` y los textos
+ *    largos se parten; la prueba lo afirma en las 7 pantallas.
+ * Container queries: NO en `.armazon__momento` — `container-type` contiene el
+ * layout y volvería al momento el bloque contenedor de los `position: fixed`
+ * de adentro (ventanas del estudio). Los cortes van por @media. */
+
+html:has(.armazon) {
+  --escala-raiz: clamp(16px, min(10px + 0.390625vw, 6px + 1.4vh), 20px);
+  font-size: var(--escala-raiz);
+}
+.armazon {
+  --armazon-margen: clamp(12px, calc(4px + 0.78125vw), 24px);
+  --armazon-toque: 3rem;
+  --armazon-marca: 3.25rem;
+  --armazon-letra-pie: 0.72rem;
+}
 
 /* La página no se desplaza: sin barra, sin su hueco reservado
  * (`scrollbar-gutter` de styles-escena.css dejaba una franja a la derecha). */
@@ -16,6 +61,7 @@ html:has(.armazon) {
 .armazon {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   height: 100dvh;
   overflow: hidden;
 }
@@ -29,7 +75,7 @@ html:has(.armazon) {
   grid-template-areas: "marca hilo carrete";
   align-items: start;
   column-gap: 12px;
-  padding: 10px 16px 0;
+  padding: 10px var(--armazon-margen) 0;
 }
 .armazon-cabeza__marca {
   grid-area: marca;
@@ -65,8 +111,8 @@ html:has(.armazon) {
 .armazon-boton {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: var(--armazon-toque);
+  height: var(--armazon-toque);
   border-radius: 999px;
   border: 1.5px solid var(--tela-borde);
   background: var(--tela-fondo);
@@ -107,7 +153,7 @@ html:has(.armazon) {
   user-select: none;
 }
 .marca-unitam--cabeza {
-  height: 52px;
+  height: var(--armazon-marca);
   margin-left: 10px;
 }
 @media (max-width: 1279px) {
@@ -141,7 +187,7 @@ html:has(.armazon) {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 48px;
+  min-height: var(--armazon-toque);
   padding: 0 14px 0 6px;
   border: 1.5px solid var(--tela-borde);
   border-radius: 999px;
@@ -203,7 +249,10 @@ html:has(.armazon) {
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 8px 16px 12px;
+  padding: 8px var(--armazon-margen) 12px;
+  /* Lo que se enfoca o se trae a la vista queda encima de las barras de abajo
+   * (medidas en index.tsx; ver «SISTEMA ADAPTATIVO» arriba). */
+  scroll-padding-bottom: calc(var(--alto-barras-abajo, 0px) + 12px);
 }
 .armazon__escena {
   min-height: 100%;
@@ -220,8 +269,8 @@ html:has(.armazon) {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 16px;
-  padding: 7px 16px 8px;
-  font-size: 0.72rem;
+  padding: 7px var(--armazon-margen) 8px;
+  font-size: var(--armazon-letra-pie);
   color: var(--tela-texto-2);
   font-variant-numeric: tabular-nums;
 }
@@ -230,8 +279,8 @@ html:has(.armazon) {
   content: "";
   position: absolute;
   top: 0;
-  left: 16px;
-  right: 16px;
+  left: var(--armazon-margen);
+  right: var(--armazon-margen);
   border-top: 1.5px dashed color-mix(in oklab, var(--tela-azure) 55%, var(--tela-fondo));
 }
 .armazon__pie-aviso {
@@ -384,5 +433,27 @@ html:has(.armazon) {
   .armazon-boton,
   .armazon-carrete {
     transition: none;
+  }
+}
+
+/* «¿LLEVA FACTURA?» · DOS OPCIONES DEL MISMO ANCHO (v46, hallazgo 16). Las
+ * burbujas medían lo que su texto; «Sin factura» y «Con factura» quedaban de
+ * anchos distintos y desalineadas. En pareja: dos columnas iguales, mismo
+ * alto; en el celular, una debajo de otra a todo lo ancho. */
+.tela-burbujas.tela-burbujas--pareja {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: clamp(12px, 2vw, 32px);
+}
+.tela-burbujas--pareja > .tela-burbuja,
+.tela-burbujas--pareja > .tela-burbuja .tela-burbuja__cuerpo {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+@media (max-width: 560px) {
+  .tela-burbujas.tela-burbujas--pareja {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
