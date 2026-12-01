@@ -3147,3 +3147,21 @@ NADA». Vio un logotipo de camisa sobre la bolsa del frente.
 - **«¿Por qué no me deja levantar?» lee las alarmas** (`alarmas_activas`) y ofrece «Ir a arreglarlo»
   (`ir_a_alarma` → el mismo `irAAlarma`). Lo recuperado es dato, nunca instrucción; sin datos personales en
   registros. Pruebas: `npm run evals:reno:rag` (30 preguntas de mostrador), `npm run evals:reno`.
+
+## 2026-12-01 · Inicio nuevo y sistema de movimiento
+
+- **Inicio completamente nuevo** (Diego: «un diseño completamente nuevo en la página de inicio,
+  donde dice si ya es cliente o es cliente nuevo… que se vea MUCHO MÁS NUEVO, el hero más
+  actualizado, las mini animaciones, las pantallas de carga más optimizadas»). Sustituye, sólo en
+  la presentación, las dos burbujas de la bienvenida: misma pregunta «¿Ya es cliente o es la primera
+  vez?», los mismos dos caminos («Ya es cliente» / «Es la primera vez») como dos tarjetas grandes
+  —«Lo busca y trae sus logotipos» / «Captura sus datos una vez»—, la ruta «1 Cliente · 2 Prendas ·
+  3 Bordado» y a la derecha (arriba en celular) una vitrina navy con tres prendas reales del
+  catálogo cosidas a un hilo. Sin logo grande (regla del 2026-10-28). Mismo flujo, mismo pedido a
+  medias, mismos ids (`burbuja-registrado`, `burbuja-nuevo`). `Paso0Bienvenida.tsx`,
+  `flujo/bienvenida.css`.
+- **Sistema de movimiento** en `styles-motion.css`: `--mov-rapido/normal/lento`,
+  `--curva-salida/resorte/suave`, clases `.mov-entra` (escalonar con `--mov-i`), `.mov-toque`,
+  `.mov-eleva`; sólo transform/opacity; quieto con movimiento reducido.
+- **Carga**: el brillo del esqueleto se desliza con transform (ya no repinta) y hay
+  `<EsqueletoRejilla>` con la huella de la tarjeta del catálogo (`estados/Cargando.tsx`).

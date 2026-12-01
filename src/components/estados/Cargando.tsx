@@ -53,3 +53,33 @@ export function Esqueleto({
     </div>
   );
 }
+
+/** Rejilla de tarjetas que aún no llegan (catálogo de prendas): la huella de
+ *  la tarjeta real —foto 3:4 y dos líneas— para que nada brinque al llegar. */
+export function EsqueletoRejilla({
+  tarjetas = 8,
+  etiqueta = "Cargando prendas…",
+  className = "",
+}: {
+  tarjetas?: number;
+  etiqueta?: string;
+  className?: string;
+}) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      className={`esqueleto-rejilla ${className}`}
+    >
+      <span className="sr-only">{etiqueta}</span>
+      {Array.from({ length: tarjetas }, (_, i) => (
+        <span key={i} aria-hidden="true" className="esqueleto-rejilla__tarjeta">
+          <span className="esqueleto-rejilla__foto" />
+          <span className="esqueleto-rejilla__linea" />
+          <span className="esqueleto-rejilla__linea" />
+        </span>
+      ))}
+    </div>
+  );
+}
