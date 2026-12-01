@@ -1,6 +1,7 @@
+import { QueSigue } from "@/components/alertas/QueSigue";
 import { FichasDeDigitalizacion } from "@/components/flujo/DigitalizacionDelCatalogo";
 import { recodificacionesDelPedido, textoDelCargo } from "@/lib/erp/recodificacion";
-import { marcadasSinBordado } from "@/lib/bordado-para-todas";
+import { marcadasSinBordado, tieneBordadoDefinido } from "@/lib/bordado-para-todas";
 import { MarcaDemo } from "@/components/MarcaDemo";
 import { ArrowRight, ImageOff, ShoppingCart, Trash2, X } from "lucide-react";
 import {
@@ -97,6 +98,10 @@ export function CarritoHoja({
     return () => clearTimeout(t);
   }, [vaciado]);
   const faltanBordado = marcadasSinBordado(partidas).length;
+  /* v46 · hallazgo 8: con prendas y CERO logotipos, lo siguiente del pedido es
+   * personalizar, no cobrar. «Personalizar logotipo» sube al pie (siempre a la
+   * vista) como el único azul; «Pagar ahora» queda secundario con «Sin bordado». */
+  const sinNingunLogotipo = partidas.length > 0 && !partidas.some(tieneBordadoDefinido);
   /* La hoja vive lo que dura su animación de salida, igual que la ficha de
    * producto: sin esto, cerrar es un corte seco. */
   const { montado, saliendo } = useSalida(abierto);
@@ -193,6 +198,7 @@ export function CarritoHoja({
               </button>
             </div>
           )}
+          {partidas.length > 0 && <QueSigue className="px-5 pt-2" />}
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
             {partidas.length === 0 && digitalizaciones.length === 0 ? (
               /* VACÍO QUE DICE QUÉ HACER. Un carrito en blanco con "no hay
@@ -379,16 +385,20 @@ export function CarritoHoja({
              * no hay dos azules que hagan lo mismo. */}
             {/* La digitalización como producto (Diego, 2026-11-04). */}
             <FichasDeDigitalizacion />
-            {partidas.length > 0 && !folio && onPersonalizar && faltanBordado === 0 && (
-              <div className="mt-3 flex justify-center">
-                <BotonEditarLogotipoNuevo
-                  onPersonalizar={(id?: string) => {
-                    onCerrar();
-                    onPersonalizar(id);
-                  }}
-                />
-              </div>
-            )}
+            {partidas.length > 0 &&
+              !folio &&
+              onPersonalizar &&
+              faltanBordado === 0 &&
+              !sinNingunLogotipo && (
+                <div className="mt-3 flex justify-center">
+                  <BotonEditarLogotipoNuevo
+                    onPersonalizar={(id?: string) => {
+                      onCerrar();
+                      onPersonalizar(id);
+                    }}
+                  />
+                </div>
+              )}
             {partidas.length > 0 && !folio && (
               <div className="mt-3 empty:hidden">
                 <BordadoParaTodas
@@ -418,6 +428,18 @@ export function CarritoHoja({
               {!folio && onPersonalizar && faltanBordado > 0 && (
                 <div className="mb-3 border-b border-border pb-3">
                   <BotonPersonalizarElBordado
+                    onPersonalizar={(id?: string) => {
+                      onCerrar();
+                      onPersonalizar(id);
+                    }}
+                  />
+                </div>
+              )}
+              {/* v46 · hallazgo 8: sin ningún logotipo, el mismo botón del pie de
+               * la lista sube aquí, fijo y a la vista sin desplazar. */}
+              {!folio && onPersonalizar && faltanBordado === 0 && sinNingunLogotipo && (
+                <div className="mb-3 flex justify-center border-b border-border pb-3">
+                  <BotonEditarLogotipoNuevo
                     onPersonalizar={(id?: string) => {
                       onCerrar();
                       onPersonalizar(id);
@@ -495,11 +517,18 @@ export function CarritoHoja({
                         onCerrar();
                         onPagar();
                       }}
-                      data-avanza="si"
-                      className="tela-boton-hilo flex-1"
+                      data-avanza={sinNingunLogotipo && onPersonalizar ? undefined : "si"}
+                      data-variante={sinNingunLogotipo && onPersonalizar ? "suave" : undefined}
+                      data-testid="pagar-ahora"
+                      className="tela-boton-hilo flex-1 flex-col !gap-0"
                     >
-                      Pagar ahora
-                      <ArrowRight className="size-5" strokeWidth={2.5} />
+                      <span className="inline-flex items-center gap-2">
+                        Pagar ahora
+                        <ArrowRight className="size-5" strokeWidth={2.5} />
+                      </span>
+                      {sinNingunLogotipo && onPersonalizar && (
+                        <span className="text-xs font-normal">Sin bordado</span>
+                      )}
                     </button>
                   )}
                 </div>

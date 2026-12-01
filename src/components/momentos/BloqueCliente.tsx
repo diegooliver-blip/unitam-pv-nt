@@ -754,6 +754,7 @@ export function BloqueCliente({
                   }}
                   onCompleto={() => salir("tel", true)}
                   etiqueta="WhatsApp del cliente"
+                  tecladoFisico
                 />
                 {/* Uno de los dos basta (Diego, 2026-11-13): sin WhatsApp, el
                  * correo pasa a ser obligatorio en el turno siguiente. */}

@@ -3165,3 +3165,19 @@ NADA». Vio un logotipo de camisa sobre la bolsa del frente.
   `.mov-eleva`; sólo transform/opacity; quieto con movimiento reducido.
 - **Carga**: el brillo del esqueleto se desliza con transform (ya no repinta) y hay
   `<EsqueletoRejilla>` con la huella de la tarjeta del catálogo (`estados/Cargando.tsx`).
+
+## 2026-12-01 · v46 · La plataforma guía el pedido (colaboradora nueva)
+
+- **«Qué sigue»** (Diego: «que la misma plataforma te GUÍE a través de tu pedido… prepárate para que la página
+  la usen personas sin conocimientos»): una línea discreta y persistente arriba de cada paso del pedido y en la
+  hoja «Pedido» con el siguiente paso concreto («Siguiente: ponle lugar al logotipo IMSS en filipina chef»,
+  «Siguiente: elige el hilo de «CHEF MARIO» …»); con una alarma detrás, tocarla lleva a resolverla
+  (`lib/alarmas/que-sigue.ts`, `alertas/QueSigue.tsx`, eval `reglas-que-sigue`).
+- **La campana no arranca con alertas al elegir «cliente nuevo»**: lo que falta del paso donde va el pedido o
+  de los que siguen es lo pendiente normal; se ve en el panel pero no se cuenta. Cuenta lo que una edición rompió,
+  el ERP, y lo del cierre de un paso que el pedido ya dejó atrás (`cuentaEnLaCampana`).
+- **Hoja «Pedido» con prendas y 0 logotipos**: «Personalizar logotipo» sube fijo al pie (a la vista sin desplazar)
+  como el único azul; «Pagar ahora» queda secundario con la línea «Sin bordado». Con logotipos, igual que antes.
+- **WhatsApp del alta: el teclado físico escribe sin tocar el campo** (dígitos y borrar).
+- **Bloqueo del texto sin hilo en palabras de mostrador**: «Falta el color de hilo de «CHEF MARIO» · Elegir hilo»
+  lleva a las pastillas de ese renglón; la regla R9 del NT (letra y color obligatorios) no cambia.

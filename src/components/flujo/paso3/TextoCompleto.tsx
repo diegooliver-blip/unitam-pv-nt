@@ -806,8 +806,18 @@ export function TextoCompleto({
                       <span className="font-normal text-muted-foreground">· {hilo.clave}</span>
                     </>
                   ) : (
-                    <span className="font-normal text-muted-foreground">
-                      Elige el color del hilo
+                    /* v46 · hallazgo 7: con el renglón escrito y sin hilo, el
+                     * NT no lo acepta (R9): se dice aquí, junto a las pastillas. */
+                    <span
+                      className={
+                        muestra.trim()
+                          ? "font-semibold text-destructive"
+                          : "font-normal text-muted-foreground"
+                      }
+                    >
+                      {muestra.trim()
+                        ? `Falta el color del hilo de «${muestra.trim()}»: toca uno`
+                        : "Elige el color del hilo"}
                     </span>
                   )}
                 </p>

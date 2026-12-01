@@ -688,6 +688,11 @@ export function PrendaDelTexto({
             <h3 className="pdt-pregunta" data-testid="texto-donde-va">
               ¿Dónde va el texto?
             </h3>
+            {/* v46 · hallazgo 6: el campo espera al lugar (DEFINIDO 2026-11-24);
+             * se dice para que nadie busque dónde escribir. */}
+            <p className="pdt-pie" data-testid="texto-donde-va-ayuda">
+              Toca el lugar y enseguida escribes el texto.
+            </p>
             <div className="pdt-opciones" role="group" aria-label="¿Dónde va el texto?">
               {fantasmas.map(({ zona, ladoLogo }) => (
                 <button
