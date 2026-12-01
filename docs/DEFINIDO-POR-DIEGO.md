@@ -3181,3 +3181,17 @@ NADA». Vio un logotipo de camisa sobre la bolsa del frente.
 - **WhatsApp del alta: el teclado físico escribe sin tocar el campo** (dígitos y borrar).
 - **Bloqueo del texto sin hilo en palabras de mostrador**: «Falta el color de hilo de «CHEF MARIO» · Elegir hilo»
   lleva a las pastillas de ese renglón; la regla R9 del NT (letra y color obligatorios) no cambia.
+
+## 2026-12-01 · v46 · Decisiones de Diego sobre el estudio (tras la prueba de la colaboradora nueva)
+
+- **Rueda del ratón: baja la página; Ctrl+rueda acerca.** Sustituye 2026-11-23 «Zoom por rueda (hacia el
+  cursor)». El pellizco en tablet y los botones +/− siguen acercando. Motivo: una colaboradora nueva quedó
+  atrapada en un acercamiento al 205 % queriendo bajar la página.
+- **«Tamaño y ajustes» con scroll propio.** El panel cabe siempre entre su tope y la barra de abajo; si su
+  contenido es más alto, se desplaza adentro. Excepción explícita a 2026-11-24 (noche 2) «nunca hay doble
+  scroll», sólo para este panel.
+- **Los menús del estudio siguen gris oscuro (24-nov)**, pero alineados: nada encimado, avisos en su propia
+  fila, mismo radio y sombra que el resto.
+- **El texto se escribe dentro del estudio.** «+ Texto en el pecho» y «Editar» del texto ya no sacan al paso 1:
+  se escribe, se elige hilo y se ve en la prenda sin salir. Sigue valiendo «no se escribe antes de elegir el
+  lugar» (24/25-nov): dentro del estudio el lugar ya está elegido.
