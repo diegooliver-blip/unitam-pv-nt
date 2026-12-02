@@ -16,6 +16,8 @@
  * Con movimiento reducido el círculo y el brillo se quedan quietos; el texto
  * sigue diciendo que se está cargando. */
 
+import type { CSSProperties } from "react";
+
 export function Girando({ className = "" }: { className?: string }) {
   return <span className={`girando ${className}`} aria-hidden="true" />;
 }
@@ -60,21 +62,40 @@ export function EsqueletoRejilla({
   tarjetas = 8,
   etiqueta = "Cargando prendas…",
   className = "",
+  medida,
 }: {
   tarjetas?: number;
   etiqueta?: string;
   className?: string;
+  /** La medida EXACTA de la rejilla que viene (columnas, alto de tarjeta y
+   *  hueco en px). Con ella el esqueleto ocupa al píxel lo que ocupará el
+   *  catálogo: al llegar las prendas no se mueve nada. */
+  medida?: { cols: number; alto: number; hueco: number };
 }) {
   return (
     <div
       role="status"
       aria-live="polite"
       aria-busy="true"
-      className={`esqueleto-rejilla ${className}`}
+      className={`esqueleto-rejilla ${medida ? "esqueleto-rejilla--medida" : ""} ${className}`}
+      style={
+        medida
+          ? ({
+              "--cols": medida.cols,
+              "--alto-tarjeta": `${medida.alto}px`,
+              "--hueco-rejilla": `${medida.hueco}px`,
+            } as CSSProperties)
+          : undefined
+      }
     >
       <span className="sr-only">{etiqueta}</span>
       {Array.from({ length: tarjetas }, (_, i) => (
-        <span key={i} aria-hidden="true" className="esqueleto-rejilla__tarjeta">
+        <span
+          key={i}
+          aria-hidden="true"
+          className="esqueleto-rejilla__tarjeta"
+          style={{ "--i": i } as CSSProperties}
+        >
           <span className="esqueleto-rejilla__foto" />
           <span className="esqueleto-rejilla__linea" />
           <span className="esqueleto-rejilla__linea" />

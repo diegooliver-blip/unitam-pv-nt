@@ -625,7 +625,12 @@ export function Paso4Cerrar({
                 )
               </p>
             )}
-            <div className="cierre-tela__lista">
+            {/* La hoja y el total llegan uno tras otro (sistema de movimiento):
+             * una sola vez al entrar, luego quietos. */}
+            <div
+              className="cierre-tela__lista mov-entra"
+              style={{ "--mov-i": 0 } as React.CSSProperties}
+            >
               {/* LA HOJA DEL PEDIDO (Diego, 2026-10-19): formato de la hoja digital
                * de Antonio; sustituye el carrusel de partidas. */}
               <HojaDelPedido />
@@ -648,7 +653,10 @@ export function Paso4Cerrar({
             {/* EL RESUMEN DE COSTOS: panel sticky a la derecha en horizontal,
              * barra que se abre como hoja en pantallas angostas. Lleva el
              * `total-del-cierre` que leen las pruebas. */}
-            <div className="cierre-tela__columna-total">
+            <div
+              className="cierre-tela__columna-total mov-entra"
+              style={{ "--mov-i": 2 } as React.CSSProperties}
+            >
               {/* «Sí, así va» SALIÓ (Diego, 2026-11-24): la firma está aquí abajo. */}
               <ResumenCostos cargosDigi={cargosDigi} />
             </div>
