@@ -1,11 +1,5 @@
-import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { clienteNuevo } from "./entrar";
-
-/* El ranking real de 6 meses (uso-reciente-6m.json): con dato, «Más vendidos» sale; pendiente, no. */
-const RANKING_PENDIENTE: boolean = JSON.parse(
-  readFileSync("datos-reales/derivados/uso-reciente-6m.json", "utf8"),
-)._meta.pendiente;
 
 /* Diego, 2026-10-21 · el catálogo llega completo (sin jalón) y ofrece
  * vitrinas que salen de datos reales (`vitrinas-del-catalogo.ts`). */
@@ -47,29 +41,12 @@ test("al entrar al catálogo las tarjetas no se mueven ni cambian (CLS ~0)", asy
   await expect(page.getByTestId("catalogo-esqueleto")).toHaveCount(0);
 });
 
-test("vitrinas con dato real; «Más vendidos» sale sólo si el ranking del ERP tiene dato", async ({
-  page,
-}) => {
+/* v48 (Diego 2026-12-02): sin filtros de género ni vitrinas («Todos», «Dama»,
+ * «Caballero», «Unisex», «Más vendidos»): el catálogo enseña todo. */
+test("el catálogo ya no pinta género ni vitrinas", async ({ page }) => {
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
   await expect(page.getByTestId("tarjeta-prenda").first()).toBeVisible();
-  const vitrinas = page.getByTestId("vitrina");
-  const ids = await vitrinas.evaluateAll((els) => els.map((e) => e.getAttribute("data-vitrina")));
-  console.log(`vitrinas: ${ids.join(", ")}`);
-  /* Diego, 2026-10-23: sin «Tallas 2X a 4X», «Manga larga» ni «Manga corta». */
-  for (const quitada of ["extendidas", "manga-larga", "manga-corta"])
-    expect(ids).not.toContain(quitada);
-  if (RANKING_PENDIENTE) {
-    expect(ids).toEqual([]);
-    return;
-  }
-  expect(ids).toEqual(["vendidos"]);
-  /* Tocar una vitrina filtra; tocarla otra vez regresa a todo. */
-  const primera = vitrinas.first();
-  const todas = await page.getByTestId("tarjeta-prenda").allTextContents();
-  await primera.click();
-  await expect(primera).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByTestId("tarjeta-prenda").first()).toBeVisible();
-  await primera.click();
-  await expect(primera).toHaveAttribute("aria-pressed", "false");
-  await expect.poll(() => page.getByTestId("tarjeta-prenda").allTextContents()).toEqual(todas);
+  await expect(page.getByRole("group", { name: "Género" })).toHaveCount(0);
+  await expect(page.getByTestId("vitrina")).toHaveCount(0);
+  await expect(page.getByTestId("filtro-genero")).toHaveCount(0);
 });

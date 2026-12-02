@@ -453,3 +453,22 @@ html[data-oculta] .prendas-rejilla > li {
   font-weight: 600;
   color: var(--tela-navy);
 }
+
+/* v48 (Diego 2026-12-02): el pie del carrito, compacto. «Personalizar
+ * logotipo», «Seguir agregando» y «Pagar ahora» bajan a 44 px y a letra
+ * menor para que la lista de prendas se quede con el alto. */
+.prendas-hoja.carrito-hoja .carrito-pie__acciones .tela-boton-hilo,
+.prendas-hoja.carrito-hoja .carrito-pie__logotipo .boton-logotipo-nuevo {
+  min-height: 44px;
+  padding: 2px 18px;
+  font-size: 0.9375rem;
+  box-shadow: var(--elevacion-1);
+}
+.prendas-hoja.carrito-hoja .carrito-pie__logotipo .boton-logotipo-nuevo svg {
+  width: 18px;
+  height: 18px;
+}
+.prendas-hoja.carrito-hoja .carrito-pie__acciones .tela-boton-hilo svg {
+  width: 16px;
+  height: 16px;
+}

@@ -1,4 +1,3 @@
-import { QueSigue } from "@/components/alertas/QueSigue";
 import { FichasDeDigitalizacion } from "@/components/flujo/DigitalizacionDelCatalogo";
 import { recodificacionesDelPedido, textoDelCargo } from "@/lib/erp/recodificacion";
 import { marcadasSinBordado, tieneBordadoDefinido } from "@/lib/bordado-para-todas";
@@ -32,7 +31,7 @@ import { usePedido } from "@/lib/pedido-erp";
 import { formatoMXN } from "@/lib/precios";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
-import { ContadoresEnVivo, EditorDePartida } from "@/components/EditorDePartida";
+import { EditorDePartida } from "@/components/EditorDePartida";
 import { useEffect, useState } from "react";
 import "@/components/flujo/prendas-tela.css";
 import { EstadoVacio } from "./estados/EstadoVacio";
@@ -202,7 +201,6 @@ export function CarritoHoja({
               </button>
             </div>
           )}
-          {partidas.length > 0 && <QueSigue className="px-5 pt-2" />}
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
             {partidas.length === 0 && digitalizaciones.length === 0 ? (
               /* VACÍO QUE DICE QUÉ HACER. Un carrito en blanco con "no hay
@@ -422,7 +420,7 @@ export function CarritoHoja({
           </div>
 
           {(partidas.length > 0 || digitalizaciones.length > 0) && (
-            <footer className="shrink-0 border-t border-dashed border-[var(--tela-papel-borde)] bg-[var(--tela-papel)] px-5 py-3">
+            <footer className="shrink-0 border-t border-dashed border-[var(--tela-papel-borde)] bg-[var(--tela-papel)] px-5 pt-2 pb-2.5">
               {/* «Personalizar el bordado» fuera del scroll, arriba de los
                * totales: a 1920 quedaba debajo de la lista y había que
                * bajar dentro del carrito para verlo (Diego, 2026-10-15). */}
@@ -439,21 +437,8 @@ export function CarritoHoja({
                   />
                 </div>
               )}
-              {/* v46 · hallazgo 8: sin ningún logotipo, el mismo botón del pie de
-               * la lista sube aquí, fijo y a la vista sin desplazar. */}
-              {!folio && onPersonalizar && faltanBordado === 0 && sinNingunLogotipo && (
-                <div className="mb-3 flex justify-center border-b border-border pb-3">
-                  <BotonEditarLogotipoNuevo
-                    onPersonalizar={(id?: string) => {
-                      onCerrar();
-                      onPersonalizar(id);
-                    }}
-                  />
-                </div>
-              )}
-              <div className="mb-2 border-b border-border pb-2">
-                <ContadoresEnVivo />
-              </div>
+              {/* v48 (Diego 2026-12-02): sin los contadores «Prendas · Logotipos ·
+               * Digitalizaciones»; la lista de prendas se queda con el alto. */}
               <dl className="space-y-1 text-xs">
                 {recodificacionesConPrecio(partidasConBordado(partidas, opciones.incluirLogo)).map(
                   (c) => (
@@ -504,8 +489,21 @@ export function CarritoHoja({
                   </dd>
                 </div>
               </dl>
+              {/* v46 · hallazgo 8: sin ningún logotipo, «Personalizar logotipo»
+               * vive en el pie, fijo y a la vista sin desplazar. v48 (Diego
+               * 2026-12-02): más chico y abajo, justo encima de las acciones. */}
+              {!folio && onPersonalizar && faltanBordado === 0 && sinNingunLogotipo && (
+                <div className="carrito-pie__logotipo mt-2.5">
+                  <BotonEditarLogotipoNuevo
+                    onPersonalizar={(id?: string) => {
+                      onCerrar();
+                      onPersonalizar(id);
+                    }}
+                  />
+                </div>
+              )}
               {!folio && (
-                <div className="mt-3 flex flex-wrap gap-2">
+                <div className="carrito-pie__acciones mt-2 flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={onCerrar}
@@ -531,7 +529,7 @@ export function CarritoHoja({
                         <ArrowRight className="size-5" strokeWidth={2.5} />
                       </span>
                       {sinNingunLogotipo && onPersonalizar && (
-                        <span className="text-xs font-normal">Sin bordado</span>
+                        <span className="text-[11px] font-normal">Sin bordado</span>
                       )}
                     </button>
                   )}
