@@ -241,7 +241,7 @@ export function Armar({
        * prenda o cambiar de paso (hallazgo 68); se van con la ✕. */}
       <FranjaDeCopia />
       {/* v46 · «Qué sigue»: el siguiente paso concreto del pedido, siempre. */}
-      <QueSigue className="mx-auto mb-2 justify-center px-4" />
+      <QueSigue className="mx-auto mb-2 justify-center px-4" enCliente={bloque === "cliente"} />
       <Escena clave={bloque} direccion={direccion}>
         <div className="w-full min-w-0">{taller}</div>
       </Escena>

@@ -982,8 +982,54 @@
   border-top: 1.5px dashed color-mix(in oklab, var(--tela-azure) 45%, var(--tela-fondo));
   pointer-events: none;
 }
-.estudio-acciones .estudio-generar {
-  min-height: 64px;
+/* UNA SOLA BARRA ABAJO (DEFINIDO 2026-12-01 noche): Atrás · ayuda · principal
+ * en UN renglón de ~56–64 px. La ayuda se encoge (dos renglones como mucho);
+ * los botones no. En teléfono la ayuda baja a su propio renglón. */
+.estudio-acciones__fila {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  min-height: 48px;
+}
+.estudio-acciones__medio {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.estudio-acciones__medio > .estudio-acciones__ayuda {
+  margin: 0;
+  text-align: left;
+  line-height: 1.25;
+}
+.estudio-acciones__principal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+.estudio-acciones__principal:empty {
+  display: none;
+}
+.estudio-acciones__motivo {
+  max-width: 34ch;
+  line-height: 1.2;
+}
+.estudio-acciones .estudio-generar,
+.estudio-acciones .estudio-siguiente-grande {
+  min-height: 48px;
+  padding-inline: 20px;
+  white-space: nowrap;
+}
+@media (max-width: 639px) {
+  .estudio-acciones__fila {
+    flex-wrap: wrap;
+  }
+  .estudio-acciones__medio {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .estudio-acciones__medio:empty {
+    display: none;
+  }
 }
 /* La ayuda «elige al menos un logotipo…» es del paso 3 en adelante: en
  * «¿Qué prendas?» y «¿Dónde va?» todavía no toca. */
@@ -998,11 +1044,7 @@
  * estudio de hilos los decide `Paso3Bordado` con `arte-en-curso.ts` (lógica del
  * componente, no selectores sobre la página). */
 /* Barra de una sola línea mientras no hay «Generar»: Atrás + la ayuda al lado. */
-.estudio-acciones:not(:has(.estudio-generar)) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
+.estudio-acciones {
   padding-block: 8px;
 }
 .estudio-acciones:not(:has(.estudio-generar)) > [role="alert"] {
@@ -1618,23 +1660,12 @@ button.estudio-subpasos__paso[aria-current="step"] {
   width: 100%;
   margin-top: 14px;
 }
-/* «SIGUIENTE: DÓNDE VA» SIEMPRE A LA VISTA (Diego, 2026-11-14): con el editor
- * de texto abierto el botón quedaba debajo de la barra inferior en 1536×730.
- * Se pega encima de `.estudio-acciones` (también sticky, al pie del mismo
- * momento que hace scroll). */
-.estudio-subpasos__acciones:has([data-testid="siguiente-al-tamano"]) {
-  position: sticky;
-  /* v46 · justo encima de la barra de «Atrás», con su alto MEDIDO (index.tsx
-   * escribe --alto-barra-atras en el momento); 58 px era el de 1536 nada más. */
-  bottom: calc(var(--alto-barra-atras, 70px) - 12px);
-  z-index: 5;
-  padding-block: 8px;
-  /* Sin franja blanca: el botón flota sobre un degradado de la misma tela. */
-  background: linear-gradient(
-    to top,
-    var(--tela-fondo) 70%,
-    color-mix(in oklab, var(--tela-fondo) 0%, transparent)
-  );
+/* «SIGUIENTE: DÓNDE VA» SIEMPRE A LA VISTA (2026-11-14) → desde 2026-12-01
+ * (noche) vive DENTRO de la única barra de abajo (`.estudio-acciones__principal`,
+ * portal del Editor): ya no hay bandeja pegada encima de «Atrás». Sin el botón,
+ * esta caja sólo trae el aviso de ajuste del texto y no se pega a nada. */
+.estudio-subpasos__acciones:not(:has(> *)) {
+  display: none;
 }
 /* DEFECTO 8 (cierre 23-nov): las dos barras pegadas al pie (Siguiente ~84 px +
  * Atrás 58 px) tapaban el campo o el botón al que se llegaba con el teclado o

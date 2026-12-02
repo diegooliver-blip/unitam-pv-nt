@@ -66,6 +66,8 @@ export function queSigue(
   encabezado: Pick<Encabezado, "cliente"> & Partial<Pick<Encabezado, "telefono" | "correo">>,
   partidas: readonly Partida[],
   alarmas: readonly AlarmaDelPedido[],
+  /** La pantalla sigue en el paso del cliente (alta: correo, factura…). */
+  enCliente = false,
 ): QueSigue {
   const bloquea = ordenarAlarmas(alarmas).find((a) => a.severidad === "bloquea") ?? null;
   if (!encabezado.cliente?.trim())
@@ -78,6 +80,11 @@ export function queSigue(
     !encabezado.correo?.trim()
   )
     return { frase: "Siguiente: el WhatsApp o el correo del cliente", alarma: null };
+  /* Mientras la hoja del cliente aún pregunta (correo, factura), lo que sigue
+   * es terminarla, no las prendas (v46, 1-dic: decía «agrega las prendas»
+   * con el correo todavía pendiente). */
+  if (partidas.length === 0 && enCliente)
+    return { frase: "Siguiente: termina los datos del cliente", alarma: null };
   if (partidas.length === 0)
     return { frase: "Siguiente: agrega las prendas del pedido", alarma: null };
   const sinLugar = logosSinPosicion(partidas)[0];

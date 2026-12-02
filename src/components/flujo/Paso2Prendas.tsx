@@ -389,7 +389,7 @@ export function Paso2Prendas({
       // ventana (encima del pie del armazón): se mide contra su fondo.
       const fondo =
         caja.closest(".armazon__momento")?.getBoundingClientRect().bottom ?? window.innerHeight;
-      const disponible = Math.max(200, fondo - r.top - pie - 22);
+      const disponible = Math.max(150, fondo - r.top - pie - 22);
       /* LA VITRINA (Diego, 2026-11-30: «unas 8-12 prendas, unas 4 por fila
        * tal vez»). Columnas fijas por ancho, no por tarjeta mínima: 6 en
        * 1920, 5 en el iPad horizontal (DIGITALIZACIÓN ocupa el primer lugar
@@ -414,7 +414,18 @@ export function Paso2Prendas({
     };
     medir();
     window.addEventListener("resize", medir);
-    return () => window.removeEventListener("resize", medir);
+    /* v46 (1-dic, 1536×698): «Qué sigue» y los avisos de arriba aparecen
+     * DESPUÉS de medir y empujaban la rejilla; «Atrás» y «Ver pedido y
+     * continuar» quedaban bajo el pie de estado. Se vuelve a medir cuando
+     * cambia lo de arriba o el pie, no sólo al girar la tablet. */
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => medir());
+    const momento = rejillaRef.current?.closest(".armazon__momento");
+    if (ro && momento?.firstElementChild) ro.observe(momento.firstElementChild);
+    if (ro && pieRef.current) ro.observe(pieRef.current);
+    return () => {
+      window.removeEventListener("resize", medir);
+      ro?.disconnect();
+    };
   }, [consulta.cantidad, abierto, esperandoCatalogo]);
   /* EL CATÁLOGO SE QUEDA DONDE ESTABA (Diego, 2026-10-16): al abrir una
    * ficha se guarda el scroll (de la ventana y de `.armazon__momento`, que es

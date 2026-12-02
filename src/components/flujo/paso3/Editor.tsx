@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { PointerEvent as PunteroReact } from "react";
+import type { PointerEvent as PunteroReact, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { META_USO_RECIENTE, usosDePosicionEnLaPrenda } from "@/lib/erp/uso-reciente";
 import { regionDeLaClave, renglonesDelMenuDelPunto, textoDelRenglon } from "@/lib/menu-del-punto";
@@ -1018,6 +1018,17 @@ export function Editor({
    * Hilos a la vista, ellos traen su botón; el «Siguiente» de la barra se
    * esconde para que no haya dos que digan lo mismo. */
   const [logoConBotonPropio, setLogoConBotonPropio] = useState(false);
+  /* UNA SOLA BARRA ABAJO (DEFINIDO 2026-12-01 noche): la ranura del botón
+   * principal vive en la barra de «Atrás» (Paso3Bordado, hermana posterior);
+   * se busca tras cada render porque la barra se monta y desmonta sola. Sin
+   * ranura (estudio de hilos), el botón se queda en su lugar. */
+  const [ranuraPrincipal, setRanuraPrincipal] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    const r = document.querySelector<HTMLElement>("[data-ranura-principal]");
+    if (r !== ranuraPrincipal) setRanuraPrincipal(r);
+  });
+  const enLaBarra = (nodo: ReactNode) =>
+    ranuraPrincipal && ranuraPrincipal.isConnected ? createPortal(nodo, ranuraPrincipal) : nodo;
   /* «LISTO, SEGUIR» A LA VISTA (v44 R3): al terminar de procesar, el botón del
    * resultado quedaba bajo el pie en el iPad horizontal. Se trae a la vista
    * sólo si está fuera; con movimiento reducido, sin animar. */
@@ -1711,6 +1722,13 @@ export function Editor({
       const pie = Math.min(padre?.getBoundingClientRect().bottom ?? Infinity, window.innerHeight);
       const topeBarra = Math.min(barra.getBoundingClientRect().top, pie - barra.offsetHeight + 12);
       const bajo = Math.max(0, Math.ceil(pieEscena - topeBarra));
+      /* UNA SOLA BARRA ABAJO (DEFINIDO 2026-12-01 noche: «ningún contenido
+       * queda debajo de la barra»): ajusta 2026-11-23 «el escenario no se
+       * encoge». El escenario termina sobre la barra; la prenda, el texto
+       * («CHEF MARIO») y su pie quedan enmarcados en lo visible. */
+      const cabePrenda = `${Math.max(240, Math.floor(topeBarra - 8 - (esc.getBoundingClientRect().top + corrido)))}px`;
+      if (ed.style.getPropertyValue("--prenda-hasta-la-barra") !== cabePrenda)
+        ed.style.setProperty("--prenda-hasta-la-barra", cabePrenda);
       /* Sólo si cambió: escribir el estilo en cada medida re-disparaba el
        * observador durante el arrastre (la página se trababa). */
       if (ed.style.getPropertyValue("--bajo-la-barra") !== `${bajo}px`)
@@ -1745,6 +1763,7 @@ export function Editor({
       window.removeEventListener("resize", medir);
       ed.style.removeProperty("--bajo-la-barra");
       ed.style.removeProperty("--hasta-la-barra");
+      ed.style.removeProperty("--prenda-hasta-la-barra");
     };
   }, [subpaso]);
   /** Pestaña «Tamaño y ajustes»: lo que hacía «Siguiente: tamaño» (4.2 → 4.3). */
@@ -3975,6 +3994,17 @@ export function Editor({
             setEleccion(partida.id, renglon.sku, enfocada, {
               texto: { ...el.texto, clave, texto },
             });
+            /* «Texto 1» toma el foco al elegir 1 o 2 renglones (v46, 1-dic): lo
+             * que la colaboradora teclea enseguida ya no se pierde en el botón. */
+            let intentos = 0;
+            const enfocar = () => {
+              const campo = document.querySelector<HTMLInputElement>(
+                '[data-testid="texto-renglon-1"]',
+              );
+              if (campo) campo.focus();
+              else if (++intentos < 20) requestAnimationFrame(enfocar);
+            };
+            requestAnimationFrame(enfocar);
           }}
         />
         {!enEstudio &&
@@ -5244,31 +5274,37 @@ export function Editor({
                     </div>
                   )}
                   {/* Se esconde mientras el resultado o Hilos están a la vista:
-                   * ahí el único botón de avanzar es el suyo (Diego 2026-10-07). */}
-                  {!logoConBotonPropio && (
-                    <button
-                      type="button"
-                      disabled={!contestado3 || Boolean(limiteDelTexto?.bloquea)}
-                      title={limiteDelTexto?.motivo ?? undefined}
-                      onClick={irAlTamano}
-                      data-testid="siguiente-al-tamano"
-                      data-avanza="si"
-                      className="tela-boton-hilo flex-1 estudio-siguiente-grande"
-                    >
-                      Siguiente: dónde va
-                      <ArrowRight className="flecha size-5" strokeWidth={2.5} />
-                    </button>
-                  )}
-                  {limiteDelTexto?.motivo && (
-                    <p
-                      role={limiteDelTexto.bloquea ? "alert" : "status"}
-                      data-testid="limite-de-medida"
-                      data-bloquea={limiteDelTexto.bloquea ? "si" : "no"}
-                      className="w-full text-[13px] font-semibold text-destructive"
-                    >
-                      {limiteDelTexto.motivo}
-                    </p>
-                  )}
+                   * ahí el único botón de avanzar es el suyo (Diego 2026-10-07).
+                   * UNA SOLA BARRA ABAJO (DEFINIDO 2026-12-01 noche): el botón y su
+                   * motivo se pintan DENTRO de la barra de «Atrás» (ranura
+                   * `data-ranura-principal` de Paso3Bordado), no en bandeja aparte. */}
+                  {!logoConBotonPropio &&
+                    enLaBarra(
+                      <>
+                        {limiteDelTexto?.motivo && (
+                          <p
+                            role={limiteDelTexto.bloquea ? "alert" : "status"}
+                            data-testid="limite-de-medida"
+                            data-bloquea={limiteDelTexto.bloquea ? "si" : "no"}
+                            className="estudio-acciones__motivo text-[13px] font-semibold text-destructive"
+                          >
+                            {limiteDelTexto.motivo}
+                          </p>
+                        )}
+                        <button
+                          type="button"
+                          disabled={!contestado3 || Boolean(limiteDelTexto?.bloquea)}
+                          title={limiteDelTexto?.motivo ?? undefined}
+                          onClick={irAlTamano}
+                          data-testid="siguiente-al-tamano"
+                          data-avanza="si"
+                          className="tela-boton-hilo estudio-siguiente-grande"
+                        >
+                          Siguiente: dónde va
+                          <ArrowRight className="flecha size-5" strokeWidth={2.5} />
+                        </button>
+                      </>,
+                    )}
                 </div>
               )}
 
