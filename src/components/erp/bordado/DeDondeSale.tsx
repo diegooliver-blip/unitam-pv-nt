@@ -21,8 +21,10 @@ import { ACCEPT_DE_ARCHIVO } from "@/lib/formato-para-el-erp";
 import { BurbujaOpcion } from "@/components/tela";
 import { ClaveDeLogo } from "@/components/flujo/paso3/ClaveDeLogo";
 import "./portal/logotipo-tela.css";
+import "@/components/flujo/paso3/logotipo-guiado.css";
 import { EstadoVacio } from "@/components/estados/EstadoVacio";
 import { usePedido } from "@/lib/pedido-erp";
+import { useNivelAtras } from "@/lib/atras";
 import {
   useLogotiposDelCliente,
   useLogotiposEnSucursales,
@@ -43,7 +45,7 @@ import {
 import { z } from "zod";
 import { AvisoDeRecodificacion } from "./AvisoDeRecodificacion";
 import { DigitalizacionesPorSucursal } from "./DigitalizacionesPorSucursal";
-import { ImagenConRespaldo } from "@/components/ImagenConRespaldo";
+import { MiniaturaDeLogo } from "./MiniaturaDeLogo";
 import { urlImagenDelNt } from "@/lib/erp/imagen-del-nt";
 
 /* Con bridge, todo logotipo puede tener imagen en el NT aunque el índice diga
@@ -140,6 +142,16 @@ export function DeDondeSale({
    * campo de texto vacío como primera cosa de la pantalla. */
   const [verIndice, setVerIndice] = useState(false);
   const archivo = useRef<HTMLInputElement | null>(null);
+  /* GUIADO (Diego, 2026-12-02): al elegir «De los que ya existen» las otras dos
+   * maneras y el último logotipo se pliegan; el buscador entra y toma el foco.
+   * «Atrás» (flecha o navegador) cierra el buscador y regresan las tres. */
+  const buscador = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    if (!verIndice) return;
+    const id = window.setTimeout(() => buscador.current?.focus({ preventScroll: true }), 180);
+    return () => window.clearTimeout(id);
+  }, [verIndice]);
+  useNivelAtras({ profundidad: 5, puede: () => verIndice, volver: () => setVerIndice(false) });
 
   useEffect(() => setRecientes(leerRecientes()), []);
 
@@ -280,7 +292,7 @@ export function DeDondeSale({
        * «Del catálogo» abre el índice de la casa (plegado abajo) y «Subir
        * archivo» abre el explorador de la tablet. Los testids de siempre
        * (`abrir-qr`, `ver-indice`, `abrir-archivo`) viven en las burbujas. */}
-      <section className="mt-3.5">
+      <section className="mt-3.5 lg-caminos" data-camino={verIndice ? "indice" : "ninguno"}>
         <div className="tela-burbujas lt-burbujas" role="group" aria-label={pregunta}>
           <BurbujaOpcion
             data-testid="abrir-qr"
@@ -288,6 +300,10 @@ export function DeDondeSale({
             etiqueta="1 · Con QR desde su celular"
             subtitulo={qrEscuchando ? "El QR sigue escuchando · toque para verlo" : undefined}
             data-escuchando={qrEscuchando ? "si" : "no"}
+            tamano="grande"
+            className="lg-camino"
+            data-plegado={verIndice ? "si" : "no"}
+            tabIndex={verIndice ? -1 : undefined}
             desfase={0}
             onElegir={onDelCelular}
           />
@@ -301,6 +317,9 @@ export function DeDondeSale({
                 : undefined
             }
             aria-expanded={verIndice}
+            tamano="grande"
+            className="lg-camino"
+            data-elegido={verIndice ? "si" : "no"}
             desfase={1}
             onElegir={() => setVerIndice((v) => !v)}
           />
@@ -311,6 +330,10 @@ export function DeDondeSale({
             subtitulo={leyendoArchivo ? "Abriendo el archivo…" : undefined}
             disabled={leyendoArchivo}
             aria-busy={leyendoArchivo}
+            tamano="grande"
+            className="lg-camino"
+            data-plegado={verIndice ? "si" : "no"}
+            tabIndex={verIndice ? -1 : undefined}
             desfase={2}
             onElegir={() => archivo.current?.click()}
           />
@@ -348,7 +371,7 @@ export function DeDondeSale({
        * digitalizado, sin cargo nuevo y con la puntada idéntica a la del
        * pedido anterior. Desde el 2026-10-15 va debajo de las tres burbujas,
        * que siguen el orden de Diego. */}
-      {(suyos !== null || yaTiene) && (
+      {!verIndice && (suyos !== null || yaTiene) && (
         <section className="mt-5">
           <p className="flex items-center gap-1.5 text-[13px] font-semibold">
             <BadgeCheck
@@ -426,7 +449,7 @@ export function DeDondeSale({
       )}
 
       {/* Todos los que ha usado, plegados (Diego, 2026-10-19). */}
-      {claveCliente && usados.length > 0 && (
+      {!verIndice && claveCliente && usados.length > 0 && (
         <section className="mt-3" data-testid="logotipos-que-ha-usado">
           <button
             type="button"
@@ -482,13 +505,14 @@ export function DeDondeSale({
       <section className="mt-5">
         <div className="disclose mt-2" data-abierto={verIndice}>
           <div>
-            <label className="relative block">
+            <label className="lg-buscador relative block" data-entra={verIndice ? "si" : "no"}>
               <Search
                 className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden
               />
               <span className="sr-only">Buscar un logotipo en el índice de UNITAM</span>
               <input
+                ref={buscador}
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="IMSS, PEMEX, TELCEL, o la clave…"
@@ -569,24 +593,7 @@ export function DeDondeSale({
                       >
                         {/* Miniatura si la imagen está publicada; si no, lo dice
                          * (imágenes del NT: URL pendiente de Sistemas). */}
-                        <ImagenConRespaldo
-                          src={urlArteLogo(f.cveLogo)}
-                          respaldo={
-                            <span
-                              title="Imagen pendiente: está en el servidor de imágenes del NT"
-                              className="grid h-20 w-28 shrink-0 place-items-center rounded-lg border border-dashed border-border bg-secondary"
-                            >
-                              <ImageOff className="size-3.5 text-muted-foreground" aria-hidden />
-                            </span>
-                          }
-                        >
-                          <img
-                            src={urlArteLogo(f.cveLogo)}
-                            alt=""
-                            loading="lazy"
-                            className="h-20 w-28 shrink-0 rounded-lg border border-border bg-white object-contain p-1"
-                          />
-                        </ImagenConRespaldo>
+                        <MiniaturaDeLogo clave={f.cveLogo} />
                         <span className="min-w-0 flex-1">
                           <ClaveDeLogo clave={f.cveLogo} />
                           <span
@@ -685,15 +692,7 @@ export function DeDondeSale({
                       className="press flex w-full items-center gap-3 rounded-lg border border-border px-3 py-2.5 text-left active:bg-azure-soft"
                     >
                       {f.arte || hayImagenesDelNt ? (
-                        <img
-                          src={urlArteLogo(f.clave)}
-                          alt=""
-                          loading="lazy"
-                          onError={(ev) => {
-                            (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
-                          }}
-                          className="h-20 w-28 shrink-0 rounded-lg border border-border bg-white object-contain p-1"
-                        />
+                        <MiniaturaDeLogo clave={f.clave} />
                       ) : (
                         <span
                           title="Este logotipo aún no tiene arte publicado"
