@@ -1,4 +1,3 @@
-import { QueSigue } from "@/components/alertas/QueSigue";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { usePedido } from "@/lib/pedido-erp";
 import { huecosDe, huecoVivo, type Hueco } from "@/lib/momentos";
@@ -240,8 +239,7 @@ export function Armar({
       {/* Los avisos de «Repetir último pedido» siguen aquí al abrir una
        * prenda o cambiar de paso (hallazgo 68); se van con la ✕. */}
       <FranjaDeCopia />
-      {/* v46 · «Qué sigue»: el siguiente paso concreto del pedido, siempre. */}
-      <QueSigue className="mx-auto mb-2 justify-center px-4" enCliente={bloque === "cliente"} />
+      {/* v48 (Diego 2026-12-02): sin el renglón «Siguiente: …» arriba. */}
       <Escena clave={bloque} direccion={direccion}>
         <div className="w-full min-w-0">{taller}</div>
       </Escena>
