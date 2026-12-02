@@ -164,6 +164,10 @@ export const LIMITES: Readonly<Record<string, ReglaDeLimite>> = {
   /* RENO sin modelo (v45): sin costo por turno, pero cada pregunta puede leer
    * el ERP (existencias, entrega, pedido); 60/min como cotizar. */
   preguntarAReno: { maximo: 60, ventanaMs: MINUTO },
+  /* v49 · leer un pedido de una foto o documento: una llamada al modelo de
+   * visión por archivo (hasta 8 MB); 12/min por sucursal sobra para el
+   * mostrador y le pone techo a un bucle. */
+  leerPedidoDeArchivo: { maximo: 12, ventanaMs: MINUTO },
   enviarAltaAlNT: { maximo: 10, ventanaMs: MINUTO },
   enviarPedidoAlNT: { maximo: 40, ventanaMs: MINUTO },
   buscarClientesDelERP: { maximo: 90, ventanaMs: MINUTO },
