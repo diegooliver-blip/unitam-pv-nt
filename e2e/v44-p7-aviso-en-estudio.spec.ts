@@ -5,6 +5,7 @@ import {
   cruzarElMarcado,
   sinCompuertaPorOmision,
   tocarPunto,
+  personalizarDelCarrito,
 } from "./entrar";
 
 /* v44 · P7 · AVISOS POR PRENDA EN EL ESTUDIO.
@@ -94,7 +95,8 @@ async function alEstudioConLogoEnElPecho(page: Page) {
   }, logo);
   await page.reload();
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await page.getByTestId("personalizar-bordado-partida").nth(0).click();
+  /* Un solo «Personalizar logotipo» en la hoja del pedido (1-dic). */
+  await personalizarDelCarrito(page.getByTestId("panel-del-pedido")).click();
   await page.waitForTimeout(1200);
   await page.getByRole("button", { name: /Siguiente: dónde va/i }).click();
   await expect(page.getByTestId("logotipo-para-asignar").first()).toBeVisible();

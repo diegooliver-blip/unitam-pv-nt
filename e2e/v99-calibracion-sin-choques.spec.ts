@@ -21,14 +21,16 @@ import {
 
 const PRENDAS = [
   "CACSML0A2203C", // camisa ML con bolsa (la primera: el origen)
-  "OVISMLSB1740C", // overol
-  "FICSLF0B55M3D", // restaurante: filipina
+  /* OVISMLSB1740C, FICSLF0B55M3D y CAISMLBE0812C quedaron sin tallas vivas en el ERP
+   * (2-dic): se cambian por prendas hermanas de la misma familia con tallas. */
+  "OVISMLCA6810C", // overol
+  "FICB000L2802U", // restaurante: filipina
   "BACSCC0D0304D", // hotel: bata camarista
   "CACSMC0A2203C", // camisa MC con bolsa (la que reportó Diego)
   "CAEJSMLJ68E9C", // camisa de dos bolsas
   "CACSPMLB5502C", // camisa con etiqueta en la bolsa
   "CAEJSLBS6602C", // camisa blanca
-  "CAISMLBE0812C",
+  "CACSML0B5501C",
   "CACSML0B55H5C",
   "CAVSML0F4302C",
   "CAIS2BTA3533C",

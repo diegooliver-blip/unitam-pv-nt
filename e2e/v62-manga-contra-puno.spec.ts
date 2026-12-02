@@ -87,7 +87,8 @@ const elecciones = (page: import("@playwright/test").Page) =>
 
 for (const [prenda, archivo] of [
   ["CACSML0A2203C", "camisa"],
-  ["BLCSML0A2003D", "blusa"],
+  /* BLCSML0A2003D quedó sin tallas vivas en el ERP (2-dic): blusa ML hermana. */
+  ["BLCSML0B5501D", "blusa"],
 ] as const) {
   test(`${archivo} manga larga: manga en el hombro, puño en la muñeca, cada uno con su nombre`, async ({
     page,
