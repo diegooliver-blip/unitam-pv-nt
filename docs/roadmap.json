@@ -892,6 +892,10 @@
     {
       "fecha": "2026-12-01T16:30:00-06:00",
       "texto": "RENO contesta citando archivo:línea o dice «No lo sé», y consulta el ERP en vivo sólo lectura (existencia, fecha de entrega, historial del cliente atendido, posiciones, estado del pedido); 30/30 preguntas de mostrador. main f98e2522 en producción (deploy unitam-pv-f2lqyjy0x) y bridge actualizado. Batería: 0 fallas nuevas; quedan 3 viejas (hoja del pedido sin server fn, idOrigen sin explicación en el JSON, acuse del QR) y 2 de RENO en catálogo. e2e contra producción: mismas fallas que el deploy de ayer (0 nuevas); casi todas porque la polo de prueba PLCSTPCJ6316C quedó en el ERP con sólo CH vigente."
+    },
+    {
+      "fecha": "2026-12-02T05:15:00-06:00",
+      "texto": "v46 en producción (main d9a626af, deploy unitam-pv-lrki5lf2h; regreso: unitam-pv-f2lqyjy0x). Inicio nuevo, guía «Qué sigue», una tarjeta por logotipo ([Usar]/[Corregir]), una sola barra abajo, «Poner en las otras», texto dentro del estudio, sistema adaptativo y movimiento. Arreglado en la verificación: el pellizco del iPad no acercaba si el 2.º dedo caía en un punto verde; doble desplazamiento del estudio en iPad; en 1536×730 «Qué sigue» baja a la barra (prenda 303→355 px, entera); el texto nuevo de «Subir nuevo bordado» se queda enfocado. e2e: 75 pasan en la rama y 14/14 contra producción; las que fallan son viejas (fallan igual en el deploy anterior o piden el ERP apagado). Pendiente menor: al cambiar el tamaño de la ventana con un texto seleccionado se cierra su acercamiento (v73). Batería: 0 fallas nuevas."
     }
   ]
 }
