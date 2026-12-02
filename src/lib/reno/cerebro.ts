@@ -2,7 +2,7 @@ import { nombreDeLogo } from "@/lib/logos-norte-url";
 import { TEXTO_INICIAL } from "@/lib/bordado";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { entornoServidor } from "@/lib/entorno-servidor";
+import { llaveDeOpenAI } from "@/lib/entorno-servidor";
 import { contextoDePlataforma } from "@/server/plataforma/contexto";
 import { validarCon } from "@/server/plataforma/errores";
 import { PRENDAS, precioPrenda, rangoPrenda, type Lista } from "@/lib/catalogo-oficial";
@@ -498,7 +498,7 @@ export async function turno(
 ): Promise<Pensamiento> {
   {
     const arranque = Date.now();
-    const openai = entornoServidor().openai;
+    const openai = llaveDeOpenAI();
     if (!openai) return { modo: "local", razon: "sin llave configurada" };
     const llave = openai.llave;
 
@@ -843,7 +843,7 @@ export const pensar = createServerFn({ method: "POST" })
       registrar({
         sesion: data.contexto.sesion,
         modo: "local",
-        modelo: entornoServidor().openai?.modelo ?? MODELO_DEFAULT,
+        modelo: llaveDeOpenAI()?.modelo ?? MODELO_DEFAULT,
         razon: p.razon,
         ttftMs: 0,
         duracionMs: Date.now() - t0,

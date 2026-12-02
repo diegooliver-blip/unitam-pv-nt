@@ -1,4 +1,4 @@
-import { entornoServidor } from "@/lib/entorno-servidor";
+import { llaveDeOpenAI } from "@/lib/entorno-servidor";
 import {
   emparejarRenglon,
   leerPedidoDeTexto,
@@ -101,7 +101,7 @@ export async function leerArchivo(archivo: ArchivoParaLeer): Promise<ResultadoLe
   if (!fuente)
     return { renglones: [], aviso: "Ese tipo de archivo no se puede leer.", fuente: "texto" };
   const bytes = new Uint8Array(Buffer.from(archivo.base64, "base64"));
-  const openai = entornoServidor().openai;
+  const openai = llaveDeOpenAI();
   const modelo = openai?.modelo ?? MODELO_DEFAULT;
 
   let resultado: ResultadoLectura;
