@@ -33,11 +33,19 @@ test("4.3 sin scroll, nota abierta, menú a la altura de la prenda y logo sin im
   await marcarDesdeElCarrito(page, /POLO/i);
 
   /* 4.1 · un logotipo del índice que NO tiene imagen publicada. */
+  /* Con el ERP en vivo el NT publica imagen de casi todos los del índice y ya
+   * no queda uno «sin arte» (2-dic): el arte del blob se niega aquí, así el
+   * logotipo elegido llega SIN imagen como el caso real. */
+  await page.route("**/unitamblobcontaineraz/**", (r) => r.fulfill({ status: 404, body: "" }));
+  await page.route("**/erp/logotipos/*/imagen*", (r) => r.fulfill({ status: 404, body: "" }));
   await page.getByTestId("ver-indice").click();
   await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
-  const sinArte = page
-    .locator('[data-testid="de-donde-sale"] ul button')
-    .filter({ has: page.locator('[title="Este logotipo aún no tiene arte publicado"]') });
+  const filas = page.locator('[data-testid="de-donde-sale"] ul button');
+  const marcadoSinArte = filas.filter({
+    has: page.locator('[title="Este logotipo aún no tiene arte publicado"]'),
+  });
+  await expect(filas.first()).toBeVisible({ timeout: 15_000 });
+  const sinArte = (await marcadoSinArte.count()) > 0 ? marcadoSinArte : filas;
   await expect(sinArte.first()).toBeVisible({ timeout: 15_000 });
   const clave = (await sinArte.first().getByTestId("clave-de-logo").innerText()).trim();
   await sinArte.first().click();

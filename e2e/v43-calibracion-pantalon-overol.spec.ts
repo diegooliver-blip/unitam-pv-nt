@@ -38,7 +38,10 @@ const CASOS = [
     y: 17,
   },
   { sku: "FICB000L2802U", familia: /Restaur|Filipina/i, zona: "Pecho izquierdo", x: 74, y: 31 },
-  { sku: "JQHSCBAB5510C", familia: /Hospital/i, zona: "Pecho izquierdo", x: 66, y: 30 },
+  /* La bata JQHSCBAB5510C y todas sus hermanas CBAB quedaron descontinuadas en
+   * el ERP (2-dic); el juego quirúrgico JQCSDCPB5510D (mismo modelo que
+   * JQCSDCPB5546D, con el que se midió la familia Hospital) tiene 8 tallas vivas. */
+  { sku: "JQCSDCPB5510D", familia: /Hospital/i, zona: "Pecho izquierdo", x: 66, y: 30 },
 ] as const;
 
 const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
