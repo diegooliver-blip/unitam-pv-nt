@@ -1018,6 +1018,10 @@ export function Editor({
    * Hilos a la vista, ellos traen su botón; el «Siguiente» de la barra se
    * esconde para que no haya dos que digan lo mismo. */
   const [logoConBotonPropio, setLogoConBotonPropio] = useState(false);
+  /* v46 · LA TARJETA DEL LOGOTIPO A LA VISTA (Diego, 2026-12-01 noche): la
+   * pantalla se llama «Así quedó tu logotipo» y la tira de posiciones no ocupa
+   * espacio; «Arreglo del logotipo» es sólo después de [Corregir]. */
+  const [tarjetaDelLogo, setTarjetaDelLogo] = useState(false);
   /* UNA SOLA BARRA ABAJO (DEFINIDO 2026-12-01 noche): la ranura del botón
    * principal vive en la barra de «Atrás» (Paso3Bordado, hermana posterior);
    * se busca tras cada render porque la barra se monta y desmonta sola. Sin
@@ -4771,6 +4775,7 @@ export function Editor({
            * posición se decide en 4.2 y «Todavía sin logotipo» adelantaba un paso. */}
           {seccion === "que" &&
             paso !== 4 &&
+            !tarjetaDelLogo &&
             !(paso === 3 && !marcadas.some((x) => conContenido(renglon.elecciones[x.clave]))) && (
               <nav
                 className="estudio-que__posiciones"
@@ -4921,21 +4926,25 @@ export function Editor({
                   /* Con el arte del cliente ya subido el paso ES el estudio de
                    * arreglo (Diego, 2026-10-23): la pregunta ya se contestó. */
                   titulo={
-                    el.modo === "imagen" && el.arteDelCliente && !!el.logo
-                      ? "Arreglo del logotipo"
-                      : pendienteQueVa
-                        ? "¿Qué lleva esta posición?"
-                        : el.modo === "texto"
-                          ? "¿Qué texto lleva?"
-                          : "¿Qué logotipo lleva?"
+                    tarjetaDelLogo && el.modo === "imagen"
+                      ? "Así quedó tu logotipo"
+                      : el.modo === "imagen" && el.arteDelCliente && !!el.logo
+                        ? "Arreglo del logotipo"
+                        : pendienteQueVa
+                          ? "¿Qué lleva esta posición?"
+                          : el.modo === "texto"
+                            ? "¿Qué texto lleva?"
+                            : "¿Qué logotipo lleva?"
                   }
                   corto="Qué va"
                   ayuda={
-                    el.modo === "imagen" && el.arteDelCliente && !!el.logo
-                      ? "Cambia el fondo, la medida o el recorte; se guarda hasta el cierre."
-                      : !pendienteQueVa && el.modo === "texto"
-                        ? "Escribe el texto; la letra y el hilo salen del catálogo del ERP."
-                        : "Elige logotipo o texto."
+                    tarjetaDelLogo && el.modo === "imagen"
+                      ? undefined
+                      : el.modo === "imagen" && el.arteDelCliente && !!el.logo
+                        ? "Cambia el fondo, la medida o el recorte; se guarda hasta el cierre."
+                        : !pendienteQueVa && el.modo === "texto"
+                          ? "Escribe el texto; la letra y el hilo salen del catálogo del ERP."
+                          : "Elige logotipo o texto."
                   }
                   abierto={paso === 3}
                   hecho={contestado3}
@@ -5028,6 +5037,7 @@ export function Editor({
                           onRetener={setReteniendo}
                           onAlTamano={alTerminarElLogo}
                           onAvanceEnPantalla={setLogoConBotonPropio}
+                          onTarjetaEnPantalla={setTarjetaDelLogo}
                           saludados={saludados}
                           /* La elección es la fuente; el registro de la pantalla, respaldo. */
                           mapaLeido={el.mapaHilos ?? mapas[enfocada] ?? null}

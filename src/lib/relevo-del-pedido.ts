@@ -76,6 +76,33 @@ export function tomarDeLaCola(): LlegadaDelCelular | null {
 export function cuantasEnLaCola(): number {
   return cola.length;
 }
+/** Lo que espera en la cola, sin sacarlo (la rejilla del lote lo enseña). */
+export function verLaCola(): readonly LlegadaDelCelular[] {
+  return [...cola];
+}
+
+/* ── EL LOTE (v46, Diego 2026-12-01 noche) ──────────────────────────────────
+ * Con 2 o más logotipos a la vez (QR o varios archivos de esta tablet) se ven
+ * todos en una rejilla con un solo [Usar todos]. Al tocarlo, cada `<Logo>` que
+ * toma el siguiente de la cola lo usa solo, sin volver a preguntar, hasta que
+ * la cola se vacía y se entra al estudio. Los marcados con [Corregir] se
+ * detienen en su propia tarjeta. Es del pedido: se olvida con la cola. */
+const lote = { activo: false, revisar: new Set<string>() };
+export function loteActivo(): boolean {
+  return lote.activo;
+}
+export function activarLote(activo: boolean): void {
+  lote.activo = activo;
+  if (!activo) lote.revisar.clear();
+}
+/** [Corregir] de una tarjeta que espera: se detiene en su tarjeta. */
+export function marcarParaRevisar(dataUrl: string, revisar: boolean): void {
+  if (revisar) lote.revisar.add(dataUrl);
+  else lote.revisar.delete(dataUrl);
+}
+export function seRevisa(dataUrl: string): boolean {
+  return lote.revisar.has(dataUrl);
+}
 /** Avisa cada vez que entra algo a la cola (para el aviso en el estudio). */
 export function alLlegarALaCola(f: () => void): () => void {
   oyentesDeLaCola.add(f);
@@ -143,6 +170,7 @@ export function olvidarRelevoDelPedido(): void {
   cola.length = 0;
   vistas.clear();
   porAcusar = null;
+  activarLote(false);
   oyentesDeLaCola.forEach((f) => f());
 }
 

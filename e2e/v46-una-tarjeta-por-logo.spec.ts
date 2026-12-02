@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { alCarrito, clienteNuevo, cruzarElMarcado, marcarDesdeElCarrito } from "./entrar";
 
@@ -13,6 +13,10 @@ import { alCarrito, clienteNuevo, cruzarElMarcado, marcarDesdeElCarrito } from "
 const CAPS = process.env["CAPS"];
 const ENTRADA = '[data-testid="de-donde-sale"] input[type="file"]';
 const LOGO = readFileSync("evals/logos-de-prueba/casos-reales/escudo-flama-rociador.jpeg");
+/* Las fotos de entrenamiento no viajan en git: en una copia aislada (worktree)
+ * se leen de la carpeta principal del repo. */
+const FOTO_01 = "evals/logos-de-prueba/entrenamiento-herramienta-logo/fotos/01.jpeg";
+const LOGO_2 = readFileSync(existsSync(FOTO_01) ? FOTO_01 : `../../../${FOTO_01}`);
 
 test.beforeEach(({ page }) => {
   test.slow();
@@ -62,6 +66,66 @@ test("llega el logotipo: una tarjeta y [Usar] lleva al estudio en 1 toque", asyn
   expect(toques).toBeLessThanOrEqual(2);
   console.log(`[v46-tarjeta] toques desde que llega hasta el estudio: ${toques}`);
   if (CAPS) await page.screenshot({ path: `${CAPS}/estudio-${info.project.name}.png` });
+});
+
+/** El botón entero dentro de la ventana y sin nada encima (la barra de abajo). */
+async function aLaVistaSinDesplazar(page: Page, testId: string) {
+  const b = page.getByTestId(testId).first();
+  const caja = await b.boundingBox();
+  expect(caja, `${testId} sin caja`).not.toBeNull();
+  const vp = page.viewportSize()!;
+  expect(caja!.y).toBeGreaterThanOrEqual(0);
+  expect(caja!.y + caja!.height).toBeLessThanOrEqual(vp.height);
+  const encima = await b.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    return [r.top + 4, r.top + r.height / 2, r.bottom - 4].every((y) => {
+      const hit = document.elementFromPoint(x, y);
+      return !!hit && (hit === el || el.contains(hit));
+    });
+  });
+  expect(encima, `${testId} tapado`).toBe(true);
+}
+
+test("la tarjeta cabe entera: [Usar] y [Corregir] sin desplazar, título «Así quedó tu logotipo»", async ({
+  page,
+}, info) => {
+  const tarjeta = await hastaLaTarjeta(page);
+  await expect(tarjeta.getByTestId("tarjeta-cargo")).toBeVisible();
+  await page.waitForTimeout(600);
+  await aLaVistaSinDesplazar(page, "tarjeta-usar");
+  await aLaVistaSinDesplazar(page, "tarjeta-corregir");
+  await expect(page.getByText("Así quedó tu logotipo").first()).toBeVisible();
+  await expect(page.getByText("Arreglo del logotipo", { exact: true })).toHaveCount(0);
+  await expect(page.getByTestId("tira-de-posiciones")).toHaveCount(0);
+  if (CAPS) await page.screenshot({ path: `${CAPS}/sin-desplazar-${info.project.name}.png` });
+});
+
+test("dos logotipos a la vez: rejilla, [Usar todos] y los dos en la tira del estudio", async ({
+  page,
+}, info) => {
+  await clienteNuevo(page, "CLIENTE DE PRUEBA");
+  await alCarrito(page, "PLCSTPCJ6316C", 2);
+  await page.getByTestId("ver-pedido-y-continuar").click();
+  await marcarDesdeElCarrito(page, /POLO/i);
+  await expect(page.getByTestId("de-donde-sale")).toBeVisible();
+  await page.setInputFiles(ENTRADA, [
+    { name: "escudo.jpeg", mimeType: "image/jpeg", buffer: LOGO },
+    { name: "foto-01.jpeg", mimeType: "image/jpeg", buffer: LOGO_2 },
+  ]);
+  const lote = page.getByTestId("lote-de-logotipos");
+  await expect(lote).toBeVisible({ timeout: 120_000 });
+  await expect(lote.getByTestId("tarjeta-del-lote")).toHaveCount(2);
+  await expect(lote.getByTestId("lote-corregir")).toHaveCount(2);
+  await page.waitForTimeout(600);
+  await aLaVistaSinDesplazar(page, "lote-usar-todos");
+  if (CAPS) await page.screenshot({ path: `${CAPS}/lote-${info.project.name}.png` });
+  await lote.getByTestId("lote-usar-todos").click();
+  await expect(
+    page.getByTestId("subpasos-del-estudio").locator('[aria-current="step"]'),
+  ).toContainText("Estudio de bordado", { timeout: 180_000 });
+  await expect(page.getByTestId("logotipo-para-asignar")).toHaveCount(2, { timeout: 60_000 });
+  if (CAPS) await page.screenshot({ path: `${CAPS}/lote-estudio-${info.project.name}.png` });
 });
 
 test("[Corregir] abre el arreglo sin perder el logotipo", async ({ page }, info) => {
