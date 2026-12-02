@@ -62,8 +62,36 @@ function recargarUnaVez(motivo: unknown): boolean {
     return false;
   }
   console.warn("[recarga-por-chunk] chunk de una versión anterior; se recarga una vez.", motivo);
-  window.location.reload();
+  void recargarConBorradorGuardado();
   return true;
+}
+
+/* v50 (Diego, 2026-12-02: «le doy en cargar y me regresa a la primera
+ * pantalla»). El borrador se guarda 400 ms después del último cambio y sus
+ * imágenes van a IndexedDB (asíncrono): recargar en ese hueco perdía lo
+ * último o dejaba el logotipo a medio escribir. Antes de recargar se vacía lo
+ * pendiente y se esperan las imágenes, con tope para no colgar la pantalla. */
+type Vaciado = () => Promise<void>;
+let vaciado: Vaciado | null = null;
+const TOPE_DEL_VACIADO_MS = 3_000;
+
+/** El proveedor del pedido registra cómo vaciar su borrador pendiente. */
+export function registrarVaciadoDelBorrador(f: Vaciado): () => void {
+  vaciado = f;
+  return () => {
+    if (vaciado === f) vaciado = null;
+  };
+}
+
+/** Guarda el borrador pendiente (y sus imágenes) y recarga. */
+export async function recargarConBorradorGuardado(): Promise<void> {
+  try {
+    if (vaciado)
+      await Promise.race([vaciado(), new Promise((r) => setTimeout(r, TOPE_DEL_VACIADO_MS))]);
+  } catch {
+    /* recargar de todos modos: lo síncrono del borrador ya quedó escrito */
+  }
+  window.location.reload();
 }
 
 let instalado = false;

@@ -56,9 +56,11 @@ import {
   borradorVigente,
   guardarBorrador,
   leerBorrador,
+  leerBorradorCompleto,
   olvidarBorrador,
   type Borrador,
 } from "@/lib/borrador";
+import { registrarVaciadoDelBorrador } from "@/lib/recarga-por-chunk";
 import { olvidarRelevoDelPedido } from "@/lib/relevo-del-pedido";
 import { guardarPorEnviar, leerPorEnviar, olvidarPorEnviar } from "@/lib/pedido-levantado";
 import { avisoDelCobro, huellaDelCobro } from "@/lib/cierre";
@@ -398,7 +400,23 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
    * (la pantalla pregunta si se retoma), porque el cliente que está enfrente
    * puede no ser el mismo de hace una hora. */
   const [borrador, setBorrador] = useState<Borrador | null>(null);
-  useEffect(() => setBorrador(leerBorrador()), []);
+  /* v50 · Las imágenes del borrador viven en IndexedDB (asíncrono). Hasta
+   * leerlo completo NO se guarda nada: el pedido vacío del primer render
+   * pisaba en disco el borrador que se estaba por ofrecer. */
+  const [borradorLeido, setBorradorLeido] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    void leerBorradorCompleto()
+      .catch(() => leerBorrador())
+      .then((b) => {
+        if (!vivo) return;
+        setBorrador(b);
+        setBorradorLeido(true);
+      });
+    return () => {
+      vivo = false;
+    };
+  }, []);
 
   /* LA SUCURSAL Y QUIÉN ATIENDE SON DE LA TABLET (localStorage), y por eso se
    * leen AL MONTAR, no en el render: el servidor no tiene ese almacenamiento y
@@ -1010,20 +1028,31 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     relojDelBorrador.current = null;
     borradorPendiente.current = null;
   }, []);
-  const guardarBorradorPendiente = useCallback(() => {
+  /** La última escritura de imágenes en curso: la recarga por chunk la espera. */
+  const imagenesEnCurso = useRef<Promise<void>>(Promise.resolve());
+  const guardarBorradorPendiente = useCallback((): Promise<void> => {
     const b = borradorPendiente.current;
     cancelarBorradorPendiente();
-    if (b) guardarBorrador(b);
+    if (b) imagenesEnCurso.current = guardarBorrador(b);
+    return imagenesEnCurso.current;
   }, [cancelarBorradorPendiente]);
   useEffect(() => {
     const alOcultar = () => {
-      if (document.visibilityState === "hidden") guardarBorradorPendiente();
+      if (document.visibilityState === "hidden") void guardarBorradorPendiente();
     };
-    window.addEventListener("pagehide", guardarBorradorPendiente);
+    const alSalir = () => void guardarBorradorPendiente();
+    window.addEventListener("pagehide", alSalir);
     document.addEventListener("visibilitychange", alOcultar);
+    /* v50 · Antes de recargar por un chunk viejo, el borrador pendiente se
+     * escribe y se esperan sus imágenes. */
+    const quitar = registrarVaciadoDelBorrador(guardarBorradorPendiente);
     return () => {
-      window.removeEventListener("pagehide", guardarBorradorPendiente);
+      window.removeEventListener("pagehide", alSalir);
       document.removeEventListener("visibilitychange", alOcultar);
+      quitar();
+      /* La pantalla de error del raíz desmonta el proveedor: lo pendiente se
+       * escribe antes de irse. */
+      void guardarBorradorPendiente();
     };
   }, [guardarBorradorPendiente]);
   useEffect(() => {
@@ -1040,7 +1069,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
      * mismo borrador que se le estaba ofreciendo al usuario. El resultado era
      * el peor posible: la tarjeta decía "retomar" y al tocarla no restauraba
      * nada. Lo encontró la prueba de interfaz, no el mostrador. */
-    if (borrador) {
+    if (borrador || !borradorLeido) {
       cancelarBorradorPendiente();
       return;
     }
@@ -1055,8 +1084,12 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
       ...(avisosConfirmados.length > 0 ? { avisosConfirmados } : {}),
     };
     if (relojDelBorrador.current) clearTimeout(relojDelBorrador.current);
-    relojDelBorrador.current = setTimeout(guardarBorradorPendiente, ESPERA_DEL_BORRADOR_MS);
+    relojDelBorrador.current = setTimeout(
+      () => void guardarBorradorPendiente(),
+      ESPERA_DEL_BORRADOR_MS,
+    );
   }, [
+    borradorLeido,
     encabezado,
     opciones,
     partidas,
@@ -1323,6 +1356,12 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
      * dio. */
     olvidarLoFirmado();
     setBorrador(null);
+    /* v50 · Una imagen que no volvió del disco se dice, no se calla. */
+    if (b.imagenesPerdidas)
+      notificar({
+        tipo: "restriccion",
+        texto: `Se perdió la imagen de ${b.imagenesPerdidas === 1 ? "un logotipo" : `${b.imagenesPerdidas} logotipos`} del pedido guardado: vuelve a subirla.`,
+      });
     return true;
   }, [borrador, olvidarLoFirmado, cancelarBorradorPendiente]);
 
