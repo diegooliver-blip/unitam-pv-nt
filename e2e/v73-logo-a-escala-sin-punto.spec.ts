@@ -1,6 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import { pngDeLogo } from "./logo-de-prueba";
-import { alCarrito, clienteNuevo, cruzarElMarcado, marcarDesdeElCarrito } from "./entrar";
+import {
+  alCarrito,
+  clienteNuevo,
+  cruzarElMarcado,
+  marcarDesdeElCarrito,
+  botonUsarLogotipo,
+  logotipoListo,
+} from "./entrar";
 
 /* v73 · EL LOGOTIPO PUESTO, A SU TAMAÑO Y SIN PUNTO VERDE ENCIMA (Diego,
  * 2026-11-13: «se ven excesivamente chiquitos»; «quita el punto verde del
@@ -42,7 +49,7 @@ async function subir(page: Page) {
     mimeType: "image/png",
     buffer: Buffer.from(dataUrl.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
 }
 
 /** Mide sobre lo que se ve: tinta del logo, torso de la foto en esa fila, y
@@ -161,11 +168,22 @@ test("logotipo de cliente: tinta a su cm real y sin punto verde encima", async (
   await marcarDesdeElCarrito(page, /POLO/i);
   await subir(page);
   const siguiente = page.getByTestId("siguiente-al-tamano");
-  const seguir = page.getByTestId("resultado-seguir");
+  const seguir = botonUsarLogotipo(page);
   const hilos = page.getByTestId("hilos-continuar");
   await expect(siguiente.or(seguir).or(hilos).first()).toBeVisible({ timeout: 15_000 });
-  if (await seguir.isVisible()) await seguir.click();
-  if (await hilos.isVisible()) {
+  /* v46 (DEFINIDO 2026-12-01): [Usar] lleva directo al estudio; los hilos
+   * sólo salen si la pantalla aún los ofrece. */
+  if (await seguir.isVisible()) {
+    await seguir.click();
+    const hayHilos = await hilos
+      .waitFor({ state: "visible", timeout: 3000 })
+      .then(() => true)
+      .catch(() => false);
+    if (hayHilos) {
+      await expect(hilos).toBeEnabled({ timeout: 15_000 });
+      await hilos.click();
+    }
+  } else if (await hilos.isVisible()) {
     await expect(hilos).toBeEnabled({ timeout: 15_000 });
     await hilos.click();
   } else await siguiente.click();

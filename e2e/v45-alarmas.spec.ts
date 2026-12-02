@@ -5,6 +5,7 @@ import {
   cruzarElMarcado,
   elegirCamino,
   entrar,
+  personalizarDelCarrito,
   firmarElBordado,
   irAlCierre,
   sinCompuertaPorOmision,
@@ -64,7 +65,7 @@ async function sinAlertaEnLaCampana(page: Page, etiqueta: RegExp) {
 }
 
 /* ── El borrador sembrado: una playera con un logotipo del catálogo ─────── */
-const SKU = "PLCSTPCJ6316C";
+const SKU = "PLCSTPCJ6301C";
 const logo = (sinPosicion: boolean) => ({
   modo: "imagen",
   logo: "LN00001",
@@ -237,7 +238,8 @@ function publicar(page: Page, c: Record<string, unknown>) {
 async function alEstudioConLogoEnElPecho(page: Page) {
   await conLogoSembrado(page, "CLIENTE AVISOS", true);
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await page.getByTestId("personalizar-bordado-partida").nth(0).click();
+  /* Sin botón por prenda desde el 30-nov (noche): el único del Pedido. */
+  await personalizarDelCarrito(page.getByTestId("panel-del-pedido")).click();
   await page.waitForTimeout(1200);
   await page.getByRole("button", { name: /Siguiente: dónde va/i }).click();
   await expect(page.getByTestId("logotipo-para-asignar").first()).toBeVisible();

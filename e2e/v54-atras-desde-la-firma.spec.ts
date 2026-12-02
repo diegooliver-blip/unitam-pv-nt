@@ -8,6 +8,8 @@ import {
   firmarElBordado,
   irAlCierre,
   subPasoDelCierre,
+  aceptarLogotipo,
+  logotipoListo,
 } from "./entrar";
 
 /* ATRÁS DESDE LA FIRMA (Diego, 2026-10-18): «estaba en lo de la firma y quería
@@ -56,9 +58,8 @@ async function hastaLaFirma(page: Page) {
     mimeType: "image/png",
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
-  await page.getByTestId("resultado-seguir").click();
-  await page.getByTestId("hilos-continuar").click();
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 60_000 });
+  await aceptarLogotipo(page);
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await page.getByRole("button", { name: /generar mi bordado personalizado/i }).click();
   const seguir = page.getByRole("button", { name: /revisar y firmar/i });
@@ -70,7 +71,9 @@ async function hastaLaFirma(page: Page) {
 }
 
 const estacion = (page: Page) =>
-  page.locator('[data-testid="resultado-del-logotipo"], [data-testid="estacion-de-bordado"]');
+  page.locator(
+    '[data-testid="tarjeta-del-logotipo"], [data-testid="resultado-del-logotipo"], [data-testid="estacion-de-bordado"]',
+  );
 
 for (const [nombre, atras] of [
   ["la flecha", (p: Page) => p.getByTitle("Regresar un paso").click()],

@@ -1,5 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
-import { alCarrito, alTamanoEnLaPrenda, clienteNuevo, cruzarElMarcado } from "./entrar";
+import {
+  alCarrito,
+  alTamanoEnLaPrenda,
+  clienteNuevo,
+  cruzarElMarcado,
+  botonUsarLogotipo,
+  logotipoListo,
+  personalizarDelCarrito,
+} from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
 
 /* v63 · PERSONALIZACIÓN 1 Y 2 EN LA HOJA (Diego, 2026-10-23). Prenda 1 con el
@@ -30,8 +38,8 @@ async function subir(page: Page, color: string, nombre: string) {
     mimeType: "image/png",
     buffer: Buffer.from(arte.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
-  const seguir = page.getByTestId("resultado-seguir");
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
+  const seguir = botonUsarLogotipo(page);
   const hilos = page.getByTestId("hilos-continuar");
   const siguiente = page.getByTestId("siguiente-al-tamano");
   await expect(siguiente.or(seguir).or(hilos).first()).toBeVisible({ timeout: 15_000 });
@@ -59,7 +67,7 @@ test("la prenda 3 prende la Personalización 2, cambia a la 1 y la apaga", async
   await alCarrito(page, "CACSMC0A2979C");
   await alCarrito(page, "CACSML0A2238C");
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   await subir(page, "#c0392b", "logo-a.png");
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
@@ -89,9 +97,15 @@ test("la prenda 3 prende la Personalización 2, cambia a la 1 y la apaga", async
     await expect(page.getByTestId("ventana-subir-nuevo-bordado")).toBeVisible();
   }
   await subir(page, "#1f4fbf", "logo-b.png");
-  const logos = ventana.getByTestId("logotipo-para-asignar");
-  const ultimo = logos.last();
-  if ((await ultimo.getAttribute("data-seleccionado")) !== "si") await ultimo.click();
+  /* La tarjeta «Así quedó» de B se acepta con [Usar]; B entra a la tira SIN
+   * posición (A ya vive en el pecho izquierdo de esta prenda por la bandeja
+   * compartida). Se elige por eso, no por orden: la tira no garantiza que el
+   * recién llegado quede al final. */
+  const nuevoB = ventana
+    .locator('[data-testid="logotipo-para-asignar"][data-sin-posicion="si"]')
+    .first();
+  await expect(nuevoB).toBeVisible({ timeout: 30_000 });
+  if ((await nuevoB.getAttribute("data-seleccionado")) !== "si") await nuevoB.click();
   const pecho = ventana.locator('[data-punto-parte="Pecho derecho"]').first();
   await pecho.click();
   await expect(pecho).toHaveAttribute("data-puesta", /.+/);

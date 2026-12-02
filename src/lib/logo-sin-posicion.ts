@@ -1,3 +1,4 @@
+import { huellaDeLogotipo } from "@/lib/banco-de-logotipos";
 import type { Eleccion, Partida } from "@/lib/calculo";
 
 /* EL LOGOTIPO ESTACIONADO EN 4.1 (Diego, 2026-10-15, «logotipo primero»).
@@ -35,7 +36,18 @@ export function claveSinPosicion(
 /** Nombre con que se le dice a quien atiende qué logotipo es. */
 export function nombreDelEstacionado(e: Eleccion): string {
   if (e.modo === "texto") return e.texto.texto.trim() ? `«${e.texto.texto.trim()}»` : "de texto";
-  return e.logoNombre?.trim() || e.logo?.trim() || "elegido";
+  /* Un arte recién subido guarda su imagen (data:… o una URL) donde iría la
+   * clave: eso nunca se le enseña a quien atiende (v46, 1-dic: el cierre
+   * imprimía «data:image/png;base64,…»). */
+  const legible = (s?: string | null) => {
+    const t = s?.trim();
+    return t && !/^(data:|blob:|https?:)/i.test(t) && t !== "ARTE-CLIENTE" && t.length <= 60
+      ? t
+      : "";
+  };
+  return (
+    legible(e.logoNombre) || legible(e.logo) || (e.arteDelCliente ? "nuevo del cliente" : "elegido")
+  );
 }
 
 /** Hay algo que colocar: un arte (clave o nombre) o un texto escrito. */
@@ -49,6 +61,18 @@ function tieneContenido(e: Eleccion): boolean {
 export function logosSinPosicion(partidas: readonly Partida[]): LogoSinPosicion[] {
   const out: LogoSinPosicion[] = [];
   const vistos = new Set<string>();
+  /* UN LOGOTIPO YA PUESTO EN OTRA PRENDA NO FALTA (v46, 1-dic). «Usar todos»
+   * deja cada logotipo nuevo estacionado en cada prenda; si quien atiende lo
+   * pone sólo en la camisa, en la filipina y el overol no va, y el cierre no
+   * debe frenar por eso. Estacionado no se cobra, no se pinta ni sale al NT
+   * (`cuentaComoBordado`, `plan-json`): ahí simplemente no va. Sólo falta
+   * cuando no está puesto en NINGUNA prenda. */
+  const puestos = new Set<string>();
+  for (const p of partidas)
+    for (const r of p.renglones)
+      for (const e of Object.values(r.elecciones))
+        if (e && !e.sinPosicion && e.modo !== "texto" && tieneContenido(e))
+          puestos.add(huellaDeLogotipo(e));
   for (const p of partidas)
     for (const r of p.renglones) {
       if (r.cantidad <= 0) continue;
@@ -58,6 +82,7 @@ export function logosSinPosicion(partidas: readonly Partida[]): LogoSinPosicion[
          * elegir nada) no es un logotipo: sin arte ni texto no hay nada que
          * colocar, y bloquear por él frenaba un pedido sin bordado. */
         if (!tieneContenido(e)) continue;
+        if (e.modo !== "texto" && puestos.has(huellaDeLogotipo(e))) continue;
         const llave = `${p.id}::${clave}`;
         if (vistos.has(llave)) continue;
         vistos.add(llave);
@@ -75,4 +100,43 @@ export function logosSinPosicion(partidas: readonly Partida[]): LogoSinPosicion[
 /** Lo que dice el cierre, con el paso que lo arregla. */
 export function motivoSinPosicion(l: LogoSinPosicion): string {
   return `Falta elegir dónde va el logotipo ${l.nombre} (${l.descripcion}): en el estudio, 4.2 Dónde va.`;
+}
+
+/** DÓNDE SE ESTACIONA UN LOGOTIPO NUEVO (v46 · A1, 1-dic). El cajón es una
+ *  clave real del ERP, pero NO de una parte que ya lleva algo (puesto o
+ *  estacionado): con 3 logotipos agregados seguidos, los tres caían en claves
+ *  de Pecho izquierdo y, al soltar la marca en su lugar, se cobraban encimados
+ *  y la previa sólo dibujaba uno. Primero una parte vacía; si todas llevan
+ *  algo, la primera clave libre (como antes), y `soltarProvisional` ya no lo
+ *  suelta ahí (`parteConOtroLogotipo`). `partes` = las claves de cada parte,
+ *  en el orden del mapa. */
+export function cajonParaEstacionar(
+  partes: readonly (readonly string[])[],
+  elecciones: Readonly<Record<string, Eleccion | undefined>>,
+  evita: readonly (string | null)[] = [],
+): string | null {
+  const ocupada = (c: string) => Boolean(elecciones[c]) || evita.includes(c);
+  for (const claves of partes) if (claves.length > 0 && !claves.some(ocupada)) return claves[0]!;
+  return partes.flat().find((c) => !ocupada(c)) ?? null;
+}
+
+/** ¿En la parte de `clave` hay OTRO logotipo distinto (puesto o estacionado)?
+ *  Soltar ahí el estacionado lo encimaría: no se suelta en su lugar. */
+export function parteConOtroLogotipo(
+  clavesDeLaParte: readonly string[],
+  clave: string,
+  elecciones: Readonly<Record<string, Eleccion | undefined>>,
+): boolean {
+  const propio = elecciones[clave];
+  const huella = (e: Eleccion) => `${e.logo ?? ""}|${e.logoNombre ?? ""}`;
+  return clavesDeLaParte.some((k) => {
+    const e = elecciones[k];
+    return (
+      k !== clave &&
+      e !== undefined &&
+      e.modo === "imagen" &&
+      tieneContenido(e) &&
+      (!propio || huella(e) !== huella(propio))
+    );
+  });
 }

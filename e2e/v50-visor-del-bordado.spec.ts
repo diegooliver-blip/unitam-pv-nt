@@ -5,6 +5,7 @@ import {
   marcarDesdeElCarrito,
   aceptarRecodificacionSiAparece,
   tocarPunto,
+  botonUsarLogotipo,
 } from "./entrar";
 
 /* v50 · EL VISOR DEL BORDADO (Diego, 2026-10-16): «no puedo escoger el botón
@@ -24,7 +25,7 @@ test.beforeEach(() => {
 
 async function hastaElModelado(page: Page) {
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
-  await alCarrito(page, "PLCSTPCJ6316C", 2);
+  await alCarrito(page, "PLCSTPCJ6341C", 2);
   await page.getByTestId("ver-pedido-y-continuar").click();
   await marcarDesdeElCarrito(page, /POLO/i);
   await page.getByTestId("ver-indice").click();
@@ -32,7 +33,7 @@ async function hastaElModelado(page: Page) {
   await page.locator('[data-testid="de-donde-sale"] ul button').first().click({ timeout: 15_000 });
   await aceptarRecodificacionSiAparece(page);
   const siguiente = page.getByTestId("siguiente-al-tamano");
-  const seguir = page.getByTestId("resultado-seguir");
+  const seguir = botonUsarLogotipo(page);
   const hilos = page.getByTestId("hilos-continuar");
   await expect(siguiente.or(seguir).or(hilos).first()).toBeVisible({ timeout: 15_000 });
   if (await seguir.isVisible()) await seguir.click();
@@ -79,7 +80,10 @@ test("visor del bordado: abre a pantalla completa, acerca, mueve y cierra", asyn
   const escena = visor.locator(".visor-vistas__escena");
   const e = (await escena.boundingBox())!;
   await page.mouse.move(e.x + e.width / 2, e.y + e.height / 2);
+  /* Ctrl+rueda acerca; la rueda sola baja la página (DEFINIDO 2026-12-01). */
+  await page.keyboard.down("Control");
   await page.mouse.wheel(0, -200);
+  await page.keyboard.up("Control");
   await expect
     .poll(async () => Number(await visor.getAttribute("data-escala")))
     .toBeGreaterThan(escala);

@@ -754,6 +754,7 @@ export function BloqueCliente({
                   }}
                   onCompleto={() => salir("tel", true)}
                   etiqueta="WhatsApp del cliente"
+                  tecladoFisico
                 />
                 {/* Uno de los dos basta (Diego, 2026-11-13): sin WhatsApp, el
                  * correo pasa a ser obligatorio en el turno siguiente. */}
@@ -778,7 +779,11 @@ export function BloqueCliente({
             {visible === "factura" && (
               /* Venta de mostrador va primera: es la respuesta de casi todos
                * los pedidos, y el primer lugar es el toque más barato. */
-              <div role="group" aria-labelledby="turno-factura" className="tela-burbujas">
+              <div
+                role="group"
+                aria-labelledby="turno-factura"
+                className="tela-burbujas tela-burbujas--pareja"
+              >
                 <BurbujaOpcion
                   desfase={0}
                   icono={Store}

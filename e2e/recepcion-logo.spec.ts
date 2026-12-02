@@ -2,7 +2,14 @@
  * («Ajustar logotipo» y su ajuste de las primeras versiones). Las pruebas que
  * la recorrían se quitaron: «corregir algo abre el estudio con el mapa ya puesto»; «el bastidor enseña el arte real adentro, no un rectángulo»; «elegir el lugar no avanza solo: se pasa a los colores con un toque»; «el arte se recorta solo, sin que nadie lo pida»; «el logotipo arranca a la medida del vector y llena el bastidor»; «el máximo cambia con la talla, y el logotipo lo sigue»; «una vez preparado el arte, el bastidor enseña el antes y el después»; «al generar el ajuste, el bastidor lo enseña sin tener que aceptarlo»; «la rueda del mouse sobre el logotipo cambia su tamaño real»; «los botones hacen lo mismo que la rueda, para la tablet»; «cada paso del estudio se cierra con su propio botón». */
 import { expect, test, type Page } from "@playwright/test";
-import { abrirMasOpcionesTamano, cruzarElMarcado, abrirAccionesDelLogotipo } from "./entrar";
+import {
+  abrirMasOpcionesTamano,
+  cruzarElMarcado,
+  abrirAccionesDelLogotipo,
+  aceptarLogotipo,
+  logotipoListo,
+  botonCorregirLogotipo,
+} from "./entrar";
 import { clienteNuevo, abrirTalla, alTamanoEnLaPrenda } from "./entrar";
 
 /* Lo que pasa cuando el cliente sube su logotipo.
@@ -58,16 +65,14 @@ async function hastaElPaso3(page: Page) {
 /* EL CAMINO AUTOMÁTICO · la foto se trabaja sola y el resultado queda a la
  * vista. Seguir es un toque; corregir abre el ajuste de siempre. */
 async function esperarResultado(page: Page) {
-  const r = page.getByTestId("resultado-del-logotipo");
+  const r = logotipoListo(page);
   await expect(r).toBeVisible({ timeout: 60_000 });
   return r;
 }
 async function seguirDesdeElResultado(page: Page) {
   await esperarResultado(page);
-  await page.getByTestId("resultado-seguir").click();
-  // «Continuar» abre la sección de hilos (Diego, 2026-10-07); su «Continuar» sigue.
-  await page.getByTestId("hilos-continuar").click();
-  await expect(page.getByTestId("resultado-del-logotipo")).toHaveCount(0);
+  await aceptarLogotipo(page);
+  await expect(logotipoListo(page)).toHaveCount(0);
 }
 async function subirArte(page: Page) {
   const png = await page.evaluate(() => {
@@ -106,7 +111,10 @@ test("al subir el arte, el sistema trabaja solo y deja el resultado a la vista",
   /* Diego, 2026-10-20: una sola imagen (antes, tres imágenes). Sus tres
    * fondos se mudaron al estudio de hilos el 2026-11-13: el resultado ya no
    * trae el selector «Fondo del logotipo». */
-  await expect(r.locator(".br-una__marco img")).toHaveCount(1);
+  /* v46 (2026-12-01 noche): la tarjeta «Así quedó» también enseña UNA imagen. */
+  await expect(
+    r.locator('.br-una__marco img, [data-testid="tarjeta-del-logotipo-imagen"]'),
+  ).toHaveCount(1);
   await expect(r.getByRole("radiogroup", { name: "Fondo del logotipo" })).toHaveCount(0);
   /* Los hilos ya no salen en el resultado: tienen su sección, que abre
    * «Continuar» (Diego, 2026-10-07; e2e/v36-portal-hilos.spec.ts). */
@@ -169,7 +177,7 @@ test("el fondo y los hilos quedan decididos por omisión, y así se dice", async
    * y fondo» (Diego, 2026-11-13). Ahí es donde tiene que verse decidido: el
    * fondo final ya trae valor y uno de los tres fondos está elegido, y los
    * hilos dejan seguir sin una parada de «sí, son esos hilos». */
-  await page.getByTestId("resultado-corregir").click();
+  await botonCorregirLogotipo(page).click();
   await expect(page.getByTestId("estudio-de-arreglo")).toBeVisible({ timeout: 30_000 });
   await page.getByTestId("arreglo-hilos-y-fondo").click();
   await expect(page.getByTestId("seccion-hilos")).toBeVisible();

@@ -66,58 +66,42 @@ async function subirDesdeElCelular(
   await cel.close();
 }
 
-test("el logo del QR pregunta «¿Así está bien?»; «Subir otro» vuelve al código", async ({
+/* v46 · UNA SOLA TARJETA POR LOGOTIPO (Diego, 2026-12-01 noche) sustituye el
+ * «¿Así está bien?» del 2026-10-23: lo que llega del QR entra solo al camino
+ * automático y su única pregunta es la tarjeta «Así quedó» ([Usar]/[Corregir]). */
+test("el logo del QR llega directo a la tarjeta «Así quedó», sin «¿Así está bien?»", async ({
   page,
 }, info) => {
   await hastaElCodigo(page);
   await subirDesdeElCelular(page, "#c41e2a");
 
-  const confirmar = page.getByTestId("confirmar-logo-del-celular");
-  await expect(confirmar).toBeVisible({ timeout: 30_000 });
-  await expect(confirmar.getByRole("heading", { name: "¿Así está bien?" })).toBeVisible();
-  await expect(confirmar.getByTestId("logo-del-celular")).toBeVisible();
-  /* No se fue solo al estudio. El código sigue montado, oculto, escuchando
-   * (Diego, 2026-10-26): no se ve, pero existe. */
-  await expect(page.getByTestId("llega-del-celular")).toBeHidden();
-  if (CAPTURAS)
-    await page.screenshot({ path: `${CAPTURAS}/v63-qr-confirmar-${info.project.name}.png` });
-
-  await confirmar.getByRole("button", { name: "Subir otro logotipo" }).click();
-  await expect(page.getByTestId("llega-del-celular")).toBeVisible();
-  await expect(confirmar).toHaveCount(0);
-
-  await subirDesdeElCelular(page, "#1c3a7a");
-  await expect(confirmar).toBeVisible({ timeout: 30_000 });
-  await confirmar.getByRole("button", { name: "Sí, continuar al estudio" }).click();
-  await expect(confirmar).toHaveCount(0);
+  const tarjeta = page.getByTestId("tarjeta-del-logotipo");
+  await expect(tarjeta).toBeVisible({ timeout: 120_000 });
+  await expect(page.getByTestId("confirmar-logo-del-celular")).toHaveCount(0);
   await expect(page.getByTestId("llega-del-celular")).toHaveCount(0);
-  await expect(page.getByTestId("de-donde-sale")).toHaveCount(0);
   if (CAPTURAS)
-    await page.screenshot({ path: `${CAPTURAS}/v63-qr-continuar-${info.project.name}.png` });
+    await page.screenshot({ path: `${CAPTURAS}/v63-qr-tarjeta-${info.project.name}.png` });
+  /* [Usar] vive en la barra única de abajo (DEFINIDO 2026-12-01 noche). */
+  await page.getByTestId("tarjeta-usar").click();
+  await expect(tarjeta).toHaveCount(0);
+  await expect(page.getByTestId("de-donde-sale")).toHaveCount(0);
+  await expect(
+    page.getByTestId("subpasos-del-estudio").locator('[aria-current="step"]'),
+  ).toContainText("Estudio de bordado", { timeout: 15_000 });
 });
 
 /* «USARLA ASÍ, COMO LA SUBÍ» (Diego, 2026-11-06): la tablet lo avisa en
  * «¿Así está bien?» y, tras el estudio (que sí corre), el arte es la imagen
  * del cliente tal como llegó (300 × 150), no el recorte. */
-test("el logo «tal cual» lo avisa y el resultado usa la imagen del cliente", async ({
-  page,
-}, info) => {
+test("el logo «tal cual» llega a la tarjeta con la imagen del cliente", async ({ page }, info) => {
   await hastaElCodigo(page);
   await subirDesdeElCelular(page, "#c41e2a", "tal-cual");
 
-  const confirmar = page.getByTestId("confirmar-logo-del-celular");
-  await expect(confirmar).toBeVisible({ timeout: 30_000 });
-  await expect(confirmar.getByTestId("aviso-tal-cual")).toContainText(
-    "El cliente pidió usarla tal cual",
-  );
-  await expect(confirmar.getByTestId("limpiar-de-todos-modos")).toBeVisible();
-  if (CAPTURAS)
-    await page.screenshot({ path: `${CAPTURAS}/v63-qr-tal-cual-${info.project.name}.png` });
-  await confirmar.getByRole("button", { name: "Sí, continuar al estudio" }).click();
-
-  const resultado = page.getByTestId("resultado-del-logotipo");
+  /* v46 · sin «¿Así está bien?»: la tarjeta enseña el arte del pedido, que
+   * con «tal cual» es la imagen del cliente tal como llegó. */
+  const resultado = page.getByTestId("tarjeta-del-logotipo");
   await expect(resultado).toBeVisible({ timeout: 120_000 });
-  const arte = resultado.getByRole("img", { name: "Tu logotipo" });
+  const arte = resultado.getByTestId("tarjeta-del-logotipo-imagen");
   await expect
     .poll(
       () =>

@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { cruzarElMarcado, clienteNuevo, abrirTalla } from "./entrar";
+import {
+  cruzarElMarcado,
+  clienteNuevo,
+  abrirTalla,
+  botonUsarLogotipo,
+  logotipoListo,
+} from "./entrar";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
@@ -89,11 +95,24 @@ for (const caso of CASOS) {
   test(`${caso.nombre} → ${caso.hilos} hilo(s)`, async ({ page }) => {
     await hastaElPaso3(page);
     await subirArte(page, caso.dibujo);
-    /* Desde 2026-10-07 los hilos salen en su sección, que abre «Continuar»
-     * tras el resultado: uno por chip, ya identificados sin que nadie toque. */
-    const resultado = page.getByTestId("resultado-del-logotipo");
+    /* UNA TARJETA POR LOGOTIPO (DEFINIDO 2026-12-01 noche): los hilos leídos
+     * se ven en la tarjeta «Así quedó · N hilos», uno por chip, sin que nadie
+     * toque; [Usar] ya no pasa por el «Estudio de hilos». Si llega por el
+     * camino de excepción (resultado), siguen en su sección como antes. */
+    const resultado = logotipoListo(page);
     await expect(resultado).toBeVisible({ timeout: 60_000 });
-    await page.getByTestId("resultado-seguir").click();
+    if ((await page.getByTestId("tarjeta-del-logotipo").count()) > 0) {
+      const tarjeta = page.getByTestId("tarjeta-del-logotipo");
+      await expect(tarjeta).toContainText(
+        `Así quedó · ${caso.hilos} ${caso.hilos === 1 ? "hilo" : "hilos"}`,
+        { timeout: 15_000 },
+      );
+      await expect(tarjeta.getByTestId("tarjeta-del-logotipo-hilos").locator("li")).toHaveCount(
+        caso.hilos,
+      );
+      return;
+    }
+    await botonUsarLogotipo(page).click();
     await expect(page.getByTestId("seccion-hilos")).toBeVisible();
     await expect(page.locator(".hl-chip")).toHaveCount(caso.hilos, { timeout: 15_000 });
   });

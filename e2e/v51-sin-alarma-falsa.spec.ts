@@ -7,6 +7,7 @@ import {
   irAlCierre,
   letraYColorDelTexto,
   alTamanoEnLaPrenda,
+  personalizarDelCarrito,
 } from "./entrar";
 
 /* v51 · SIN ALARMA FALSA DE «BORDADOS SIN GENERAR» (Diego, 2026-10-16).
@@ -29,9 +30,9 @@ test("aplicar a todas las familias: el resumen enseña la copia y no pide re-gen
   page,
 }) => {
   await clienteNuevo(page, "CLIENTE SIN ALARMA");
-  for (const sku of ["CACSML0A2203C", "PLCSTPCJ6316C"]) await alCarrito(page, sku);
+  for (const sku of ["CACSML0A2203C", "PLCSTPCJ6301C"]) await alCarrito(page, sku);
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();
   await claveDelTextoSiFalta(page);

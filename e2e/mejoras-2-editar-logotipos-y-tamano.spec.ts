@@ -8,6 +8,8 @@ import {
   alTamanoEnLaPrenda,
   aceptarRecodificacionSiAparece,
   elegirAlSoltar,
+  botonUsarLogotipo,
+  logotipoListo,
 } from "./entrar";
 
 /* MEJORAS-2026-10-14 §2 · Editar logotipos, tamaños y listas.
@@ -51,11 +53,11 @@ async function alTamanoConLogoSubido(page: Page) {
     mimeType: "image/png",
     buffer: readFileSync("public/logo-unitam.png"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
-  await page.getByTestId("resultado-seguir").click();
-  const hilos = page.getByTestId("hilos-continuar");
-  await expect(hilos).toBeEnabled({ timeout: 15_000 });
-  await hilos.click();
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
+  /* [Usar] lleva DIRECTO al estudio (DEFINIDO 2026-12-01 noche, «Una sola
+   * tarjeta por logotipo»): ya no hay paso de hilos en medio. */
+  await botonUsarLogotipo(page).click();
+  await expect(page.getByTestId("hilos-continuar")).toHaveCount(0);
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await expect(page.getByTestId("panel-del-tamano")).toBeVisible();
 }

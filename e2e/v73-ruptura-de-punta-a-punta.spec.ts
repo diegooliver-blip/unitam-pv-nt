@@ -178,7 +178,9 @@ test("4 · recargar en el catálogo con carrito: se retoma cliente y partidas", 
   await expect(page.getByTestId("ticket-del-pedido")).toContainText("2 modelos · 3 pzas");
   await page.getByTestId("ver-pedido-y-continuar").click({ timeout: 20_000 });
   await expect(carrito(page)).toBeVisible();
-  await expect(carrito(page).getByTestId("personalizar-bordado-partida")).toHaveCount(2);
+  /* Un renglón por partida retomada. «personalizar-bordado-partida» ya no vive en
+   * el carrito: un solo «Personalizar logotipo» (DEFINIDO 2026-11-30). */
+  await expect(carrito(page).getByTestId("carrito-partida")).toHaveCount(2);
 });
 
 test("5 · recargar en el cierre: el total retomado es el mismo", async ({ page }) => {

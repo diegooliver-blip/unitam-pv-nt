@@ -5,6 +5,8 @@ import {
   alCarrito,
   pasarPrendas,
   alTamanoEnLaPrenda,
+  botonUsarLogotipo,
+  personalizarDelCarrito,
 } from "./entrar";
 
 /* APLICAR A TODAS · camisa, blusa y bata se dibujan sobre SU foto (2026-10-15).
@@ -14,7 +16,7 @@ import {
  * recibe su posición del ERP y el logotipo cae dentro de la zona calibrada de
  * SU foto (`src/lib/calibracion-de-dibujo.ts`, zona «Pecho izquierdo»). */
 
-const POLO = "PLCSTPCJ6316C";
+const POLO = "PLCSTPCJ6341C";
 const CAPTURAS = process.env.CAPTURAS;
 
 /* Centro calibrado del pecho izquierdo de cada familia, en % de la caja 3:4. */
@@ -49,7 +51,7 @@ for (const f of FAMILIAS) {
     for (const sku of [POLO, f.sku]) await alCarrito(page, sku);
 
     await page.getByTestId("ver-pedido-y-continuar").click();
-    await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+    await personalizarDelCarrito(carrito(page)).click();
     await pasarPrendas(page);
     await logoDelIndice(page);
     await alTamanoEnLaPrenda(page, "Pecho izquierdo");
@@ -100,13 +102,13 @@ for (const f of FAMILIAS) {
     await clienteNuevo(page, `CLIENTE ${f.nombre.toUpperCase()} ESPALDA`);
     for (const sku of [POLO, f.sku]) await alCarrito(page, sku);
     await page.getByTestId("ver-pedido-y-continuar").click();
-    await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+    await personalizarDelCarrito(carrito(page)).click();
     await pasarPrendas(page);
     await logoDelIndice(page);
     /* La espalda se ve en SU vista y sus puntos son «Espalda#<clave>» (ola 24-nov):
      * se cambia a la vista «Espalda» y se toca su punto (la centrada). */
     const siguiente = page.getByTestId("siguiente-al-tamano");
-    const seguir = page.getByTestId("resultado-seguir");
+    const seguir = botonUsarLogotipo(page);
     const hilos = page.getByTestId("hilos-continuar");
     await expect(siguiente.or(seguir).or(hilos).first()).toBeVisible({ timeout: 15_000 });
     if (await seguir.isVisible()) await seguir.click();

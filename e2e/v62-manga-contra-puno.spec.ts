@@ -55,9 +55,8 @@ async function enLaFoto(page: import("@playwright/test").Page, nombre: string) {
   };
 }
 
-/* Soltar en una zona con 2 o más subposiciones libres PREGUNTA la exacta junto
- * al dedo (DEFINIDO 2026-11-25 noche, «Soltar pregunta la posición exacta»):
- * se elige `clave` si se da; si no, la primera (la más usada). */
+/* Soltar pone sola la principal de la zona (DEFINIDO 2026-12-01 noche); si se
+ * pide otra `clave`, se elige con «cambiar posición exacta» del panel. */
 async function arrastrarA(page: import("@playwright/test").Page, nombre: string, clave?: string) {
   const logo = page.getByTestId("logotipo-para-asignar").first();
   const destino = page.locator(
@@ -88,7 +87,8 @@ const elecciones = (page: import("@playwright/test").Page) =>
 
 for (const [prenda, archivo] of [
   ["CACSML0A2203C", "camisa"],
-  ["BLCSML0A2003D", "blusa"],
+  /* BLCSML0A2003D quedó sin tallas vivas en el ERP (2-dic): blusa ML hermana. */
+  ["BLCSML0B5501D", "blusa"],
 ] as const) {
   test(`${archivo} manga larga: manga en el hombro, puño en la muñeca, cada uno con su nombre`, async ({
     page,
@@ -175,7 +175,7 @@ for (const [prenda, archivo] of [
 }
 
 test("polo manga corta: manga en el hombro y sin puño", async ({ page }, info) => {
-  await alEstudio(page, "PLCSTPCJ6316C");
+  await alEstudio(page, "PLCSTPCJ6341C");
   await page.waitForTimeout(800);
   await page.screenshot({ path: info.outputPath("polo-frente.png") });
   const der = await enLaFoto(page, "Manga derecha");

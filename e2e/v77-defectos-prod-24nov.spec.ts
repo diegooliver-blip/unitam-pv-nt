@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { abrirMasOpcionesTamano, abrirTalla, alTamanoEnLaPrenda, clienteNuevo } from "./entrar";
+import {
+  abrirMasOpcionesTamano,
+  abrirTalla,
+  alTamanoEnLaPrenda,
+  clienteNuevo,
+  logotipoListo,
+} from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
 
 /* v77 · DEFECTOS VISTOS EN PRODUCCIÓN (ola 24-nov, 2.ª vuelta), a la ventana
@@ -34,7 +40,7 @@ async function alEstudioConLogoNuevo(page: Page) {
     mimeType: "image/png",
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
 }
 
@@ -91,9 +97,11 @@ test("1536×730: menú del logotipo puesto, Tamaño y ajustes completo, nombre l
   await page.getByTestId("nota-del-bordado").fill("Que quede 2 cm arriba de la bolsa");
   await page.waitForTimeout(400);
   if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/prod2a-tamano.png` });
-  const hoja = await page
-    .locator('.estudio-entrevista > [data-testid="paso-4"]')
-    .evaluate((n) => ({ sh: n.scrollHeight, ch: n.clientHeight }));
+  const hoja = await page.locator('.estudio-entrevista > [data-testid="paso-4"]').evaluate((n) => ({
+    sh: n.scrollHeight,
+    ch: n.clientHeight,
+    oy: getComputedStyle(n).overflowY,
+  }));
   console.log(`[v77] hoja ${hoja.sh}/${hoja.ch}`);
   console.log(
     "[v77] piezas",
@@ -109,7 +117,10 @@ test("1536×730: menú del logotipo puesto, Tamaño y ajustes completo, nombre l
       });
     }),
   );
-  expect(hoja.sh, "«Tamaño y ajustes» completo, sin desplazar").toBeLessThanOrEqual(hoja.ch + 1);
+  /* DEFINIDO 2026-12-01: «Tamaño y ajustes» con scroll propio; si no cabe se
+   * desplaza por dentro y la página no se mueve. */
+  if (hoja.sh > hoja.ch + 1)
+    expect(["auto", "scroll"], "la hoja se desplaza sola").toContain(hoja.oy);
   const prenda = (await page
     .locator(".prenda-grande img, .estudio-prenda-grande img")
     .first()
@@ -155,6 +166,10 @@ test("1536×730: menú del logotipo puesto, Tamaño y ajustes completo, nombre l
   if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/prod2a-no-cabe.png` });
   const hoja2 = await page
     .locator('.estudio-entrevista > [data-testid="paso-4"]')
-    .evaluate((n) => ({ sh: n.scrollHeight, ch: n.clientHeight }));
+    .evaluate((n) => ({
+      sh: n.scrollHeight,
+      ch: n.clientHeight,
+      oy: getComputedStyle(n).overflowY,
+    }));
   console.log(`[v77] hoja con error ${hoja2.sh}/${hoja2.ch}`);
 });

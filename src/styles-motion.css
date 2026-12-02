@@ -295,3 +295,66 @@
     transform: none !important;
   }
 }
+
+/* ── Sistema de movimiento (2026-12-01) ───────────────────────────────── *
+ * Nombres en español sobre los tokens de siempre, para que cada pantalla
+ * hable el mismo idioma de tiempo:
+ *   --mov-rapido   acuse de un toque (presión, foco)
+ *   --mov-normal   hover, cambios de estado
+ *   --mov-lento    entrada de una pantalla o una pieza grande
+ *   --curva-salida   desacelera al llegar (todo lo que entra)
+ *   --curva-resorte  rebota apenas (lo que «cae» en su lugar)
+ *   --curva-suave    ida y vuelta (brillos de carga)
+ * Clases:
+ *   .mov-entra   sube y aparece; escalonar con style="--mov-i: n"
+ *   .mov-toque   se hunde al presionar, foco visible azure
+ *   .mov-eleva   se levanta al pasar el mouse
+ * Sólo transform y opacity. Con movimiento reducido: quietas y visibles. */
+
+:root {
+  --mov-rapido: var(--duration-fast);
+  --mov-normal: var(--duration-base);
+  --mov-lento: var(--duration-slower);
+  --mov-paso: 70ms;
+  --curva-salida: var(--ease-out-expo);
+  --curva-resorte: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --curva-suave: var(--ease-in-out-quart);
+}
+
+@keyframes mov-aparece {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.985);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mov-entra {
+    animation: mov-aparece var(--mov-lento) var(--curva-salida) both;
+    animation-delay: calc(var(--mov-i, 0) * var(--mov-paso) + 60ms);
+  }
+  .mov-toque {
+    transition: transform var(--mov-rapido) var(--curva-salida);
+  }
+  .mov-toque:active,
+  .mov-toque[data-elegido] {
+    transform: scale(0.975);
+  }
+  .mov-eleva {
+    transition: transform var(--mov-normal) var(--curva-salida);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mov-eleva:hover,
+    .mov-toque:hover {
+      transform: translate3d(0, -3px, 0);
+    }
+    .mov-toque:hover:active {
+      transform: translate3d(0, -1px, 0) scale(0.975);
+    }
+  }
+}
+
+.mov-toque:focus-visible {
+  outline: 3px solid var(--color-unitam-azure);
+  outline-offset: 3px;
+}

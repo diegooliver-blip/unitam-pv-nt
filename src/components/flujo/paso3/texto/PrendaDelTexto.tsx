@@ -347,10 +347,9 @@ export function PrendaDelTexto({
       padre = padre.parentElement;
     const techo = () => (padre ? padre.getBoundingClientRect().top : 110);
     const medir = () => {
-      const barra = document
-        .querySelector('[data-testid="siguiente-al-tamano"]')
-        ?.closest<HTMLElement>(".estudio-subpasos__acciones");
-      const altoBarra = (barra?.offsetHeight ?? 84) + 58;
+      /* Una sola barra abajo (2026-12-01): la de «Atrás» trae «Siguiente». */
+      const barra = document.querySelector<HTMLElement>(".estudio-acciones");
+      const altoBarra = barra?.offsetHeight ?? 64;
       raiz.style.setProperty("--tc-reserva", `${altoBarra + 12}px`);
       /* Del tope del contenedor a la barra (sticky: su lugar en pantalla),
        * menos el pie de la prenda. */
@@ -375,7 +374,7 @@ export function PrendaDelTexto({
     });
     window.addEventListener("resize", medir);
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(medir);
-    const barra = document.querySelector('[data-testid="siguiente-al-tamano"]');
+    const barra = document.querySelector(".estudio-acciones");
     if (ro && barra) ro.observe(barra);
     /* La nota del pie aparece al colocar el texto: cambia el alto del pie. */
     const pieDeFigura = marco.parentElement?.querySelector(".pdt-pie");
@@ -688,6 +687,11 @@ export function PrendaDelTexto({
             <h3 className="pdt-pregunta" data-testid="texto-donde-va">
               ¿Dónde va el texto?
             </h3>
+            {/* v46 · hallazgo 6: el campo espera al lugar (DEFINIDO 2026-11-24);
+             * se dice para que nadie busque dónde escribir. */}
+            <p className="pdt-pie" data-testid="texto-donde-va-ayuda">
+              Toca el lugar y enseguida escribes el texto.
+            </p>
             <div className="pdt-opciones" role="group" aria-label="¿Dónde va el texto?">
               {fantasmas.map(({ zona, ladoLogo }) => (
                 <button

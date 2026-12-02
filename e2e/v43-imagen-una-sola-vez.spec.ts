@@ -1,7 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { alCarrito, clienteNuevo, cruzarElMarcado, marcarDesdeElCarrito } from "./entrar";
+import {
+  alCarrito,
+  clienteNuevo,
+  cruzarElMarcado,
+  marcarDesdeElCarrito,
+  logotipoListo,
+} from "./entrar";
 
 /* v43 · LA IMAGEN SE EDITA UNA SOLA VEZ (Diego, 2026-10-15).
  *
@@ -30,10 +36,10 @@ const corridas = (page: Page) =>
 
 async function hasta41(page: Page) {
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
-  await alCarrito(page, "PLCSTPCJ6316C", 2);
+  await alCarrito(page, "CACSML0A2203C", 2);
   await page.getByTestId("ver-pedido-y-continuar").click();
   await expect(page.getByTestId("panel-del-pedido")).toBeVisible();
-  await marcarDesdeElCarrito(page, /POLO/i);
+  await marcarDesdeElCarrito(page, /CAMISA/i);
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
 }
 
@@ -45,7 +51,7 @@ test("una sola corrida, resultado sin esperar la animación y nada se relanza en
   const antes = await corridas(page);
   const t0 = Date.now();
   await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', LOGO);
-  const resultado = page.getByTestId("resultado-del-logotipo");
+  const resultado = logotipoListo(page);
   await expect(resultado).toBeVisible({ timeout: 60_000 });
   const ms = Date.now() - t0;
   console.log(`v43 · elegir imagen → resultado editado: ${ms} ms`);
@@ -68,7 +74,7 @@ test("«Saltar» lleva al resultado", async ({ page }) => {
   const t0 = Date.now();
   await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', LOGO);
   const saltar = page.getByTestId("estacion-saltar");
-  const resultado = page.getByTestId("resultado-del-logotipo");
+  const resultado = logotipoListo(page);
   await expect(saltar.or(resultado).first()).toBeVisible({ timeout: 30_000 });
   if (await saltar.isVisible().catch(() => false))
     await saltar.click({ timeout: 2_000 }).catch(() => {});

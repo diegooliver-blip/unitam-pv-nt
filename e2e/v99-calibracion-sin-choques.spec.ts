@@ -6,6 +6,8 @@ import {
   alCarrito,
   pasarPrendas,
   alTamanoEnLaPrenda,
+  botonUsarLogotipo,
+  personalizarDelCarrito,
 } from "./entrar";
 
 /* EL MISMO LOGOTIPO EN OVEROL, RESTAURANTE, HOTEL Y 9 CAMISAS (Diego, 2026-11-30: «a todo se le
@@ -19,14 +21,16 @@ import {
 
 const PRENDAS = [
   "CACSML0A2203C", // camisa ML con bolsa (la primera: el origen)
-  "OVISMLSB1740C", // overol
-  "FICSLF0B55M3D", // restaurante: filipina
+  /* OVISMLSB1740C, FICSLF0B55M3D y CAISMLBE0812C quedaron sin tallas vivas en el ERP
+   * (2-dic): se cambian por prendas hermanas de la misma familia con tallas. */
+  "OVISMLCA6810C", // overol
+  "FICB000L2802U", // restaurante: filipina
   "BACSCC0D0304D", // hotel: bata camarista
   "CACSMC0A2203C", // camisa MC con bolsa (la que reportó Diego)
   "CAEJSMLJ68E9C", // camisa de dos bolsas
   "CACSPMLB5502C", // camisa con etiqueta en la bolsa
   "CAEJSLBS6602C", // camisa blanca
-  "CAISMLBE0812C",
+  "CACSML0B5501C",
   "CACSML0B55H5C",
   "CAVSML0F4302C",
   "CAIS2BTA3533C",
@@ -52,13 +56,13 @@ for (const parte of ["Pecho izquierdo", "Espalda"] as const) {
     await clienteNuevo(page, `CLIENTE CALIBRACION ${parte.toUpperCase()}`);
     for (const sku of PRENDAS) await alCarrito(page, sku, 1);
     await page.getByTestId("ver-pedido-y-continuar").click();
-    await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+    await personalizarDelCarrito(carrito(page)).click();
     await pasarPrendas(page);
     await logoDelIndice(page);
     if (parte === "Pecho izquierdo") await alTamanoEnLaPrenda(page, "Pecho izquierdo");
     else {
       const siguiente = page.getByTestId("siguiente-al-tamano");
-      const seguir = page.getByTestId("resultado-seguir");
+      const seguir = botonUsarLogotipo(page);
       const hilos = page.getByTestId("hilos-continuar");
       await expect(siguiente.or(seguir).or(hilos).first()).toBeVisible({ timeout: 15_000 });
       if (await seguir.isVisible()) await seguir.click();

@@ -247,10 +247,13 @@ export function TextoCompleto({
   usadosEnLaPrenda = null,
   zonas,
   onMover,
+  sinVista = false,
 }: {
+  /** En el panel del estudio (v46): la prenda del estudio ya es la vista en vivo. */
+  sinVista?: boolean;
   /** Las posiciones de texto válidas para la clave: zonas tocables en la prenda. */
-  zonas?: readonly ZonaDeTexto[];
-  onMover?: (clave: string) => void;
+  zonas?: readonly ZonaDeTexto[] | undefined;
+  onMover?: ((clave: string) => void) | undefined;
   el: Eleccion;
   pos: PosicionPrevia;
   lista: Lista;
@@ -632,7 +635,7 @@ export function TextoCompleto({
 
   return (
     <div
-      className={`texto-completo tc-con-vivo min-w-0 ${zonas && lugar ? "tc-con-prenda" : ""} ${
+      className={`texto-completo tc-con-vivo min-w-0 ${sinVista ? "tc-sin-vista" : ""} ${zonas && lugar ? "tc-con-prenda" : ""} ${
         zonas && lugar && !elegido ? "tc-eligiendo" : ""
       }`}
       data-testid="texto-completo"
@@ -649,7 +652,7 @@ export function TextoCompleto({
             onCambiar={onCambiar}
             onElegido={setElegido}
           />
-        ) : (
+        ) : sinVista ? null : (
           <VistaEnVivo el={el} pos={pos} etiqueta={etiquetaVivo} />
         )}
         <div className="tc-campos min-w-0 space-y-2" hidden={zonas && lugar ? !elegido : false}>
@@ -806,8 +809,18 @@ export function TextoCompleto({
                       <span className="font-normal text-muted-foreground">· {hilo.clave}</span>
                     </>
                   ) : (
-                    <span className="font-normal text-muted-foreground">
-                      Elige el color del hilo
+                    /* v46 · hallazgo 7: con el renglón escrito y sin hilo, el
+                     * NT no lo acepta (R9): se dice aquí, junto a las pastillas. */
+                    <span
+                      className={
+                        muestra.trim()
+                          ? "font-semibold text-destructive"
+                          : "font-normal text-muted-foreground"
+                      }
+                    >
+                      {muestra.trim()
+                        ? `Falta el color del hilo de «${muestra.trim()}»: toca uno`
+                        : "Elige el color del hilo"}
                     </span>
                   )}
                 </p>

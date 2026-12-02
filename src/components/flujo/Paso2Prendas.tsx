@@ -49,6 +49,7 @@ import { abrirFotoDesdeLaTarjeta, recordarFotoDeLaTarjeta, volarConHilo } from "
 import { listaErp, precioDelRenglon, tablaDeLaRespuesta } from "@/server/pedidos/precio-vivo";
 import { HistorialDePedidos } from "./HistorialDePedidos";
 import { TarjetaPrenda } from "./TarjetaPrenda";
+import { EsqueletoRejilla } from "@/components/estados/Cargando";
 import { LoQueSueleComprar } from "./LoQueSueleComprar";
 import {
   calcularHabituales,
@@ -388,7 +389,7 @@ export function Paso2Prendas({
       // ventana (encima del pie del armazón): se mide contra su fondo.
       const fondo =
         caja.closest(".armazon__momento")?.getBoundingClientRect().bottom ?? window.innerHeight;
-      const disponible = Math.max(200, fondo - r.top - pie - 22);
+      const disponible = Math.max(150, fondo - r.top - pie - 22);
       /* LA VITRINA (Diego, 2026-11-30: «unas 8-12 prendas, unas 4 por fila
        * tal vez»). Columnas fijas por ancho, no por tarjeta mínima: 6 en
        * 1920, 5 en el iPad horizontal (DIGITALIZACIÓN ocupa el primer lugar
@@ -413,7 +414,18 @@ export function Paso2Prendas({
     };
     medir();
     window.addEventListener("resize", medir);
-    return () => window.removeEventListener("resize", medir);
+    /* v46 (1-dic, 1536×698): «Qué sigue» y los avisos de arriba aparecen
+     * DESPUÉS de medir y empujaban la rejilla; «Atrás» y «Ver pedido y
+     * continuar» quedaban bajo el pie de estado. Se vuelve a medir cuando
+     * cambia lo de arriba o el pie, no sólo al girar la tablet. */
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => medir());
+    const momento = rejillaRef.current?.closest(".armazon__momento");
+    if (ro && momento?.firstElementChild) ro.observe(momento.firstElementChild);
+    if (ro && pieRef.current) ro.observe(pieRef.current);
+    return () => {
+      window.removeEventListener("resize", medir);
+      ro?.disconnect();
+    };
   }, [consulta.cantidad, abierto, esperandoCatalogo]);
   /* EL CATÁLOGO SE QUEDA DONDE ESTABA (Diego, 2026-10-16): al abrir una
    * ficha se guarda el scroll (de la ventana y de `.armazon__momento`, que es
@@ -648,7 +660,7 @@ export function Paso2Prendas({
                 type="button"
                 aria-pressed={genero === g}
                 onClick={() => setGenero(g)}
-                className="prendas-genero"
+                className="prendas-genero mov-toque"
                 data-testid="filtro-genero"
               >
                 <span>{g}</span>
@@ -665,7 +677,7 @@ export function Paso2Prendas({
                     type="button"
                     aria-pressed={vitrina === v.id}
                     onClick={() => setVitrina(vitrina === v.id ? "todo" : v.id)}
-                    className="prendas-genero"
+                    className="prendas-genero mov-toque"
                     data-testid="vitrina"
                     data-vitrina={v.id}
                   >
@@ -722,7 +734,7 @@ export function Paso2Prendas({
                 centrarChip(ev.currentTarget);
               }}
               style={{ "--i": i } as React.CSSProperties}
-              className="tela-chip prendas-carrete"
+              className="tela-chip prendas-carrete mov-toque"
             >
               {c.nombre}
               <span className="chip-conteo">{esperandoCatalogo ? "…" : c.n}</span>
@@ -736,38 +748,15 @@ export function Paso2Prendas({
         {esperandoCatalogo ? (
           <div className="prendas-carrusel" data-testid="catalogo-esqueleto" aria-busy="true">
             <span aria-hidden className="prendas-flecha" />
-            <ul
-              aria-label="Cargando el catálogo"
-              className="grid prendas-rejilla"
-              style={
-                {
-                  "--cols": medida.cols,
-                  "--alto-tarjeta": `${medida.alto}px`,
-                  "--hueco-rejilla": `${medida.hueco}px`,
-                } as React.CSSProperties
-              }
-            >
-              {Array.from({ length: porPagina }, (_, i) => (
-                <li key={i}>
-                  <span aria-hidden className="prendas-tarjeta">
-                    <span className="prendas-tarjeta__foto" />
-                    {/* Las mismas líneas que la tarjeta real (nombre y el pie
-                     * con el precio): la rejilla no cambia de medida al
-                     * llegar el catálogo. */}
-                    <span className="prendas-tarjeta__info">
-                      <span className="prendas-tarjeta__nombre">
-                        <span className="esqueleto__renglon" style={{ width: "70%" }} />
-                      </span>
-                      <span className="prendas-tarjeta__pie">
-                        <span className="prendas-tarjeta__precio">
-                          <span className="esqueleto__renglon" style={{ width: "4rem" }} />
-                        </span>
-                      </span>
-                    </span>
-                  </span>
-                </li>
-              ))}
-            </ul>
+            {/* El esqueleto de siempre (`estados/Cargando.tsx`) con la medida
+             * viva de la rejilla: mismas columnas, alto y hueco que las tarjetas
+             * que vienen, así que al llegar el catálogo nada se recorre. */}
+            <EsqueletoRejilla
+              tarjetas={porPagina}
+              etiqueta="Cargando el catálogo"
+              medida={medida}
+              className="min-w-0"
+            />
             <span aria-hidden className="prendas-flecha" />
           </div>
         ) : totalCeldas === 0 ? (
@@ -1198,7 +1187,7 @@ function FichaPrenda({
                         <button
                           key={c.sku}
                           type="button"
-                          className="prendas-genero"
+                          className="prendas-genero mov-toque"
                           aria-pressed={c.sku === prenda.sku}
                           onClick={() => c.sku !== prenda.sku && onCambiarColor?.(c)}
                           data-testid="ficha-color"
@@ -1277,8 +1266,24 @@ function FichaPrenda({
               )}
 
               <p className="mt-4 mb-3 text-sm font-semibold">
-                {skus.length > 1 ? "¿Qué tallas y cuántas?" : skus.length === 1 ? "¿Cuántas?" : ""}
+                {skus.length > 1
+                  ? "¿Qué tallas y cuántas?"
+                  : skus.length === 1
+                    ? `Talla ${skus[0]!.talla} · ¿cuántas?`
+                    : ""}
               </p>
+              {/* PLACEHOLDER HONESTO (v46, 2-dic): una prenda sin ninguna talla
+               * vigente se quedaba con «¿Cuántas?» y nada que tocar. Se dice por
+               * qué, en palabras de mostrador. */}
+              {skus.length === 0 && (
+                <p
+                  role="status"
+                  data-testid="prenda-sin-tallas"
+                  className="mb-3 rounded-xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground"
+                >
+                  Esta prenda no tiene tallas a la venta en el sistema hoy. Ofrécele otra parecida.
+                </p>
+              )}
 
               {/* LA REJILLA DE TALLAS (Diego, 2026-10-09): la talla al centro
                * del botón, sin huecos reservados. Lo que acompaña va EN EL
@@ -1306,7 +1311,7 @@ function FichaPrenda({
                           data-solo-cotizacion={s.soloCotizacion ? "" : undefined}
                           aria-pressed={on}
                           disabled={agotada}
-                          aria-label={`Talla ${s.talla}${extra ? `, cuesta ${extra}` : ""}${agotada ? ", no disponible" : s.soloCotizacion ? ", sólo cotización" : ""}${pocas ? `, ${pocas}` : ""}${n > 0 ? `, ${n} piezas` : ""}`}
+                          aria-label={`Talla ${s.talla}${extra ? ` ${extra}` : ""}${agotada ? ", no disponible" : s.soloCotizacion ? ", sólo cotización" : ""}${pocas ? `, ${pocas}` : ""}${n > 0 ? `, ${n} piezas` : ""}`}
                           title={agotada ? s.leyenda || undefined : undefined}
                           onClick={() => conmutarTalla(s.sku)}
                           className={`prendas-talla ${apagada ? "opacity-50" : ""}`}
@@ -1355,9 +1360,15 @@ function FichaPrenda({
                   )}
                 </>
               )}
-              {skus.length > 1 && !skus.some((s) => visible(s.sku)) && (
-                <p className="mt-2 text-xs text-[var(--tela-texto-2)]">
-                  Toca una talla para escribir cuántas piezas lleva.
+              {/* v46 · SIN SALTOS (hallazgo 18): la indicación ya no desaparece
+               * al abrir la primera talla —eso recorría todo lo de abajo y el
+               * siguiente toque caía en otro lado—; cambia de texto en el mismo
+               * renglón y el renglón conserva su alto. */}
+              {skus.length > 1 && (
+                <p className="mt-2 min-h-[1.25rem] text-xs text-[var(--tela-texto-2)]">
+                  {skus.some((s) => visible(s.sku))
+                    ? "Toca otra talla para agregarla."
+                    : "Toca una talla para escribir cuántas piezas lleva."}
                 </p>
               )}
 

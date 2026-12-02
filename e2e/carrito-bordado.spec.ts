@@ -9,6 +9,7 @@ import {
   letraYColorDelTexto,
   asignarPosicion,
   confirmarBorrado,
+  personalizarDelCarrito,
 } from "./entrar";
 
 /* EL CARRITO ES EL CENTRO DEL PEDIDO, no el estudio de bordado.
@@ -22,7 +23,8 @@ import {
  * ofrece (`seOfrece`), y el pantalón todavía no tiene ninguna. */
 const PEDIDO = [
   { sku: "CACSMC0A2979C", piezas: 1, nombre: /CAMISA CASUAL/i },
-  { sku: "BAISTCBA6830U", piezas: 3, nombre: /BATA 3\/4/i },
+  /* BAISTCBA6830U salió del catálogo vivo del ERP (2-dic): otra bata con tallas. */
+  { sku: "BAISMC0C4210U", piezas: 3, nombre: /BATA/i },
   { sku: "PLCSCR0A3715U", piezas: 3, nombre: /PLAY C\/RED/i },
 ] as const;
 
@@ -91,9 +93,11 @@ test("Al carrito agrega varias prendas, y el carrito lleva a pagar", async ({ pa
    * lectura y «Editar» abre el carrito, donde cada prenda trae su botón al
    * estudio (sin «Lleva / Sin bordado» desde el 2026-11-23). */
   await page.getByTestId("cierre-editar-pedido").click();
-  await expect(carrito(page).getByTestId("personalizar-bordado-partida")).toHaveCount(
-    PEDIDO.length,
-  );
+  /* SIN BOTÓN POR PRENDA (Diego, 30-nov noche): cada prenda a la vista y UN
+   * solo «Personalizar logotipo», el grande del carrito. */
+  await expect(carrito(page).getByTestId("personalizar-bordado-partida")).toHaveCount(0);
+  await expect(personalizarDelCarrito(carrito(page))).toBeVisible();
+  await expect(carrito(page).getByTestId("carrito-partida")).toHaveCount(PEDIDO.length);
 });
 
 /* QUITAR UNA PRENDA SIEMPRE SE PREGUNTA (Diego, 2026-10-16), aunque no lleve
@@ -122,7 +126,7 @@ test("se marca qué lleva bordado, se copia a todas y se paga", async ({ page })
   await page.getByTestId("ver-pedido-y-continuar").click();
   const hoja = carrito(page);
   /* «Personalizar bordado» de la primera prenda manda directo a personalizarla. */
-  await hoja.getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(hoja).click();
   await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
   /* Con varias prendas, la primera pregunta es cuáles llevan bordado. */
   await pasarPrendas(page);
@@ -148,9 +152,10 @@ test("se marca qué lleva bordado, se copia a todas y se paga", async ({ page })
   );
   await expect(llevan).toHaveCount(1);
   await expect(carrito(page).locator('[data-estado="falta"]')).toHaveCount(0);
-  await expect(carrito(page).getByTestId("personalizar-bordado-partida")).toHaveCount(
-    PEDIDO.length,
-  );
+  /* SIN BOTÓN POR PRENDA (Diego, 30-nov noche): cada prenda a la vista y UN
+   * solo «Personalizar logotipo», el grande del carrito. */
+  await expect(carrito(page).getByTestId("personalizar-bordado-partida")).toHaveCount(0);
+  await expect(carrito(page).getByTestId("carrito-partida")).toHaveCount(PEDIDO.length);
 
   /* El bordado se copia a todas con el de todas las familias. */
   await carrito(page).getByTestId("aplicar-a-todas-las-familias").click();
@@ -169,7 +174,7 @@ test("un bordado se aplica a todas las familias desde Revisa y cierra", async ({
 
   await page.getByTestId("ver-pedido-y-continuar").click();
   /* Solo la primera lleva bordado: se define y se va al cierre. */
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();

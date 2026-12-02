@@ -91,6 +91,7 @@ export function DeDondeSale({
   onDelCatalogo,
   onDelCelular,
   onDeLaTablet,
+  onVariosDeLaTablet,
   noSePudoLeer = null,
   leyendoArchivo = false,
   qrEscuchando = false,
@@ -111,6 +112,8 @@ export function DeDondeSale({
   onDelCelular: () => void;
   /** El archivo tal como lo entrega el explorador. Quien recibe lo lee. */
   onDeLaTablet: (f: File | undefined) => void;
+  /** v46 · lote: se eligieron 2 o más archivos a la vez (hasta 8). */
+  onVariosDeLaTablet?: ((fs: File[]) => void) | undefined;
   /** Por qué no se pudo abrir el último archivo elegido, si no se pudo. */
   noSePudoLeer?: string | null;
   /** El archivo elegido se está abriendo (un HEIC o un PDF tardan). */
@@ -317,9 +320,12 @@ export function DeDondeSale({
           ref={archivo}
           type="file"
           accept={ACCEPT_DE_ARCHIVO}
+          multiple={Boolean(onVariosDeLaTablet)}
           hidden
           onChange={(e) => {
-            onDeLaTablet(e.target.files?.[0]);
+            const fs = Array.from(e.target.files ?? []);
+            if (fs.length > 1 && onVariosDeLaTablet) onVariosDeLaTablet(fs.slice(0, 8));
+            else onDeLaTablet(fs[0]);
             /* Para que se pueda volver a elegir el mismo archivo. */
             e.target.value = "";
           }}

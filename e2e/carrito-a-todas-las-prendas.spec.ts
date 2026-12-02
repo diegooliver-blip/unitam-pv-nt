@@ -7,6 +7,7 @@ import {
   pasarPrendas,
   letraYColorDelTexto,
   alTamanoEnLaPrenda,
+  personalizarDelCarrito,
 } from "./entrar";
 
 /* EL CAMINO QUE REPORTÓ EL USUARIO, TAL CUAL.
@@ -21,7 +22,7 @@ import {
  * `src/components/flujo/cierre/InterruptorTodasLasFamilias.tsx`. */
 
 /** Camisa casual (PT_CAMISA), polo (PT_PLAYERA) y bata corta: tres familias. */
-const PEDIDO = ["CACSML0A2203C", "PLCSTPCJ6316C", "BAHSMCCC4202D"] as const;
+const PEDIDO = ["CACSML0A2203C", "PLCSTPCJ6301C", "BAHSMCCC4202D"] as const;
 
 const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 
@@ -50,7 +51,7 @@ test("carrito → estudio sin preguntar prendas → las otras se marcan en el ca
 
   await page.getByTestId("ver-pedido-y-continuar").click();
   await expect(carrito(page)).toBeVisible();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
 
   /* EL ESTUDIO NO PREGUNTA QUÉ PRENDAS: abre en «¿Dónde va el bordado?»

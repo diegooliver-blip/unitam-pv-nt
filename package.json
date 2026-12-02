@@ -113,6 +113,7 @@
     "clientes:generar": "node scripts/generar-clientes.mjs",
     "datos:probar:sinrfc": "tsx evals/datos/reglas-sin-rfc-en-el-repo.ts",
     "datos:probar:bordadotodas": "tsx evals/datos/reglas-bordado-para-todas.ts",
+    "datos:probar:poner-en-todas": "tsx evals/datos/reglas-poner-en-todas.ts",
     "datos:probar:aplicar-a-todas-las-familias": "tsx evals/datos/reglas-aplicar-a-todas-las-familias.ts",
     "datos:probar:calibracion-por-familia": "tsx evals/datos/reglas-calibracion-por-familia.ts",
     "datos:probar:calibracion-por-modelo": "tsx evals/datos/reglas-calibracion-por-modelo.ts",

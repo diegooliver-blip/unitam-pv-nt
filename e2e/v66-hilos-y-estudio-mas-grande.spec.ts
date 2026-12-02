@@ -7,6 +7,7 @@ import {
   buscarHilo,
   clienteNuevo,
   cruzarElMarcado,
+  logotipoListo,
 } from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
 
@@ -51,8 +52,11 @@ test("hilos del pedido: sin cuenta ni tira, botones navy lisos y «Siguiente» g
     mimeType: "image/png",
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
-  await page.getByTestId("resultado-seguir").click();
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
+  /* v46 (DEFINIDO 2026-12-01): [Usar] va directo al estudio; los hilos
+   * se abren desde [Corregir] → «Hilos y fondo». */
+  await page.getByTestId("tarjeta-corregir").click();
+  await page.getByTestId("arreglo-hilos-y-fondo").click();
   await expect(page.getByTestId("seccion-de-hilos-paso3")).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(1500);
   if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/v66-hilos-arriba.png` });
@@ -156,8 +160,11 @@ for (const [w, h] of [
       mimeType: "image/png",
       buffer: Buffer.from(png.split(",")[1]!, "base64"),
     });
-    await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
-    await page.getByTestId("resultado-seguir").click();
+    await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
+    /* v46 (DEFINIDO 2026-12-01): [Usar] va directo al estudio; los hilos
+     * se abren desde [Corregir] → «Hilos y fondo». */
+    await page.getByTestId("tarjeta-corregir").click();
+    await page.getByTestId("arreglo-hilos-y-fondo").click();
     await expect(page.getByTestId("seccion-de-hilos-paso3")).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(1200);
     if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/v66-${w}-hilos.png` });
@@ -196,8 +203,15 @@ for (const [w, h] of [
     if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/v66-${w}-tamano.png` });
     const hoja = await page
       .locator('.estudio-entrevista > [data-testid="paso-4"]')
-      .evaluate((n) => ({ sh: n.scrollHeight, ch: n.clientHeight }));
-    expect(hoja.sh, "«Tamaño y ajustes» completo, sin desplazar").toBeLessThanOrEqual(hoja.ch + 1);
+      .evaluate((n) => ({
+        sh: n.scrollHeight,
+        ch: n.clientHeight,
+        oy: getComputedStyle(n).overflowY,
+      }));
+    /* DEFINIDO 2026-12-01: «Tamaño y ajustes» con scroll propio. Si no cabe,
+     * la hoja se desplaza por dentro y la página no se mueve. */
+    if (hoja.sh > hoja.ch + 1)
+      expect(["auto", "scroll"], "la hoja se desplaza sola").toContain(hoja.oy);
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(h);
   });
 }

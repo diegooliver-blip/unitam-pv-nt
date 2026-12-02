@@ -5,6 +5,9 @@ import {
   asignarPosicion,
   clienteNuevo,
   cruzarElMarcado,
+  aceptarLogotipo,
+  logotipoListo,
+  personalizarDelCarrito,
 } from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
 
@@ -33,9 +36,8 @@ async function subirLogo(page: Page) {
     mimeType: "image/png",
     buffer: Buffer.from(arte.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
-  await page.getByTestId("resultado-seguir").click();
-  await page.getByTestId("hilos-continuar").click();
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
+  await aceptarLogotipo(page);
 }
 
 test("la ventana abre la prenda 2, le pone un logotipo y la prenda 1 no cambia", async ({
@@ -46,7 +48,7 @@ test("la ventana abre la prenda 2, le pone un logotipo y la prenda 1 no cambia",
   await alCarrito(page, "CACSML0A2203C");
   await alCarrito(page, "CACSMC0A2979C");
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   await subirLogo(page);
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();

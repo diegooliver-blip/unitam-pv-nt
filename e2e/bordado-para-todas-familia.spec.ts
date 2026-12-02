@@ -8,6 +8,7 @@ import {
   letraYColorDelTexto,
   alTamanoEnLaPrenda,
   subPasoDelCierre,
+  personalizarDelCarrito,
 } from "./entrar";
 
 /* «APLICAR BORDADO A TODAS LAS FAMILIAS» · lo que se hereda y lo que no.
@@ -20,10 +21,12 @@ import {
  * La firma sigue en el cierre, sobre todo el pedido. Ver
  * `src/lib/bordado-para-todas.ts`. */
 
-/** Tres camisas casuales de manga larga: PT_CAMISA · manga larga. */
-const CAMISAS = ["CACSML0A2203C", "CACSML0A2245C", "CACSML0A2284C"] as const;
+/** Camisas casuales de manga larga del MISMO modelo: PT_CAMISA · manga larga.
+ *  Desde el 2-dic el catálogo vivo del ERP sólo ofrece dos colores con tallas
+ *  (2245C y 2284C salieron); un modelo distinto ya pediría verificarse. */
+const CAMISAS = ["CACSML0A2203C", "CACSML0A2238C"] as const;
 /** Polo con catálogo de posiciones que admite la espalda: PT_PLAYERA. */
-const POLO = "PLCSTPCJ6316C";
+const POLO = "PLCSTPCJ6301C";
 
 const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 const estudio = (page: Page) => page.getByTestId("subpasos-del-estudio");
@@ -34,7 +37,7 @@ const cierre = (page: Page) =>
  *  abre el carrito para aplicarlo a todas las familias. */
 async function bordarGenerarYAplicar(page: Page, parte: string) {
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   await expect(estudio(page)).toBeVisible();
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();
@@ -69,7 +72,7 @@ test("misma familia: se genera una vez, se aplica a todas y se paga sin volver a
     hoja.locator(
       '[data-testid="estado-logotipo-partida"]:is([data-estado="definido"], [data-estado="falta"])',
     ),
-  ).toHaveCount(3);
+  ).toHaveCount(CAMISAS.length);
   await expect(hoja.getByText(/lista, misma vista previa/)).toBeVisible();
   /* Ninguna de la misma familia pide verificarse. */
   await expect(hoja.getByTestId("verifica-este-bordado")).toHaveCount(0);

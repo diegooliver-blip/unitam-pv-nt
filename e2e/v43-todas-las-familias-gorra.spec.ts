@@ -6,6 +6,7 @@ import {
   pasarPrendas,
   letraYColorDelTexto,
   alTamanoEnLaPrenda,
+  personalizarDelCarrito,
 } from "./entrar";
 
 /* APLICAR A TODAS, FAMILIA POR FAMILIA · la gorra.
@@ -16,7 +17,7 @@ import {
  * (`restriccionesPorPrenda`). Antes (2026-10-15) la gorra recibía su frente
  * izquierdo por equivalencia; eso ya no aplica. */
 
-const POLO = "PLCSTPCJ6316C";
+const POLO = "PLCSTPCJ6301C";
 const GORRA = "GOCSTP0A2801U";
 const CAPTURAS = process.env.CAPTURAS;
 
@@ -33,7 +34,7 @@ test("polo + gorra: «aplicar a todas» no le pone bordado a la gorra y lo dice 
   for (const sku of [POLO, GORRA]) await alCarrito(page, sku);
 
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();
   await claveDelTextoSiFalta(page);

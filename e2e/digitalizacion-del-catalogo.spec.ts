@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { clienteNuevo } from "./entrar";
+import { clienteNuevo, logotipoListo, botonCorregirLogotipo } from "./entrar";
 
 /* Diego, 2026-11-04 · la DIGITALIZACIÓN como producto del catálogo
  * (`DigitalizacionDelCatalogo.tsx`): pendiente y con logotipo, hasta el
@@ -49,9 +49,9 @@ test("con logotipo de la laptop: arreglo del arte y resumen con la imagen", asyn
   );
   /* El MISMO camino que al subir un logotipo a una prenda: el automático
    * (quitado de fondo, recorte, medida con trazo) y luego el estudio. */
-  const resultado = page.getByTestId("resultado-del-logotipo");
+  const resultado = logotipoListo(page);
   await expect(resultado).toBeVisible({ timeout: 120_000 });
-  await resultado.getByTestId("resultado-corregir").click();
+  await botonCorregirLogotipo(resultado).click();
   await expect(page.getByTestId("estudio-de-arreglo")).toBeVisible();
   await page.getByTestId("arreglo-guardar").click();
   await expect(page.getByTestId("hoja-digitalizacion")).toHaveAttribute("data-paso", "planeado");

@@ -177,7 +177,11 @@ export const EsquemaRenglon = z.strictObject({
   cantidad: z.number().int().min(1).max(999), // = CANTIDAD_MAXIMA_DEL_CAMPO (estado-de-talla.ts)
   manga: z.enum(["Original", "Larga", "Corta"]),
   recorte: z.boolean(),
-  bordados: z.array(EsquemaBordado).max(6),
+  /* El NT no tiene máximo de posiciones por prenda (`SIN_REGLA_EN_EL_NT`,
+   * restricciones-posiciones.ts:115). El tope sólo protege al servidor: con 6
+   * se rechazaba un pedido industrial real (camisa con 4 logotipos y 3 textos,
+   * v46 1-dic, «bordados: too_big»). */
+  bordados: z.array(EsquemaBordado).max(40),
 });
 
 export const EsquemaPartida = z.strictObject({

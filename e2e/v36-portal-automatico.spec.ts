@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { urlDeVite } from "./url-de-vite";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { logotipoListo } from "./entrar";
 
 /* EL CAMINO AUTOMÁTICO · la estación de bordado y el resultado, en un iPad.
  *
@@ -146,10 +147,10 @@ test.describe("El camino automático", () => {
     });
 
     await page.getByTestId("banco-ver-resultado").click();
-    await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible();
+    await expect(logotipoListo(page)).toBeVisible();
     await page.waitForTimeout(400);
     await cap(page, "horizontal-resultado");
-    const r = page.getByTestId("resultado-del-logotipo");
+    const r = logotipoListo(page);
     await expect(r.getByText("Así llegó")).toBeVisible();
     await expect(r.getByText("Así lo dejamos")).toBeVisible();
     await expect(r.getByText("Así se va a bordar")).toBeVisible();
@@ -188,7 +189,7 @@ test.describe("El camino automático", () => {
     test.setTimeout(90_000);
     await montar(page, { foto: foto("polo-verde"), ritmo: "en-vivo", cadaMs: 900 });
     await page.getByRole("button", { name: "Saltar" }).click();
-    await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
+    await expect(logotipoListo(page)).toBeVisible({ timeout: 60_000 });
   });
 
   test.describe("iPad vertical", () => {
@@ -199,7 +200,7 @@ test.describe("El camino automático", () => {
       await grabar(page, "vivo-vertical");
       await cap(page, "vertical-final");
       await page.getByTestId("banco-ver-resultado").click();
-      await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible();
+      await expect(logotipoListo(page)).toBeVisible();
       await page.waitForTimeout(400);
       await cap(page, "vertical-resultado");
       expect(await medirAccesibilidad(page, "resultado-del-logotipo")).toEqual({
@@ -214,10 +215,7 @@ test.describe("El camino automático", () => {
     await montar(page, { foto: foto("polo-verde"), ritmo: "de-golpe", forzarSinVector: true });
     await page.getByTestId("banco-ver-resultado").click({ timeout: 60_000 });
     /* El recuadro «No tienes que hacer nada más…» se quitó (Diego, 2026-10-16). */
-    await expect(page.getByTestId("resultado-del-logotipo")).toHaveAttribute(
-      "data-estado",
-      "sin-vector",
-    );
+    await expect(logotipoListo(page)).toHaveAttribute("data-estado", "sin-vector");
     await expect(page.getByTestId("aviso-sin-vector")).toHaveCount(0);
     await page.waitForTimeout(400);
     await cap(page, "sin-vector");
@@ -231,7 +229,7 @@ test.describe("El camino automático", () => {
     });
     await cap(page, "volver-a-tomar-estacion");
     await page.getByTestId("banco-ver-resultado").click();
-    const r = page.getByTestId("resultado-del-logotipo");
+    const r = logotipoListo(page);
     const estado = await r.getAttribute("data-estado");
     console.log("muy-borrosa →", estado);
     await page.waitForTimeout(400);

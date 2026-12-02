@@ -1,5 +1,11 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { alCarrito, clienteNuevo, cruzarElMarcado, sinCompuertaPorOmision } from "./entrar";
+import {
+  personalizarDelCarrito,
+  alCarrito,
+  clienteNuevo,
+  cruzarElMarcado,
+  sinCompuertaPorOmision,
+} from "./entrar";
 
 /* v44 · P5 · LAS 3 POSICIONES MÁS USADAS + «MÁS» (Diego, 30-nov-2026: «al
  * arrastrar un logotipo, que me salgan solo las 3 posiciones MÁS usadas, las
@@ -10,7 +16,8 @@ import { alCarrito, clienteNuevo, cruzarElMarcado, sinCompuertaPorOmision } from
  *  3 · Soltar en «Más» abre la hoja: por región, con buscador; escoger coloca.
  *  4 · Soltar fuera regresa (nada cambia).
  *  5 · Sin arrastre: tocar el logotipo y luego la zona también coloca.
- * Corre con `npx playwright test -c e2e/v44-estudio.config.ts v44-p5`. */
+ * Corre con `npx playwright test -c e2e/v44-estudio.config.ts v44-p5`.
+ * DESDE EL 30-NOV las zonas están apagadas: ver las pruebas de abajo. */
 
 const SKU = "CACSML0A2203C";
 const logo = (cve: string) => ({
@@ -73,11 +80,7 @@ async function alEstudio(page: Page) {
   );
   await page.reload();
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await page
-    .getByTestId("panel-del-pedido")
-    .getByTestId("personalizar-bordado-partida")
-    .nth(0)
-    .click();
+  await personalizarDelCarrito(page.getByTestId("panel-del-pedido")).click();
   await page.waitForTimeout(1200);
   await page.getByRole("button", { name: /Siguiente: dónde va/i }).click();
   await expect(page.getByTestId("logotipo-para-asignar").first()).toBeVisible();
@@ -103,90 +106,50 @@ async function arrastrar(
   await page.waitForTimeout(500);
 }
 
+
+/* LAS 3 ZONAS + «MÁS» SE APAGARON (DEFINIDO 30-nov noche: «debería de ser como
+ * estaba antes: la soltaba en un punto verde») y SOLTAR PONE LA PRINCIPAL
+ * (DEFINIDO 1-dic noche, con «… · cambiar posición exacta»). Estas pruebas
+ * cuidan ahora que las zonas grandes NO vuelvan y que el punto verde coloque. */
+
 test.beforeEach(() => test.slow());
 
-test("al arrastrar: 3 zonas + «Más»; soltar en una coloca exacto; «Más» abre la hoja", async ({
+const puntoVerde = (page: Page) =>
+  page.getByTestId("posicion-libre-en-la-prenda").and(page.locator("[data-clave]"));
+
+test("al arrastrar: sin las 3 zonas grandes; soltar en un punto verde pone la principal", async ({
   page,
 }) => {
   await alEstudio(page);
-  const zonas = page.getByTestId("zonas-rapidas");
   const tira = page.getByTestId("logotipo-para-asignar");
 
-  /* 1 · En reposo no se ven. */
-  await expect(zonas).toHaveAttribute("data-visible", "no");
-
-  /* 4 · Soltar fuera: nada cambia y las zonas se esconden. */
+  /* Soltar fuera: nada cambia. */
   const a4 = await puestas(page);
   await arrastrar(page, tira.first(), async () => ({ x: 5, y: 400 }));
   expect(await puestas(page)).toEqual(a4);
-  await expect(zonas).toHaveAttribute("data-visible", "no");
 
-  /* 1+2 · Al arrastrar salen ≤3 grandes y «Más (n)»; soltar en la 1.ª coloca exacto. */
-  const top = page.getByTestId("zona-top");
-  let primera = "";
-  let n = 0;
+  /* Durante el arrastre no salen las zonas grandes ni «Más»; sí los puntos verdes. */
+  const punto = puntoVerde(page).first();
   await arrastrar(
     page,
     tira.first(),
-    async () => centro(top.first()),
+    async () => centro(punto),
     async () => {
-      await expect(zonas).toHaveAttribute("data-visible", "si");
-      n = await top.count();
-      expect(n).toBeGreaterThan(0);
-      expect(n).toBeLessThanOrEqual(3);
-      primera = (await top.first().getAttribute("data-clave"))!;
-      for (let i = 0; i < n; i++) {
-        const caja = (await top.nth(i).boundingBox())!;
-        expect(caja.height, "zona grande (≥44 px)").toBeGreaterThanOrEqual(44);
-      }
-      await expect(page.getByTestId("zona-mas")).toHaveText(/Más \(\d+\)/);
+      await expect(page.getByTestId("zonas-rapidas")).toHaveCount(0);
+      await expect(page.getByTestId("zona-mas")).toHaveCount(0);
+      await expect(puntoVerde(page).first()).toBeVisible();
     },
   );
-  await expect.poll(async () => (await puestas(page))[primera]).toBe("LN00001");
-  console.log("[P5] top", n, "primera", primera, JSON.stringify(await puestas(page)));
-
-  /* 3 · Soltar en «Más»: hoja por región, con buscador; escoger coloca exacto. */
-  await arrastrar(page, tira.last(), async () => centro(page.getByTestId("zona-mas")));
-  const hoja = page.getByTestId("hoja-mas-posiciones");
-  await expect(hoja).toBeVisible();
-  const total = Number(
-    /\((\d+)\)/.exec((await hoja.getByRole("heading").first().textContent()) ?? "")?.[1] ?? 0,
-  );
-  const regiones = await hoja
-    .locator("section[data-region]")
-    .evaluateAll((xs) => xs.map((x) => x.getAttribute("data-region")));
-  expect(regiones.length).toBeGreaterThan(0);
-  for (const r of regiones) expect(["Frente", "Espalda", "Mangas", "Cuello", "Otras"]).toContain(r);
-  /* Ninguna de las 3 se repite en «Más». */
-  const enHoja = await hoja
-    .getByTestId("mas-posicion")
-    .evaluateAll((xs) => xs.map((x) => x.getAttribute("data-clave")));
-  expect(enHoja.length).toBe(total);
-  expect(enHoja).not.toContain(primera);
-  /* Buscador. */
-  await hoja.getByTestId("hoja-mas-buscar").fill("cuello");
-  const filtradas = hoja.getByTestId("mas-posicion").and(page.locator(":enabled"));
-  const nf = await filtradas.count();
-  expect(nf).toBeLessThanOrEqual(total);
-  if (nf === 0) await hoja.getByTestId("hoja-mas-buscar").fill("");
-  const elegida = (await hoja
-    .locator('[data-testid="mas-posicion"]:enabled')
-    .first()
-    .getAttribute("data-clave"))!;
-  await hoja.locator('[data-testid="mas-posicion"]:enabled').first().click();
-  await expect(hoja).toHaveCount(0);
-  await expect.poll(async () => (await puestas(page))[elegida]).toBe("LN00002");
-  console.log("[P5] Más", total, "regiones", regiones.join(","), "elegida", elegida);
+  await expect.poll(async () => Object.values(await puestas(page))).toContain("LN00001");
+  await expect(page.getByTestId("cambiar-exacta")).toContainText("cambiar posición exacta");
 });
 
-test("sin arrastre: tocar el logotipo y luego la zona coloca igual", async ({ page }) => {
+test("sin arrastre: tocar el logotipo no saca zonas grandes; luego el punto verde coloca", async ({
+  page,
+}) => {
   await alEstudio(page);
-  const zonas = page.getByTestId("zonas-rapidas");
   await page.getByTestId("logotipo-para-asignar").first().click();
-  await expect(zonas).toHaveAttribute("data-visible", "si");
-  const z = page.getByTestId("zona-top").first();
-  const clave = (await z.getAttribute("data-clave"))!;
-  await z.click();
-  await expect.poll(async () => (await puestas(page))[clave]).toBe("LN00001");
-  await expect(zonas).toHaveAttribute("data-visible", "no");
+  await expect(page.getByTestId("zonas-rapidas")).toHaveCount(0);
+  await puntoVerde(page).first().click();
+  await expect.poll(async () => Object.values(await puestas(page))).toContain("LN00001");
 });

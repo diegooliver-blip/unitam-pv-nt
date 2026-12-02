@@ -1,6 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import { pngDeLogo } from "./logo-de-prueba";
-import { alCarrito, clienteNuevo, cruzarElMarcado, marcarDesdeElCarrito } from "./entrar";
+import {
+  alCarrito,
+  clienteNuevo,
+  cruzarElMarcado,
+  marcarDesdeElCarrito,
+  botonUsarLogotipo,
+} from "./entrar";
 
 /* v70 · VARIOS LOGOTIPOS POR EL MISMO QR, Y SUBIR NO ES ASIGNAR
  * (Diego, 2026-10-26).
@@ -61,10 +67,10 @@ async function mandarDesdeElCelular(page: Page, colores: string[]) {
 }
 
 async function continuarAlEstudio(page: Page) {
-  const confirmar = page.getByTestId("confirmar-logo-del-celular");
-  await expect(confirmar).toBeVisible({ timeout: 30_000 });
-  await confirmar.getByRole("button", { name: "Sí, continuar al estudio" }).click();
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
+  /* v46 · una tarjeta por logotipo (Diego, 2026-12-01 noche): sin «¿Así está
+   * bien?»; lo que llega entra solo y su única pregunta es la tarjeta. */
+  await expect(page.getByTestId("confirmar-logo-del-celular")).toHaveCount(0);
+  await expect(page.getByTestId("tarjeta-del-logotipo")).toBeVisible({ timeout: 120_000 });
 }
 
 test("tres logotipos por un QR llegan a la bandeja sin posición; «agregar otro» no pide QR", async ({
@@ -85,23 +91,22 @@ test("tres logotipos por un QR llegan a la bandeja sin posición; «agregar otro
 
   await mandarDesdeElCelular(page, ["#c0392b", "#1f4fbf", "#1e8449"]);
 
-  /* La primera se revisa; las otras dos esperan en la cola del pedido. */
-  await expect(page.getByTestId("confirmar-logo-del-celular")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByTestId("cola-del-celular")).toContainText("2 logotipos más", {
-    timeout: 30_000,
-  });
-  await continuarAlEstudio(page);
-
-  for (let n = 2; n <= 3; n++) {
-    await page.getByTestId("otro-logotipo").getByTestId("agregar-otro-logotipo").click();
-    /* No se vuelve a pedir el código: sale directo la que ya llegó. */
-    await expect(page.getByRole("img", { name: /código para subir/i })).toBeHidden();
-    await expect(page.getByTestId("de-donde-sale")).toHaveCount(0);
-    await continuarAlEstudio(page);
-  }
+  /* LOGOTIPOS EN LOTE (DEFINIDO 2026-12-01 noche): las tres llegan juntas a
+   * UNA rejilla con un solo [Usar todos] (en la barra única) y [Corregir] por
+   * tarjeta; ya no se revisan de una en una con «agregar otro». */
+  await expect(page.getByTestId("confirmar-logo-del-celular")).toHaveCount(0);
+  const lote = page.getByTestId("lote-de-logotipos");
+  await expect(lote).toBeVisible({ timeout: 120_000 });
+  await expect(lote.getByTestId("tarjeta-del-lote")).toHaveCount(3, { timeout: 60_000 });
+  await expect(lote.getByTestId("lote-corregir")).toHaveCount(3);
+  await page.getByTestId("lote-usar-todos").click();
+  await expect(page.getByTestId("logotipo-para-asignar")).toHaveCount(3, { timeout: 180_000 });
 
   /* «Agregar otro» sin nada en la cola: el MISMO código, escuchando. */
-  await page.getByTestId("otro-logotipo").getByTestId("agregar-otro-logotipo").click();
+  /* v46 (DEFINIDO 2026-12-01 noche): [Usar todos] lleva al estudio con todos en la
+   * tira; ahí «agregar otro» es «Subir nuevo bordado» (el mismo
+   * `agregarOtroLogotipo`, en un solo lugar). */
+  await page.getByTestId("subir-nuevo-bordado").click();
   await expect(page.getByTestId("qr-sigue-escuchando")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId("de-donde-sale")).toHaveCount(0);
   /* Cerrar sin mandar nada: el cajón vacío de «agregar otro» se quita y se
@@ -114,7 +119,8 @@ test("tres logotipos por un QR llegan a la bandeja sin posición; «agregar otro
   await expect(page.getByText("Todavía sin logotipo")).toHaveCount(0);
 
   /* A la bandeja: las tres, y NINGUNA con posición. */
-  const seguir = page.getByTestId("resultado-seguir");
+  /* v46 · una tarjeta por logotipo: [Usar] lleva directo al estudio. */
+  const seguir = botonUsarLogotipo(page).or(page.getByTestId("tarjeta-usar"));
   const hilos = page.getByTestId("hilos-continuar");
   const siguiente = page.getByTestId("siguiente-al-tamano");
   const logos = page.getByTestId("logotipo-para-asignar");

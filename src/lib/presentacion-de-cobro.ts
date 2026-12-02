@@ -2,6 +2,7 @@ import { redondear, sumar } from "@/lib/centavos";
 import { recodificacionesDelPedido, textoDelCargo } from "@/lib/erp/recodificacion";
 import type { DigitalizacionSuelta } from "@/lib/digitalizacion-suelta";
 import {
+  cuentaComoBordado,
   cargoFastDelPedido,
   cargosDe,
   precioDeUnBordado,
@@ -176,7 +177,9 @@ function prendaDe(p: Partida, incluirLogo: boolean): RenglonDePrenda {
   const grupos = new Map<string, LineaDeBordado>();
   for (const r of vivos)
     for (const [clave, e] of Object.entries(r.elecciones)) {
-      if (!e.logo && !e.texto.texto.trim()) continue;
+      /* Lo estacionado («sin posición») no se cobra ni se dibuja: la misma regla
+       * que los totales y el NT (`cuentaComoBordado`, v46 1-dic: la hoja lo cobraba). */
+      if (!cuentaComoBordado(e)) continue;
       const unit = precioDeUnBordado(e, clave, lista);
       const id = [
         clave,

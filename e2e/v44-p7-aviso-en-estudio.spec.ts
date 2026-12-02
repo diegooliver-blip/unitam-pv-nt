@@ -5,13 +5,14 @@ import {
   cruzarElMarcado,
   sinCompuertaPorOmision,
   tocarPunto,
+  personalizarDelCarrito,
 } from "./entrar";
 
 /* v44 · P7 · AVISOS POR PRENDA EN EL ESTUDIO.
  *
  * La característica de prueba se INYECTA por la API (page.route sobre
  * `GET /api/caracteristicas-de-prenda`), nunca en el JSON del repo: un detalle
- * REAL que cubre todo el frente de la playera PLCSTPCJ6316C (escala medida).
+ * REAL que cubre todo el frente de la playera PLCSTPCJ6341C (escala medida).
  *  1 · importante + REAL → «AVISO», zona resaltada, «Ya se lo dije al cliente»
  *      guarda quién y cuándo en el borrador del pedido.
  *  2 · impide + REAL → no deja seguir («Generar» apagado), sin confirmar, con
@@ -19,7 +20,7 @@ import {
  *  3 · PROPUESTO → aviso ligero «sin validar», sin bloqueo ni confirmación.
  * Corre con `npx playwright test -c e2e/v44-estudio.config.ts v44-p7`. */
 
-const SKU = "PLCSTPCJ6316C";
+const SKU = "PLCSTPCJ6341C";
 const TODO_EL_FRENTE = [
   [0, 0],
   [1, 0],
@@ -94,7 +95,8 @@ async function alEstudioConLogoEnElPecho(page: Page) {
   }, logo);
   await page.reload();
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await page.getByTestId("personalizar-bordado-partida").nth(0).click();
+  /* Un solo «Personalizar logotipo» en la hoja del pedido (1-dic). */
+  await personalizarDelCarrito(page.getByTestId("panel-del-pedido")).click();
   await page.waitForTimeout(1200);
   await page.getByRole("button", { name: /Siguiente: dónde va/i }).click();
   await expect(page.getByTestId("logotipo-para-asignar").first()).toBeVisible();

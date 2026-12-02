@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { clienteNuevo, abrirTalla, aceptarRecodificacionSiAparece } from "./entrar";
+import {
+  clienteNuevo,
+  abrirTalla,
+  aceptarRecodificacionSiAparece,
+  botonUsarLogotipo,
+} from "./entrar";
 
 /* EL CLIC DERECHO SOBRE UN PUNTO VERDE (Diego, 2026-10-26): «les salen los
  * nombres de las subposiciones y sus coordenadas. Quiero que salga igual acá.»
@@ -20,7 +25,7 @@ test("clic derecho en un punto verde de la camisa enseña sus subposiciones", as
   await page.locator('[data-testid="de-donde-sale"] ul button').first().click({ timeout: 15_000 });
   await aceptarRecodificacionSiAparece(page);
   const siguiente = page.getByTestId("siguiente-al-tamano");
-  const seguir = page.getByTestId("resultado-seguir");
+  const seguir = botonUsarLogotipo(page);
   const hilos = page.getByTestId("hilos-continuar");
   await expect(siguiente.or(seguir).or(hilos).first()).toBeVisible({ timeout: 15_000 });
   if (await seguir.isVisible()) await seguir.click();

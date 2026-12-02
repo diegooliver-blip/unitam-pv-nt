@@ -120,23 +120,87 @@
     display: grid;
     gap: 10px;
   }
-  .esqueleto__renglon {
+  /* El brillo es una franja que se DESLIZA (transform) sobre el gris: el
+   * compositor la mueve sin repintar (antes: background-position). */
+  .esqueleto__renglon,
+  .esqueleto-rejilla__foto,
+  .esqueleto-rejilla__linea {
+    position: relative;
     display: block;
-    height: 14px;
+    overflow: hidden;
     border-radius: 6px;
-    background:
-      linear-gradient(
-          90deg,
-          transparent 0%,
-          color-mix(in oklab, var(--card) 70%, transparent) 50%,
-          transparent 100%
-        )
-        no-repeat,
-      var(--muted);
-    background-size:
-      40% 100%,
-      100% 100%;
-    animation: estados-brillo 1.3s ease-in-out infinite;
+    background: var(--muted);
+  }
+  .esqueleto__renglon {
+    height: 14px;
+  }
+  .esqueleto__renglon::after,
+  .esqueleto-rejilla__foto::after,
+  .esqueleto-rejilla__linea::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in oklab, var(--card) 75%, transparent) 50%,
+      transparent 100%
+    );
+    transform: translate3d(-100%, 0, 0);
+    animation: estados-brillo 1.4s var(--curva-suave, ease-in-out) infinite;
+  }
+
+  /* Rejilla de tarjetas (catálogo): misma huella que la tarjeta real —foto
+   * 3:4 y dos líneas— para que nada brinque cuando llegan las prendas. */
+  .esqueleto-rejilla {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--esqueleto-min, 160px), 1fr));
+    gap: 16px;
+  }
+  .esqueleto-rejilla__tarjeta {
+    display: grid;
+    gap: 8px;
+  }
+  .esqueleto-rejilla__foto {
+    aspect-ratio: 3 / 4;
+    border-radius: 14px;
+  }
+  .esqueleto-rejilla__linea {
+    height: 12px;
+  }
+  .esqueleto-rejilla__linea + .esqueleto-rejilla__linea {
+    width: 55%;
+  }
+
+  /* Con la medida viva del catálogo: mismas columnas, hueco y alto que la
+   * tarjeta real (`.prendas-rejilla` + `--alto-tarjeta`); la foto se estira y
+   * las dos líneas quedan donde irán el nombre y el precio. Cero salto. */
+  .esqueleto-rejilla--medida {
+    grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+    gap: var(--hueco-rejilla, 14px);
+  }
+  .esqueleto-rejilla--medida .esqueleto-rejilla__tarjeta {
+    height: var(--alto-tarjeta, 250px);
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    padding-bottom: 10px;
+  }
+  .esqueleto-rejilla--medida .esqueleto-rejilla__foto {
+    aspect-ratio: auto;
+  }
+  .esqueleto-rejilla--medida .esqueleto-rejilla__linea {
+    width: 70%;
+    margin-inline: 4px;
+  }
+  .esqueleto-rejilla--medida .esqueleto-rejilla__linea + .esqueleto-rejilla__linea {
+    width: 4rem;
+  }
+  /* Aparece en cascada corta (tope 160 ms) y luego se queda quieta: sólo el
+   * brillo corre mientras se espera. */
+  @media (prefers-reduced-motion: no-preference) {
+    .esqueleto-rejilla__tarjeta {
+      animation: mov-aparece var(--mov-normal) var(--curva-salida) both;
+      animation-delay: min(calc(var(--i, 0) * 20ms), 160ms);
+    }
   }
 
   /* ── VACÍO ─────────────────────────────────────────────────────────────*/
@@ -203,21 +267,16 @@
   }
 }
 @keyframes estados-brillo {
-  from {
-    background-position:
-      -40% 0,
-      0 0;
-  }
   to {
-    background-position:
-      140% 0,
-      0 0;
+    transform: translate3d(100%, 0, 0);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .girando,
-  .esqueleto__renglon,
+  .esqueleto__renglon::after,
+  .esqueleto-rejilla__foto::after,
+  .esqueleto-rejilla__linea::after,
   :is(button, [role="button"])[aria-busy="true"]::before {
     animation: none;
   }

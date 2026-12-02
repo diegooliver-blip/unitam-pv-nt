@@ -12,6 +12,8 @@ import {
   alTamanoEnLaPrenda,
   asignarPosicion,
   abrirAccionesDelLogotipo,
+  aceptarLogotipo,
+  logotipoListo,
 } from "./entrar";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
@@ -114,10 +116,8 @@ test.skip("sin pasar por el portal, el camino automático ya deja arte para la c
     mimeType: "image/png",
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
-  await page.getByTestId("resultado-seguir").click();
-  // «Continuar» abre la sección de hilos (Diego, 2026-10-07); su «Continuar» sigue.
-  await page.getByTestId("hilos-continuar").click();
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 60_000 });
+  await aceptarLogotipo(page);
 
   // Sub-pasos del estudio: del logotipo se pasa al tamaño con «Siguiente».
 

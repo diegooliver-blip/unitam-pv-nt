@@ -12,7 +12,7 @@ test("un aviso aparece, no tapa CARRITO, campana, «Atrás» ni el botón princi
 }) => {
   test.slow();
   await clienteNuevo(page, "CLIENTE AVISOS");
-  await alCarrito(page, "PLCSTPCJ6316C");
+  await alCarrito(page, "PLCSTPCJ6301C");
   const aviso = page.getByTestId("aviso-info");
   /* Sin ERP en la prueba sale el aviso «info» de la conexión; si no saliera,
    * no hay nada que medir en esta corrida. */

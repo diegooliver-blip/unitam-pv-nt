@@ -9,6 +9,9 @@ import {
   letraYColorDelTexto,
   sinCompuertaPorOmision,
   colocarTexto,
+  aceptarLogotipo,
+  logotipoListo,
+  personalizarDelCarrito,
 } from "./entrar";
 
 /* v73 · TEXTO CON CLAVE Y LOGOTIPO + TEXTO EN EL MISMO PECHO (Diego, 2026-11-23).
@@ -45,6 +48,38 @@ async function arteDePrueba(page: Page) {
   };
 }
 
+const izq = '.prenda-marca[data-posicion="Pecho izquierdo"]';
+const caja = async (page: Page, sel: string) => (await page.locator(sel).first().boundingBox())!;
+/** Arrastra el texto del pecho izquierdo en vertical, en la prenda del estudio,
+ *  hasta que la etiqueta flotante diga `lado` y `cm`. */
+async function arrastrarA(page: Page, lado: "Arriba" | "Abajo", cm: number) {
+  const flotante = page.getByTestId("texto-separacion-flotante");
+  const t0 = await caja(page, `${izq}[data-texto="si"]`);
+  const x = t0.x + t0.width / 2;
+  let y = t0.y + t0.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + (lado === "Arriba" ? -8 : 8), { steps: 2 });
+  y += lado === "Arriba" ? -8 : 8;
+  for (let i = 0; i < 400; i++) {
+    const txt = (await flotante.textContent().catch(() => "")) ?? "";
+    const m = /^(Arriba|Abajo) del logotipo · ([\d.]+) cm$/.exec(txt.trim());
+    if (m && m[1] === lado && parseFloat(m[2]!) === cm) break;
+    const paso =
+      !m || m[1] !== lado
+        ? lado === "Arriba"
+          ? -2
+          : 2
+        : parseFloat(m[2]!) < cm === (lado === "Arriba")
+          ? -1
+          : 1;
+    y += paso;
+    await page.mouse.move(x, y);
+  }
+  await expect(flotante).toHaveText(`${lado} del logotipo · ${cm} cm`);
+  await page.mouse.up();
+}
+
 test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope de 3", async ({
   page,
 }) => {
@@ -53,16 +88,15 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
   await sinCompuertaPorOmision(page);
   await alCarrito(page, "CACSML0A2203C");
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   await expect(page.getByTestId("que-va-en-la-posicion")).toBeVisible({ timeout: 15_000 });
   await elegirLogotipo(page);
   await page.setInputFiles(
     '[data-testid="de-donde-sale"] input[type="file"]',
     await arteDePrueba(page),
   );
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
-  await page.getByTestId("resultado-seguir").click();
-  await page.getByTestId("hilos-continuar").click();
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
+  await aceptarLogotipo(page);
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   /* De regreso al logotipo: ahí vive «+ Texto en el pecho». */
   /* «+ Texto en el pecho» vive en el estudio (v44 · P6): ya no se regresa a «Logotipo». */
@@ -91,67 +125,39 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
   await expect(page.getByTestId("renglon-3")).toHaveCount(0);
   await expect(page.getByTestId("agregar-renglon")).toHaveCount(0);
 
-  /* 3 · Posición TOCANDO LA PRENDA (23-nov tarde): zonas que laten con el
-   * fantasma del texto, sólo del pecho; el toque coloca el texto. */
-  await expect(page.getByTestId("prenda-del-texto")).toBeVisible();
-  const zonas = page.getByTestId("zona-del-texto");
-  for (const lado of await zonas.evaluateAll((xs) => xs.map((x) => x.getAttribute("data-lado"))))
-    expect(["izquierdo", "derecho"]).toContain(lado);
-  await page.screenshot({ path: `${CAPTURAS}/texto-visual-zonas.png` });
-  /* Fantasmas (2026-11-23): cada uno en su caja real, nunca encima del logotipo
-   * ni del texto ya puesto, y uno solo por lugar físico. */
-  const cajas = await page.evaluate(() => {
-    const r = (sel: string) =>
-      [...document.querySelectorAll(`[data-testid="prenda-del-texto"] ${sel}`)].map((x) => {
-        const b = x.getBoundingClientRect();
-        return { l: b.left, r: b.right, t: b.top, b: b.bottom };
-      });
-    return { zonas: r(".pdt-zona"), puestos: r('[data-testid="bordado-en-miniatura"]') };
-  });
-  type R = { l: number; r: number; t: number; b: number };
-  const pisa = (a: R, b: R) => a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1;
-  cajas.zonas.forEach((z, i) => {
-    for (const p of cajas.puestos) expect(pisa(z, p), `zona ${i} pisa un bordado`).toBe(false);
-    cajas.zonas.forEach((o, j) => j > i && expect(pisa(z, o), `zonas ${i}/${j}`).toBe(false));
-  });
-  const zonaArriba = page.locator(
-    '[data-testid="zona-del-texto"][data-lado="izquierdo"][data-relacion="arriba"]:enabled',
-  );
-  if (await zonaArriba.count()) await zonaArriba.first().click();
-  await colocarTexto(page, { pecho: "izquierdo", delLogo: "arriba" });
+  /* 3 · v46 (DEFINIDO 2026-12-01): «El texto se escribe dentro del estudio». El
+   * lugar ya está elegido (el pecho del logotipo); sin la prenda de zonas del
+   * paso «Logotipo» (sigue ahí: se prueba con el 2.º texto, paso 4). */
+  const editor = page.getByTestId("texto-en-el-estudio");
+  await expect(editor).toBeVisible();
+  await expect(editor).toContainText("Pecho izquierdo");
+  await expect(page.getByTestId("prenda-del-texto")).toHaveCount(0);
   await page.getByTestId("texto-renglon-1").fill("JUAN PEREZ");
   await page.getByTestId("texto-renglon-2").fill("VENTAS");
   await letraYColorDelTexto(page);
-  await expect(page.getByTestId("prenda-del-texto")).toHaveAttribute("data-en-su-lugar", "si");
-  /* 3a · Arrastre: sube el texto sobre el logo hasta 5 cm (imán a 0.5). */
-  const colocado = page.getByTestId("texto-colocado");
-  const c0 = (await colocado.boundingBox())!;
-  await page.mouse.move(c0.x + c0.width / 2, c0.y + c0.height / 2);
-  await page.mouse.down();
-  for (let k = 1; k <= 8; k++)
-    await page.mouse.move(c0.x + c0.width / 2, c0.y + c0.height / 2 - k * 6);
-  await page.screenshot({ path: `${CAPTURAS}/texto-visual-arrastre.png` });
-  await page.mouse.up();
-  await expect(colocado).toHaveAttribute("data-lado", "arriba");
-  /* Respaldo de teclado hasta 5 cm exactos. */
-  await colocado.focus();
-  for (let k = 0; k < 25; k++) {
-    const s = Number(await colocado.getAttribute("data-separacion"));
-    if (s === 5) break;
-    await page.keyboard.press(s < 5 ? "ArrowUp" : "ArrowDown");
-  }
-  await expect(colocado).toHaveAttribute("data-separacion", "5");
-  await expect(page.getByTestId("etiqueta-cm")).toContainText("5 cm");
-  await page.getByTestId("texto-renglon-1").fill("JUAN PEREZ");
   await page.screenshot({ path: `${CAPTURAS}/texto-visual-escribiendo.png` });
   await expect(page.getByTestId("cobro-clave")).toHaveAttribute("data-ruta", "12");
   await expect(page.getByTestId("renglones-de-la-prenda")).toContainText("2 de 3 renglones");
+  await page.getByTestId("texto-listo").click();
+  /* 3a · Arrastre en la prenda del estudio: el texto arriba del logo a 5 cm. */
+  await arrastrarA(page, "Arriba", 5);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const b = JSON.parse(localStorage.getItem("unitam:borrador")!);
+        const el = b.partidas[0].renglones[0].elecciones as Record<
+          string,
+          { modo?: string; texto?: { texto?: string; lado?: string; separacionCm?: number } }
+        >;
+        const t = Object.values(el).find((e) => e?.texto?.texto?.startsWith("JUAN PEREZ"));
+        return t ? `${t.texto!.lado} ${t.texto!.separacionCm}` : null;
+      }),
+    )
+    .toBe("arriba 5");
   /* El logotipo sigue puesto en el pecho izquierdo. */
-  await expect(page.getByText("Arte del cliente").first()).toBeVisible();
+  await expect(page.locator(`${izq}:not([data-texto]) img`).first()).toBeVisible();
   /* 3b · Acercamiento al pecho del texto: el texto va a escala real (de lejos
-   * no se lee); al ver la prenda con el texto enfocado la lente se acerca sola
-   * a su pecho y regresa sola a la prenda completa. */
-  await page.getByRole("button", { name: /Siguiente: dónde va/i }).click();
+   * no se lee); con el texto enfocado la lente se acerca sola a su pecho. */
   const lente = page.locator('.prenda-lente[data-acercada="si"]:visible');
   await expect(lente.first()).toBeVisible({ timeout: 5_000 });
   await page.waitForTimeout(600);
@@ -180,7 +186,12 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
       Math.round(foto.width),
       Math.round(foto.height),
     );
-    expect(foto.height).toBeGreaterThanOrEqual(455);
+    /* v46 (DEFINIDO 2026-12-01 «Una sola barra abajo»: ningún contenido debajo
+     * de la barra). Antes medía 472 px pero el pie quedaba tapado; ahora entera
+     * sobre la barra, y «Qué sigue» baja a la barra para no quitarle alto. */
+    const barraArriba = (await page.locator(".estudio-acciones").boundingBox())!.y;
+    expect(foto.y + foto.height).toBeLessThanOrEqual(barraArriba + 1);
+    expect(foto.height).toBeGreaterThanOrEqual(340);
   };
   await sobreLaBarra();
   await page.setViewportSize({ width: 1920, height: 950 });
@@ -243,6 +254,29 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
     "Ya van 2 de 3 renglones en esta prenda: sólo cabe 1 renglón más",
   );
   await page.getByTestId("clave-texto-LG006A").click();
+  /* Posición TOCANDO LA PRENDA (23-nov tarde) en el paso «Logotipo»: zonas que
+   * laten con el fantasma del texto, sólo del pecho; el toque coloca el texto. */
+  await expect(page.getByTestId("prenda-del-texto")).toBeVisible();
+  const zonas = page.getByTestId("zona-del-texto");
+  for (const lado of await zonas.evaluateAll((xs) => xs.map((x) => x.getAttribute("data-lado"))))
+    expect(["izquierdo", "derecho"]).toContain(lado);
+  await page.screenshot({ path: `${CAPTURAS}/texto-visual-zonas.png` });
+  /* Fantasmas (2026-11-23): cada uno en su caja real, nunca encima del logotipo
+   * ni del texto ya puesto, y uno solo por lugar físico. */
+  const cajas = await page.evaluate(() => {
+    const r = (sel: string) =>
+      [...document.querySelectorAll(`[data-testid="prenda-del-texto"] ${sel}`)].map((x) => {
+        const b = x.getBoundingClientRect();
+        return { l: b.left, r: b.right, t: b.top, b: b.bottom };
+      });
+    return { zonas: r(".pdt-zona"), puestos: r('[data-testid="bordado-en-miniatura"]') };
+  });
+  type R = { l: number; r: number; t: number; b: number };
+  const pisa = (a: R, b: R) => a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1;
+  cajas.zonas.forEach((z, i) => {
+    for (const p of cajas.puestos) expect(pisa(z, p), `zona ${i} pisa un bordado`).toBe(false);
+    cajas.zonas.forEach((o, j) => j > i && expect(pisa(z, o), `zonas ${i}/${j}`).toBe(false));
+  });
   await colocarTexto(page, { pecho: "derecho" });
   await page.getByTestId("texto-renglon-1").fill("GERENTE");
   await letraYColorDelTexto(page);
@@ -331,7 +365,7 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
 });
 
 /* PREVIA 2026-11-23 · LA POLO (el ERP no trae «arriba del logo» en
- * PLCSTPCJ6316C): el lado y la separación se eligen arrastrando el texto (D3; sin mini-barra desde 2026-11-23),
+ * PLCSTPCJ6341C): el lado y la separación se eligen arrastrando el texto (D3; sin mini-barra desde 2026-11-23),
  * el acercamiento encuadra el grupo logo+texto (D4) y las cajas salen de la
  * escena, sin encimarse (D1). */
 test("polo: texto arriba a 5 cm y abajo a 2 cm del logotipo arrastrando el texto", async ({
@@ -340,76 +374,48 @@ test("polo: texto arriba a 5 cm y abajo a 2 cm del logotipo arrastrando el texto
   await page.setViewportSize({ width: 1536, height: 730 });
   await clienteNuevo(page, "CLIENTE PREVIA POLO P4");
   await sinCompuertaPorOmision(page);
-  await alCarrito(page, "PLCSTPCJ6316C");
+  await alCarrito(page, "PLCSTPCJ6341C");
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   await expect(page.getByTestId("que-va-en-la-posicion")).toBeVisible({ timeout: 15_000 });
   await elegirLogotipo(page);
   await page.setInputFiles(
     '[data-testid="de-donde-sale"] input[type="file"]',
     await arteDePrueba(page),
   );
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
-  await page.getByTestId("resultado-seguir").click();
-  await page.getByTestId("hilos-continuar").click();
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
+  await aceptarLogotipo(page);
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await page.screenshot({ path: `${CAPTURAS}/p4-prenda-completa.png` });
   /* «+ Texto en el pecho» vive en el estudio (v44 · P6): ya no se regresa a «Logotipo». */
   await page.getByTestId("agregar-texto").click();
   await page.getByTestId("clave-texto-LG007A").click();
-  await colocarTexto(page, { pecho: "izquierdo" });
+  /* v46 (DEFINIDO 2026-12-01): «El texto se escribe dentro del estudio»; el lugar
+   * ya está elegido (el pecho del logotipo) y no se sale al paso «Logotipo». */
+  await expect(page.getByTestId("texto-en-el-estudio")).toBeVisible();
+  await expect(page.getByTestId("texto-en-el-estudio")).toContainText("Pecho izquierdo");
   await page.getByTestId("texto-renglon-1").fill("JUAN PEREZ");
   await page.getByTestId("texto-renglon-2").fill("VENTAS");
   await letraYColorDelTexto(page);
-  await page.getByRole("button", { name: /Siguiente: dónde va/i }).click();
+  await page.getByTestId("texto-listo").click();
   const lente = page.locator('.prenda-lente[data-acercada="si"]:visible');
   await expect(lente.first()).toBeVisible({ timeout: 5_000 });
   /* Sin mini-barra (Diego, 2026-11-23): el lado y los cm se eligen ARRASTRANDO
    * el texto respecto a su logotipo, con la etiqueta flotante de cm. */
   await expect(page.locator('[data-testid="mini-barra"]')).toHaveCount(0);
-  const izq = '.prenda-marca[data-posicion="Pecho izquierdo"]';
-  const caja = async (sel: string) => (await page.locator(sel).first().boundingBox())!;
-  const flotante = page.getByTestId("texto-separacion-flotante");
-  /** Arrastra el texto en vertical hasta que la etiqueta diga `lado` y `cm`. */
-  const arrastrarA = async (lado: "Arriba" | "Abajo", cm: number) => {
-    const t0 = await caja(`${izq}[data-texto="si"]`);
-    const x = t0.x + t0.width / 2;
-    let y = t0.y + t0.height / 2;
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    await page.mouse.move(x, y + (lado === "Arriba" ? -8 : 8), { steps: 2 });
-    y += lado === "Arriba" ? -8 : 8;
-    for (let i = 0; i < 400; i++) {
-      const txt = (await flotante.textContent().catch(() => "")) ?? "";
-      const m = /^(Arriba|Abajo) del logotipo · ([\d.]+) cm$/.exec(txt.trim());
-      if (m && m[1] === lado && parseFloat(m[2]!) === cm) break;
-      const paso =
-        !m || m[1] !== lado
-          ? lado === "Arriba"
-            ? -2
-            : 2
-          : parseFloat(m[2]!) < cm === (lado === "Arriba")
-            ? -1
-            : 1;
-      y += paso;
-      await page.mouse.move(x, y);
-    }
-    await expect(flotante).toHaveText(`${lado} del logotipo · ${cm} cm`);
-    await page.mouse.up();
-  };
-  await arrastrarA("Arriba", 5);
+  await arrastrarA(page, "Arriba", 5);
   await page.waitForTimeout(800);
-  let tx = await caja(`${izq}[data-texto="si"] > *`);
-  let lg = await caja(`${izq}:not([data-texto]) img`);
+  let tx = await caja(page, `${izq}[data-texto="si"] > *`);
+  let lg = await caja(page, `${izq}:not([data-texto]) img`);
   expect(tx.y + tx.height).toBeLessThan(lg.y);
-  const esc = await caja(".estudio-prenda-grande");
+  const esc = await caja(page, ".estudio-prenda-grande");
   expect(tx.y).toBeGreaterThan(esc.y);
   expect(lg.y + lg.height).toBeLessThan(esc.y + esc.height);
   await page.screenshot({ path: `${CAPTURAS}/p4-seleccionado-arriba-5cm.png` });
-  await arrastrarA("Abajo", 2);
+  await arrastrarA(page, "Abajo", 2);
   await page.waitForTimeout(800);
-  tx = await caja(`${izq}[data-texto="si"] > *`);
-  lg = await caja(`${izq}:not([data-texto]) img`);
+  tx = await caja(page, `${izq}[data-texto="si"] > *`);
+  lg = await caja(page, `${izq}:not([data-texto]) img`);
   expect(tx.y).toBeGreaterThan(lg.y + lg.height);
   await page.screenshot({ path: `${CAPTURAS}/p4-grupo-abajo-2cm.png` });
   if (await page.getByTestId("ver-prenda-completa").isVisible()) {

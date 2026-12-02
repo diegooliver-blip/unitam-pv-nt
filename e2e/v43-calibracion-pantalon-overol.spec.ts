@@ -5,6 +5,7 @@ import {
   alCarrito,
   pasarPrendas,
   alTamanoEnLaPrenda,
+  personalizarDelCarrito,
 } from "./entrar";
 
 /* APLICAR A TODAS, FAMILIA POR FAMILIA · overol, chamarra, chaleco y filipina
@@ -18,7 +19,7 @@ import {
  * la carga dice «elige posición» y no se pinta nada. Pantalón y mandil no
  * tienen foto propia: no hay caso aquí (declarado en procedencia.ts). */
 
-const POLO = "PLCSTPCJ6316C";
+const POLO = "PLCSTPCJ6341C";
 const CAPTURAS = process.env.CAPTURAS;
 
 /* Familia → modelo con foto, nombre en la carga y punto calibrado esperado.
@@ -37,7 +38,10 @@ const CASOS = [
     y: 17,
   },
   { sku: "FICB000L2802U", familia: /Restaur|Filipina/i, zona: "Pecho izquierdo", x: 74, y: 31 },
-  { sku: "JQHSCBAB5510C", familia: /Hospital/i, zona: "Pecho izquierdo", x: 66, y: 30 },
+  /* La bata JQHSCBAB5510C y todas sus hermanas CBAB quedaron descontinuadas en
+   * el ERP (2-dic); el juego quirúrgico JQCSDCPB5510D (mismo modelo que
+   * JQCSDCPB5546D, con el que se midió la familia Hospital) tiene 8 tallas vivas. */
+  { sku: "JQCSDCPB5510D", familia: /Hospital/i, zona: "Pecho izquierdo", x: 66, y: 30 },
 ] as const;
 
 const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
@@ -63,7 +67,7 @@ for (const caso of CASOS) {
     for (const sku of [POLO, caso.sku]) await alCarrito(page, sku);
 
     await page.getByTestId("ver-pedido-y-continuar").click();
-    await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+    await personalizarDelCarrito(carrito(page)).click();
     await pasarPrendas(page);
     await logoDelIndice(page);
     await alTamanoEnLaPrenda(page, "Pecho izquierdo");

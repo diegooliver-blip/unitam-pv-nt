@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { cruzarElMarcado } from "./entrar";
+import { cruzarElMarcado, botonUsarLogotipo, logotipoListo } from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
 
 /* LA IMAGEN ELEGIDA ES LA QUE VIAJA AL NT (Diego, 2026-10-07).
@@ -40,7 +40,7 @@ test("la imagen elegida es la que llega al envío del NT", async ({ page }) => {
     color: "#1438c8",
   });
   await subir(page, png);
-  const r = page.getByTestId("resultado-del-logotipo");
+  const r = logotipoListo(page);
   await expect(r).toBeVisible({ timeout: 60_000 });
 
   // «Qué hizo el sistema» ya no está en el resultado (Diego, 2026-10-16).
@@ -76,7 +76,7 @@ test("la imagen elegida es la que llega al envío del NT", async ({ page }) => {
   await expect(bordar).toHaveAttribute("aria-checked", "true");
 
   // Al envío llega ESA imagen.
-  await page.getByTestId("resultado-seguir").click();
+  await botonUsarLogotipo(page).click();
   /* Defecto de Diego: después de «Listo, seguir» se ve LA ELEGIDA. */
   await expect(page.locator(".hl-img")).toHaveAttribute("src", srcBordar!);
   // «Continuar» abre la sección de hilos (Diego, 2026-10-07); su «Continuar» sigue.
@@ -94,7 +94,7 @@ test("la imagen elegida es la que llega al envío del NT", async ({ page }) => {
   await page.getByRole("button", { name: "Volver al logotipo" }).click();
   await dejamos.click();
   await expect(dejamos).toHaveAttribute("aria-checked", "true");
-  await page.getByTestId("resultado-seguir").click();
+  await botonUsarLogotipo(page).click();
   /* EL REPORTE DE DIEGO: «Así lo dejamos» elegida y «Listo, seguir» enseñaba
    * la vista con puntada. Hilos y aro enseñan la elegida, sin puntada. */
   const hilos = page.locator(".hl-img");

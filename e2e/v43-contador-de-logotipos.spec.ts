@@ -1,6 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import { pngDeLogo } from "./logo-de-prueba";
-import { alCarrito, clienteNuevo, cruzarElMarcado, marcarDesdeElCarrito } from "./entrar";
+import {
+  alCarrito,
+  clienteNuevo,
+  cruzarElMarcado,
+  marcarDesdeElCarrito,
+  logotipoListo,
+} from "./entrar";
 
 /* v43 · LA CUENTA DE LOGOTIPOS (Diego, 2026-10-15; quitada el 2026-10-24).
  *
@@ -33,7 +39,7 @@ async function subir(page: Page, color: string, nombre: string) {
     mimeType: "image/png",
     buffer: Buffer.from(dataUrl.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
 }
 
 /* 2026-10-24 (Diego): «quita lo de abajo que dice 1 de 10 logotipos del pedido
@@ -42,9 +48,9 @@ async function subir(page: Page, color: string, nombre: string) {
 test("sin cuenta ni tira de logotipos; «Agregar otro logotipo» en navy", async ({ page }) => {
   test.setTimeout(420_000);
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
-  await alCarrito(page, "PLCSTPCJ6316C", 2);
+  await alCarrito(page, "CACSML0A2203C", 2);
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await marcarDesdeElCarrito(page, /POLO/i);
+  await marcarDesdeElCarrito(page, /CAMISA/i);
 
   await subir(page, "#c0392b", "logo-1.png");
   const bloque = page.getByTestId("otro-logotipo");

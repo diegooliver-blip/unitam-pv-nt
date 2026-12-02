@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RotateCcw, Trash2, UserPlus, UserRoundCheck } from "lucide-react";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { usePedido } from "@/lib/pedido-erp";
 import { haceCuanto } from "@/lib/borrador";
-import { BurbujaOpcion, Pregunta } from "@/components/tela";
+import type { LucideIcon } from "lucide-react";
+import "./bienvenida.css";
 
 /* Bienvenida · el primer viewport de «El pedido se cose».
  *
@@ -13,11 +14,12 @@ import { BurbujaOpcion, Pregunta } from "@/components/tela";
  * Preguntarlo aquí ahorra entrar a una pantalla y descubrir después cuál de
  * los dos caminos tocaba.
  *
- * UNA PREGUNTA, DOS BURBUJAS (contrato `.impeccable/surfaces/src-routes-
- * index-tsx.md`, FIRST VIEWPORT). La pregunta en Playfair al centro y las dos
- * respuestas flotando como burbujas grandes (≥ 216 px; `flujo:27` pide > 200).
- * Al tocar, la burbuja «vuela» y SOLO ENTONCES se avanza (`BurbujaOpcion`).
- * Nada más es tocable salvo el pedido a medias, que cuelga como etiqueta.
+ * UNA PREGUNTA, DOS CAMINOS (2026-12-01, Diego: «un diseño completamente
+ * nuevo en la página de inicio»). A la izquierda la pregunta en Playfair, los
+ * dos caminos como tarjetas grandes (qué pasa en cada uno en ≤ 6 palabras) y
+ * la ruta «Cliente → Prendas → Bordado»; a la derecha la vitrina con tres
+ * prendas reales. Al tocar, la tarjeta se hunde y avanza (`Camino`). Nada
+ * más es tocable salvo el pedido a medias, que cuelga como etiqueta.
  *
  * Aquí no se monta `TelaViva`: el fondo vivo lo pone el armazón.
  */
@@ -55,105 +57,127 @@ export function Paso0Bienvenida({
     borrador ? setPorDescartar({ tipo: "elegir", modo }) : onElegir(modo);
 
   return (
-    <div className="relative mx-auto flex w-full max-w-4xl min-[1600px]:max-w-6xl flex-col items-center px-4 pt-2 pb-6 text-center">
-      {/* La marca y la sucursal ya las pone el armazón (Header y pie): aquí
-       * no se repiten. */}
+    <div className="inicio">
+      <div className="inicio__decision">
+        {/* La marca y la sucursal ya las pone el armazón (Header y pie): aquí
+         * no se repiten. */}
 
-      {/* El pedido a medias que quedó en esta tablet. No se restaura solo: el
-       * cliente de enfrente puede no ser el de hace una hora. Cuelga del hilo
-       * como una etiqueta que se ofrece, no como una caja que interrumpe.
-       * Retomarlo pide firmar otra vez: la firma aprueba un diseño que se
-       * vio, no uno que salió del disco. */}
-      {!borrador && pedidoNoGuardado && (
-        <p
-          role="status"
-          data-testid="pedido-no-guardado"
-          className="mt-1 max-w-md text-sm font-semibold text-destructive"
-        >
-          El pedido que estabas capturando no quedó guardado en la tablet. Empieza uno nuevo.
-        </p>
-      )}
-      {borrador && (
-        <div className="tela-etiqueta mt-1 cursor-default" style={{ ["--i" as string]: 0 }}>
-          <span className="tela-etiqueta__cordon" aria-hidden="true" />
-          <div
-            role="group"
-            aria-label="Pedido a medias"
-            className="tela-etiqueta__papel"
-            style={{ maxWidth: "min(26rem, 88vw)", padding: "20px 18px 14px" }}
+        {/* El pedido a medias que quedó en esta tablet. No se restaura solo: el
+         * cliente de enfrente puede no ser el de hace una hora. Cuelga del hilo
+         * como una etiqueta que se ofrece, no como una caja que interrumpe.
+         * Retomarlo pide firmar otra vez: la firma aprueba un diseño que se
+         * vio, no uno que salió del disco. */}
+        {!borrador && pedidoNoGuardado && (
+          <p
+            role="status"
+            data-testid="pedido-no-guardado"
+            className="mt-1 max-w-md text-sm font-semibold text-destructive"
           >
-            <span className="tela-etiqueta__ojal" aria-hidden="true" />
-            <span className="tela-etiqueta__titulo">Quedó un pedido a medias</span>
-            <span className="text-[0.95rem] font-semibold text-[var(--tela-tinta)]">
-              {borrador.encabezado.cliente || "Sin cliente capturado"}
-              <span className="font-normal text-[var(--tela-texto-2)]">
-                {" · "}
-                {borrador.partidas.length} {borrador.partidas.length === 1 ? "partida" : "partidas"}
-                {" · "}
-                {haceCuanto(borrador.en)}
+            El pedido que estabas capturando no quedó guardado en la tablet. Empieza uno nuevo.
+          </p>
+        )}
+        {borrador && (
+          <div className="tela-etiqueta mt-1 cursor-default" style={{ ["--i" as string]: 0 }}>
+            <span className="tela-etiqueta__cordon" aria-hidden="true" />
+            <div
+              role="group"
+              aria-label="Pedido a medias"
+              className="tela-etiqueta__papel"
+              style={{ maxWidth: "min(26rem, 88vw)", padding: "20px 18px 14px" }}
+            >
+              <span className="tela-etiqueta__ojal" aria-hidden="true" />
+              <span className="tela-etiqueta__titulo">Quedó un pedido a medias</span>
+              <span className="text-[0.95rem] font-semibold text-[var(--tela-tinta)]">
+                {borrador.encabezado.cliente || "Sin cliente capturado"}
+                <span className="font-normal text-[var(--tela-texto-2)]">
+                  {" · "}
+                  {borrador.partidas.length}{" "}
+                  {borrador.partidas.length === 1 ? "partida" : "partidas"}
+                  {" · "}
+                  {haceCuanto(borrador.en)}
+                </span>
               </span>
-            </span>
-            <span className="text-xs leading-snug text-[var(--tela-texto-2)]">
-              Si lo retomas habrá que volver a firmar.
-            </span>
-            <span className="mt-2 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  /* Si ya caducó (más de ocho horas) no se retoma nada. */
-                  if (retomarBorrador()) onRetomar(borrador.encabezado.registrado);
-                }}
-                className="tela-chip"
-                aria-pressed="true"
-              >
-                <RotateCcw className="size-4" aria-hidden />
-                Retomar ese pedido
-              </button>
-              <button
-                type="button"
-                onClick={() => setPorDescartar({ tipo: "descartar" })}
-                className="tela-chip"
-              >
-                <Trash2 className="size-4" aria-hidden />
-                Descartarlo
-              </button>
-            </span>
+              <span className="text-xs leading-snug text-[var(--tela-texto-2)]">
+                Si lo retomas habrá que volver a firmar.
+              </span>
+              <span className="mt-2 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    /* Si ya caducó (más de ocho horas) no se retoma nada. */
+                    if (retomarBorrador()) onRetomar(borrador.encabezado.registrado);
+                  }}
+                  className="tela-chip"
+                  aria-pressed="true"
+                >
+                  <RotateCcw className="size-4" aria-hidden />
+                  Retomar ese pedido
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPorDescartar({ tipo: "descartar" })}
+                  className="tela-chip"
+                >
+                  <Trash2 className="size-4" aria-hidden />
+                  Descartarlo
+                </button>
+              </span>
+            </div>
           </div>
+        )}
+
+        {/* Sin logo grande aquí (Diego, 2026-10-28): la marca ya va en el
+         * encabezado; la pregunta abre la portada. */}
+        <h1
+          id="pregunta-bienvenida"
+          className="inicio__pregunta mov-entra"
+          style={{ ["--mov-i" as string]: 0 }}
+        >
+          ¿Ya es cliente o es la primera vez?
+        </h1>
+
+        <div role="group" aria-labelledby="pregunta-bienvenida" className="inicio__caminos">
+          <Camino
+            key={`registrado-${vuelta}`}
+            id="burbuja-registrado"
+            tono="claro"
+            orden={1}
+            icono={UserRoundCheck}
+            etiqueta="Ya es cliente"
+            subtitulo="Lo busca y trae sus logotipos"
+            onElegir={() => elegir("registrado")}
+          />
+          <Camino
+            key={`nuevo-${vuelta}`}
+            id="burbuja-nuevo"
+            tono="navy"
+            orden={2}
+            icono={UserPlus}
+            etiqueta="Es la primera vez"
+            subtitulo="Captura sus datos una vez"
+            onElegir={() => elegir("nuevo")}
+          />
         </div>
-      )}
 
-      {/* Sin logo grande aquí (Diego, 2026-10-28): la marca ya va en el
-       * encabezado; la pregunta abre la portada. */}
-      <div className={borrador ? "mt-5" : "mt-[clamp(1.5rem,8vh,4.5rem)]"}>
-        <Pregunta id="pregunta-bienvenida" texto="¿Ya es cliente o es la primera vez?" />
+        {/* Lo que sigue: el mismo orden del hilo de arriba. */}
+        <ol
+          className="inicio__ruta mov-entra"
+          style={{ ["--mov-i" as string]: 4 }}
+          aria-label="3 pasos"
+        >
+          <li>
+            <span aria-hidden="true">1</span>Cliente
+          </li>
+          <li>
+            <span aria-hidden="true">2</span>Prendas
+          </li>
+          <li>
+            <span aria-hidden="true">3</span>Bordado
+          </li>
+        </ol>
       </div>
 
-      <div
-        role="group"
-        aria-labelledby="pregunta-bienvenida"
-        className="tela-burbujas mt-[clamp(1.75rem,6vh,3.5rem)]"
-      >
-        <BurbujaOpcion
-          tamano="grande"
-          desfase={0}
-          icono={UserRoundCheck}
-          etiqueta="Ya es cliente"
-          subtitulo="Tres letras de su nombre y trae su lista y sus logotipos."
-          key={`registrado-${vuelta}`}
-          id="burbuja-registrado"
-          onElegir={() => elegir("registrado")}
-        />
-        <BurbujaOpcion
-          tamano="grande"
-          desfase={1}
-          icono={UserPlus}
-          etiqueta="Es la primera vez"
-          subtitulo="Cliente nuevo: sus datos, una sola vez."
-          key={`nuevo-${vuelta}`}
-          id="burbuja-nuevo"
-          onElegir={() => elegir("nuevo")}
-        />
-      </div>
+      <Vitrina />
 
       {porDescartar && borrador && (
         <ConfirmarAccion
@@ -188,5 +212,100 @@ export function Paso0Bienvenida({
         />
       )}
     </div>
+  );
+}
+
+/* LA VITRINA. Tres prendas reales del catálogo cosidas a un mismo hilo: lo
+ * que se va a vender y lo que se le va a bordar. Sólo adorno (aria-hidden);
+ * entra una vez y se queda quieta (styles-fluidez.css: nada que nunca pare). */
+const PRENDAS_VITRINA = ["PLCCRMLA3710U", "CACSMC0A2203C", "BAISMC0C4202U"] as const;
+
+function Vitrina() {
+  return (
+    <div className="inicio__vitrina" aria-hidden="true">
+      <svg className="inicio__hilo" viewBox="0 0 600 400" preserveAspectRatio="none">
+        <path d="M-10 120 C 120 40, 200 200, 300 130 S 480 40, 610 150" />
+      </svg>
+      {PRENDAS_VITRINA.map((sku, i) => (
+        <figure key={sku} className="inicio__prenda" style={{ ["--n" as string]: i }}>
+          <img src={`/prendas/${sku}-frente.webp`} alt="" decoding="async" draggable={false} />
+        </figure>
+      ))}
+    </div>
+  );
+}
+
+/* UN CAMINO. Botón grande: qué es y qué pasa al tocarlo. Al tocar se hunde y,
+ * un instante después, se avanza (sin movimiento reducido: al momento). */
+const ACUSE_MS = 220;
+
+function Camino({
+  id,
+  tono,
+  orden,
+  icono: Icono,
+  etiqueta,
+  subtitulo,
+  onElegir,
+}: {
+  id: string;
+  tono: "claro" | "navy";
+  orden: number;
+  icono: LucideIcon;
+  etiqueta: string;
+  subtitulo: string;
+  onElegir: () => void;
+}) {
+  const [elegido, setElegido] = useState(false);
+  const reloj = useRef(0);
+  useEffect(() => () => window.clearTimeout(reloj.current), []);
+  function tocar() {
+    if (elegido) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return onElegir();
+    setElegido(true);
+    reloj.current = window.setTimeout(() => {
+      setElegido(false);
+      onElegir();
+    }, ACUSE_MS);
+  }
+  return (
+    <button
+      type="button"
+      id={id}
+      className="inicio__camino mov-entra mov-toque"
+      data-tono={tono}
+      data-elegido={elegido || undefined}
+      /* El nombre lleva todo lo que se ve (etiqueta + subtítulo): quien dicta
+       * «Ya es cliente, lo busca y trae sus logotipos» encuentra el botón. */
+      aria-labelledby={`${id}-titulo ${id}-sub`}
+      style={{ ["--mov-i" as string]: orden }}
+      onClick={tocar}
+    >
+      <span className="inicio__icono" aria-hidden="true">
+        <Icono className="size-7" strokeWidth={1.75} />
+      </span>
+      <span className="inicio__texto">
+        <span id={`${id}-titulo`} className="inicio__etiqueta">
+          {etiqueta}
+        </span>
+        <span id={`${id}-sub`} className="inicio__sub">
+          {subtitulo}
+        </span>
+      </span>
+      <span className="inicio__flecha" aria-hidden="true">
+        <svg
+          viewBox="0 0 24 24"
+          width="22"
+          height="22"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M5 12h14M13 6l6 6-6 6" />
+        </svg>
+      </span>
+    </button>
   );
 }

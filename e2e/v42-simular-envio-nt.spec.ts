@@ -9,6 +9,7 @@ import {
   confirmarTelaDeMuestra,
   cruzarElMarcado,
   irAlCierre,
+  logotipoListo,
 } from "./entrar";
 
 /* v42 · «SIMULAR ENVÍO AL PUNTO DE VENTA» (Usp_InsPedidoPv).
@@ -39,7 +40,7 @@ test("simular el envío al NT: JSON de Usp_InsPedidoPv y pendientes agrupados", 
   await page.locator("button[data-bordar]").click();
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
   await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', FOTO);
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
 
   /* Hilos → tamaño en la prenda. */
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");

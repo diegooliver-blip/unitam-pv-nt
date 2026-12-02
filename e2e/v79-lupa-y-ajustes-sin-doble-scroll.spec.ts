@@ -1,5 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
-import { altaRapida, abrirTalla, cruzarElMarcado, entrar, tocarPunto } from "./entrar";
+import {
+  altaRapida,
+  abrirTalla,
+  cruzarElMarcado,
+  entrar,
+  tocarPunto,
+  aceptarLogotipo,
+  logotipoListo,
+} from "./entrar";
 
 /* ESTUDIO DE BORDADO · 24-nov noche 2 (Diego):
  * (B) «un mini botón para activar y apagar la LUPA, escondido en clic derecho»:
@@ -75,9 +83,8 @@ async function alEstudio(page: Page) {
     mimeType: "image/png",
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
-  await page.getByTestId("resultado-seguir").click();
-  await page.getByTestId("hilos-continuar").click();
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 60_000 });
+  await aceptarLogotipo(page);
   await tocarPunto(page, "Pecho izquierdo");
   await expect(page.getByTestId("panel-del-tamano")).toBeVisible();
   await page.waitForTimeout(700);

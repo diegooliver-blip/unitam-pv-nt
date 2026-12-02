@@ -71,6 +71,51 @@ export async function elegirTexto(
   await expect(page.getByTestId("texto-completo")).toBeVisible();
 }
 
+/* UNA SOLA TARJETA POR LOGOTIPO (Diego, 2026-12-01 noche). Al llegar un
+ * logotipo se ve UNA tarjeta «Así quedó · N hilos» (`tarjeta-del-logotipo`)
+ * con [Usar] (`tarjeta-usar`, directo al estudio) y [Corregir]
+ * (`tarjeta-corregir`, al arreglo). Sustituye «¿Así está bien?»
+ * (`resultado-del-logotipo` / `resultado-seguir`) → «Estudio de hilos»
+ * (`hilos-continuar`). El resultado viejo sigue en dos casos (la foto pide
+ * volver a tomarse, o hay propuesta de vector): por eso los ayudantes aceptan
+ * cualquiera de los dos, y nunca ambos a la vez (`Logo.tsx`). */
+
+/** La pregunta del logotipo que llegó: la tarjeta o, en sus excepciones, el
+ *  resultado de siempre. */
+export const logotipoListo = (page: Page | Locator) =>
+  page.getByTestId("tarjeta-del-logotipo").or(page.getByTestId("resultado-del-logotipo")).first();
+/** El botón que acepta el logotipo: [Usar] de la tarjeta, o «Listo, seguir». */
+export const botonUsarLogotipo = (page: Page | Locator) =>
+  page.getByTestId("tarjeta-usar").or(page.getByTestId("resultado-seguir")).first();
+/** El botón que abre el arreglo: [Corregir] de la tarjeta o del resultado. */
+export const botonCorregirLogotipo = (page: Page | Locator) =>
+  page.getByTestId("tarjeta-corregir").or(page.getByTestId("resultado-corregir")).first();
+
+/** Toca [Usar] y llega al estudio. Si el camino de excepción abre el «Estudio
+ *  de hilos» de antes, lo cruza con su «Siguiente: dónde va». */
+export async function aceptarLogotipo(
+  page: Page,
+  opciones: { timeout?: number } = {},
+): Promise<void> {
+  const usar = botonUsarLogotipo(page);
+  await expect(usar).toBeVisible({ timeout: opciones.timeout ?? 120_000 });
+  const eraTarjeta = (await page.getByTestId("tarjeta-usar").count()) > 0;
+  await usar.click();
+  if (eraTarjeta) {
+    await expect(page.getByTestId("tarjeta-del-logotipo")).toHaveCount(0, { timeout: 15_000 });
+    return;
+  }
+  const hilos = page.getByTestId("hilos-continuar");
+  const hayHilos = await hilos
+    .waitFor({ state: "visible", timeout: 3000 })
+    .then(() => true)
+    .catch(() => false);
+  if (hayHilos) {
+    await expect(hilos).toBeEnabled({ timeout: 15_000 });
+    await hilos.click();
+  }
+}
+
 /** Espera a que React haya hidratado la página (ver `__root.tsx`). */
 export async function esperarHidratado(page: Page): Promise<void> {
   await compuertaPorOmision(page);
@@ -357,6 +402,12 @@ export async function pasarPrendas(page: Page): Promise<void> {
  * ABRIR EL ESTUDIO DE UNA PRENDA DESDE EL CARRITO: el botón del renglón
  * («Personalizar logotipo», un solo botón desde el 2026-11-30) lleva al estudio en ESA prenda.
  */
+/** El único «Personalizar logotipo» del carrito (30-nov noche): con prendas
+ *  por definir es `personalizar-el-bordado`; con 0 logotipos, el principal
+ *  fijo `editar-logotipo-nuevo` (2026-12-01). */
+export const personalizarDelCarrito = (hoja: Locator) =>
+  hoja.getByTestId("personalizar-el-bordado").or(hoja.getByTestId("editar-logotipo-nuevo")).first();
+
 export async function marcarDesdeElCarrito(
   page: Page,
   nombre: RegExp,
@@ -376,7 +427,10 @@ export async function marcarDesdeElCarrito(
   const renglon = hoja.getByTestId("carrito-partida").filter({ hasText: nombre }).first();
   await expect(renglon).toBeVisible();
   if (!irAlEstudio) return;
-  await renglon.getByRole("button", { name: /^Personalizar logotipo$/ }).click();
+  /* SIN BOTÓN POR PRENDA (Diego, 30-nov noche): el carrito tiene UN solo
+   * «Personalizar logotipo», el grande, que abre la prenda que falta (o la
+   * última marcada). Abajo se comprueba que abrió `nombre`. */
+  await personalizarDelCarrito(hoja).click();
   /* LOGOTIPO PRIMERO (2026-10-15): el estudio abre en 4.1, no en «Dónde va». */
   await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
   await expect(page.getByTestId("prenda-activa")).toHaveAttribute("data-descripcion", nombre);
@@ -466,24 +520,26 @@ export async function elegirEnElMenuDelPunto(
   await expect(menu).toBeHidden();
 }
 
-/** SOLTAR EN UN PUNTO VERDE PREGUNTA LA POSICIÓN EXACTA (Diego, 30-nov: «la
- *  soltaba en un punto verde y ahí me preguntaba la posición específica»).
- *  Si al soltar salió el menú del punto, comprueba que es el de `parte` y elige
- *  `clave` (si ya la ocupa ese mismo logotipo, sólo lo cierra). Devuelve si
- *  hubo menú. */
+/** SOLTAR UN LOGOTIPO EN UN PUNTO VERDE PONE LA PRINCIPAL (Diego, 2026-12-01
+ *  noche; sustituye «soltar pregunta la posición exacta» del 25-nov). Al soltar
+ *  NO sale el menú del punto. Si se pide una `clave` distinta de la que quedó,
+ *  se elige con el enlace «<zona> · cambiar posición exacta» del panel, que abre
+ *  el mismo menú. Devuelve si se usó el menú. */
 export async function elegirAlSoltar(
   page: Page,
   parte: string | null,
   clave?: string,
 ): Promise<boolean> {
   const menu = page.getByTestId("menu-del-punto");
-  if (
-    !(await menu
-      .waitFor({ state: "visible", timeout: 2000 })
-      .then(() => true)
-      .catch(() => false))
-  )
-    return false;
+  await page.waitForTimeout(400);
+  await expect(menu).toBeHidden();
+  if (!clave) return false;
+  const enlace = page.getByTestId("cambiar-exacta");
+  if (!(await enlace.isVisible())) return false;
+  if ((await enlace.getAttribute("data-clave")) === clave) return false;
+  if (parte) await expect(enlace).toHaveAttribute("data-zona", parte);
+  await enlace.click();
+  await expect(menu).toBeVisible();
   if (parte) await expect(menu).toHaveAttribute("data-parte", parte);
   if (clave && (await menu.locator(`[data-clave="${clave}"]`).count()) === 0) {
     const todas = page.getByTestId("menu-del-punto-ver-todas");
@@ -584,14 +640,15 @@ export async function alTamanoEnLaPrenda(page: Page, parte?: string): Promise<vo
   /* UN SOLO BOTÓN DE AVANZAR (Diego, 2026-10-07): mientras el resultado o la
    * sección de Hilos están abiertos, la barra esconde su «Siguiente»; se avanza
    * con «Listo, seguir» → Hilos → «Siguiente: tamaño en la prenda». */
-  const seguir = page.getByTestId("resultado-seguir");
+  /* v46 · una tarjeta por logotipo: [Usar] lleva directo al estudio. */
+  const seguir = botonUsarLogotipo(page);
   const hilos = page.getByTestId("hilos-continuar");
   await expect(generar.or(siguiente).or(listo).or(seguir).or(hilos).first()).toBeVisible({
     timeout: 15_000,
   });
   if (await seguir.isVisible()) {
     await seguir.click();
-    await expect(hilos).toBeVisible();
+    await expect(hilos.or(generar).or(listo).first()).toBeVisible();
   }
   if (await hilos.isVisible()) {
     await expect(hilos).toBeEnabled({ timeout: 15_000 });

@@ -120,8 +120,8 @@ test("10 arrastres seguidos con imán, frente y espalda, sin una falla", async (
     await page.mouse.move(bx, by, { steps: 14 });
     await expect(page.locator(`[data-punto-parte="${parte}"][data-soltar-sobre]`)).toHaveCount(1);
     await page.mouse.up();
-    /* Soltar en un punto de zona pregunta la posición exacta (Diego, 30-nov):
-     * se elige la primera que ofrece. */
+    /* Soltar en un punto de zona pone la principal sin menú (DEFINIDO 2026-12-01
+     * noche). */
     await elegirAlSoltar(page, null);
     /* Cayó: el pedido cambió (suma la posición, o la espalda —una sola
      * posición por fila— se muda a la exacta del punto). */
@@ -188,11 +188,14 @@ for (const [w, h] of [
       };
     });
     expect(m.top).toBeGreaterThanOrEqual(0);
-    /* SIN DOBLE SCROLL (DEFINIDO 2026-11-24 noche 2, sustituye 2026-10-23 «la hoja
-     * del panel se desplaza por dentro»): el panel llega al pie de la prenda y en
-     * ventanas bajas sólo se desplaza la página; el panel no tiene scroll propio. */
-    expect(m.scrollTop).toBe(0);
-    expect(m.scrollHeight, "scroll propio del panel").toBeLessThanOrEqual(m.clientHeight + 1);
+    /* «TAMAÑO Y AJUSTES» CON SCROLL PROPIO (DEFINIDO 2026-12-01, excepción a
+     * 2026-11-24 noche 2 «sin doble scroll» sólo para este panel): el panel cabe
+     * entre su tope y la barra de abajo; si su contenido es más alto, se recorre
+     * adentro. Se comprueba que cabe y, abajo, que su primer y último control se
+     * alcanzan a la vista y por encima de «Generar». */
+    expect(m.bottom, "el panel cabe en la ventana").toBeLessThanOrEqual(h + 1);
+    if (m.gen != null)
+      expect(m.bottom, "el panel no pasa bajo la barra").toBeLessThanOrEqual(m.gen + 2);
     const controles = panel.locator("button:visible, input:visible, select:visible");
     const primero = controles.first();
     await primero.scrollIntoViewIfNeeded();

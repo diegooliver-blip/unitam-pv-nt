@@ -15,6 +15,8 @@ import {
   aceptarConsentimiento,
   confirmarTelaDeMuestra,
   abrirAccionesDelLogotipo,
+  aceptarLogotipo,
+  logotipoListo,
 } from "./entrar";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
@@ -83,11 +85,9 @@ async function pedidoConBordado(page: Page, piezas = "25") {
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
 
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
-  await page.getByTestId("resultado-seguir").click();
-  // «Continuar» abre la sección de hilos (Diego, 2026-10-07); su «Continuar» sigue.
-  await page.getByTestId("hilos-continuar").click();
-  await expect(page.getByTestId("resultado-del-logotipo")).toHaveCount(0);
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 60_000 });
+  await aceptarLogotipo(page);
+  await expect(logotipoListo(page)).toHaveCount(0);
   /* Orden del 15-oct: «Dónde va» llega después del logotipo. */
   await asignarPosicion(page, "Pecho izquierdo");
 }

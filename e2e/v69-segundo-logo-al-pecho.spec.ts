@@ -6,6 +6,8 @@ import {
   cruzarElMarcado,
   elegirAlSoltar,
   marcarDesdeElCarrito,
+  botonUsarLogotipo,
+  logotipoListo,
 } from "./entrar";
 
 /* v69 · EL SEGUNDO LOGOTIPO SE ARRASTRA A PECHO IZQUIERDO SIN BORRAR EL PRIMERO
@@ -41,7 +43,7 @@ async function subir(page: Page, color: string, nombre: string) {
     mimeType: "image/png",
     buffer: Buffer.from(dataUrl.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
 }
 
 test("arrastrar el 2.º logotipo a pecho izquierdo deja los dos; el menú lleva a la vista", async ({
@@ -56,11 +58,21 @@ test("arrastrar el 2.º logotipo a pecho izquierdo deja los dos; el menú lleva 
   await page.getByTestId("otro-logotipo").getByTestId("agregar-otro-logotipo").click();
   await subir(page, "#1f4fbf", "logo-2.png");
   const siguiente = page.getByTestId("siguiente-al-tamano");
-  const seguir = page.getByTestId("resultado-seguir");
+  const seguir = botonUsarLogotipo(page);
   const hilos = page.getByTestId("hilos-continuar");
   await expect(siguiente.or(seguir).or(hilos).first()).toBeVisible({ timeout: 15_000 });
-  if (await seguir.isVisible()) await seguir.click();
-  if (await hilos.isVisible()) {
+  /* v46 (DEFINIDO 2026-12-01): [Usar] lleva directo al estudio. */
+  if (await seguir.isVisible()) {
+    await seguir.click();
+    const hayHilos = await hilos
+      .waitFor({ state: "visible", timeout: 3000 })
+      .then(() => true)
+      .catch(() => false);
+    if (hayHilos) {
+      await expect(hilos).toBeEnabled({ timeout: 15_000 });
+      await hilos.click();
+    }
+  } else if (await hilos.isVisible()) {
     await expect(hilos).toBeEnabled({ timeout: 15_000 });
     await hilos.click();
   } else await siguiente.click();
@@ -80,7 +92,7 @@ test("arrastrar el 2.º logotipo a pecho izquierdo deja los dos; el menú lleva 
   for (let k = 1; k <= 15; k++)
     await page.mouse.move(x0 + ((x1 - x0) * k) / 15, y0 + ((y1 - y0) * k) / 15);
   await page.mouse.up();
-  /* Soltar pregunta la posición exacta del pecho (Diego, 30-nov): la primera. */
+  /* Soltar pone la principal del pecho, sin menú (DEFINIDO 2026-12-01 noche). */
   await elegirAlSoltar(page, "Pecho izquierdo");
 
   await expect(page.locator('[data-punto-parte="Pecho izquierdo"]').first()).toHaveAttribute(

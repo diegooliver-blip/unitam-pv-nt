@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { alCarrito, elegirCamino, entrar, escribirCorreo } from "./entrar";
+import { personalizarDelCarrito, alCarrito, elegirCamino, entrar, escribirCorreo } from "./entrar";
 import { TERMINOS_OBSOLETOS } from "../src/lib/textos";
 
 /* v44 · P3 · VOCABULARIO DEL PROCESO DE HOY (Diego, 2026-11-30).
@@ -170,7 +170,7 @@ test("el recorrido completo habla con el vocabulario de hoy y cada botón se lla
   await revisarPantalla(page, "pedido");
 
   /* Estudio: se mide y se vuelve sin tocar nada. */
-  await hoja.getByTestId("personalizar-bordado-partida").first().click();
+  await personalizarDelCarrito(hoja).click();
   await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
   await revisarPantalla(page, "estudio");
   await page.getByTitle("Regresar un paso").click();

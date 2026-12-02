@@ -1,5 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
-import { abrirTalla, altaRapida, alTamanoEnLaPrenda, cruzarElMarcado, entrar } from "./entrar";
+import {
+  abrirTalla,
+  altaRapida,
+  alTamanoEnLaPrenda,
+  cruzarElMarcado,
+  entrar,
+  aceptarLogotipo,
+  logotipoListo,
+} from "./entrar";
 
 /* EL HILO DE ARRIBA REGRESA Y ADELANTA (Diego, 2026-10-21): «si le pico a una
  * etapa, que nos regrese o nos ADELANTE hacia ese punto». Se llega a 4.3, se
@@ -26,7 +34,9 @@ const partidasGuardadas = (page: Page) =>
     return b ? JSON.stringify((JSON.parse(b) as { partidas: unknown[] }).partidas) : "";
   });
 const estacion = (page: Page) =>
-  page.locator('[data-testid="resultado-del-logotipo"], [data-testid="estacion-de-bordado"]');
+  page.locator(
+    '[data-testid="tarjeta-del-logotipo"], [data-testid="resultado-del-logotipo"], [data-testid="estacion-de-bordado"]',
+  );
 
 async function capturar(page: Page, nombre: string) {
   const dir = process.env["CAPTURAS_DIR"];
@@ -64,9 +74,8 @@ test("a 4.3, de regreso al cliente y adelante a 4.3 por el hilo, sin perder nada
     mimeType: "image/png",
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
-  await page.getByTestId("resultado-seguir").click();
-  await page.getByTestId("hilos-continuar").click();
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 60_000 });
+  await aceptarLogotipo(page);
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await page.getByRole("button", { name: /generar mi bordado personalizado/i }).click();
   const firmar = page.getByRole("button", { name: /revisar y firmar/i });

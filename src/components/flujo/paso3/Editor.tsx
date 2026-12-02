@@ -8,7 +8,8 @@ import {
   useRef,
   useState,
 } from "react";
-import type { PointerEvent as PunteroReact } from "react";
+import { useRanuraPrincipal } from "./useRanuraPrincipal";
+import type { PointerEvent as PunteroReact, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { META_USO_RECIENTE, usosDePosicionEnLaPrenda } from "@/lib/erp/uso-reciente";
 import { regionDeLaClave, renglonesDelMenuDelPunto, textoDelRenglon } from "@/lib/menu-del-punto";
@@ -87,7 +88,12 @@ import { medidasDeLaVista, zonaDeLaPosicion } from "@/lib/calibracion-por-modelo
 import { formatoMXN, listaValida } from "@/lib/precios";
 import { fotoDe } from "@/lib/fotos";
 import { SIN_COSTO_POR_AHORA } from "@/lib/calculo";
-import { claveSinPosicion } from "@/lib/logo-sin-posicion";
+import {
+  cajonParaEstacionar,
+  claveSinPosicion,
+  nombreDelEstacionado,
+  parteConOtroLogotipo,
+} from "@/lib/logo-sin-posicion";
 import {
   cmDeTamano,
   encuadreEnVista,
@@ -1013,6 +1019,15 @@ export function Editor({
    * Hilos a la vista, ellos traen su botón; el «Siguiente» de la barra se
    * esconde para que no haya dos que digan lo mismo. */
   const [logoConBotonPropio, setLogoConBotonPropio] = useState(false);
+  /* v46 · LA TARJETA DEL LOGOTIPO A LA VISTA (Diego, 2026-12-01 noche): la
+   * pantalla se llama «Así quedó tu logotipo» y la tira de posiciones no ocupa
+   * espacio; «Arreglo del logotipo» es sólo después de [Corregir]. */
+  const [tarjetaDelLogo, setTarjetaDelLogo] = useState(false);
+  /* UNA SOLA BARRA ABAJO (DEFINIDO 2026-12-01 noche): la ranura del botón
+   * principal vive en la barra de «Atrás» (Paso3Bordado, hermana posterior);
+   * se busca tras cada render porque la barra se monta y desmonta sola. Sin
+   * ranura (estudio de hilos), el botón se queda en su lugar. */
+  const enLaBarra = useRanuraPrincipal();
   /* «LISTO, SEGUIR» A LA VISTA (v44 R3): al terminar de procesar, el botón del
    * resultado quedaba bajo el pie en el iPad horizontal. Se trae a la vista
    * sólo si está fuera; con movimiento reducido, sin animar. */
@@ -1071,6 +1086,9 @@ export function Editor({
     el && tomarAbrirEnGenerar(partida.id) ? { [enfocada]: true } : {},
   );
   const primerPendiente = !el ? 2 : !contestado3 || !alTamano[enfocada] ? 3 : 4;
+  /** El texto que se escribe en el panel del estudio (v46, 1-dic): con él enfocado el
+   *  paso es el estudio (4) aunque el texto aún esté vacío. */
+  const [textoEnEstudio, setTextoEnEstudio] = useState<string | null>(null);
   /* DOS SECCIONES, NO UNA (pedido de Diego, 2026-10-04): primero «¿Dónde va
    * el bordado?» —las partes y su posición exacta— y, al tocar «Listo», «¿Qué
    * va?» en su propia pantalla. Juntas en una sola columna obligaban a bajar
@@ -1110,8 +1128,23 @@ export function Editor({
       : [],
   );
   /** Quitar la marca: el logotipo ya tiene posición elegida. */
-  const soltarProvisional = (clave: string | null = provisional) => {
-    if (renglon && clave) setEleccion(partida.id, renglon.sku, clave, { sinPosicion: undefined });
+  const soltarProvisional = (clave: string | null = provisional): boolean => {
+    if (!renglon || !clave) return false;
+    /* v46 · A1: si la parte del cajón ya lleva OTRO logotipo, soltarlo aquí lo
+     * encimaría (la hoja cobra los dos y la previa dibuja uno). Se queda «sin
+     * posición» y se pide una parte libre. */
+    const fila = filaDeClave(clave);
+    const claves = fila ? [...deLaFila(fila).claves, ...clavesDe(fila)] : [];
+    if (parteConOtroLogotipo(claves, clave, renglon.elecciones)) {
+      const e = renglon.elecciones[clave];
+      notificar({
+        tipo: "restriccion",
+        texto: `${fila?.nombre ?? "Esa parte"} ya lleva otro logotipo: toca una parte libre para ${e ? nombreDelEstacionado(e) : "este logotipo"}.`,
+      });
+      return false;
+    }
+    setEleccion(partida.id, renglon.sku, clave, { sinPosicion: undefined });
+    return true;
   };
   /** El logotipo tocado en 4.2 (su huella), para asignarlo a una posición. */
   const [logoSel, setLogoSel] = useState<string | null>(null);
@@ -1153,7 +1186,9 @@ export function Editor({
      * pregunta nueva. El que hace scroll es el momento del armazón. */
     document.querySelector(".armazon__momento")?.scrollTo({ top: 0 });
   }, [seccion]);
-  const paso = reteniendo ? 3 : (aMano ?? primerPendiente);
+  const paso = reteniendo
+    ? 3
+    : (aMano ?? (textoEnEstudio === enfocada && el?.modo === "texto" ? 4 : primerPendiente));
   /* Del logotipo al tamaño. Suelta el resultado del logo (regla ffc6395): lo
    * usan el «Siguiente» de la barra y el «Siguiente» de Hilos, que es el mismo
    * botón en el momento en que está a la vista. */
@@ -1300,20 +1335,27 @@ export function Editor({
     const t = window.setTimeout(() => setAroActivo(0), 1200);
     return () => window.clearTimeout(t);
   }, [aroActivo]);
-  /* La rueda del ratón acerca y aleja; `passive: false` para que no desplace la página. */
+  /* RUEDA: BAJA LA PÁGINA; CTRL+RUEDA ACERCA (DEFINIDO 2026-12-01, sustituye
+   * 2026-11-23 «zoom por rueda»): una colaboradora nueva quedó atrapada al
+   * 205 % queriendo bajar. La rueda sola sigue de largo y desplaza la página;
+   * con Ctrl (o el pellizco del touchpad, que el navegador manda con Ctrl)
+   * acerca hacia el cursor. `passive: false` para frenar el zoom del navegador.
+   * La rueda sobre el logotipo enfocado (2026-11-06) sigue midiendo. */
   const quitarRueda = useRef<(() => void) | null>(null);
   const refCamara = useCallback((el: HTMLDivElement | null) => {
     quitarRueda.current?.();
     quitarRueda.current = null;
     if (!el) return;
     const rueda = (ev: WheelEvent) => {
-      ev.preventDefault();
       const sobreLogo = (ev.target as Element | null)?.closest?.('[data-rueda-medida="si"]');
       if (sobreLogo && ruedaMedidaRef.current) {
+        ev.preventDefault();
         if (ev.deltaY !== 0) ruedaMedidaRef.current(ev.deltaY < 0 ? 1 : -1);
         setAroActivo(Date.now());
         return;
       }
+      if (!ev.ctrlKey && !ev.metaKey) return;
+      ev.preventDefault();
       /* Centrada en el cursor (Diego, 2026-11-23: «con el puro zoom está bien»). */
       const f = Math.exp(-ev.deltaY * 0.0015);
       const { px, py } = puntoEnLaCaja(el.parentElement ?? el, ev.clientX, ev.clientY);
@@ -1670,6 +1712,7 @@ export function Editor({
       const barra = document.querySelector<HTMLElement>(".estudio-acciones");
       if (!esc || esc.hidden || !barra) {
         ed.style.removeProperty("--bajo-la-barra");
+        ed.style.removeProperty("--hasta-la-barra");
         return;
       }
       /* El pie del escenario sin scroll contra el tope de la barra pegada. */
@@ -1678,10 +1721,30 @@ export function Editor({
       const pie = Math.min(padre?.getBoundingClientRect().bottom ?? Infinity, window.innerHeight);
       const topeBarra = Math.min(barra.getBoundingClientRect().top, pie - barra.offsetHeight + 12);
       const bajo = Math.max(0, Math.ceil(pieEscena - topeBarra));
+      /* UNA SOLA BARRA ABAJO (DEFINIDO 2026-12-01 noche: «ningún contenido
+       * queda debajo de la barra»): ajusta 2026-11-23 «el escenario no se
+       * encoge». El escenario termina sobre la barra; la prenda, el texto
+       * («CHEF MARIO») y su pie quedan enmarcados en lo visible. */
+      const cabePrenda = `${Math.max(240, Math.floor(topeBarra - 8 - (esc.getBoundingClientRect().top + corrido)))}px`;
+      if (ed.style.getPropertyValue("--prenda-hasta-la-barra") !== cabePrenda)
+        ed.style.setProperty("--prenda-hasta-la-barra", cabePrenda);
       /* Sólo si cambió: escribir el estilo en cada medida re-disparaba el
        * observador durante el arrastre (la página se trababa). */
       if (ed.style.getPropertyValue("--bajo-la-barra") !== `${bajo}px`)
         ed.style.setProperty("--bajo-la-barra", `${bajo}px`);
+      /* «TAMAÑO Y AJUSTES» NUNCA BAJO LA BARRA (v46, diagnóstico 1-dic, hallazgo
+       * 13): el alto que hay entre el tope de la hoja y el tope de la barra
+       * pegada. El piso de la hoja no pasa de ahí (estudio-ola24.css §19): ya
+       * no se estira vacía por debajo de la barra. */
+      const hoja = ed.querySelector<HTMLElement>(
+        ":scope > .estudio-entrevista > [data-testid='paso-4']",
+      );
+      const cabe = hoja
+        ? `${Math.max(0, Math.floor(topeBarra - 8 - (hoja.getBoundingClientRect().top + corrido)))}px`
+        : "";
+      if (ed.style.getPropertyValue("--hasta-la-barra") !== cabe)
+        if (cabe) ed.style.setProperty("--hasta-la-barra", cabe);
+        else ed.style.removeProperty("--hasta-la-barra");
     };
     medir();
     const raf = requestAnimationFrame(medir);
@@ -1689,12 +1752,17 @@ export function Editor({
     const barra = document.querySelector<HTMLElement>(".estudio-acciones");
     if (barra) ro.observe(barra);
     if (padre) ro.observe(padre);
+    /* La hoja aparece y cambia de alto al cambiar de pestaña o de logotipo. */
+    const entrevista = ed.querySelector<HTMLElement>(":scope > .estudio-entrevista");
+    if (entrevista) ro.observe(entrevista);
     window.addEventListener("resize", medir);
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
       window.removeEventListener("resize", medir);
       ed.style.removeProperty("--bajo-la-barra");
+      ed.style.removeProperty("--hasta-la-barra");
+      ed.style.removeProperty("--prenda-hasta-la-barra");
     };
   }, [subpaso]);
   /** Pestaña «Tamaño y ajustes»: lo que hacía «Siguiente: tamaño» (4.2 → 4.3). */
@@ -2052,8 +2120,18 @@ export function Editor({
     setQueVaElegido((m) => ({ ...m, [`${partida.id}:${renglon.sku}:${destino.clave}`]: true }));
     setVistaAMano(null);
     setLogoSel(null);
+    /* v46 (Diego, 1-dic): desde el estudio el texto se escribe en su panel. */
+    if (paso === 4) return escribirEnElEstudio(destino.clave);
     abrirLogotipoEn(destino.clave);
     setAMano(3);
+  };
+  /** Enfoca el texto `clave` y abre su editor en el panel del estudio. */
+  const escribirEnElEstudio = (clave: string) => {
+    setReteniendo(false);
+    setAlTamano((m) => ({ ...m, [clave]: true }));
+    setEnfocada(clave);
+    setAMano(null);
+    setTextoEnEstudio(clave);
   };
   /* EL TEXTO EN EL MENÚ Y EL ARRASTRE DE LA ZONA (Diego, 2026-11-23). La zona
    * ya no es una sola celda para el texto: en un pecho con logotipo el texto
@@ -2172,12 +2250,22 @@ export function Editor({
     setVistaAMano(null);
     setAMano(null);
     setPulsoDeLente(Date.now());
+    return destino.clave;
   };
   /** «+ Texto arriba del logotipo» del menú de la zona: un texto nuevo en esa
    *  clave; el logotipo de la zona se queda. */
   const agregarTextoEn = (parte: string, clave: string) => {
-    colocarTextoEnZona(parte, { ...eleccionInicialDe(partida), modo: "texto" }, null, clave);
+    const puesta = colocarTextoEnZona(
+      parte,
+      { ...eleccionInicialDe(partida), modo: "texto" },
+      null,
+      clave,
+    );
     setLogoSel(null);
+    if (paso === 4) {
+      if (puesta) escribirEnElEstudio(puesta);
+      return;
+    }
     abrirLogotipoEn(clave);
     setAMano(3);
   };
@@ -2488,9 +2576,10 @@ export function Editor({
    *  no hay dónde estacionarlo: no se asigna, porque asignar nunca borra. */
   const desalojarCajon = (clave: string, tambienEvita: string | null = null): boolean => {
     if (!estacionadas.has(clave) || !renglon.elecciones[clave]) return true;
-    const libre = mapa
-      .flatMap((x) => clavesDe(x))
-      .find((c) => c !== clave && c !== tambienEvita && !renglon.elecciones[c]);
+    const libre = cajonParaEstacionar(mapa.map(clavesDe), renglon.elecciones, [
+      clave,
+      tambienEvita,
+    ]);
     if (!libre) return false;
     setEleccion(partida.id, renglon.sku, libre, {
       ...renglon.elecciones[clave]!,
@@ -2595,7 +2684,10 @@ export function Editor({
    *  quitar, se suelta el logotipo (se vuelve a tocar, o «Soltar») y se toca la
    *  parte: sin logotipo tomado se apaga como siempre. */
   const tocarEncendida = (p: PosicionDelMapa, k: string) => {
-    if (k === provisional) return soltarProvisional(k);
+    if (k === provisional) {
+      soltarProvisional(k);
+      return;
+    }
     if (logoSel) return asignarEnEncendida(k);
     return desactivar(p);
   };
@@ -2651,7 +2743,7 @@ export function Editor({
     /* Tocar una posición exacta de la parte donde está el cajón del 4.1 es
      * elegirla: el logotipo deja de estar «sin posición». */
     if (estacionadas.has(k)) {
-      soltarProvisional(k);
+      if (!soltarProvisional(k)) return;
       setAlTamano((m) => ({ ...m, [clave]: true }));
     }
     if (k === clave) return;
@@ -3047,23 +3139,28 @@ export function Editor({
         r.clave !== desde &&
         (!conContenido(renglon.elecciones[r.clave]) || estacionadas.has(r.clave)),
     );
-  /** SOLTAR = PREGUNTAR LA POSICIÓN EXACTA (Diego, 2026-11-25 noche). En una
-   *  zona sin logotipo con varias subposiciones de logotipo, el menú del punto
-   *  (las 6 más usadas, DEFINIDO 24-nov) se abre donde cayó el dedo. */
-  const preguntarAlSoltar = (
-    parte: string,
-    al: { x: number; y: number } | undefined,
-    desde: string | null = null,
-  ) => {
-    const [nombre, exacta] = parte.split("#") as [string, string | undefined];
-    if (!al || exacta || logoEnParte(parte) || soloTextoEnParte(parte)) return false;
-    if (logoLibresDelPunto(parte, desde).length < 2) return false;
+  /** SOLTAR = LA PRINCIPAL, CON «CAMBIAR POSICIÓN EXACTA» (Diego, 2026-12-01
+   *  noche; sustituye «soltar pregunta la posición exacta» del 25-nov). Soltar
+   *  ya no abre el menú: el logotipo cae en la principal de la zona para ese
+   *  modelo (`activar` → `principalDeLaZona`). La pregunta de antes se volvió
+   *  este enlace del panel: abre el MISMO menú («¿En cuál posición exacta?»),
+   *  con la actual marcada, y elegir otra la mueve (`moverA`). */
+  const exactaPorCambiar = (clave: string) => {
+    const e = renglon.elecciones[clave];
+    if (!clave || e?.modo !== "imagen" || estacionadas.has(clave)) return null;
+    const zona = filaDeClave(clave)?.nombre;
+    if (!zona || logoLibresDelPunto(zona, clave).length === 0) return null;
+    return { clave, zona };
+  };
+  const abrirCambiarExacta = (clave: string, x: number, y: number) => {
+    const ex = exactaPorCambiar(clave);
+    if (!ex) return;
+    const { zona } = ex;
     setSinPrincipal(null);
     setMenuCtx(null);
     setMenuLupa(null);
     setMenuTodas(false);
-    setMenuPunto({ parte, nombre, x: al.x, y: al.y, desde: desde ?? undefined, soltado: "logo" });
-    return true;
+    setMenuPunto({ parte: zona, nombre: zona, x, y, desde: clave, soltado: "logo" });
   };
   const soltarLogotipoEn = (huella: string, parte: string, x?: number, y?: number) => {
     const al = x != null && y != null ? { x, y } : undefined;
@@ -3080,7 +3177,6 @@ export function Editor({
       const [nombre, exacta] = parte.split("#") as [string, string | undefined];
       return colocarTextoEnZona(nombre, g.e, g.posiciones[0]?.clave ?? null, exacta, al);
     }
-    if (g && preguntarAlSoltar(parte, al)) return;
     /* LA REGLA DEL ARRASTRE DESDE LA BANDEJA (Diego, 2026-10-23):
      *  - a un punto LIBRE: AGREGA esa posición, aunque el mismo logotipo ya
      *    esté en otro punto de la prenda (o de la misma fila, p. ej. espalda);
@@ -3129,7 +3225,7 @@ export function Editor({
   const marcarComoLogotipo = (clave: string) =>
     setQueVaElegido((m) => ({ ...m, [`${partida.id}:${renglon?.sku ?? ""}:${clave}`]: true }));
   const agregarOtroLogotipo = () => {
-    const libre = mapa.flatMap((x) => clavesDe(x)).find((c) => !renglon.elecciones[c]);
+    const libre = cajonParaEstacionar(mapa.map(clavesDe), renglon.elecciones);
     if (!libre) return;
     marcarComoLogotipo(libre);
     if (mismoLogo) {
@@ -3558,7 +3654,6 @@ export function Editor({
       return colocarTextoEnZona(nombre, eDesde, desde, exacta, al);
     }
     if (!q || q.claves.includes(desde)) return;
-    if (preguntarAlSoltar(parte, al, desde)) return;
     /* D2: a un pecho con sólo texto, el logotipo se muda a su clave de logotipo. */
     if (soloTextoEnParte(parte)) {
       const c = claveDeLogoLibre(parte);
@@ -3615,7 +3710,7 @@ export function Editor({
    * nada regrese tal cual; un logotipo ya subido nunca se quita al cerrar.
    * (El estado vive junto a `ventanaLogo`, antes de los retornos tempranos.) */
   const subirNuevoBordado = () => {
-    const libre = mapa.flatMap((x) => clavesDe(x)).find((c) => !renglon.elecciones[c]);
+    const libre = cajonParaEstacionar(mapa.map(clavesDe), renglon.elecciones);
     if (!libre || !caben) return;
     setPorReemplazar(null);
     setSelector(null);
@@ -3634,6 +3729,17 @@ export function Editor({
     setNuevoBordado(null);
     if (nuevo && c) {
       const e = renglon.elecciones[c];
+      /* EL TEXTO NUEVO YA TIENE LUGAR (v46, 2-dic): en la ventana, elegir «dónde
+       * va» mueve el texto del cajón a su clave (`moverTextoA`) y el cajón queda
+       * vacío. Eso no es «cerró sin subir nada»: el estudio se queda en el texto
+       * (antes volvía al enfoque anterior y la cámara seguía en otra zona). */
+      const movido = enfocada !== c && enfocada !== nuevo.enfocada ? enfocada : null;
+      const em = movido ? renglon.elecciones[movido] : undefined;
+      if ((!e || !conContenido(e)) && movido && em && conContenido(em)) {
+        setVerCompleta(null);
+        abrirTamanoEn(movido);
+        return;
+      }
       if (!e || !conContenido(e)) {
         /* Se cerró sin subir nada: el cajón vacío se va y todo queda como estaba. */
         if (e) quitarPosicion(partida.id, renglon.sku, c);
@@ -3878,6 +3984,163 @@ export function Editor({
             {`Ya van ${MAX_RENGLONES_POR_PRENDA} de ${MAX_RENGLONES_POR_PRENDA} renglones de texto en esta prenda: no cabe otro texto.`}
           </p>
         )}
+      </div>
+    ) : null;
+  /* EL EDITOR DEL TEXTO, UNO SOLO (v46, Diego 1-dic: «el texto se escribe dentro del
+   * estudio»): la clave, los renglones, la letra y el hilo. Lo usan el paso «¿Qué texto
+   * lleva?» (con la prenda que elige el lugar) y el panel del estudio, donde el lugar ya
+   * está elegido y la prenda del estudio es la vista en vivo (`enEstudio`). */
+  const editorDeTexto = (enEstudio: boolean) =>
+    el?.modo === "texto" ? (
+      <>
+        <ClaveDelTexto
+          opciones={opcionesDeClaveDeTexto(listaValida(lista))}
+          caben={clavesQueCaben(textosEnLaPrenda, enfocada)}
+          usados={usadosSinEsta}
+          valor={el.texto.clave ?? null}
+          onElegir={(clave) => {
+            const n = renglonesDeClave(clave);
+            const texto = el.texto.texto.split("\n").slice(0, n).join("\n");
+            setEleccion(partida.id, renglon.sku, enfocada, {
+              texto: { ...el.texto, clave, texto },
+            });
+            /* «Texto 1» toma el foco al elegir 1 o 2 renglones (v46, 1-dic): lo
+             * que la colaboradora teclea enseguida ya no se pierde en el botón. */
+            let intentos = 0;
+            const enfocar = () => {
+              const campo = document.querySelector<HTMLInputElement>(
+                '[data-testid="texto-renglon-1"]',
+              );
+              if (campo) campo.focus();
+              else if (++intentos < 20) requestAnimationFrame(enfocar);
+            };
+            requestAnimationFrame(enfocar);
+          }}
+        />
+        {!enEstudio &&
+          el.texto.clave &&
+          (() => {
+            const opciones = posicionesDeTextoPermitidas(candidatasDeTexto(), el.texto.clave);
+            const actual = opciones.some((o) => o.clave === enfocada);
+            return (
+              <div
+                className="mt-3 space-y-1.5"
+                role="group"
+                aria-label="¿Dónde va el texto?"
+                data-testid="donde-va-el-texto"
+                data-en-su-lugar={actual ? "si" : "no"}
+              >
+                {/* LA PRENDA ES EL CONTROL (23-nov tarde): las
+                 * posiciones se tocan sobre la foto en
+                 * `TextoCompleto` → `texto/PrendaDelTexto`. Aquí
+                 * sólo queda el hueco declarado y «Quitar». */}
+                {opciones.length === 0 ? (
+                  <p
+                    className="text-[12px] text-warning-foreground"
+                    data-testid="sin-posicion-de-texto"
+                  >
+                    Esta prenda no trae en el ERP una posición de texto en el pecho para{" "}
+                    {el.texto.clave}.
+                  </p>
+                ) : (
+                  /* Respaldo para lector de pantalla y teclado. */
+                  <ul className="sr-only">
+                    {opciones.map((o) => {
+                      const ocupada = o.clave !== enfocada && Boolean(renglon.elecciones[o.clave]);
+                      return (
+                        <li key={o.clave}>
+                          <button
+                            type="button"
+                            data-testid="posicion-del-texto"
+                            data-clave={o.clave}
+                            data-lado={o.lado}
+                            data-relacion={o.relacionConLogo}
+                            aria-pressed={o.clave === enfocada}
+                            disabled={ocupada}
+                            onClick={() => moverTextoA(o.clave)}
+                            className="press touch flex min-h-11 w-full flex-col items-start rounded-xl border border-border bg-card px-3 py-2 text-left aria-pressed:border-primary aria-pressed:bg-primary/10 disabled:opacity-50"
+                          >
+                            <span className="text-[13px] font-bold text-foreground">
+                              {etiquetaDeTexto(o)}
+                            </span>
+                            <span className="text-[11px] text-muted-foreground">
+                              {ocupada ? "Ya ocupada · " : ""}
+                              {o.descripcion.trim()} · {o.clave}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            );
+          })()}
+        {el.texto.clave && (
+          <TextoCompleto
+            asignacion={repartoDeLaPrenda.asignaciones.find((a) => a.posicion === enfocada) ?? null}
+            usadosEnLaPrenda={repartoDeLaPrenda.usados}
+            /* En el estudio la prenda del estudio es la vista en vivo y el
+             * lugar ya está elegido: sin prenda propia ni zonas. */
+            zonas={
+              enEstudio
+                ? undefined
+                : posicionesDeTextoPermitidas(candidatasDeTexto(), el.texto.clave).map((o) => ({
+                    clave: o.clave,
+                    descripcion: o.descripcion,
+                    lado: o.lado,
+                    relacion: o.relacionConLogo,
+                    ocupada: o.clave !== enfocada && Boolean(renglon.elecciones[o.clave]),
+                  }))
+            }
+            onMover={enEstudio ? undefined : moverTextoA}
+            sinVista={enEstudio}
+            el={el}
+            pos={pos}
+            lista={lista}
+            piezasPorTalla={Object.fromEntries(renglones.map((r) => [r.talla, r.cantidad]))}
+            anchoPorTallaCm={Object.fromEntries(
+              renglones.map((r) => {
+                const m = delErp.origen ? delErp.medidaEnTalla(enfocada, r.talla) : null;
+                /* W3 (Usp_ObtieneCaracteresTextosPrendas:37): con la
+                 * posición del ERP, sin ancho ni diámetro en la talla
+                 * el SP mide contra 13 cm, no contra el tope del
+                 * logotipo. Sin datos del ERP, el de siempre. */
+                return [
+                  r.talla,
+                  delErp.origen
+                    ? (m?.ancho ?? m?.diametro ?? ANCHO_POR_OMISION_CM)
+                    : (pos.maxCm ?? null),
+                ];
+              }),
+            )}
+            onCambiar={(texto) => setEleccion(partida.id, renglon.sku, enfocada, { texto })}
+          />
+        )}
+      </>
+    ) : null;
+  /* EL TEXTO EN EL PANEL DEL ESTUDIO (v46 · hallazgos 5 y 6): «+ Texto en el pecho», el
+   * punto verde y «Editar» abren aquí el editor; nunca sale del estudio. «Listo» lo
+   * pliega; sin nada escrito, «Cancelar» quita el texto vacío. */
+  const textoEnElEstudio =
+    el?.modo === "texto" ? (
+      <div className="menu-tam__texto mt-1" data-testid="texto-en-el-estudio">
+        <div className="menu-tam__cabeza">
+          <span className="menu-tam__etiqueta">Texto · {pos.nombre}</span>
+          <button
+            type="button"
+            className="tela-boton-hilo"
+            data-variante="suave"
+            data-testid="texto-listo"
+            onClick={() => {
+              if (!el.texto.texto.trim()) quitarPosicion(partida.id, renglon.sku, enfocada);
+              setTextoEnEstudio(null);
+            }}
+          >
+            {el.texto.texto.trim() ? "Listo" : "Cancelar"}
+          </button>
+        </div>
+        {editorDeTexto(true)}
       </div>
     ) : null;
   const zonaChica = pos.acercar || Boolean(zonaDeLaPosicion(pos));
@@ -4518,6 +4781,7 @@ export function Editor({
            * posición se decide en 4.2 y «Todavía sin logotipo» adelantaba un paso. */}
           {seccion === "que" &&
             paso !== 4 &&
+            !tarjetaDelLogo &&
             !(paso === 3 && !marcadas.some((x) => conContenido(renglon.elecciones[x.clave]))) && (
               <nav
                 className="estudio-que__posiciones"
@@ -4668,21 +4932,25 @@ export function Editor({
                   /* Con el arte del cliente ya subido el paso ES el estudio de
                    * arreglo (Diego, 2026-10-23): la pregunta ya se contestó. */
                   titulo={
-                    el.modo === "imagen" && el.arteDelCliente && !!el.logo
-                      ? "Arreglo del logotipo"
-                      : pendienteQueVa
-                        ? "¿Qué lleva esta posición?"
-                        : el.modo === "texto"
-                          ? "¿Qué texto lleva?"
-                          : "¿Qué logotipo lleva?"
+                    tarjetaDelLogo && el.modo === "imagen"
+                      ? "Así quedó tu logotipo"
+                      : el.modo === "imagen" && el.arteDelCliente && !!el.logo
+                        ? "Arreglo del logotipo"
+                        : pendienteQueVa
+                          ? "¿Qué lleva esta posición?"
+                          : el.modo === "texto"
+                            ? "¿Qué texto lleva?"
+                            : "¿Qué logotipo lleva?"
                   }
                   corto="Qué va"
                   ayuda={
-                    el.modo === "imagen" && el.arteDelCliente && !!el.logo
-                      ? "Cambia el fondo, la medida o el recorte; se guarda hasta el cierre."
-                      : !pendienteQueVa && el.modo === "texto"
-                        ? "Escribe el texto; la letra y el hilo salen del catálogo del ERP."
-                        : "Elige logotipo o texto."
+                    tarjetaDelLogo && el.modo === "imagen"
+                      ? undefined
+                      : el.modo === "imagen" && el.arteDelCliente && !!el.logo
+                        ? "Cambia el fondo, la medida o el recorte; se guarda hasta el cierre."
+                        : !pendienteQueVa && el.modo === "texto"
+                          ? "Escribe el texto; la letra y el hilo salen del catálogo del ERP."
+                          : "Elige logotipo o texto."
                   }
                   abierto={paso === 3}
                   hecho={contestado3}
@@ -4775,6 +5043,7 @@ export function Editor({
                           onRetener={setReteniendo}
                           onAlTamano={alTerminarElLogo}
                           onAvanceEnPantalla={setLogoConBotonPropio}
+                          onTarjetaEnPantalla={setTarjetaDelLogo}
                           saludados={saludados}
                           /* La elección es la fuente; el registro de la pantalla, respaldo. */
                           mapaLeido={el.mapaHilos ?? mapas[enfocada] ?? null}
@@ -4805,7 +5074,7 @@ export function Editor({
                           onAjusteDelBordado={(parche) =>
                             setEleccion(partida.id, renglon.sku, enfocada, parche)
                           }
-                          lugarElegido={pos.nombre}
+                          lugarElegido={enfocadaSinPosicion ? "Sin posición" : pos.nombre}
                           onSinLogotipo={cancelarOtroLogotipo}
                           /* EL VECTOR TAMBIÉN SE ANOTA CONTRA EL ARTE. Es lo que va
                            * dentro de la carpeta de Diseño, y sin esto se quedaba en
@@ -4841,132 +5110,7 @@ export function Editor({
                           }
                         />
                       ) : (
-                        <>
-                          <ClaveDelTexto
-                            opciones={opcionesDeClaveDeTexto(listaValida(lista))}
-                            caben={clavesQueCaben(textosEnLaPrenda, enfocada)}
-                            usados={usadosSinEsta}
-                            valor={el.texto.clave ?? null}
-                            onElegir={(clave) => {
-                              const n = renglonesDeClave(clave);
-                              const texto = el.texto.texto.split("\n").slice(0, n).join("\n");
-                              setEleccion(partida.id, renglon.sku, enfocada, {
-                                texto: { ...el.texto, clave, texto },
-                              });
-                            }}
-                          />
-                          {el.texto.clave &&
-                            (() => {
-                              const opciones = posicionesDeTextoPermitidas(
-                                candidatasDeTexto(),
-                                el.texto.clave,
-                              );
-                              const actual = opciones.some((o) => o.clave === enfocada);
-                              return (
-                                <div
-                                  className="mt-3 space-y-1.5"
-                                  role="group"
-                                  aria-label="¿Dónde va el texto?"
-                                  data-testid="donde-va-el-texto"
-                                  data-en-su-lugar={actual ? "si" : "no"}
-                                >
-                                  {/* LA PRENDA ES EL CONTROL (23-nov tarde): las
-                                   * posiciones se tocan sobre la foto en
-                                   * `TextoCompleto` → `texto/PrendaDelTexto`. Aquí
-                                   * sólo queda el hueco declarado y «Quitar». */}
-                                  {opciones.length === 0 ? (
-                                    <p
-                                      className="text-[12px] text-warning-foreground"
-                                      data-testid="sin-posicion-de-texto"
-                                    >
-                                      Esta prenda no trae en el ERP una posición de texto en el
-                                      pecho para {el.texto.clave}.
-                                    </p>
-                                  ) : (
-                                    /* Respaldo para lector de pantalla y teclado. */
-                                    <ul className="sr-only">
-                                      {opciones.map((o) => {
-                                        const ocupada =
-                                          o.clave !== enfocada &&
-                                          Boolean(renglon.elecciones[o.clave]);
-                                        return (
-                                          <li key={o.clave}>
-                                            <button
-                                              type="button"
-                                              data-testid="posicion-del-texto"
-                                              data-clave={o.clave}
-                                              data-lado={o.lado}
-                                              data-relacion={o.relacionConLogo}
-                                              aria-pressed={o.clave === enfocada}
-                                              disabled={ocupada}
-                                              onClick={() => moverTextoA(o.clave)}
-                                              className="press touch flex min-h-11 w-full flex-col items-start rounded-xl border border-border bg-card px-3 py-2 text-left aria-pressed:border-primary aria-pressed:bg-primary/10 disabled:opacity-50"
-                                            >
-                                              <span className="text-[13px] font-bold text-foreground">
-                                                {etiquetaDeTexto(o)}
-                                              </span>
-                                              <span className="text-[11px] text-muted-foreground">
-                                                {ocupada ? "Ya ocupada · " : ""}
-                                                {o.descripcion.trim()} · {o.clave}
-                                              </span>
-                                            </button>
-                                          </li>
-                                        );
-                                      })}
-                                    </ul>
-                                  )}
-                                </div>
-                              );
-                            })()}
-                          {el.texto.clave && (
-                            <TextoCompleto
-                              asignacion={
-                                repartoDeLaPrenda.asignaciones.find(
-                                  (a) => a.posicion === enfocada,
-                                ) ?? null
-                              }
-                              usadosEnLaPrenda={repartoDeLaPrenda.usados}
-                              zonas={posicionesDeTextoPermitidas(
-                                candidatasDeTexto(),
-                                el.texto.clave,
-                              ).map((o) => ({
-                                clave: o.clave,
-                                descripcion: o.descripcion,
-                                lado: o.lado,
-                                relacion: o.relacionConLogo,
-                                ocupada:
-                                  o.clave !== enfocada && Boolean(renglon.elecciones[o.clave]),
-                              }))}
-                              onMover={moverTextoA}
-                              el={el}
-                              pos={pos}
-                              lista={lista}
-                              piezasPorTalla={Object.fromEntries(
-                                renglones.map((r) => [r.talla, r.cantidad]),
-                              )}
-                              anchoPorTallaCm={Object.fromEntries(
-                                renglones.map((r) => {
-                                  const m = delErp.origen
-                                    ? delErp.medidaEnTalla(enfocada, r.talla)
-                                    : null;
-                                  /* W3 (Usp_ObtieneCaracteresTextosPrendas:37): con la
-                                   * posición del ERP, sin ancho ni diámetro en la talla
-                                   * el SP mide contra 13 cm, no contra el tope del
-                                   * logotipo. Sin datos del ERP, el de siempre. */
-                                  return [
-                                    r.talla,
-                                    delErp.origen
-                                      ? (m?.ancho ?? m?.diametro ?? ANCHO_POR_OMISION_CM)
-                                      : (pos.maxCm ?? null),
-                                  ];
-                                }),
-                              )}
-                              onCambiar={(texto) =>
-                                setEleccion(partida.id, renglon.sku, enfocada, { texto })
-                              }
-                            />
-                          )}
-                        </>
+                        <>{editorDeTexto(false)}</>
                       )}
                     </div>
                   )}
@@ -5146,31 +5290,37 @@ export function Editor({
                     </div>
                   )}
                   {/* Se esconde mientras el resultado o Hilos están a la vista:
-                   * ahí el único botón de avanzar es el suyo (Diego 2026-10-07). */}
-                  {!logoConBotonPropio && (
-                    <button
-                      type="button"
-                      disabled={!contestado3 || Boolean(limiteDelTexto?.bloquea)}
-                      title={limiteDelTexto?.motivo ?? undefined}
-                      onClick={irAlTamano}
-                      data-testid="siguiente-al-tamano"
-                      data-avanza="si"
-                      className="tela-boton-hilo flex-1 estudio-siguiente-grande"
-                    >
-                      Siguiente: dónde va
-                      <ArrowRight className="flecha size-5" strokeWidth={2.5} />
-                    </button>
-                  )}
-                  {limiteDelTexto?.motivo && (
-                    <p
-                      role={limiteDelTexto.bloquea ? "alert" : "status"}
-                      data-testid="limite-de-medida"
-                      data-bloquea={limiteDelTexto.bloquea ? "si" : "no"}
-                      className="w-full text-[13px] font-semibold text-destructive"
-                    >
-                      {limiteDelTexto.motivo}
-                    </p>
-                  )}
+                   * ahí el único botón de avanzar es el suyo (Diego 2026-10-07).
+                   * UNA SOLA BARRA ABAJO (DEFINIDO 2026-12-01 noche): el botón y su
+                   * motivo se pintan DENTRO de la barra de «Atrás» (ranura
+                   * `data-ranura-principal` de Paso3Bordado), no en bandeja aparte. */}
+                  {!logoConBotonPropio &&
+                    enLaBarra(
+                      <>
+                        {limiteDelTexto?.motivo && (
+                          <p
+                            role={limiteDelTexto.bloquea ? "alert" : "status"}
+                            data-testid="limite-de-medida"
+                            data-bloquea={limiteDelTexto.bloquea ? "si" : "no"}
+                            className="estudio-acciones__motivo text-[13px] font-semibold text-destructive"
+                          >
+                            {limiteDelTexto.motivo}
+                          </p>
+                        )}
+                        <button
+                          type="button"
+                          disabled={!contestado3 || Boolean(limiteDelTexto?.bloquea)}
+                          title={limiteDelTexto?.motivo ?? undefined}
+                          onClick={irAlTamano}
+                          data-testid="siguiente-al-tamano"
+                          data-avanza="si"
+                          className="tela-boton-hilo estudio-siguiente-grande"
+                        >
+                          Siguiente: dónde va
+                          <ArrowRight className="flecha size-5" strokeWidth={2.5} />
+                        </button>
+                      </>,
+                    )}
                 </div>
               )}
 
@@ -5251,155 +5401,184 @@ export function Editor({
                   )}
                   {/* «+ TEXTO EN EL PECHO» DENTRO DEL PANEL (v45, 30-nov): fuera de él
                    * quedaba tapado por «Tamaño y ajustes». Ninguna capacidad se pierde. */}
-                  {textoEnElPecho}
-                  <MenuDeTamano
-                    partidas={[partida]}
-                    lista={lista}
-                    resolverPosicion={(f) =>
-                      f.partidaId === partida.id &&
-                      f.clave === enfocada &&
-                      f.skus.includes(renglon.sku)
-                        ? pos
-                        : posicionDeClave(f.clave, f.skus[0])
-                    }
-                    seleccion={{ partidaId: partida.id, clave: enfocada, sku: renglon.sku }}
-                    onSeleccion={(s) => {
-                      setSku(s.sku);
-                      setEnfocada(s.clave);
-                    }}
-                    onCambiar={(fila, parche) =>
-                      aplicarEnFila(fila, parche).forEach((l) =>
-                        setEleccion(l.id, l.sku, l.posicion, l.parche, l.soloEsta),
-                      )
-                    }
-                    arteConMedidaDeTamano={arteConMedidaDeTamano}
-                    medidaEnTalla={delErp.medidaEnTalla}
-                    medidaViva={delErp.medidaViva}
-                    ruedaRef={ruedaMedidaRef}
-                    onAro={setAroFila}
-                    /* 2026-11-24 · El pedido Fast se marca en la hoja final (CarritoHoja), no aquí. */
-                    accionesDelInspector={(() => {
-                      const g = logotipos.find((x) =>
-                        x.posiciones.some((y) => y.clave === enfocada),
-                      );
-                      return g ? accionesDelLogotipo(g, "tamano") : null;
-                    })()}
-                    avisoDelInspector={(() => {
-                      /* «Pasar a Pecho izquierdo 1» es de LOGOTIPOS: con un texto
-                       * mandaba el texto a la clave del logotipo y lo pisaba
-                       * (Diego, 25-nov: «elimina el logotipo que ya había»). */
-                      if (renglon.elecciones[enfocada]?.modo === "texto") return null;
-                      const sub = subposicionDe(enfocada);
-                      return sub ? (
-                        /* COMPACTO (prod 24-nov: el aviso de 5 renglones empujaba
-                         * «Tamaño y ajustes» a desplazarse a 1536×730): el tope en
-                         * letra chica y el botón de un toque a la derecha; la
-                         * descripción del ERP va en el `title` (y en el menú del
-                         * punto, donde se eligió). Regla del tope:
-                         * `ManualMedidasEditor.cs:599-683`. */
-                        <p
-                          className="estudio-subposicion estudio-subposicion--linea"
-                          role="status"
-                          data-testid="aviso-subposicion"
-                          data-principal={sub.principal}
-                          title={sub.descripcion}
-                        >
-                          <span>
-                            <b>Subposición</b>
-                            {sub.maxCm != null &&
-                              ` · máx. ${sub.maxCm} cm${
-                                sub.maxPrincipal != null && sub.maxPrincipal !== sub.maxCm
-                                  ? ` (${sub.zona} 1: ${sub.maxPrincipal} cm)`
-                                  : ""
-                              }`}
-                          </span>
+                  {textoEnEstudio === enfocada && el?.modo === "texto"
+                    ? textoEnElEstudio
+                    : textoEnElPecho}
+                  {textoEnEstudio === enfocada && el?.modo === "texto" ? null : (
+                    <MenuDeTamano
+                      partidas={[partida]}
+                      lista={lista}
+                      resolverPosicion={(f) =>
+                        f.partidaId === partida.id &&
+                        f.clave === enfocada &&
+                        f.skus.includes(renglon.sku)
+                          ? pos
+                          : posicionDeClave(f.clave, f.skus[0])
+                      }
+                      seleccion={{ partidaId: partida.id, clave: enfocada, sku: renglon.sku }}
+                      onSeleccion={(s) => {
+                        setSku(s.sku);
+                        setEnfocada(s.clave);
+                      }}
+                      onCambiar={(fila, parche) =>
+                        aplicarEnFila(fila, parche).forEach((l) =>
+                          setEleccion(l.id, l.sku, l.posicion, l.parche, l.soloEsta),
+                        )
+                      }
+                      arteConMedidaDeTamano={arteConMedidaDeTamano}
+                      medidaEnTalla={delErp.medidaEnTalla}
+                      medidaViva={delErp.medidaViva}
+                      ruedaRef={ruedaMedidaRef}
+                      onAro={setAroFila}
+                      /* 2026-11-24 · El pedido Fast se marca en la hoja final (CarritoHoja), no aquí. */
+                      accionesDelInspector={(() => {
+                        const g = logotipos.find((x) =>
+                          x.posiciones.some((y) => y.clave === enfocada),
+                        );
+                        return g ? accionesDelLogotipo(g, "tamano") : null;
+                      })()}
+                      avisoDelInspector={(() => {
+                        /* «Pasar a Pecho izquierdo 1» es de LOGOTIPOS: con un texto
+                         * mandaba el texto a la clave del logotipo y lo pisaba
+                         * (Diego, 25-nov: «elimina el logotipo que ya había»). */
+                        if (renglon.elecciones[enfocada]?.modo === "texto") return null;
+                        const sub = subposicionDe(enfocada);
+                        /* «PECHO IZQUIERDO · CAMBIAR POSICIÓN EXACTA» (Diego, 2026-12-01
+                         * noche): soltar puso la principal; aquí se elige otra con el
+                         * mismo menú del punto que antes se abría al soltar. */
+                        const ex = exactaPorCambiar(enfocada);
+                        const cambiar = ex ? (
                           <button
                             type="button"
-                            className="tela-boton-hilo"
-                            data-variante="suave"
-                            data-testid="pasar-a-la-principal"
-                            onClick={() => moverA(enfocada, sub.principal)}
+                            className="estudio-cambiar-exacta"
+                            data-testid="cambiar-exacta"
+                            data-clave={ex.clave}
+                            data-zona={ex.zona}
+                            onClick={(ev) => {
+                              const r = ev.currentTarget.getBoundingClientRect();
+                              abrirCambiarExacta(ex.clave, r.left, r.bottom + 4);
+                            }}
                           >
-                            Pasar a {sub.zona} 1
+                            {ex.zona} · cambiar posición exacta
                           </button>
-                        </p>
-                      ) : null;
-                    })()}
-                    inspectorDeTexto={(() => {
-                      const et = renglon.elecciones[enfocada];
-                      if (et?.modo !== "texto") return null;
-                      const op = opcionesDeClaveDeTexto(listaValida(lista)).find(
-                        (o) => o.clave === et.texto.clave,
-                      );
-                      const lineas = et.texto.texto.split("\n").filter((x) => x.trim());
-                      return (
-                        <div className="menu-tam__texto" data-testid="inspector-del-texto">
-                          <div className="menu-tam__cabeza">
-                            <span className="menu-tam__etiqueta">Texto</span>
-                            <span
-                              className="menu-tam__medida"
-                              data-testid="clave-y-precio-del-texto"
-                            >
-                              {op
-                                ? `${op.renglones} ${op.renglones === 1 ? "renglón" : "renglones"} · ${op.clave} · ${
-                                    op.precio != null
-                                      ? `$${op.precio.toFixed(2)}/pza`
-                                      : "sin precio"
-                                  }`
-                                : "Sin clave"}
-                            </span>
-                          </div>
-                          {/* Compacto (1536×730): renglones y acciones en una fila,
-                           * así nada queda bajo la barra «Generar». */}
-                          <div className="menu-tam__texto-fila">
-                            <ol className="menu-tam__texto-lineas">
-                              {lineas.length ? (
-                                lineas.map((l, i) => <li key={i}>{l}</li>)
-                              ) : (
-                                <li className="menu-tam__texto-vacio">Sin escribir todavía</li>
-                              )}
-                            </ol>
-                            <div className="menu-tam__texto-acciones">
-                              <button
-                                type="button"
-                                className="tela-boton-hilo"
-                                data-variante="suave"
-                                data-testid="editar-texto"
-                                onClick={() => setAMano(3)}
+                        ) : null;
+                        if (!sub) return cambiar;
+                        return (
+                          <>
+                            {cambiar}
+                            {
+                              /* COMPACTO (prod 24-nov: el aviso de 5 renglones empujaba
+                               * «Tamaño y ajustes» a desplazarse a 1536×730): el tope en
+                               * letra chica y el botón de un toque a la derecha; la
+                               * descripción del ERP va en el `title` (y en el menú del
+                               * punto, donde se eligió). Regla del tope:
+                               * `ManualMedidasEditor.cs:599-683`. */
+                              <p
+                                className="estudio-subposicion estudio-subposicion--linea"
+                                role="status"
+                                data-testid="aviso-subposicion"
+                                data-principal={sub.principal}
+                                title={sub.descripcion}
                               >
-                                Editar
-                              </button>
-                              <button
-                                type="button"
-                                className="tela-boton-hilo"
-                                data-variante="suave"
-                                data-testid="quitar-texto"
-                                onClick={() => quitarPosicion(partida.id, renglon.sku, enfocada)}
+                                <span>
+                                  <b>Subposición</b>
+                                  {sub.maxCm != null &&
+                                    ` · máx. ${sub.maxCm} cm${
+                                      sub.maxPrincipal != null && sub.maxPrincipal !== sub.maxCm
+                                        ? ` (${sub.zona} 1: ${sub.maxPrincipal} cm)`
+                                        : ""
+                                    }`}
+                                </span>
+                                <button
+                                  type="button"
+                                  className="tela-boton-hilo"
+                                  data-variante="suave"
+                                  data-testid="pasar-a-la-principal"
+                                  onClick={() => moverA(enfocada, sub.principal)}
+                                >
+                                  Pasar a {sub.zona} 1
+                                </button>
+                              </p>
+                            }
+                          </>
+                        );
+                      })()}
+                      inspectorDeTexto={(() => {
+                        const et = renglon.elecciones[enfocada];
+                        if (et?.modo !== "texto") return null;
+                        const op = opcionesDeClaveDeTexto(listaValida(lista)).find(
+                          (o) => o.clave === et.texto.clave,
+                        );
+                        const lineas = et.texto.texto.split("\n").filter((x) => x.trim());
+                        return (
+                          <div className="menu-tam__texto" data-testid="inspector-del-texto">
+                            <div className="menu-tam__cabeza">
+                              <span className="menu-tam__etiqueta">Texto</span>
+                              <span
+                                className="menu-tam__medida"
+                                data-testid="clave-y-precio-del-texto"
                               >
-                                Quitar
-                              </button>
+                                {op
+                                  ? `${op.renglones} ${op.renglones === 1 ? "renglón" : "renglones"} · ${op.clave} · ${
+                                      op.precio != null
+                                        ? `$${op.precio.toFixed(2)}/pza`
+                                        : "sin precio"
+                                    }`
+                                  : "Sin clave"}
+                              </span>
+                            </div>
+                            {/* Compacto (1536×730): renglones y acciones en una fila,
+                             * así nada queda bajo la barra «Generar». */}
+                            <div className="menu-tam__texto-fila">
+                              <ol className="menu-tam__texto-lineas">
+                                {lineas.length ? (
+                                  lineas.map((l, i) => <li key={i}>{l}</li>)
+                                ) : (
+                                  <li className="menu-tam__texto-vacio">Sin escribir todavía</li>
+                                )}
+                              </ol>
+                              <div className="menu-tam__texto-acciones">
+                                <button
+                                  type="button"
+                                  className="tela-boton-hilo"
+                                  data-variante="suave"
+                                  data-testid="editar-texto"
+                                  onClick={() => setTextoEnEstudio(enfocada)}
+                                >
+                                  Editar
+                                </button>
+                                <button
+                                  type="button"
+                                  className="tela-boton-hilo"
+                                  data-variante="suave"
+                                  data-testid="quitar-texto"
+                                  onClick={() => quitarPosicion(partida.id, renglon.sku, enfocada)}
+                                >
+                                  Quitar
+                                </button>
+                              </div>
                             </div>
                           </div>
+                        );
+                      })()}
+                      plegadoDelInspector={
+                        <div className="empty:hidden">
+                          <AvisoDigitalizacion
+                            key={`${renglon.sku}:${enfocada}`}
+                            cargo={cargoEnfocado}
+                            tasaIva={tasaIva}
+                            compacto
+                          />
                         </div>
-                      );
-                    })()}
-                    plegadoDelInspector={
-                      <div className="empty:hidden">
-                        <AvisoDigitalizacion
-                          key={`${renglon.sku}:${enfocada}`}
-                          cargo={cargoEnfocado}
-                          tasaIva={tasaIva}
-                          compacto
-                        />
-                      </div>
-                    }
-                    resumen={`${marcadas.length} ${marcadas.length === 1 ? "posición" : "posiciones"} · talla ${renglon.talla}`}
-                    mismoLogo={
-                      marcadas.length > 1
-                        ? { activo: mismoLogo, onCambiar: () => setMismoLogo(!mismoLogo) }
-                        : undefined
-                    }
-                  />
+                      }
+                      resumen={`${marcadas.length} ${marcadas.length === 1 ? "posición" : "posiciones"} · talla ${renglon.talla}`}
+                      mismoLogo={
+                        marcadas.length > 1
+                          ? { activo: mismoLogo, onCambiar: () => setMismoLogo(!mismoLogo) }
+                          : undefined
+                      }
+                    />
+                  )}
                 </section>
               )}
               {paso !== 3 && paso !== 4 && (
@@ -5568,6 +5747,16 @@ export function Editor({
                   if (ev.pointerType === "touch") {
                     if (ev.isPrimary) dedosCamara.current.clear();
                     dedosCamara.current.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+                    /* Y si el SEGUNDO dedo es el que cae en el punto (v46, 2-dic: con
+                     * el escenario más alto los puntos quedan bajo los dedos), el
+                     * pellizco arranca aquí mismo; antes sólo arrancaba si el
+                     * segundo dedo caía en la foto y la cámara no se acercaba. */
+                    if (dedosCamara.current.size > 1) {
+                      if (presionPrenda.current) window.clearTimeout(presionPrenda.current.t);
+                      presionPrenda.current = null;
+                      ev.currentTarget.setPointerCapture?.(ev.pointerId);
+                      empezarGestoCamara(ev.currentTarget.getBoundingClientRect());
+                    }
                   }
                   return;
                 }
@@ -6302,6 +6491,7 @@ export function Editor({
                 type="button"
                 className="estudio-camara__nivel press inline-flex items-center gap-1"
                 onClick={() => setCamaraAbierta(true)}
+                title="Ctrl + rueda o pellizco para acercar"
                 data-testid="camara-abrir"
               >
                 <ZoomIn className="size-4" aria-hidden /> Zoom

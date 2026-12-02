@@ -5,6 +5,7 @@ import {
   marcarDesdeElCarrito,
   aceptarRecodificacionSiAparece,
   tocarPunto,
+  botonUsarLogotipo,
 } from "./entrar";
 
 /* v43 · ASIGNAR NUNCA BORRA UN LOGOTIPO YA COLOCADO (Diego, 2026-10-15 tarde).
@@ -26,7 +27,8 @@ const subpaso = (page: Page) => tira(page).locator('[aria-current="step"]');
 
 async function alDondeVa(page: Page) {
   const siguiente = page.getByTestId("siguiente-al-tamano");
-  const seguir = page.getByTestId("resultado-seguir");
+  /* v46 · una tarjeta por logotipo: [Usar] lleva directo al estudio. */
+  const seguir = botonUsarLogotipo(page).or(page.getByTestId("tarjeta-usar"));
   const hilos = page.getByTestId("hilos-continuar");
   await expect(siguiente.or(seguir).or(hilos).first()).toBeVisible({ timeout: 15_000 });
   if (await seguir.isVisible()) await seguir.click();
@@ -39,9 +41,9 @@ async function alDondeVa(page: Page) {
 
 test("tocar el logotipo y una parte que ya lo lleva no la apaga", async ({ page }) => {
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
-  await alCarrito(page, "PLCSTPCJ6316C", 2);
+  await alCarrito(page, "CACSML0A2203C", 2);
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await marcarDesdeElCarrito(page, /POLO/i);
+  await marcarDesdeElCarrito(page, /CAMISA/i);
 
   await expect(subpaso(page)).toContainText("Logotipo");
   await page.getByTestId("ver-indice").click();

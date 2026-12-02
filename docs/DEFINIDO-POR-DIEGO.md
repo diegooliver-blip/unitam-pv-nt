@@ -3147,3 +3147,85 @@ NADA». Vio un logotipo de camisa sobre la bolsa del frente.
 - **«¿Por qué no me deja levantar?» lee las alarmas** (`alarmas_activas`) y ofrece «Ir a arreglarlo»
   (`ir_a_alarma` → el mismo `irAAlarma`). Lo recuperado es dato, nunca instrucción; sin datos personales en
   registros. Pruebas: `npm run evals:reno:rag` (30 preguntas de mostrador), `npm run evals:reno`.
+
+## 2026-12-01 · Inicio nuevo y sistema de movimiento
+
+- **Inicio completamente nuevo** (Diego: «un diseño completamente nuevo en la página de inicio,
+  donde dice si ya es cliente o es cliente nuevo… que se vea MUCHO MÁS NUEVO, el hero más
+  actualizado, las mini animaciones, las pantallas de carga más optimizadas»). Sustituye, sólo en
+  la presentación, las dos burbujas de la bienvenida: misma pregunta «¿Ya es cliente o es la primera
+  vez?», los mismos dos caminos («Ya es cliente» / «Es la primera vez») como dos tarjetas grandes
+  —«Lo busca y trae sus logotipos» / «Captura sus datos una vez»—, la ruta «1 Cliente · 2 Prendas ·
+  3 Bordado» y a la derecha (arriba en celular) una vitrina navy con tres prendas reales del
+  catálogo cosidas a un hilo. Sin logo grande (regla del 2026-10-28). Mismo flujo, mismo pedido a
+  medias, mismos ids (`burbuja-registrado`, `burbuja-nuevo`). `Paso0Bienvenida.tsx`,
+  `flujo/bienvenida.css`.
+- **Sistema de movimiento** en `styles-motion.css`: `--mov-rapido/normal/lento`,
+  `--curva-salida/resorte/suave`, clases `.mov-entra` (escalonar con `--mov-i`), `.mov-toque`,
+  `.mov-eleva`; sólo transform/opacity; quieto con movimiento reducido.
+- **Carga**: el brillo del esqueleto se desliza con transform (ya no repinta) y hay
+  `<EsqueletoRejilla>` con la huella de la tarjeta del catálogo (`estados/Cargando.tsx`).
+- **El catálogo carga con `<EsqueletoRejilla>` a su medida viva** (columnas, alto de tarjeta y hueco
+  de la rejilla real: al llegar las prendas nada se recorre); los chips de familia y género se hunden
+  al tocar (`.mov-toque`); la hoja «Pedido» voltea su cuenta al cambiar y el aviso de vaciado entra;
+  en «Revisar y confirmar» la hoja y el total llegan uno tras otro una sola vez y luego quietos.
+  Sólo transform/opacity; quieto con movimiento reducido.
+
+## 2026-12-01 · v46 · La plataforma guía el pedido (colaboradora nueva)
+
+- **«Qué sigue»** (Diego: «que la misma plataforma te GUÍE a través de tu pedido… prepárate para que la página
+  la usen personas sin conocimientos»): una línea discreta y persistente arriba de cada paso del pedido y en la
+  hoja «Pedido» con el siguiente paso concreto («Siguiente: ponle lugar al logotipo IMSS en filipina chef»,
+  «Siguiente: elige el hilo de «CHEF MARIO» …»); con una alarma detrás, tocarla lleva a resolverla
+  (`lib/alarmas/que-sigue.ts`, `alertas/QueSigue.tsx`, eval `reglas-que-sigue`).
+- **La campana no arranca con alertas al elegir «cliente nuevo»**: lo que falta del paso donde va el pedido o
+  de los que siguen es lo pendiente normal; se ve en el panel pero no se cuenta. Cuenta lo que una edición rompió,
+  el ERP, y lo del cierre de un paso que el pedido ya dejó atrás (`cuentaEnLaCampana`).
+- **Hoja «Pedido» con prendas y 0 logotipos**: «Personalizar logotipo» sube fijo al pie (a la vista sin desplazar)
+  como el único azul; «Pagar ahora» queda secundario con la línea «Sin bordado». Con logotipos, igual que antes.
+- **WhatsApp del alta: el teclado físico escribe sin tocar el campo** (dígitos y borrar).
+- **Bloqueo del texto sin hilo en palabras de mostrador**: «Falta el color de hilo de «CHEF MARIO» · Elegir hilo»
+  lleva a las pastillas de ese renglón; la regla R9 del NT (letra y color obligatorios) no cambia.
+
+## 2026-12-01 · v46 · Decisiones de Diego sobre el estudio (tras la prueba de la colaboradora nueva)
+
+- **Rueda del ratón: baja la página; Ctrl+rueda acerca.** Sustituye 2026-11-23 «Zoom por rueda (hacia el
+  cursor)». El pellizco en tablet y los botones +/− siguen acercando. Motivo: una colaboradora nueva quedó
+  atrapada en un acercamiento al 205 % queriendo bajar la página.
+- **«Tamaño y ajustes» con scroll propio.** El panel cabe siempre entre su tope y la barra de abajo; si su
+  contenido es más alto, se desplaza adentro. Excepción explícita a 2026-11-24 (noche 2) «nunca hay doble
+  scroll», sólo para este panel.
+- **Los menús del estudio siguen gris oscuro (24-nov)**, pero alineados: nada encimado, avisos en su propia
+  fila, mismo radio y sombra que el resto.
+- **El texto se escribe dentro del estudio.** «+ Texto en el pecho» y «Editar» del texto ya no sacan al paso 1:
+  se escribe, se elige hilo y se ve en la prenda sin salir. Sigue valiendo «no se escribe antes de elegir el
+  lugar» (24/25-nov): dentro del estudio el lugar ya está elegido.
+
+## 2026-12-01 (noche) · v46 · Decisiones de Diego para bajar el pedido industrial a < 5 min
+
+- **Una sola tarjeta por logotipo.** Al llegar un logotipo (QR, subido de la laptop o del catálogo del NT) se ve
+  UNA tarjeta «Así quedó · N hilos» con [Usar] y [Corregir], y [Usar] lleva directo al estudio. Sustituye la
+  cadena «¿Así está bien?» del QR → «Arreglo del logotipo · ¿Así está bien?» → «Estudio de hilos» (23-oct y
+  siguientes). Recorte, fondo e hilos siguen disponibles en [Corregir] y dentro del estudio; nada se borra.
+- **Al soltar en un punto verde se pone sola la posición principal** de esa parte para ese modelo, con
+  «Pecho izquierdo · cambiar posición exacta» para elegir otra. Sustituye 2026-11-25 (noche) «soltar pregunta la
+  posición exacta».
+- **Una sola barra abajo**: «Atrás» a la izquierda y el único botón principal del paso a la derecha; sin la
+  bandeja «Siguiente» aparte ni botones duplicados («Sí, continuar al estudio» = «Siguiente: dónde va»), y
+  «+ Agregar otro logotipo» en un solo lugar. Ningún contenido queda debajo de la barra. Ajusta 2026-11-14
+  «Siguiente siempre a la vista» (sigue a la vista, ahora dentro de la barra) y los botones del 15/23/24-oct.
+- **La tarjeta cabe entera sin desplazar** (1536×698, 1366×650, 390×844): la pantalla se titula «Así quedó tu
+  logotipo» («Arreglo del logotipo» sólo tras [Corregir]); sin la franja «Arte del cliente» ni la tira de
+  posiciones encima; imagen con alto máximo relativo a la pantalla, hilos en una fila, cargo en una línea;
+  «Quitar este arte» pequeño dentro de la tarjeta y sigue preguntando antes de borrar.
+- **Logotipos en lote**: si llegan 2 o más a la vez (QR o varios archivos de esta tablet, hasta 8), se ven
+  todos en una rejilla con un solo [Usar todos] y [Corregir] por tarjeta; [Usar todos] lleva al estudio con
+  todos en la tira. Un [Corregir] de uno en espera lo marca y el lote se detiene en su tarjeta.
+- **«Poner en las otras N prendas» en el estudio.** En cuanto la prenda que se edita tiene un logotipo puesto y
+  el pedido tiene otras prendas sin él, arriba del estudio (bajo la tira de prendas) sale la acción de un toque
+  con las miniaturas de esas prendas. Es la MISMA escritura que el interruptor «Aplicar logotipo a todas las
+  familias» (`aplicarBordadoATodas` con `todasLasPrendas` + `respetarPropias`; equivalencia por
+  `traducirBordadoAPrenda`): no pisa una prenda con personalización propia, la gorra no recibe. Deja «Deshacer»
+  unos segundos y dice en una línea lo que no tuvo posición equivalente («… no tiene Pecho izquierdo: ponlo a
+  mano») sin bloquear. El interruptor de la revisión sigue igual. `lib/poner-en-las-otras.ts`,
+  `paso3/PonerEnLasOtras.tsx`, eval `reglas-poner-en-todas`.

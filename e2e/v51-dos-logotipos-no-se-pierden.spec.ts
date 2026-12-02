@@ -7,6 +7,8 @@ import {
   marcarDesdeElCarrito,
   selectorDelPunto,
   tocarPunto,
+  botonUsarLogotipo,
+  logotipoListo,
 } from "./entrar";
 
 /* v51 · CON DOS LOGOTIPOS SUBIDOS, 4.2 NO PIERDE NINGUNO (Diego, 2026-10-16).
@@ -41,16 +43,27 @@ async function subir(page: Page, color: string, nombre: string) {
     mimeType: "image/png",
     buffer: Buffer.from(dataUrl.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
 }
 
 async function alDondeVa(page: Page) {
   const siguiente = page.getByTestId("siguiente-al-tamano");
-  const seguir = page.getByTestId("resultado-seguir");
+  const seguir = botonUsarLogotipo(page);
   const hilos = page.getByTestId("hilos-continuar");
   await expect(siguiente.or(seguir).or(hilos).first()).toBeVisible({ timeout: 15_000 });
-  if (await seguir.isVisible()) await seguir.click();
-  if (await hilos.isVisible()) {
+  /* v46 (DEFINIDO 2026-12-01): [Usar] lleva directo al estudio; los hilos
+   * sólo salen si la pantalla aún los ofrece. */
+  if (await seguir.isVisible()) {
+    await seguir.click();
+    const hayHilos = await hilos
+      .waitFor({ state: "visible", timeout: 3000 })
+      .then(() => true)
+      .catch(() => false);
+    if (hayHilos) {
+      await expect(hilos).toBeEnabled({ timeout: 15_000 });
+      await hilos.click();
+    }
+  } else if (await hilos.isVisible()) {
     await expect(hilos).toBeEnabled({ timeout: 15_000 });
     await hilos.click();
   } else await siguiente.click();
@@ -62,9 +75,9 @@ async function alDondeVa(page: Page) {
 test("dos logotipos subidos: ningún toque de 4.2 borra uno sin preguntar", async ({ page }) => {
   test.setTimeout(420_000);
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
-  await alCarrito(page, "PLCSTPCJ6316C", 2);
+  await alCarrito(page, "CACSML0A2203C", 2);
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await marcarDesdeElCarrito(page, /POLO/i);
+  await marcarDesdeElCarrito(page, /CAMISA/i);
 
   await subir(page, "#c0392b", "logo-1.png");
   const bloque = page.getByTestId("otro-logotipo");

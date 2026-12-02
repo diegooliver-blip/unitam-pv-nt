@@ -5,6 +5,9 @@ import {
   clienteNuevo,
   cruzarElMarcado,
   cruzarUmbral,
+  aceptarLogotipo,
+  logotipoListo,
+  personalizarDelCarrito,
 } from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
 
@@ -27,7 +30,7 @@ test("resumen → LOGOTIPO → editar logotipo → recorte a mano invalida lo ge
   await clienteNuevo(page, "CLIENTE EDITAR LOGOTIPO");
   await alCarrito(page, "CACSML0A2203C");
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   const arte = await pngDeLogo(page, {
     ancho: 600,
     alto: 600,
@@ -42,9 +45,8 @@ test("resumen → LOGOTIPO → editar logotipo → recorte a mano invalida lo ge
     mimeType: "image/png",
     buffer: Buffer.from(arte.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
-  await page.getByTestId("resultado-seguir").click();
-  await page.getByTestId("hilos-continuar").click();
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
+  await aceptarLogotipo(page);
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
   await page.getByRole("button", { name: /Revisar y firmar/i }).click();
@@ -158,9 +160,8 @@ async function subirYGenerar(page: Page) {
     mimeType: "image/png",
     buffer: Buffer.from(arte.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
-  await page.getByTestId("resultado-seguir").click();
-  await page.getByTestId("hilos-continuar").click();
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
+  await aceptarLogotipo(page);
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
 }
@@ -198,7 +199,7 @@ test("desde el MENÚ del logo en el estudio de bordado: Editar logotipo → reco
   await clienteNuevo(page, "CLIENTE MENU EDITAR");
   await alCarrito(page, "CACSML0A2203C");
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   await subirYGenerar(page);
   await page.getByRole("button", { name: /Revisar y firmar/i }).click();
 
@@ -225,9 +226,9 @@ test("dos prendas con el mismo logo, sólo la OTRA generada: el aviso sale y amb
 }) => {
   test.slow();
   await clienteNuevo(page, "CLIENTE DOS PRENDAS EDITAR");
-  for (const sku of ["CACSML0A2203C", "CACSML0A2245C"]) await alCarrito(page, sku);
+  for (const sku of ["CACSML0A2203C", "PLCSTPCJ6341C"]) await alCarrito(page, sku);
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   await subirYGenerar(page);
   await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({
     timeout: 30_000,
@@ -319,7 +320,7 @@ test("dos prendas con el mismo logo, sólo la OTRA generada: el aviso sale y amb
       });
     await page.waitForTimeout(1500);
     await expect(ventana.getByTestId("estacion-de-bordado")).toHaveCount(0);
-    await expect(ventana.getByTestId("resultado-del-logotipo")).toHaveCount(0);
+    await expect(logotipoListo(ventana)).toHaveCount(0);
     const [a0, a1] = await arteDe();
     expect(a1).toBe(a0);
   }
@@ -355,7 +356,7 @@ test("flujo normal: la tira 1·2·3 se toca sin saltar GENERAR", async ({ page }
   await clienteNuevo(page, "CLIENTE TIRA NAVEGABLE");
   await alCarrito(page, "CACSML0A2203C");
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   /* En 4.1 sin logotipo: «3» no abre y dice por qué. */
   await expect(page.getByTestId("subpaso-ir-logotipo")).toHaveAttribute("aria-current", "step");
   await page.getByTestId("subpaso-ir-revisar").dispatchEvent("click");
@@ -385,7 +386,7 @@ test.fixme("sin la foto original: el botón deshabilitado dice por qué", async 
   await clienteNuevo(page, "CLIENTE SIN FOTO ORIGINAL");
   await alCarrito(page, "CACSML0A2203C");
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   await subirYGenerar(page);
   await page.getByRole("button", { name: /Revisar y firmar/i }).click();
   await expect(page.getByTestId("hoja-personalizar-prenda").first()).toBeVisible();

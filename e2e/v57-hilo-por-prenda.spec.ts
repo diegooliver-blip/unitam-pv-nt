@@ -1,5 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
-import { alCarrito, alTamanoEnLaPrenda, clienteNuevo, cruzarElMarcado } from "./entrar";
+import {
+  alCarrito,
+  alTamanoEnLaPrenda,
+  clienteNuevo,
+  cruzarElMarcado,
+  aceptarLogotipo,
+  logotipoListo,
+  personalizarDelCarrito,
+} from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
 
 /* v57 · COLOR DE HILO DEL BORDADO POR PRENDA (Diego, 2026-10-21). En la hoja
@@ -49,7 +57,7 @@ test("cambiar el hilo de un color en la hoja: ficha con clave nueva e imagen rec
   await alCarrito(page, "CACSML0A2203C");
 
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   /* Placa roja con figura al centro (`logo-de-prueba.ts`). */
   const arte = await pngDeLogo(page, {
     ancho: 600,
@@ -65,9 +73,8 @@ test("cambiar el hilo de un color en la hoja: ficha con clave nueva e imagen rec
     mimeType: "image/png",
     buffer: Buffer.from(arte.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
-  await page.getByTestId("resultado-seguir").click();
-  await page.getByTestId("hilos-continuar").click();
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
+  await aceptarLogotipo(page);
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
   await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({

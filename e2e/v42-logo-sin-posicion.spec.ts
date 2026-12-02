@@ -4,6 +4,7 @@ import {
   clienteNuevo,
   marcarDesdeElCarrito,
   aceptarRecodificacionSiAparece,
+  botonUsarLogotipo,
 } from "./entrar";
 
 /* v42 · EL LOGOTIPO SIN POSICIÓN SOBREVIVE A SALIR DEL ESTUDIO (2026-10-15).
@@ -25,7 +26,7 @@ const subpaso = (page: Page) => tira(page).locator('[aria-current="step"]');
 /** Del 4.1 con el logotipo elegido, a 4.2 «Dónde va». */
 async function alDondeVa(page: Page) {
   const siguiente = page.getByTestId("siguiente-al-tamano");
-  const seguir = page.getByTestId("resultado-seguir");
+  const seguir = botonUsarLogotipo(page);
   const hilos = page.getByTestId("hilos-continuar");
   await expect(siguiente.or(seguir).or(hilos).first()).toBeVisible({ timeout: 15_000 });
   if (await seguir.isVisible()) await seguir.click();

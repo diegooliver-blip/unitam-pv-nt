@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { cruzarElMarcado } from "./entrar";
+import { cruzarElMarcado, logotipoListo } from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
@@ -19,7 +19,7 @@ test.beforeEach(() => {
  * solo (estación → resultado); el compilador manual que prueban estos casos
  * se abre con «Corregir algo». */
 async function abrirCorreccion(page: Page) {
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 45_000 });
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 45_000 });
   await page.getByRole("button", { name: "Corregir algo" }).click();
 }
 

@@ -1,3 +1,5 @@
+import { resaltarControl } from "@/lib/alarmas/ir";
+import { QueSigue } from "@/components/alertas/QueSigue";
 import { useEffect, useState } from "react";
 import { ArrowRight, TriangleAlert } from "lucide-react";
 import { AVISO_CORTE_EN_POSICION, tallasConCorteEnConflicto } from "@/lib/manga-del-renglon";
@@ -23,6 +25,7 @@ import { ProveedorArteEnCurso, useArteEnCursoDelPaso } from "./paso3/arte-en-cur
 import { fotoDe } from "@/lib/fotos";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { PosicionSinLogotipo } from "./paso3/PosicionSinLogotipo";
+import { PonerEnLasOtras } from "./paso3/PonerEnLasOtras";
 import { logotipoParaAsignar, posicionesVacias, type PosicionVacia } from "@/lib/posiciones-vacias";
 import { bancoDelPedido, huellaDeLogotipo } from "@/lib/banco-de-logotipos";
 import type { Partida } from "@/lib/calculo";
@@ -260,6 +263,10 @@ export function Paso3Bordado({
         ]),
       ]
     : [];
+  /* v46 · hallazgo 7: el bloqueo de letra/color del NT (R9, UscPedidosEdit.cs:
+   * 1868-1888) sigue igual; sólo se dice en lenguaje de mostrador y lleva al
+   * control: «Falta el color de hilo de "CHEF MARIO" · Elegir hilo». */
+  const faltaEnTexto = partida ? loQueFaltaEnTexto(bordadosDe(partida)) : null;
   /* Medida libre fuera del bastidor (Diego, 2026-10-15; `lib/medida-libre.ts`).
    * Desde el 2026-11-24 (Diego, orden 11) vuelve a apagar «Generar» con la razón. */
   const fueraDelBastidor = partida ? medidasFueraDelBastidor([partida]) : [];
@@ -518,6 +525,9 @@ export function Paso3Bordado({
               )}
             </nav>
           )}
+          {/* «Poner en las otras N prendas» (v46, 2026-12-01): el mismo copiado que
+           * el interruptor de la revisión, a un toque y a la vista en el estudio. */}
+          {enEstudio && partida && <PonerEnLasOtras origen={partida} />}
           {porCambiar && (
             <ConfirmarAccion
               titulo={`¿Reiniciar la asignación de ${porCambiar.descripcion || porCambiar.modelo}? Lleva ${logosAsignados(porCambiar)} ${logosAsignados(porCambiar) === 1 ? "logotipo puesto" : "logotipos puestos"}.`}
@@ -573,67 +583,97 @@ export function Paso3Bordado({
                   </span>
                 </p>
               )}
-              <div className="flex flex-wrap items-center gap-3">
+              {/* UNA SOLA BARRA ABAJO (DEFINIDO 2026-12-01 noche): «Atrás» a la
+               * izquierda, la ayuda en medio y el ÚNICO botón principal del paso a
+               * la derecha. En «Logotipo» ese botón («Siguiente: dónde va») lo
+               * pinta el Editor DENTRO de esta ranura (portal); en el estudio es
+               * «Generar». Ya no hay bandeja «Siguiente» aparte. */}
+              <div className="estudio-acciones__fila">
                 {!enHilos && <BotonAtras onClick={() => volverComoElNavegador(onAtras)} />}
-                {/* «Generar» aparece solo cuando ya hay qué generar (rediseño). */}
-                {listos && enEstudio && (
-                  <button
-                    type="button"
-                    /* Un logotipo que espera posición ya no apaga «Generar»
-                     * (Diego, 2026-10-23): el sistema lo coloca solo antes. */
-                    disabled={
-                      !listos ||
-                      bloqueosTexto.length > 0 ||
-                      fueraDelBastidor.length > 0 ||
-                      impidePrenda.length > 0
-                    }
-                    data-testid="generar-bordado"
-                    onClick={() => {
-                      /* Primero se pregunta por cada posición marcada sin logotipo. */
-                      const vacias = posicionesVacias(partida);
-                      if (vacias.length > 0) return setPorPreguntar(vacias);
-                      generar();
-                    }}
-                    data-avanza="si"
-                    className="tela-boton-hilo estudio-generar flex-1"
-                  >
-                    Generar mi bordado personalizado
-                  </button>
-                )}
+                <div className="estudio-acciones__medio">
+                  {/* «Qué sigue» en la barra: sólo en pantallas bajas (laptop de
+                   * Diego, 1536×730), donde arriba le quitaba ~50 px a la prenda
+                   * (v46, 2-dic). El CSS decide cuál de las dos se ve. */}
+                  {enEstudio && <QueSigue enBarra className="justify-center" />}
+                  {listos && enEstudio && bloqueosTexto.length > 0 && (
+                    <p
+                      role="status"
+                      data-testid="texto-bloquea-generar"
+                      className="estudio-acciones__ayuda mt-2 text-center text-xs font-semibold text-destructive"
+                    >
+                      {faltaEnTexto ? (
+                        <>
+                          Falta {faltaEnTexto.que === "hilo" ? "el color de hilo" : "la letra"} de «
+                          {faltaEnTexto.texto}»{" "}
+                          <button
+                            type="button"
+                            data-testid="texto-ir-a-lo-que-falta"
+                            onClick={() => irALoQueFaltaEnTexto(faltaEnTexto.renglon)}
+                            className="press ml-1 inline-flex min-h-11 items-center rounded-full border border-destructive px-3 font-bold underline-offset-2"
+                          >
+                            {faltaEnTexto.que === "hilo" ? "Elegir hilo" : "Elegir letra"}
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          Antes de generar, corrige el texto: {bloqueosTexto[0]}
+                          {bloqueosTexto.length > 1 ? ` (y ${bloqueosTexto.length - 1} más)` : ""}
+                        </>
+                      )}
+                    </p>
+                  )}
+                  {listos && enEstudio && fueraDelBastidor.length > 0 && (
+                    <p
+                      role="alert"
+                      data-testid="medida-avisa-generar"
+                      className="estudio-acciones__ayuda mt-2 text-center text-xs font-semibold text-destructive"
+                    >
+                      {fueraDelBastidor[0]!.que} {AVISO_NO_CONTINUA}
+                    </p>
+                  )}
+                  {ayudaVacia && (
+                    <p
+                      role="status"
+                      data-testid="ayuda-elige-algo"
+                      className="estudio-acciones__ayuda estudio-acciones__ayuda--vacio mt-2 text-center text-xs font-semibold text-muted-foreground"
+                    >
+                      {ayudaVacia === "lugar"
+                        ? subpaso === "logotipo"
+                          ? /* La pastilla ya dice el lugar: falta tocar «Siguiente». */
+                            "Toca «Siguiente: dónde va» para continuar."
+                          : "Elige en qué lugar de la prenda va para continuar."
+                        : "Elige un logotipo o escribe un texto."}
+                    </p>
+                  )}
+                </div>
+                <div className="estudio-acciones__principal" data-ranura-principal>
+                  {/* «Generar» aparece solo cuando ya hay qué generar (rediseño). */}
+                  {listos && enEstudio && (
+                    <button
+                      type="button"
+                      /* Un logotipo que espera posición ya no apaga «Generar»
+                       * (Diego, 2026-10-23): el sistema lo coloca solo antes. */
+                      disabled={
+                        !listos ||
+                        bloqueosTexto.length > 0 ||
+                        fueraDelBastidor.length > 0 ||
+                        impidePrenda.length > 0
+                      }
+                      data-testid="generar-bordado"
+                      onClick={() => {
+                        /* Primero se pregunta por cada posición marcada sin logotipo. */
+                        const vacias = posicionesVacias(partida);
+                        if (vacias.length > 0) return setPorPreguntar(vacias);
+                        generar();
+                      }}
+                      data-avanza="si"
+                      className="tela-boton-hilo estudio-generar"
+                    >
+                      Generar mi bordado personalizado
+                    </button>
+                  )}
+                </div>
               </div>
-              {listos && enEstudio && bloqueosTexto.length > 0 && (
-                <p
-                  role="status"
-                  data-testid="texto-bloquea-generar"
-                  className="estudio-acciones__ayuda mt-2 text-center text-xs font-semibold text-destructive"
-                >
-                  Antes de generar, corrige el texto: {bloqueosTexto[0]}
-                  {bloqueosTexto.length > 1 ? ` (y ${bloqueosTexto.length - 1} más)` : ""}
-                </p>
-              )}
-              {listos && enEstudio && fueraDelBastidor.length > 0 && (
-                <p
-                  role="alert"
-                  data-testid="medida-avisa-generar"
-                  className="estudio-acciones__ayuda mt-2 text-center text-xs font-semibold text-destructive"
-                >
-                  {fueraDelBastidor[0]!.que} {AVISO_NO_CONTINUA}
-                </p>
-              )}
-              {ayudaVacia && (
-                <p
-                  role="status"
-                  data-testid="ayuda-elige-algo"
-                  className="estudio-acciones__ayuda estudio-acciones__ayuda--vacio mt-2 text-center text-xs font-semibold text-muted-foreground"
-                >
-                  {ayudaVacia === "lugar"
-                    ? subpaso === "logotipo"
-                      ? /* La pastilla ya dice el lugar: falta tocar «Siguiente». */
-                        "Toca «Siguiente: dónde va» para continuar."
-                      : "Elige en qué lugar de la prenda va para continuar."
-                    : "Elige un logotipo o escribe un texto."}
-                </p>
-              )}
               {/* Sin leyendas en el estudio (Diego, 2026-10-20): el botón dice lo que hace. */}
             </div>
           )}
@@ -641,4 +681,42 @@ export function Paso3Bordado({
       )}
     </div>
   );
+}
+
+/** El primer renglón de texto sin hilo (o sin letra), con su texto, para
+ *  decir el bloqueo del NT en palabras de mostrador. */
+function loQueFaltaEnTexto(
+  elecciones: readonly {
+    modo: string;
+    texto: {
+      texto: string;
+      hiloClave: string | null;
+      tipoLetra: string | null;
+      porRenglon?: readonly { hiloClave: string | null; tipoLetra: string | null }[] | undefined;
+    };
+  }[],
+): { que: "hilo" | "letra"; texto: string; renglon: number } | null {
+  for (const e of elecciones) {
+    if (e.modo !== "texto") continue;
+    /* Igual que `bloqueosDeTextos`: los renglones con texto, hasta tres. */
+    const lineas = e.texto.texto
+      .split("\n")
+      .map((r) => r.trim())
+      .filter((r) => r !== "");
+    for (let i = 0; i < lineas.length && i < 3; i++) {
+      const linea = lineas[i]!;
+      const propio = e.texto.porRenglon?.[i];
+      if (!(propio?.hiloClave ?? e.texto.hiloClave))
+        return { que: "hilo", texto: linea, renglon: i + 1 };
+      if (!(propio?.tipoLetra ?? e.texto.tipoLetra))
+        return { que: "letra", texto: linea, renglon: i + 1 };
+    }
+  }
+  return null;
+}
+
+/** Lleva al control del renglón (las pastillas de hilo) con el mismo resalte
+ *  que «Ir a arreglarlo» (`resaltarControl`, v45). */
+function irALoQueFaltaEnTexto(renglon: number) {
+  resaltarControl({ pantalla: "aqui", control: `hilo-renglon-${renglon}` });
 }

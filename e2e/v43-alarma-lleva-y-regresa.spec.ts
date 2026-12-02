@@ -9,6 +9,8 @@ import {
   alTamanoEnLaPrenda,
   subPasoDelCierre,
   firmarElBordado,
+  logotipoListo,
+  personalizarDelCarrito,
 } from "./entrar";
 
 /* v43 · LA ALARMA LLEVA A RESOLVER Y REGRESA (Diego, 2026-10-15 noche).
@@ -35,7 +37,7 @@ async function conBordadoSinGenerar(page: Page) {
   await alCarrito(page, "CACSML0A2203C");
 
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();
   await claveDelTextoSiFalta(page);
@@ -56,7 +58,7 @@ async function caeEnGenerar(page: Page) {
   await expect(page.getByTestId("barra-resolviendo")).toContainText(/Resolviendo/);
   await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("button", { name: /GENERAR MI BORDADO/i })).toBeVisible();
-  await expect(page.getByTestId("resultado-del-logotipo")).toHaveCount(0);
+  await expect(logotipoListo(page)).toHaveCount(0);
   await expect(page.getByTestId("de-donde-sale")).toHaveCount(0);
 }
 

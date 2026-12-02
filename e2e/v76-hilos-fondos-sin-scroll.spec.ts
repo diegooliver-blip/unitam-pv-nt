@@ -1,5 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
-import { abrirTalla, abrirZoomYFondo, clienteNuevo, cruzarElMarcado } from "./entrar";
+import {
+  abrirTalla,
+  abrirZoomYFondo,
+  clienteNuevo,
+  cruzarElMarcado,
+  botonUsarLogotipo,
+  logotipoListo,
+  botonCorregirLogotipo,
+} from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
 
 /* v76 · LOS FONDOS EN EL ESTUDIO DE LOS HILOS, SIN DESPLAZAR (2026-11-13).
@@ -32,7 +40,7 @@ async function alEstudioDeHilos(page: Page) {
     mimeType: "image/png",
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
 }
 
 for (const [w, h] of [
@@ -47,7 +55,7 @@ for (const [w, h] of [
     test.setTimeout(240_000);
     await page.setViewportSize({ width: w, height: h });
     await alEstudioDeHilos(page);
-    await page.getByTestId("resultado-seguir").click();
+    await botonUsarLogotipo(page).click();
     await expect(page.getByTestId("seccion-de-hilos-paso3")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId("hilos-continuar")).toBeEnabled({ timeout: 30_000 });
     await page.waitForTimeout(1200);
@@ -146,12 +154,12 @@ test("«Volver» de los hilos abiertos desde el arreglo regresa al arreglo", asy
   test.skip(info.project.name !== "horizontal-1920x1080", "una vez basta");
   test.setTimeout(240_000);
   await alEstudioDeHilos(page);
-  await page.getByTestId("resultado-corregir").click();
+  await botonCorregirLogotipo(page).click();
   await expect(page.getByTestId("estudio-de-arreglo")).toBeVisible({ timeout: 15_000 });
   await page.getByTestId("arreglo-hilos-y-fondo").click();
   await expect(page.getByTestId("seccion-de-hilos-paso3")).toBeVisible({ timeout: 30_000 });
   await page.getByTestId("hilos-volver").click();
   await expect(page.getByTestId("estudio-de-arreglo")).toBeVisible();
-  await expect(page.getByTestId("resultado-del-logotipo")).toHaveCount(0);
+  await expect(logotipoListo(page)).toHaveCount(0);
   await expect(page.getByTestId("seccion-de-hilos-paso3")).toHaveCount(0);
 });

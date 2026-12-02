@@ -6,8 +6,8 @@ test("carrito: «Editar logotipo nuevo» bajo la lista; resumen: carrusel con mi
   test.slow();
   await clienteNuevo(page, "CLIENTE CAPTURA");
   await alCarrito(page, "CACSMC0A2979C", 1);
-  await alCarrito(page, "BAISTCBA6830U", 3);
-  await alCarrito(page, "PLCSCR0A3715U", 2);
+  await alCarrito(page, "BAISMC0C4210U", 3);
+  await alCarrito(page, "PLCSTPCJ6301C", 2);
   await page.getByTestId("ver-pedido-y-continuar").click();
   const hoja = page.getByTestId("panel-del-pedido");
   await expect(hoja).toBeVisible();

@@ -8,6 +8,8 @@ import {
   cruzarElMarcado,
   entrar,
   firmarElBordado,
+  botonUsarLogotipo,
+  logotipoListo,
 } from "./entrar";
 
 /* v75 · LA VISTA BORDADA HD (Diego, 2026-11-13: «que todos los logotipos se
@@ -47,11 +49,22 @@ async function simularArteDelNT(page: Page) {
 
 async function alDondeVa(page: Page) {
   const siguiente = page.getByTestId("siguiente-al-tamano");
-  const seguir = page.getByTestId("resultado-seguir");
+  const seguir = botonUsarLogotipo(page);
   const hilos = page.getByTestId("hilos-continuar");
   await expect(siguiente.or(seguir).or(hilos).first()).toBeVisible({ timeout: 30_000 });
-  if (await seguir.isVisible()) await seguir.click();
-  if (await hilos.isVisible()) {
+  /* v46 (DEFINIDO 2026-12-01): [Usar] lleva directo al estudio; los hilos
+   * sólo salen si la pantalla aún los ofrece. */
+  if (await seguir.isVisible()) {
+    await seguir.click();
+    const hayHilos = await hilos
+      .waitFor({ state: "visible", timeout: 3000 })
+      .then(() => true)
+      .catch(() => false);
+    if (hayHilos) {
+      await expect(hilos).toBeEnabled({ timeout: 15_000 });
+      await hilos.click();
+    }
+  } else if (await hilos.isVisible()) {
     await expect(hilos).toBeEnabled({ timeout: 15_000 });
     await hilos.click();
   } else await siguiente.click();
@@ -72,7 +85,7 @@ async function hastaElEstudio(page: Page, origen: "cliente" | "nt", nombre: stri
       mimeType: "image/png",
       buffer: PNG,
     });
-    await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
+    await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
   } else {
     await page.getByTestId("ver-indice").click();
     await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");

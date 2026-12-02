@@ -1,5 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
-import { altaRapida, abrirTalla, cruzarElMarcado, entrar, tocarPunto } from "./entrar";
+import {
+  altaRapida,
+  abrirTalla,
+  cruzarElMarcado,
+  entrar,
+  tocarPunto,
+  aceptarLogotipo,
+  logotipoListo,
+} from "./entrar";
 
 /* ESTUDIO DE BORDADO · 24-nov noche (Diego):
  * (A) «Tamaño y ajustes» abierto por omisión al colocar, y se respeta cerrarlo.
@@ -62,9 +70,8 @@ test("v78: ajustes abiertos, pista chica y el zoom siempre regresa", async ({ pa
     mimeType: "image/png",
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
-  await page.getByTestId("resultado-seguir").click();
-  await page.getByTestId("hilos-continuar").click();
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 60_000 });
+  await aceptarLogotipo(page);
 
   /* (B) La pista: visible, letra chica, a lo más 2 renglones. */
   const pista = page.getByTestId("ayuda-puntos");
@@ -106,9 +113,11 @@ test("v78: ajustes abiertos, pista chica y el zoom siempre regresa", async ({ pa
     expect(e, via).toEqual(quieta);
   };
 
-  /* Rueda. */
+  /* Ctrl+rueda (DEFINIDO 2026-12-01: la rueda sola baja la página). */
   await page.mouse.move(b.x + b.width / 2, b.y + b.height * 0.35);
+  await page.keyboard.down("Control");
   for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -200);
+  await page.keyboard.up("Control");
   await page.waitForTimeout(800);
   expect((await estado(page)).escala).toBeGreaterThan(1.5);
   await foto(page, "02-rueda", info);

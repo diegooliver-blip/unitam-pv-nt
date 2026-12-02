@@ -6,6 +6,7 @@ import {
   clienteNuevo,
   cruzarElMarcado,
   sinCompuertaPorOmision,
+  personalizarDelCarrito,
 } from "./entrar";
 
 /* v95 · TEXTO NUEVO DINÁMICO (Diego, 24-nov vuelta 5). Prenda con TRES
@@ -82,7 +83,7 @@ for (const vista of ["propia", "1536x730"] as const)
     );
     await page.reload();
     await page.getByTestId("ver-pedido-y-continuar").click();
-    await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+    await personalizarDelCarrito(carrito(page)).click();
     await page.waitForTimeout(1200);
     /* «+ Texto en el pecho» vive en el estudio (v44 · P6): ya no se regresa a «Logotipo». */
     await page.getByTestId("agregar-texto").click();
@@ -121,7 +122,10 @@ for (const vista of ["propia", "1536x730"] as const)
     const marco = page.getByTestId("texto-previa");
     const b = (await marco.boundingBox())!;
     await page.mouse.move(b.x + b.width * 0.2, b.y + b.height * 0.2);
+    /* Ctrl+rueda acerca; la rueda sola baja la página (DEFINIDO 2026-12-01). */
+    await page.keyboard.down("Control");
     await page.mouse.wheel(0, -300);
+    await page.keyboard.up("Control");
     await expect
       .poll(async () => Number(await prenda.getAttribute("data-zoom")))
       .toBeGreaterThan(1.4);
