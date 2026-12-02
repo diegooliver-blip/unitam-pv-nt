@@ -3121,23 +3121,28 @@ export function Editor({
         r.clave !== desde &&
         (!conContenido(renglon.elecciones[r.clave]) || estacionadas.has(r.clave)),
     );
-  /** SOLTAR = PREGUNTAR LA POSICIÓN EXACTA (Diego, 2026-11-25 noche). En una
-   *  zona sin logotipo con varias subposiciones de logotipo, el menú del punto
-   *  (las 6 más usadas, DEFINIDO 24-nov) se abre donde cayó el dedo. */
-  const preguntarAlSoltar = (
-    parte: string,
-    al: { x: number; y: number } | undefined,
-    desde: string | null = null,
-  ) => {
-    const [nombre, exacta] = parte.split("#") as [string, string | undefined];
-    if (!al || exacta || logoEnParte(parte) || soloTextoEnParte(parte)) return false;
-    if (logoLibresDelPunto(parte, desde).length < 2) return false;
+  /** SOLTAR = LA PRINCIPAL, CON «CAMBIAR POSICIÓN EXACTA» (Diego, 2026-12-01
+   *  noche; sustituye «soltar pregunta la posición exacta» del 25-nov). Soltar
+   *  ya no abre el menú: el logotipo cae en la principal de la zona para ese
+   *  modelo (`activar` → `principalDeLaZona`). La pregunta de antes se volvió
+   *  este enlace del panel: abre el MISMO menú («¿En cuál posición exacta?»),
+   *  con la actual marcada, y elegir otra la mueve (`moverA`). */
+  const exactaPorCambiar = (clave: string) => {
+    const e = renglon.elecciones[clave];
+    if (!clave || e?.modo !== "imagen" || estacionadas.has(clave)) return null;
+    const zona = filaDeClave(clave)?.nombre;
+    if (!zona || logoLibresDelPunto(zona, clave).length === 0) return null;
+    return { clave, zona };
+  };
+  const abrirCambiarExacta = (clave: string, x: number, y: number) => {
+    const ex = exactaPorCambiar(clave);
+    if (!ex) return;
+    const { zona } = ex;
     setSinPrincipal(null);
     setMenuCtx(null);
     setMenuLupa(null);
     setMenuTodas(false);
-    setMenuPunto({ parte, nombre, x: al.x, y: al.y, desde: desde ?? undefined, soltado: "logo" });
-    return true;
+    setMenuPunto({ parte: zona, nombre: zona, x, y, desde: clave, soltado: "logo" });
   };
   const soltarLogotipoEn = (huella: string, parte: string, x?: number, y?: number) => {
     const al = x != null && y != null ? { x, y } : undefined;
@@ -3154,7 +3159,6 @@ export function Editor({
       const [nombre, exacta] = parte.split("#") as [string, string | undefined];
       return colocarTextoEnZona(nombre, g.e, g.posiciones[0]?.clave ?? null, exacta, al);
     }
-    if (g && preguntarAlSoltar(parte, al)) return;
     /* LA REGLA DEL ARRASTRE DESDE LA BANDEJA (Diego, 2026-10-23):
      *  - a un punto LIBRE: AGREGA esa posición, aunque el mismo logotipo ya
      *    esté en otro punto de la prenda (o de la misma fila, p. ej. espalda);
@@ -3632,7 +3636,6 @@ export function Editor({
       return colocarTextoEnZona(nombre, eDesde, desde, exacta, al);
     }
     if (!q || q.claves.includes(desde)) return;
-    if (preguntarAlSoltar(parte, al, desde)) return;
     /* D2: a un pecho con sólo texto, el logotipo se muda a su clave de logotipo. */
     if (soloTextoEnParte(parte)) {
       const c = claveDeLogoLibre(parte);
@@ -5388,40 +5391,65 @@ export function Editor({
                          * (Diego, 25-nov: «elimina el logotipo que ya había»). */
                         if (renglon.elecciones[enfocada]?.modo === "texto") return null;
                         const sub = subposicionDe(enfocada);
-                        return sub ? (
-                          /* COMPACTO (prod 24-nov: el aviso de 5 renglones empujaba
-                           * «Tamaño y ajustes» a desplazarse a 1536×730): el tope en
-                           * letra chica y el botón de un toque a la derecha; la
-                           * descripción del ERP va en el `title` (y en el menú del
-                           * punto, donde se eligió). Regla del tope:
-                           * `ManualMedidasEditor.cs:599-683`. */
-                          <p
-                            className="estudio-subposicion estudio-subposicion--linea"
-                            role="status"
-                            data-testid="aviso-subposicion"
-                            data-principal={sub.principal}
-                            title={sub.descripcion}
+                        /* «PECHO IZQUIERDO · CAMBIAR POSICIÓN EXACTA» (Diego, 2026-12-01
+                         * noche): soltar puso la principal; aquí se elige otra con el
+                         * mismo menú del punto que antes se abría al soltar. */
+                        const ex = exactaPorCambiar(enfocada);
+                        const cambiar = ex ? (
+                          <button
+                            type="button"
+                            className="estudio-cambiar-exacta"
+                            data-testid="cambiar-exacta"
+                            data-clave={ex.clave}
+                            data-zona={ex.zona}
+                            onClick={(ev) => {
+                              const r = ev.currentTarget.getBoundingClientRect();
+                              abrirCambiarExacta(ex.clave, r.left, r.bottom + 4);
+                            }}
                           >
-                            <span>
-                              <b>Subposición</b>
-                              {sub.maxCm != null &&
-                                ` · máx. ${sub.maxCm} cm${
-                                  sub.maxPrincipal != null && sub.maxPrincipal !== sub.maxCm
-                                    ? ` (${sub.zona} 1: ${sub.maxPrincipal} cm)`
-                                    : ""
-                                }`}
-                            </span>
-                            <button
-                              type="button"
-                              className="tela-boton-hilo"
-                              data-variante="suave"
-                              data-testid="pasar-a-la-principal"
-                              onClick={() => moverA(enfocada, sub.principal)}
-                            >
-                              Pasar a {sub.zona} 1
-                            </button>
-                          </p>
+                            {ex.zona} · cambiar posición exacta
+                          </button>
                         ) : null;
+                        if (!sub) return cambiar;
+                        return (
+                          <>
+                            {cambiar}
+                            {
+                              /* COMPACTO (prod 24-nov: el aviso de 5 renglones empujaba
+                               * «Tamaño y ajustes» a desplazarse a 1536×730): el tope en
+                               * letra chica y el botón de un toque a la derecha; la
+                               * descripción del ERP va en el `title` (y en el menú del
+                               * punto, donde se eligió). Regla del tope:
+                               * `ManualMedidasEditor.cs:599-683`. */
+                              <p
+                                className="estudio-subposicion estudio-subposicion--linea"
+                                role="status"
+                                data-testid="aviso-subposicion"
+                                data-principal={sub.principal}
+                                title={sub.descripcion}
+                              >
+                                <span>
+                                  <b>Subposición</b>
+                                  {sub.maxCm != null &&
+                                    ` · máx. ${sub.maxCm} cm${
+                                      sub.maxPrincipal != null && sub.maxPrincipal !== sub.maxCm
+                                        ? ` (${sub.zona} 1: ${sub.maxPrincipal} cm)`
+                                        : ""
+                                    }`}
+                                </span>
+                                <button
+                                  type="button"
+                                  className="tela-boton-hilo"
+                                  data-variante="suave"
+                                  data-testid="pasar-a-la-principal"
+                                  onClick={() => moverA(enfocada, sub.principal)}
+                                >
+                                  Pasar a {sub.zona} 1
+                                </button>
+                              </p>
+                            }
+                          </>
+                        );
                       })()}
                       inspectorDeTexto={(() => {
                         const et = renglon.elecciones[enfocada];
