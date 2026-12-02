@@ -25,6 +25,12 @@ import "./bienvenida.css";
  * A la izquierda (arriba en celular) la foto `Taller`; a la derecha la
  * decisión. Todo en Geist: sin serif.
  *
+ * FOTO A SANGRE (2026-12-02, v49, Diego: sin esquinas redondas ni pespunte
+ * blanco; la foto de orilla a orilla, minimalista y de alto nivel; la pregunta
+ * más chica y centrada; fuera la ruta «1 Cliente · 2 Prendas · 3 Bordado»).
+ * La foto llena todo el momento, bajo un velo navy de tokens; la pregunta y
+ * los dos caminos van centrados encima, sin tarjeta que los envuelva.
+ *
  * Aquí no se monta `TelaViva`: el fondo vivo lo pone el armazón.
  */
 
@@ -164,23 +170,6 @@ export function Paso0Bienvenida({
             onElegir={() => elegir("nuevo")}
           />
         </div>
-
-        {/* Lo que sigue: el mismo orden del hilo de arriba. */}
-        <ol
-          className="inicio__ruta mov-entra"
-          style={{ ["--mov-i" as string]: 4 }}
-          aria-label="3 pasos"
-        >
-          <li>
-            <span aria-hidden="true">1</span>Cliente
-          </li>
-          <li>
-            <span aria-hidden="true">2</span>Prendas
-          </li>
-          <li>
-            <span aria-hidden="true">3</span>Bordado
-          </li>
-        </ol>
       </div>
 
       {porDescartar && borrador && (
@@ -229,7 +218,7 @@ export function Paso0Bienvenida({
  * 3000 px; derivados AVIF/WebP en public/inicio/ (docs/creditos-imagenes.md).
  * Es la imagen más grande de la portada: carga primero (fetchpriority) y,
  * mientras, se ve su versión de 24 px difuminada (bienvenida.css). */
-const TALLER_SIZES = "(min-width: 900px) 50vw, 100vw";
+const TALLER_SIZES = "100vw";
 
 function Taller() {
   return (
@@ -255,7 +244,6 @@ function Taller() {
           draggable={false}
         />
       </picture>
-      <span className="inicio__pespunte" />
     </figure>
   );
 }

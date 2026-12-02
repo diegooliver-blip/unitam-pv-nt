@@ -1,50 +1,109 @@
 /* Bienvenida (2026-12-01, Diego: «un diseño completamente nuevo en la página
- * de inicio… que se vea MUCHO MÁS NUEVO»; 2026-12-02 v47: fuera las 3 fotos
- * de fondo azul, media pantalla de foto de costurería).
+ * de inicio… que se vea MUCHO MÁS NUEVO»; 2026-12-02 v47: foto de costurería;
+ * 2026-12-02 v49: la foto a sangre, sin esquinas ni pespunte, la pregunta más
+ * chica y centrada, sin la ruta de 3 pasos).
  *
- * Dos mitades: a la izquierda el taller (foto a sangre, lavada de navy, con un
- * pespunte por dentro de la orilla); a la derecha la decisión (pregunta,
- * dos caminos, la ruta de 3 pasos). En celular / tablet vertical la foto sube
- * como franja. Colores y letras sólo de tokens.css (Geist). Movimiento:
+ * La foto llena el momento de orilla a orilla (debajo del encabezado, encima
+ * del pie) bajo un velo navy; la pregunta y los dos caminos van centrados
+ * encima. Colores y letras sólo de tokens.css (Geist). Movimiento:
  * styles-motion.css. */
+
+/* El momento pierde su margen y estira la escena: la foto toca las orillas. */
+.armazon__momento:has(.inicio) {
+  display: grid;
+  padding: 0;
+}
+.armazon__escena > .tela-escena__paso:has(> .inicio) {
+  align-content: stretch;
+}
 
 .inicio {
   --inicio-navy: var(--color-unitam-navy);
   --inicio-tinta: var(--color-unitam-navy-ink);
   --inicio-azure: var(--color-unitam-azure);
+  --inicio-blanco: var(--color-neutral-0);
+  position: relative;
+  isolation: isolate;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: clamp(16px, 3vw, 40px);
+  place-items: center;
   width: 100%;
-  max-width: 1600px;
-  margin-inline: auto;
-  padding: clamp(8px, 2vh, 28px) clamp(16px, 3vw, 48px) clamp(16px, 3vh, 40px);
-  align-items: center;
+  min-height: 100%;
+  padding: clamp(28px, 6vh, 72px) clamp(16px, 4vw, 64px);
+  overflow: hidden;
 }
+
+/* ── El taller: la foto a sangre ─────────────────────────────────────── */
+
+.inicio__taller {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  margin: 0;
+  /* Mientras llega la foto: su versión de 24 px difuminada (no un hueco). */
+  background: var(--inicio-tinta)
+    url("data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAADQAwCdASoYABAAPu1kqk2ppaQiMAgBMB2JZQABEwRmHN3miHTVmAAA9rQIofbUsgMSl/6iCoDQoKb70jLPB3WJIvqDir6W5JReWRIDwAA=")
+    center / cover no-repeat;
+}
+.inicio__taller img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% 50%;
+}
+/* El velo: la foto conserva su color en las orillas y se hunde en el navy de
+ * UNITAM al centro, donde se lee la pregunta. */
+.inicio__taller::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 62% 58% at 50% 54%,
+      color-mix(in oklab, var(--inicio-tinta) 70%, transparent) 0%,
+      color-mix(in oklab, var(--inicio-tinta) 38%, transparent) 62%,
+      color-mix(in oklab, var(--inicio-tinta) 6%, transparent) 100%
+    ),
+    linear-gradient(
+      180deg,
+      transparent 65%,
+      color-mix(in oklab, var(--inicio-tinta) 40%, transparent) 100%
+    );
+  pointer-events: none;
+}
+
+/* ── La decisión, centrada ───────────────────────────────────────────── */
 
 .inicio__decision {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: clamp(16px, 3vh, 32px);
+  align-items: center;
+  gap: clamp(20px, 4vh, 40px);
+  width: 100%;
+  max-width: 920px;
   min-width: 0;
 }
 
 .inicio__pregunta {
   font-family: var(--font-family-display);
   font-weight: 600;
-  font-size: clamp(1.85rem, 1.1rem + 3.2vw, 4.25rem);
-  line-height: 1.02;
+  font-size: clamp(1.5rem, 1.1rem + 1.3vw, 2.4rem);
+  line-height: 1.1;
   letter-spacing: -0.02em;
-  color: var(--inicio-navy);
+  color: var(--inicio-blanco);
+  text-align: center;
   text-wrap: balance;
-  max-width: 14ch;
+  max-width: 22ch;
+  text-shadow: 0 1px 24px color-mix(in oklab, var(--inicio-tinta) 50%, transparent);
 }
 
 .inicio__caminos {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
+  width: 100%;
+  max-width: 520px;
 }
 
 /* ── El camino ───────────────────────────────────────────────────────── */
@@ -55,17 +114,15 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 16px;
-  min-height: 84px;
-  padding: 14px 16px 14px 14px;
+  min-height: 88px;
+  padding: 16px 16px 16px 14px;
   border-radius: 20px;
   text-align: left;
   cursor: pointer;
   isolation: isolate;
-  background: var(--color-neutral-0);
+  background: var(--inicio-blanco);
   color: var(--inicio-navy);
-  box-shadow:
-    inset 0 0 0 1px var(--color-neutral-200),
-    var(--shadow-sm);
+  box-shadow: var(--shadow-xl);
 }
 /* La sombra que crece al pasar va en un pseudo-elemento: se anima su
  * opacidad, no la sombra (nada que repinte en cada cuadro). */
@@ -75,28 +132,34 @@
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  box-shadow: var(--shadow-xl);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--inicio-blanco) 45%, transparent);
   opacity: 0;
   transition: opacity var(--mov-normal) var(--curva-salida);
 }
+/* El segundo camino: vidrio navy con filo claro, para que se lea sobre el
+ * velo sin competir con el blanco. */
 .inicio__camino[data-tono="navy"] {
-  background: var(--inicio-navy);
-  color: var(--color-neutral-0);
-  box-shadow: var(--shadow-md);
+  background: color-mix(in oklab, var(--inicio-navy) 78%, transparent);
+  color: var(--inicio-blanco);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--inicio-blanco) 28%, transparent),
+    var(--shadow-xl);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
 }
 
 .inicio__icono {
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 16px;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
   background: var(--color-brand-50);
   color: var(--inicio-azure);
 }
 .inicio__camino[data-tono="navy"] .inicio__icono {
-  background: color-mix(in oklab, var(--color-neutral-0) 12%, transparent);
-  color: var(--color-neutral-0);
+  background: color-mix(in oklab, var(--inicio-blanco) 14%, transparent);
+  color: var(--inicio-blanco);
 }
 
 .inicio__texto {
@@ -108,12 +171,12 @@
 .inicio__etiqueta {
   font-family: var(--font-family-base);
   font-weight: 650;
-  font-size: clamp(1.25rem, 1rem + 0.8vw, 1.75rem);
+  font-size: clamp(1.2rem, 1rem + 0.5vw, 1.5rem);
   line-height: 1.15;
   letter-spacing: -0.01em;
 }
 .inicio__sub {
-  font-size: 1rem;
+  font-size: 0.95rem;
   line-height: 1.35;
   color: var(--color-neutral-500);
 }
@@ -128,7 +191,7 @@
   height: 44px;
   border-radius: 999px;
   background: var(--inicio-azure);
-  color: var(--color-neutral-0);
+  color: var(--inicio-blanco);
   transition: transform var(--mov-normal) var(--curva-salida);
 }
 
@@ -144,143 +207,38 @@
   transform: translate3d(8px, 0, 0) scale(1.08);
 }
 
-/* ── La ruta: 3 pasos ────────────────────────────────────────────────── */
-
-.inicio__ruta {
-  display: flex;
-  align-items: center;
-  gap: 0;
-  font-size: 0.95rem;
-  font-weight: 550;
-  color: var(--color-neutral-600);
-}
-.inicio__ruta li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.inicio__ruta li + li::before {
-  /* La puntada entre paso y paso. */
-  content: "";
-  width: clamp(20px, 4vw, 48px);
-  margin-inline: 10px;
-  border-top: 2px dashed var(--color-neutral-300);
-}
-.inicio__ruta span {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 999px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--inicio-azure);
-  box-shadow: inset 0 0 0 1.5px var(--inicio-azure);
-}
-.inicio__ruta li:first-child span {
-  background: var(--inicio-azure);
-  color: var(--color-neutral-0);
+/* El aviso de pedido no guardado, legible sobre el velo. */
+.inicio [data-testid="pedido-no-guardado"] {
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--inicio-blanco);
+  text-align: center;
 }
 
-/* ── El taller: media pantalla de foto ──────────────────────────────── */
-
-.inicio__taller {
-  position: relative;
-  order: -1;
-  margin: 0;
-  height: clamp(150px, 35vh, 340px);
-  border-radius: 24px;
-  overflow: hidden;
-  isolation: isolate;
-  /* Mientras llega la foto: su versión de 24 px difuminada (no un hueco). */
-  background: var(--inicio-tinta)
-    url("data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAADQAwCdASoYABAAPu1kqk2ppaQiMAgBMB2JZQABEwRmHN3miHTVmAAA9rQIofbUsgMSl/6iCoDQoKb70jLPB3WJIvqDir6W5JReWRIDwAA=")
-    center / cover no-repeat;
-  box-shadow: var(--shadow-lg);
-}
-.inicio__taller img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 62% 45%;
-}
-/* Lavado de marca: la foto se queda en su luz cálida arriba y se hunde en el
- * navy de UNITAM hacia la orilla donde empieza la decisión. */
-.inicio__taller::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(
-      180deg,
-      transparent 70%,
-      color-mix(in oklab, var(--inicio-navy) 30%, transparent) 100%
-    ),
-    linear-gradient(
-      90deg,
-      transparent 70%,
-      color-mix(in oklab, var(--inicio-navy) 10%, transparent) 100%
-    );
-  pointer-events: none;
-}
-/* El pespunte: costura azure a 12 px de la orilla, como en la superficie de
- * las tarjetas (--superficie-pespunte), aquí sobre la foto. */
-.inicio__pespunte {
-  position: absolute;
-  inset: 12px;
-  z-index: 1;
-  border-radius: 14px;
-  border: 1.5px dashed color-mix(in oklab, var(--color-brand-200) 70%, transparent);
-  pointer-events: none;
-}
-
-/* Escritorio y tablet horizontal: dos mitades. */
+/* Escritorio y tablet horizontal: los dos caminos lado a lado. */
 @media (min-width: 900px) {
-  .inicio {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    max-width: 1880px;
-    gap: clamp(28px, 4vw, 88px);
-    padding-left: clamp(12px, 1.4vw, 28px);
-  }
-  .inicio__taller {
-    align-self: stretch;
-    height: auto;
-    min-height: clamp(360px, 72vh, 1040px);
-    border-radius: 28px;
-  }
-  .inicio__taller img {
-    object-position: 68% 50%;
-  }
-  .inicio__pespunte {
-    inset: 16px;
-    border-radius: 16px;
-  }
   .inicio__caminos {
-    grid-template-columns: minmax(0, 1fr);
-    max-width: 560px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    max-width: 880px;
   }
   .inicio__camino {
     min-height: 112px;
-    padding: 22px 24px 22px 22px;
+    padding: 20px 22px 20px 20px;
   }
-}
-@media (min-width: 900px) and (max-height: 760px) {
-  .inicio__camino {
-    min-height: 92px;
-    padding-block: 16px;
-  }
-  .inicio__pregunta {
-    font-size: clamp(2rem, 1rem + 2.6vw, 3.4rem);
+  .inicio__taller img {
+    object-position: 60% 50%;
   }
 }
 @media (min-width: 1900px) {
+  .inicio__decision {
+    max-width: 1080px;
+  }
   .inicio__caminos {
-    max-width: 680px;
+    max-width: 1040px;
   }
   .inicio__pregunta {
-    font-size: clamp(4rem, 2rem + 2.6vw, 5.5rem);
+    font-size: clamp(2.4rem, 1.4rem + 1.2vw, 3rem);
   }
   .inicio__camino {
     min-height: 128px;
@@ -288,55 +246,36 @@
 }
 
 /* ── Entrada: un solo momento orquestado ─────────────────────────────── */
-/* La foto se descubre de abajo hacia arriba y asienta su acercamiento; el
- * pespunte se cose después. Sólo transform/opacity/clip-path; quieto con
+/* La foto aparece y asienta su acercamiento; la pregunta y los caminos
+ * entran escalonados (.mov-entra). Sólo transform/opacity; quieto con
  * movimiento reducido. */
 @media (prefers-reduced-motion: no-preference) {
   .inicio__taller {
-    animation: inicio-descubre 900ms var(--curva-salida) both;
+    animation: mov-aparece 700ms var(--curva-salida) both;
   }
   .inicio__taller img {
     animation: inicio-asienta 2400ms var(--curva-salida) both;
   }
-  .inicio__pespunte {
-    animation: mov-aparece var(--mov-lento) var(--curva-salida) 650ms both;
-  }
-}
-@keyframes inicio-descubre {
-  from {
-    clip-path: inset(100% 0 0 0 round 28px);
-  }
-  to {
-    clip-path: inset(0 0 0 0 round 28px);
-  }
 }
 @keyframes inicio-asienta {
   from {
-    transform: scale(1.08);
+    transform: scale(1.06);
   }
   to {
     transform: scale(1);
   }
 }
 
-/* Celular / tablet vertical: todo arriba del pie sin desplazarse. */
+/* Celular / tablet vertical. */
 @media (max-width: 899px) {
   .inicio__decision {
-    gap: 14px;
+    gap: 18px;
   }
   .inicio__icono {
     width: 48px;
     height: 48px;
-    border-radius: 14px;
   }
   .inicio__sub {
     font-size: 0.9rem;
-  }
-  .inicio__ruta {
-    font-size: 0.875rem;
-  }
-  .inicio__ruta li + li::before {
-    width: 14px;
-    margin-inline: 6px;
   }
 }
