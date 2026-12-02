@@ -13,6 +13,7 @@ const PANTALLAS = [
   [1024, 768],
   [1366, 650],
   [1536, 730],
+  [1536, 698],
   [1920, 950],
   [2560, 1440],
 ] as const;
@@ -37,7 +38,7 @@ async function tapado(page: Page, donde: string) {
     for (const el of m.querySelectorAll<HTMLElement>(
       "button, a, input, textarea, select, h1, h2, h3",
     )) {
-      if (el.closest("[data-barra-abajo], [role=dialog]")) continue;
+      if (el.closest("[data-barra-abajo], .estudio-acciones, [role=dialog]")) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 4 || r.height < 4) continue;
       const x = r.left + r.width / 2;
@@ -46,11 +47,11 @@ async function tapado(page: Page, donde: string) {
       if (getComputedStyle(el).visibility === "hidden") continue;
       const hit = document.elementFromPoint(x, y);
       if (!hit || el.contains(hit) || hit.contains(el)) continue;
-      if (!hit.closest("[data-barra-abajo], .armazon-cabeza, .armazon__pie")) continue;
+      /* La barra única del bordado (`.estudio-acciones`) también tapa. */
+      const barras = "[data-barra-abajo], .estudio-acciones, .armazon-cabeza, .armazon__pie";
+      if (!hit.closest(barras)) continue;
       const que = (el.innerText || el.getAttribute("aria-label") || el.tagName).trim().slice(0, 40);
-      const quien = (
-        hit.closest("[data-barra-abajo], .armazon-cabeza, .armazon__pie") as HTMLElement
-      ).className.slice(0, 40);
+      const quien = (hit.closest(barras) as HTMLElement).className.slice(0, 40);
       out.push(`${que} ← ${quien}`);
     }
     m.scrollTop = 0;
@@ -113,5 +114,21 @@ for (const [ancho, alto] of PANTALLAS) {
     await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
     await page.waitForTimeout(800);
     await foto("8-asi-esta-bien");
+    /* El estudio (DEFINIDO 2026-12-01 noche, una sola barra): el principal
+     * vive en la barra y nada queda debajo. */
+    const seguir = page.getByTestId("resultado-seguir");
+    if (await seguir.isVisible().catch(() => false)) await seguir.click();
+    const hilos = page.getByTestId("hilos-continuar");
+    if (await hilos.isVisible({ timeout: 5000 }).catch(() => false)) await hilos.click();
+    await foto("9-estudio");
+    const fuera = await page.evaluate(
+      () =>
+        [
+          ...document.querySelectorAll<HTMLElement>(
+            '[data-testid="siguiente-al-tamano"], [data-testid="generar-bordado"]',
+          ),
+        ].filter((e) => e.offsetParent && !e.closest(".estudio-acciones")).length,
+    );
+    expect.soft(fuera, "el principal del paso vive en la barra única").toBe(0);
   });
 }

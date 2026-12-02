@@ -578,84 +578,93 @@ export function Paso3Bordado({
                   </span>
                 </p>
               )}
-              <div className="flex flex-wrap items-center gap-3">
+              {/* UNA SOLA BARRA ABAJO (DEFINIDO 2026-12-01 noche): «Atrás» a la
+               * izquierda, la ayuda en medio y el ÚNICO botón principal del paso a
+               * la derecha. En «Logotipo» ese botón («Siguiente: dónde va») lo
+               * pinta el Editor DENTRO de esta ranura (portal); en el estudio es
+               * «Generar». Ya no hay bandeja «Siguiente» aparte. */}
+              <div className="estudio-acciones__fila">
                 {!enHilos && <BotonAtras onClick={() => volverComoElNavegador(onAtras)} />}
-                {/* «Generar» aparece solo cuando ya hay qué generar (rediseño). */}
-                {listos && enEstudio && (
-                  <button
-                    type="button"
-                    /* Un logotipo que espera posición ya no apaga «Generar»
-                     * (Diego, 2026-10-23): el sistema lo coloca solo antes. */
-                    disabled={
-                      !listos ||
-                      bloqueosTexto.length > 0 ||
-                      fueraDelBastidor.length > 0 ||
-                      impidePrenda.length > 0
-                    }
-                    data-testid="generar-bordado"
-                    onClick={() => {
-                      /* Primero se pregunta por cada posición marcada sin logotipo. */
-                      const vacias = posicionesVacias(partida);
-                      if (vacias.length > 0) return setPorPreguntar(vacias);
-                      generar();
-                    }}
-                    data-avanza="si"
-                    className="tela-boton-hilo estudio-generar flex-1"
-                  >
-                    Generar mi bordado personalizado
-                  </button>
-                )}
-              </div>
-              {listos && enEstudio && bloqueosTexto.length > 0 && (
-                <p
-                  role="status"
-                  data-testid="texto-bloquea-generar"
-                  className="estudio-acciones__ayuda mt-2 text-center text-xs font-semibold text-destructive"
-                >
-                  {faltaEnTexto ? (
-                    <>
-                      Falta {faltaEnTexto.que === "hilo" ? "el color de hilo" : "la letra"} de «
-                      {faltaEnTexto.texto}»{" "}
-                      <button
-                        type="button"
-                        data-testid="texto-ir-a-lo-que-falta"
-                        onClick={() => irALoQueFaltaEnTexto(faltaEnTexto.renglon)}
-                        className="press ml-1 inline-flex min-h-11 items-center rounded-full border border-destructive px-3 font-bold underline-offset-2"
-                      >
-                        {faltaEnTexto.que === "hilo" ? "Elegir hilo" : "Elegir letra"}
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      Antes de generar, corrige el texto: {bloqueosTexto[0]}
-                      {bloqueosTexto.length > 1 ? ` (y ${bloqueosTexto.length - 1} más)` : ""}
-                    </>
+                <div className="estudio-acciones__medio">
+                  {listos && enEstudio && bloqueosTexto.length > 0 && (
+                    <p
+                      role="status"
+                      data-testid="texto-bloquea-generar"
+                      className="estudio-acciones__ayuda mt-2 text-center text-xs font-semibold text-destructive"
+                    >
+                      {faltaEnTexto ? (
+                        <>
+                          Falta {faltaEnTexto.que === "hilo" ? "el color de hilo" : "la letra"} de «
+                          {faltaEnTexto.texto}»{" "}
+                          <button
+                            type="button"
+                            data-testid="texto-ir-a-lo-que-falta"
+                            onClick={() => irALoQueFaltaEnTexto(faltaEnTexto.renglon)}
+                            className="press ml-1 inline-flex min-h-11 items-center rounded-full border border-destructive px-3 font-bold underline-offset-2"
+                          >
+                            {faltaEnTexto.que === "hilo" ? "Elegir hilo" : "Elegir letra"}
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          Antes de generar, corrige el texto: {bloqueosTexto[0]}
+                          {bloqueosTexto.length > 1 ? ` (y ${bloqueosTexto.length - 1} más)` : ""}
+                        </>
+                      )}
+                    </p>
                   )}
-                </p>
-              )}
-              {listos && enEstudio && fueraDelBastidor.length > 0 && (
-                <p
-                  role="alert"
-                  data-testid="medida-avisa-generar"
-                  className="estudio-acciones__ayuda mt-2 text-center text-xs font-semibold text-destructive"
-                >
-                  {fueraDelBastidor[0]!.que} {AVISO_NO_CONTINUA}
-                </p>
-              )}
-              {ayudaVacia && (
-                <p
-                  role="status"
-                  data-testid="ayuda-elige-algo"
-                  className="estudio-acciones__ayuda estudio-acciones__ayuda--vacio mt-2 text-center text-xs font-semibold text-muted-foreground"
-                >
-                  {ayudaVacia === "lugar"
-                    ? subpaso === "logotipo"
-                      ? /* La pastilla ya dice el lugar: falta tocar «Siguiente». */
-                        "Toca «Siguiente: dónde va» para continuar."
-                      : "Elige en qué lugar de la prenda va para continuar."
-                    : "Elige un logotipo o escribe un texto."}
-                </p>
-              )}
+                  {listos && enEstudio && fueraDelBastidor.length > 0 && (
+                    <p
+                      role="alert"
+                      data-testid="medida-avisa-generar"
+                      className="estudio-acciones__ayuda mt-2 text-center text-xs font-semibold text-destructive"
+                    >
+                      {fueraDelBastidor[0]!.que} {AVISO_NO_CONTINUA}
+                    </p>
+                  )}
+                  {ayudaVacia && (
+                    <p
+                      role="status"
+                      data-testid="ayuda-elige-algo"
+                      className="estudio-acciones__ayuda estudio-acciones__ayuda--vacio mt-2 text-center text-xs font-semibold text-muted-foreground"
+                    >
+                      {ayudaVacia === "lugar"
+                        ? subpaso === "logotipo"
+                          ? /* La pastilla ya dice el lugar: falta tocar «Siguiente». */
+                            "Toca «Siguiente: dónde va» para continuar."
+                          : "Elige en qué lugar de la prenda va para continuar."
+                        : "Elige un logotipo o escribe un texto."}
+                    </p>
+                  )}
+                </div>
+                <div className="estudio-acciones__principal" data-ranura-principal>
+                  {/* «Generar» aparece solo cuando ya hay qué generar (rediseño). */}
+                  {listos && enEstudio && (
+                    <button
+                      type="button"
+                      /* Un logotipo que espera posición ya no apaga «Generar»
+                       * (Diego, 2026-10-23): el sistema lo coloca solo antes. */
+                      disabled={
+                        !listos ||
+                        bloqueosTexto.length > 0 ||
+                        fueraDelBastidor.length > 0 ||
+                        impidePrenda.length > 0
+                      }
+                      data-testid="generar-bordado"
+                      onClick={() => {
+                        /* Primero se pregunta por cada posición marcada sin logotipo. */
+                        const vacias = posicionesVacias(partida);
+                        if (vacias.length > 0) return setPorPreguntar(vacias);
+                        generar();
+                      }}
+                      data-avanza="si"
+                      className="tela-boton-hilo estudio-generar"
+                    >
+                      Generar mi bordado personalizado
+                    </button>
+                  )}
+                </div>
+              </div>
               {/* Sin leyendas en el estudio (Diego, 2026-10-20): el botón dice lo que hace. */}
             </div>
           )}

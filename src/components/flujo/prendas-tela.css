@@ -423,6 +423,14 @@
   column-gap: 10px;
   row-gap: 18px;
   padding-top: 8px;
+  /* FIJA EN PANTALLA (v46, 1-dic): al agregar una talla su renglón aparece
+   * debajo y la columna se desplaza para enseñarlo; la rejilla se queda donde
+   * estaba y el siguiente toque cae en la talla que se ve, no en otra. */
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding-bottom: 10px;
+  background: var(--tela-fondo);
 }
 .prendas-talla {
   position: relative;

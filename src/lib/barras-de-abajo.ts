@@ -14,11 +14,7 @@ import { useEffect, type RefObject } from "react";
  * El CSS los usa para `scroll-padding-bottom`, `scroll-margin-bottom` y para
  * pegar «Siguiente» justo encima de «Atrás». */
 export const SELECTOR_BARRA_ATRAS = ".estudio-acciones";
-export const SELECTOR_BARRAS_ABAJO = [
-  SELECTOR_BARRA_ATRAS,
-  '.estudio-subpasos__acciones:has([data-testid="siguiente-al-tamano"])',
-  "[data-barra-abajo]",
-].join(", ");
+export const SELECTOR_BARRAS_ABAJO = [SELECTOR_BARRA_ATRAS, "[data-barra-abajo]"].join(", ");
 
 function altoVisible(el: Element | null): number {
   if (!(el instanceof HTMLElement) || el.offsetParent === null) return 0;

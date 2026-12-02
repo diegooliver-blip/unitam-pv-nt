@@ -347,10 +347,9 @@ export function PrendaDelTexto({
       padre = padre.parentElement;
     const techo = () => (padre ? padre.getBoundingClientRect().top : 110);
     const medir = () => {
-      const barra = document
-        .querySelector('[data-testid="siguiente-al-tamano"]')
-        ?.closest<HTMLElement>(".estudio-subpasos__acciones");
-      const altoBarra = (barra?.offsetHeight ?? 84) + 58;
+      /* Una sola barra abajo (2026-12-01): la de «Atrás» trae «Siguiente». */
+      const barra = document.querySelector<HTMLElement>(".estudio-acciones");
+      const altoBarra = barra?.offsetHeight ?? 64;
       raiz.style.setProperty("--tc-reserva", `${altoBarra + 12}px`);
       /* Del tope del contenedor a la barra (sticky: su lugar en pantalla),
        * menos el pie de la prenda. */
@@ -375,7 +374,7 @@ export function PrendaDelTexto({
     });
     window.addEventListener("resize", medir);
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(medir);
-    const barra = document.querySelector('[data-testid="siguiente-al-tamano"]');
+    const barra = document.querySelector(".estudio-acciones");
     if (ro && barra) ro.observe(barra);
     /* La nota del pie aparece al colocar el texto: cambia el alto del pie. */
     const pieDeFigura = marco.parentElement?.querySelector(".pdt-pie");

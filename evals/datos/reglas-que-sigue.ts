@@ -59,6 +59,12 @@ comprobar(
   "con nombre y sin prendas: «agrega las prendas»",
   queSigue({ cliente: "RESTAURANTE" }, [], []).frase === "Siguiente: agrega las prendas del pedido",
 );
+/* 3b · Aún en la hoja del cliente (correo, factura): terminar el cliente, no las prendas. */
+comprobar(
+  "en el paso del cliente: «termina los datos del cliente»",
+  queSigue({ cliente: "RESTAURANTE" }, [], [], true).frase ===
+    "Siguiente: termina los datos del cliente",
+);
 
 /* 4 · Un logotipo sin lugar: lo dice con nombre y prenda. */
 const p0 = partidas[0]!;

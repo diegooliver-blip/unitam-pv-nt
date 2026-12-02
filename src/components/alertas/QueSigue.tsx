@@ -9,7 +9,13 @@ import { useAlertasDelPedido } from "./CentroDeAlertas";
 /* «QUÉ SIGUE» (v46): una línea discreta y persistente con el siguiente paso
  * concreto del pedido. Si detrás hay una alarma, tocarla lleva a resolverla
  * (`irAAlarma`, el mismo camino que la campana). */
-export function QueSigue({ className = "" }: { className?: string }) {
+export function QueSigue({
+  className = "",
+  enCliente = false,
+}: {
+  className?: string;
+  enCliente?: boolean;
+}) {
   const { encabezado, partidas, folio } = usePedido();
   const alertas = useAlertasDelPedido();
   const sigue = useMemo(
@@ -18,8 +24,9 @@ export function QueSigue({ className = "" }: { className?: string }) {
         encabezado,
         partidas,
         alertas.map((a) => alarmaDeAlerta(a, partidas)),
+        enCliente,
       ),
-    [encabezado, partidas, alertas],
+    [encabezado, partidas, alertas, enCliente],
   );
   if (folio) return null;
   const contenido = (

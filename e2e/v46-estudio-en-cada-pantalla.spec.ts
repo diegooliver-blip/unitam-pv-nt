@@ -77,6 +77,58 @@ const medir = (page: Page) =>
     };
   });
 
+/* UNA SOLA BARRA ABAJO (DEFINIDO 2026-12-01 noche): «Atrás» a la izquierda y el
+ * único principal a la derecha DENTRO de la barra; sin bandeja «Siguiente»
+ * aparte; ningún botón, QR, tarjeta del logotipo ni previa del texto debajo. */
+async function unaSolaBarra(page: Page, nombre: string) {
+  const r = await page.evaluate(() => {
+    const barra = document.querySelector<HTMLElement>(".estudio-acciones");
+    if (!barra || !barra.offsetParent) return null;
+    const b = barra.getBoundingClientRect();
+    const vis = (e: Element) => (e as HTMLElement).offsetParent !== null;
+    const principales = [
+      ...document.querySelectorAll<HTMLElement>(
+        '[data-testid="siguiente-al-tamano"], [data-testid="generar-bordado"]',
+      ),
+    ].filter(vis);
+    const fuera = principales.filter((e) => !barra.contains(e)).map((e) => e.dataset["testid"]);
+    const atras = barra.querySelector<HTMLElement>('[aria-label="Atrás"]')?.getBoundingClientRect();
+    const prin = principales[0]?.getBoundingClientRect();
+    /* Lo que no puede quedar (ni en parte) detrás de la barra. */
+    const sel = [
+      '[data-testid="de-donde-sale"] button',
+      '[data-testid="de-donde-sale"] canvas',
+      '[data-testid="de-donde-sale"] svg[role="img"]',
+      '[data-testid="resultado-del-logotipo"]',
+      '[data-testid="prenda-del-texto"]',
+      '[data-testid="agregar-otro-logotipo"]',
+      ".estudio-subpasos__acciones button",
+    ].join(", ");
+    const tapados = [...document.querySelectorAll<HTMLElement>(sel)]
+      .filter((e) => vis(e) && !barra.contains(e))
+      .map((e) => ({ e, r: e.getBoundingClientRect() }))
+      .filter(({ r: x }) => x.height > 2 && x.top < b.top - 2 && x.bottom > b.top + 2)
+      .map(({ e, r: x }) => `${e.dataset["testid"] ?? e.tagName}:${Math.round(x.bottom - b.top)}`);
+    return {
+      alto: Math.round(b.height),
+      fuera,
+      atrasIzq: atras && prin ? atras.left < prin.left : true,
+      bandeja: !!document.querySelector(
+        '.estudio-subpasos__acciones [data-testid="siguiente-al-tamano"]',
+      ),
+      tapados,
+      angosto: innerWidth < 640,
+    };
+  });
+  console.log(nombre, "BARRA", JSON.stringify(r));
+  if (!r) return;
+  expect(r.fuera, `${nombre}: el principal vive en la barra`).toEqual([]);
+  expect(r.bandeja, `${nombre}: sin bandeja «Siguiente» aparte`).toBe(false);
+  expect(r.atrasIzq, `${nombre}: Atrás a la izquierda`).toBe(true);
+  if (!r.angosto) expect(r.alto, `${nombre}: barra de un renglón`).toBeLessThanOrEqual(76);
+  expect(r.tapados, `${nombre}: nada queda bajo la barra`).toEqual([]);
+}
+
 test("v46: «Tamaño y ajustes» en esta pantalla", async ({ page }, info) => {
   test.slow();
   await entrar(page);
@@ -86,6 +138,7 @@ test("v46: «Tamaño y ajustes» en esta pantalla", async ({ page }, info) => {
   await page.locator("button[data-bordar]").click();
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
   if (DIR) await page.screenshot({ path: `${DIR}/${info.project.name}-paso1-tira.png` });
+  await unaSolaBarra(page, `${info.project.name} paso1`);
   const png = await artePng(page);
   await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', {
     name: "arte.png",
@@ -93,10 +146,13 @@ test("v46: «Tamaño y ajustes» en esta pantalla", async ({ page }, info) => {
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
   await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
+  await page.waitForTimeout(500);
+  await unaSolaBarra(page, `${info.project.name} tarjeta`);
   await page.getByTestId("resultado-seguir").click();
   await page.getByTestId("hilos-continuar").click();
   await page.waitForTimeout(800);
   if (DIR) await page.screenshot({ path: `${DIR}/${info.project.name}-00-estudio.png` });
+  await unaSolaBarra(page, `${info.project.name} estudio`);
   await tocarPunto(page, "Pecho izquierdo");
   await expect(page.getByTestId("paso-4")).toBeVisible();
   await page.waitForTimeout(900);
