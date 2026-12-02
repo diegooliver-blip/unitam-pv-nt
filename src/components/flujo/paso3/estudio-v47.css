@@ -453,3 +453,11 @@
     margin-top: 0;
   }
 }
+
+/* v48 (Diego, 2-dic noche): dentro del bordado ni «Este pedido lleva bordado»
+ * ni «Prenda 1 de 3» (se decide y se cambia desde el carrito). */
+.estudio-editor-y-acciones > header .tela-chip:has(input[type="checkbox"]),
+.estudio-editor-y-acciones > header [data-testid="selector-de-prenda"],
+.estudio-editor-y-acciones > header [data-testid="talla-del-estudio"] {
+  display: none;
+}
