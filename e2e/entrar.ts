@@ -466,24 +466,26 @@ export async function elegirEnElMenuDelPunto(
   await expect(menu).toBeHidden();
 }
 
-/** SOLTAR EN UN PUNTO VERDE PREGUNTA LA POSICIÓN EXACTA (Diego, 30-nov: «la
- *  soltaba en un punto verde y ahí me preguntaba la posición específica»).
- *  Si al soltar salió el menú del punto, comprueba que es el de `parte` y elige
- *  `clave` (si ya la ocupa ese mismo logotipo, sólo lo cierra). Devuelve si
- *  hubo menú. */
+/** SOLTAR UN LOGOTIPO EN UN PUNTO VERDE PONE LA PRINCIPAL (Diego, 2026-12-01
+ *  noche; sustituye «soltar pregunta la posición exacta» del 25-nov). Al soltar
+ *  NO sale el menú del punto. Si se pide una `clave` distinta de la que quedó,
+ *  se elige con el enlace «<zona> · cambiar posición exacta» del panel, que abre
+ *  el mismo menú. Devuelve si se usó el menú. */
 export async function elegirAlSoltar(
   page: Page,
   parte: string | null,
   clave?: string,
 ): Promise<boolean> {
   const menu = page.getByTestId("menu-del-punto");
-  if (
-    !(await menu
-      .waitFor({ state: "visible", timeout: 2000 })
-      .then(() => true)
-      .catch(() => false))
-  )
-    return false;
+  await page.waitForTimeout(400);
+  await expect(menu).toBeHidden();
+  if (!clave) return false;
+  const enlace = page.getByTestId("cambiar-exacta");
+  if (!(await enlace.isVisible())) return false;
+  if ((await enlace.getAttribute("data-clave")) === clave) return false;
+  if (parte) await expect(enlace).toHaveAttribute("data-zona", parte);
+  await enlace.click();
+  await expect(menu).toBeVisible();
   if (parte) await expect(menu).toHaveAttribute("data-parte", parte);
   if (clave && (await menu.locator(`[data-clave="${clave}"]`).count()) === 0) {
     const todas = page.getByTestId("menu-del-punto-ver-todas");

@@ -3,7 +3,6 @@ import {
   abrirTalla,
   aceptarRecodificacionSiAparece,
   clienteNuevo,
-  elegirAlSoltar,
   sinCompuertaPorOmision,
 } from "./entrar";
 
@@ -84,15 +83,12 @@ test("estudio: arrastrar a pecho izquierdo (libre y luego ocupado) desde Tamaño
       page.locator('[data-punto-parte="Pecho izquierdo"][data-soltar-sobre]'),
     ).toHaveCount(1);
     await page.mouse.up();
-    /* Soltar pregunta la posición exacta del pecho LIBRE (DEFINIDO 2026-11-25
-     * noche); en el pecho ya OCUPADO no hay pregunta y la prenda se acerca 1.6 s
-     * al soltar. Se espera lo que pase primero —el menú o el acercamiento—, no
-     * los 2 s de `elegirAlSoltar` a ciegas, que se comían el acercamiento. */
-    const menu = page.getByTestId("menu-del-punto");
+    /* Soltar pone la principal sin preguntar (DEFINIDO 2026-12-01 noche, sustituye
+     * «soltar pregunta la posición exacta» del 25-nov): ni libre ni ocupado abren
+     * el menú, y la prenda se acerca 1.6 s al soltar. */
     const acercada = page.locator(".prenda-lente[data-al-soltar='si']");
-    await expect(menu.or(acercada).first()).toBeVisible();
-    if (await menu.isVisible()) await elegirAlSoltar(page, "Pecho izquierdo");
     await expect(acercada).toHaveCount(1);
+    await expect(page.getByTestId("menu-del-punto")).toBeHidden();
   };
   await arrastrar();
   /* Ya ocupado: su círculo se apaga… */
