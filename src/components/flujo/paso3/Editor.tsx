@@ -1722,6 +1722,13 @@ export function Editor({
       const pie = Math.min(padre?.getBoundingClientRect().bottom ?? Infinity, window.innerHeight);
       const topeBarra = Math.min(barra.getBoundingClientRect().top, pie - barra.offsetHeight + 12);
       const bajo = Math.max(0, Math.ceil(pieEscena - topeBarra));
+      /* UNA SOLA BARRA ABAJO (DEFINIDO 2026-12-01 noche: «ningún contenido
+       * queda debajo de la barra»): ajusta 2026-11-23 «el escenario no se
+       * encoge». El escenario termina sobre la barra; la prenda, el texto
+       * («CHEF MARIO») y su pie quedan enmarcados en lo visible. */
+      const cabePrenda = `${Math.max(240, Math.floor(topeBarra - 8 - (esc.getBoundingClientRect().top + corrido)))}px`;
+      if (ed.style.getPropertyValue("--prenda-hasta-la-barra") !== cabePrenda)
+        ed.style.setProperty("--prenda-hasta-la-barra", cabePrenda);
       /* Sólo si cambió: escribir el estilo en cada medida re-disparaba el
        * observador durante el arrastre (la página se trababa). */
       if (ed.style.getPropertyValue("--bajo-la-barra") !== `${bajo}px`)
@@ -1756,6 +1763,7 @@ export function Editor({
       window.removeEventListener("resize", medir);
       ed.style.removeProperty("--bajo-la-barra");
       ed.style.removeProperty("--hasta-la-barra");
+      ed.style.removeProperty("--prenda-hasta-la-barra");
     };
   }, [subpaso]);
   /** Pestaña «Tamaño y ajustes»: lo que hacía «Siguiente: tamaño» (4.2 → 4.3). */

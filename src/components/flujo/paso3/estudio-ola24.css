@@ -1177,3 +1177,12 @@
   margin: 0;
   font-size: var(--font-size-base);
 }
+/* …y el escenario termina SOBRE la barra (alto medido en Editor.tsx,
+ * `--prenda-hasta-la-barra`): la prenda y su previa se enmarcan en lo visible.
+ * En el celular el estudio va en una columna y se recorre: no aplica. */
+@media (min-width: 768px) {
+  .estudio-editor.estudio-editor[data-estudio="si"][data-con-prenda="si"] > .estudio-prenda-grande {
+    max-height: var(--prenda-hasta-la-barra, none);
+    align-self: start;
+  }
+}
