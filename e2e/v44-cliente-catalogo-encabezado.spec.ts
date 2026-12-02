@@ -103,12 +103,13 @@ test("H11 · H17 · el carrito: cada monto con su marca de IVA y etiquetas sin c
   await altaRapida(page);
   await alCarrito(page, "polo", 2);
   await page.getByTestId("abrir-pedido").click();
-  const contadores = page.getByTestId("contadores-carrito");
-  await expect(contadores).toBeVisible();
-  await expect.soft(page.getByTestId("contador-total")).toContainText("con IVA");
+  /* v48 (Diego 2026-12-02): sin contadores en el carrito; las etiquetas del
+   * pie (Prendas, IVA, Total) son las que no se cortan. */
+  await expect(page.getByTestId("contadores-carrito")).toHaveCount(0);
   await expect.soft(page.getByText(/c\/u/).first()).toContainText("+ IVA");
-  const cortadas = await contadores
-    .locator("dt")
+  const cortadas = await page
+    .getByTestId("panel-del-pedido")
+    .locator("footer dt")
     .evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).length);
   expect(cortadas).toBe(0);
 });

@@ -69,14 +69,9 @@ import {
 import { avisosDeTalla, estadoDeCapturaDeTalla, topar } from "@/lib/erp/estado-de-talla";
 import { estadoDeTalla, type EstadoDeTalla } from "@/lib/erp/contrato-bridge";
 import { catalogoVivo } from "@/lib/erp/catalogo-vivo";
-import { compararPrendas, vitrinasDisponibles, type Vitrina } from "@/lib/vitrinas-del-catalogo";
+import { compararPrendas } from "@/lib/vitrinas-del-catalogo";
 import { nombresVivos } from "@/lib/erp/familias-del-erp";
-import {
-  chipsDeRestriccion,
-  GENEROS,
-  pasaGenero,
-  type Genero,
-} from "@/lib/erp/restricciones-catalogo";
+import { chipsDeRestriccion } from "@/lib/erp/restricciones-catalogo";
 import { nombreDeFamilia, nombresParaTarjetas } from "@/lib/descripcion-breve";
 import { fichaDeLaPrenda } from "@/lib/ficha-de-la-prenda";
 import { useCarretes } from "./useCarretes";
@@ -101,8 +96,6 @@ const LEYENDA_TALLA: Record<EstadoDeTalla, string> = {
 const MEMORIA_VACIA = {
   q: "",
   clase: "Todas",
-  genero: "Todos" as Genero | "Todos",
-  vitrina: "todo" as Vitrina["id"],
   pagina: 0,
 };
 let memoria = { ...MEMORIA_VACIA };
@@ -127,13 +120,10 @@ export function Paso2Prendas({
   const [mem] = useState(() => (partidas.length === 0 ? { ...MEMORIA_VACIA } : memoria));
   const [q, setQ] = useState(mem.q);
   const [clase, setClase] = useState(mem.clase);
-  /* El filtro de género del NT junto a la familia (EditorPedido.cs:183-230).
-   * «Incluir descontinuados» se quitó (Diego, 2026-10-09): el catálogo sólo
-   * ofrece lo vigente. */
-  const [genero, setGenero] = useState<Genero | "Todos">(mem.genero);
-  /* Las vitrinas (Diego, 2026-10-21; `vitrinas-del-catalogo.ts`): «Más
-   * vendidos» y otras clasificaciones que salen de un dato real. */
-  const [vitrina, setVitrina] = useState<Vitrina["id"]>(mem.vitrina);
+  /* v48 (Diego 2026-12-02): sin filtros de género ni vitrinas («Todos»,
+   * «Dama», «Caballero», «Unisex», «Más vendidos»). El catálogo enseña todo;
+   * quedan el buscador y las familias. «Incluir descontinuados» se quitó
+   * (Diego, 2026-10-09): el catálogo sólo ofrece lo vigente. */
   const { ref: carretesRef, centrar: centrarChip } = useCarretes();
   const [pagina, setPagina] = useState(mem.pagina);
   const [abierto, setAbierto] = useState<Prenda | null>(null);
@@ -162,8 +152,8 @@ export function Paso2Prendas({
     setAbierto(m);
   };
   useEffect(() => {
-    memoria = { q, clase, genero, vitrina, pagina };
-  }, [q, clase, genero, vitrina, pagina]);
+    memoria = { q, clase, pagina };
+  }, [q, clase, pagina]);
   const lista = listaValida(encabezado.lista);
   /* Atajos del ERP: "12*polo blanca" busca la polo blanca y deja 12 piezas
    * listas para la talla que se toque. */
@@ -249,16 +239,6 @@ export function Paso2Prendas({
     [claveCliente],
   );
 
-  /* Una vitrina sin prendas no se pinta. */
-  const vitrinas = useMemo(
-    () =>
-      vitrinasDisponibles()
-        .map((v) => ({ ...v, n: catalogo.filter(v.pasa).length }))
-        .filter((v) => v.n > 0),
-    [catalogo],
-  );
-  const vitrinaViva = vitrinas.find((v) => v.id === vitrina) ?? null;
-
   /* v45 · BÚSQUEDA QUE ENTIENDE CÓMO SE HABLA (`busqueda-semantica.ts`):
    * el texto de hoy primero, siempre; luego errores de dedo, abreviaturas del
    * ERP y, si el servidor contesta a tiempo, el significado. */
@@ -284,8 +264,6 @@ export function Paso2Prendas({
     const t = textoBuscado;
     const ofrecibles = catalogo
       .filter((m) => {
-        if (!pasaGenero(m, genero)) return false;
-        if (vitrinaViva && !vitrinaViva.pasa(m)) return false;
         /* Lo que la lista del pedido no cotiza no se ofrece. Pero la prenda que
          * la Lista de Precios OFICIAL no cotiza en NINGUNA lista sí se muestra:
          * tiene foto real y existe en el almacén, y esconderla haría creer que
@@ -306,8 +284,6 @@ export function Paso2Prendas({
     );
   }, [
     textoBuscado,
-    genero,
-    vitrinaViva,
     lista,
     catalogo,
     puntajePorEstilo,
@@ -343,7 +319,7 @@ export function Paso2Prendas({
       return;
     }
     setPagina(0);
-  }, [q, clase, genero, vitrina, lista]);
+  }, [q, clase, lista]);
 
   /* Resultado unico se abre solo, como en el ERP: un toque menos, y en mostrador
    * los toques se cuentan. Solo con busqueda escrita, para no abrir una ficha
@@ -452,8 +428,7 @@ export function Paso2Prendas({
   /* «LO QUE SUELE COMPRAR» (v44): sus tarjetas son las primeras de la página 1,
    * después de DIGITALIZACIÓN; sólo con el catálogo sin filtros ni búsqueda.
    * Con «Ver todas», la rejilla enseña sólo las habituales. */
-  const sinFiltros =
-    !conTexto && clase === "Todas" && vitrina === MEMORIA_VACIA.vitrina && genero === "Todos";
+  const sinFiltros = !conTexto && clase === "Todas";
   const conHabituales =
     !!claveCliente &&
     sinFiltros &&
@@ -464,7 +439,6 @@ export function Paso2Prendas({
   const conDigi =
     !soloHabituales &&
     clase === "Todas" &&
-    vitrina === MEMORIA_VACIA.vitrina &&
     (consulta.texto.trim() === "" || /digit/i.test(consulta.texto));
   const enRejilla = Math.max(
     1,
@@ -635,8 +609,7 @@ export function Paso2Prendas({
       <HistorialDePedidos />
 
       <div className="mt-2">
-        {/* El buscador y, a su lado, género y vitrinas: un renglón menos
-         * entre la pregunta y las prendas. */}
+        {/* El buscador (v48: sin género ni vitrinas a su lado). */}
         <div className="prendas-fila-busqueda">
           <label className="prendas-buscador">
             <Search aria-hidden />
@@ -650,43 +623,6 @@ export function Paso2Prendas({
               className="tela-campo"
             />
           </label>
-          {/* MÁS CHICOS (Diego, 2026-10-19): la píldora se ve chica, pero el
-           * botón que la envuelve conserva 40 px de alto para el dedo
-           * (`.prendas-genero` en prendas-tela.css). */}
-          <div role="group" aria-label="Género" className="flex flex-wrap items-center gap-1">
-            {(["Todos", ...GENEROS] as const).map((g) => (
-              <button
-                key={g}
-                type="button"
-                aria-pressed={genero === g}
-                onClick={() => setGenero(g)}
-                className="prendas-genero mov-toque"
-                data-testid="filtro-genero"
-              >
-                <span>{g}</span>
-              </button>
-            ))}
-            {vitrinas.length > 0 && !esperandoCatalogo && (
-              <>
-                <span aria-hidden className="mx-1 self-center text-[var(--tela-texto-2)]">
-                  ·
-                </span>
-                {vitrinas.map((v) => (
-                  <button
-                    key={v.id}
-                    type="button"
-                    aria-pressed={vitrina === v.id}
-                    onClick={() => setVitrina(vitrina === v.id ? "todo" : v.id)}
-                    className="prendas-genero mov-toque"
-                    data-testid="vitrina"
-                    data-vitrina={v.id}
-                  >
-                    <span>{v.nombre}</span>
-                  </button>
-                ))}
-              </>
-            )}
-          </div>
         </div>
         {conTexto && (busqueda.cambios.length > 0 || busqueda.rescatadas > 0) && (
           <p className="prendas-aviso mt-2" data-testid="busqueda-entendida" aria-live="polite">
@@ -779,7 +715,7 @@ export function Paso2Prendas({
               <ChevronLeft className="size-6" />
             </button>
             <ul
-              key={`${paginaViva}-${clase}-${vitrina}-${consulta.texto}-${soloHabituales}`}
+              key={`${paginaViva}-${clase}-${consulta.texto}-${soloHabituales}`}
               data-direccion={direccion}
               className="grid prendas-rejilla"
               style={

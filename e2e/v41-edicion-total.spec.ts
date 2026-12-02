@@ -50,18 +50,21 @@ test("carrito: subir cantidad recalcula el total y cambiar color conserva el bor
 
   await abrirCarrito(page);
   const hoja = carrito(page);
-  await expect(hoja.getByTestId("contadores-carrito")).toBeVisible();
-  await expect(hoja.getByTestId("contador-superfast")).toContainText(/SuperFast\s*No/i);
-  await expect(hoja.getByTestId("contador-prendas")).toContainText("2");
+  /* v48 (Diego 2026-12-02): el carrito ya no lleva los contadores «Prendas ·
+   * Logotipos · Digitalizaciones»; las piezas se leen en la cuenta del
+   * encabezado y el total en el pie. */
+  await expect(hoja.getByTestId("contadores-carrito")).toHaveCount(0);
+  const piezas = hoja.locator("header .flip-num");
+  await expect(piezas).toContainText("2 pzas");
 
-  /* Subir una pieza: el contador y el total cambian al instante. */
-  const total = hoja.getByTestId("contador-total");
+  /* Subir una pieza: la cuenta y el total cambian al instante. */
+  const total = hoja.locator("footer dl > div").last();
   const antes = (await total.textContent()) ?? "";
   await hoja
     .getByRole("button", { name: /Una pieza más de la talla/ })
     .first()
     .click();
-  await expect(hoja.getByTestId("contador-prendas")).toContainText("3");
+  await expect(piezas).toContainText("3 pzas");
   await expect(total).not.toHaveText(antes);
 
   /* Cambiar el color: otra variante del mismo genérico. */
@@ -75,7 +78,7 @@ test("carrito: subir cantidad recalcula el total y cambiar color conserva el bor
   await expect(hoja.getByText(otra!, { exact: true })).toBeVisible();
   /* El bordado sigue: el texto, el contador de logotipos y las piezas. */
   await expect(hoja.getByLabel("Bordados de la prenda")).toContainText("UNITAM");
-  await expect(hoja.getByTestId("contador-prendas")).toContainText("3");
+  await expect(piezas).toContainText("3 pzas");
   await expect(
     hoja.locator(
       '[data-testid="estado-logotipo-partida"]:is([data-estado="definido"], [data-estado="falta"])',

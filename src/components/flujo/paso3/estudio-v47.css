@@ -32,20 +32,17 @@
   .estudio-editor.estudio-editor.estudio-editor[data-estudio="si"][data-subpaso]
     > .estudio-entrevista
     > .estudio-subpasos {
-    grid-column: 2;
-    grid-row: 1;
-    justify-self: stretch;
-    align-self: center;
+    display: none;
   }
   .estudio-editor.estudio-editor.estudio-editor[data-estudio="si"][data-subpaso]
     > .estudio-entrevista
     > .estudio-arte-fila {
-    grid-row: 2;
+    grid-row: 1;
   }
   .estudio-editor.estudio-editor.estudio-editor[data-estudio="si"][data-subpaso]
     > .estudio-entrevista
     > .estudio-pestanas {
-    grid-row: 3;
+    grid-row: 2;
   }
   .estudio-editor.estudio-editor.estudio-editor[data-estudio="si"][data-subpaso]
     > .estudio-entrevista
@@ -55,7 +52,7 @@
   .estudio-editor.estudio-editor.estudio-editor[data-estudio="si"][data-subpaso]
     > .estudio-entrevista
     > [data-testid="paso-4"] {
-    grid-row: 4;
+    grid-row: 3 / span 2;
     min-height: 0;
   }
 
@@ -63,7 +60,8 @@
    * a la derecha de las vistas; nunca encima del pecho. */
   .estudio-editor.estudio-editor.estudio-editor[data-estudio="si"][data-subpaso] > .estudio-ficha {
     grid-column: 1;
-    grid-row: 1;
+    /* Abarca todas las filas para no estirar la primera (la del arte). */
+    grid-row: 1 / -1;
     z-index: 4;
     align-self: start;
     justify-self: start;
@@ -399,4 +397,67 @@
   align-self: center;
   order: 2;
   margin-left: auto;
+}
+
+/* ── v48 (Diego, 2026-12-02 noche: «quita la barra Logotipo · Estudio ·
+ * Revisar, quita Prenda 1 de 3, quita Este pedido lleva bordado, quita el
+ * botón Posición junto a Tamaño y ajustes… el menú se ve cortado, el alto y
+ * ancho no me deja escribir y se ve en blanco»). Dentro del estudio:
+ *  - sin sub-pasos (en 4.1 siguen) ni el botón «Posición»: la posición se
+ *    cambia tocando o arrastrando a un punto verde;
+ *  - el panel gana ese alto y cabe entero a 1536×730;
+ *  - Alto/Ancho siempre legibles; con medida fija (recodificación, el ERP no
+ *    deja cambiarla, `Usp_VerificaModRecos:36`) se ven como dato, no como
+ *    campo vacío. */
+.estudio-editor[data-estudio="si"][data-subpaso] > .estudio-entrevista > .estudio-subpasos,
+.estudio-editor[data-estudio="si"] [data-testid="pestana-posicion"] {
+  display: none;
+}
+.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .menu-tam__libre-campo
+  input {
+  color: var(--color-neutral-0);
+  -webkit-text-fill-color: var(--color-neutral-0);
+  caret-color: var(--color-unitam-azure);
+  background: color-mix(in oklab, var(--color-neutral-0) 10%, transparent);
+  border: 1px solid color-mix(in oklab, var(--color-neutral-0) 28%, transparent);
+  opacity: 1;
+}
+.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .menu-tam__libre-campo
+  input:focus {
+  border-color: var(--color-unitam-azure);
+  background: color-mix(in oklab, var(--color-neutral-0) 16%, transparent);
+  outline: 2px solid color-mix(in oklab, var(--color-unitam-azure) 60%, transparent);
+}
+.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .menu-tam__libre-campo
+  input:disabled {
+  color: color-mix(in oklab, var(--color-neutral-0) 85%, transparent);
+  -webkit-text-fill-color: color-mix(in oklab, var(--color-neutral-0) 85%, transparent);
+  background: transparent;
+  border-style: dashed;
+  cursor: not-allowed;
+}
+@media (min-width: 1200px) {
+  .estudio-editor.estudio-editor[data-estudio="si"] [data-testid="paso-4"] {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+  .estudio-editor.estudio-editor[data-estudio="si"]
+    [data-testid="paso-4"]
+    [data-testid="texto-junto-al-logotipo"] {
+    margin-top: 0;
+  }
+}
+
+/* v48 (Diego, 2-dic noche): dentro del bordado ni «Este pedido lleva bordado»
+ * ni «Prenda 1 de 3» (se decide y se cambia desde el carrito). */
+.estudio-editor-y-acciones > header .tela-chip:has(input[type="checkbox"]),
+.estudio-editor-y-acciones > header [data-testid="selector-de-prenda"],
+.estudio-editor-y-acciones > header [data-testid="talla-del-estudio"] {
+  display: none;
 }

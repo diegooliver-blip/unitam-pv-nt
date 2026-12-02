@@ -3248,3 +3248,23 @@ NADA». Vio un logotipo de camisa sobre la bolsa del frente.
   bien dimensionado y usable, con más movimiento.
 - **Inicio («¿Ya es cliente o es la primera vez?») sin las 3 fotos de fondo azul**: media pantalla con una foto de
   costurería en alta definición (de banco libre: Unsplash/Pixabay) como hero, con la esencia de UNITAM.
+
+## 2026-12-02 (noche) · v48 · Menos cosas en pantalla: lo escogido desaparece
+
+- **Catálogo sin «Todos / Dama / Caballero / Unisex / Más vendidos».** Se quedan el buscador y las categorías.
+- **Fuera el renglón «Siguiente: …» de arriba** (catálogo, cliente, logotipo y carrito). Sustituye 2026-12-01 «Qué
+  sigue» arriba; dentro del estudio sigue sólo en la barra de abajo de pantallas bajas.
+- **Carrito sin los contadores «Prendas · Logotipos · Digitalizaciones»**; «Personalizar logotipo», «Seguir
+  agregando» y «Pagar ahora» más chicos y abajo, para que las prendas tengan el espacio.
+- **Fuera «Este pedido lleva bordado»** de las pantallas del bordado (se decide en el carrito).
+- **Dentro del estudio: sin la barra «1 Logotipo · 2 Estudio · 3 Revisar», sin «Prenda 1 de 3» y sin el botón
+  «Posición»** junto a «Tamaño y ajustes» (la posición se cambia tocando o arrastrando a un punto verde y con
+  «cambiar posición exacta»). Sustituye el selector compacto del 2026-12-02 (tarde); cambiar de prenda es desde
+  el carrito. En el paso «Logotipo» la barra de sub-pasos sigue, un poco más grande.
+- **«Tamaño y ajustes» cabe entero y se usa**: Alto/Ancho legibles y escribibles; con medida fija
+  (recodificación) se ven como dato, no como campo en blanco.
+- **El paso «Logotipo» se revela poco a poco**: «Logotipo» y «Texto» mucho más grandes, con foto; al escoger
+  uno desaparecen y quedan sólo las 3 maneras (más grandes, con icono); al escoger una, sólo su contenido. «Atrás»
+  regresa un nivel y vuelve a enseñar lo que desapareció. En «De los que ya existen» la barra de búsqueda entra
+  animada y se esconde «el último logotipo del cliente».
+- **Las miniaturas de los logotipos de la base cargan rápido** (caché y carga por lo visible).

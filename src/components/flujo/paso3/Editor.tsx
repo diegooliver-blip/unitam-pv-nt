@@ -38,6 +38,7 @@ import {
 import "./estudio-de-bordado.css";
 import "./estudio-ola24.css";
 import "./estudio-v47.css";
+import "./logotipo-guiado.css";
 import { NombreDeLaPrenda } from "./NombreDeLaPrenda";
 import { PosicionSinLogotipo } from "./PosicionSinLogotipo";
 import { logotipoParaAsignar } from "@/lib/posiciones-vacias";
@@ -1684,6 +1685,22 @@ export function Editor({
       setAlTamano((m) => ({ ...m, [enfocada]: false }));
       setSeccion("que");
     },
+  });
+  /* LO ELEGIDO SE PLIEGA (Diego, 2026-12-02: «lo que ya se escogió va
+   * desapareciendo y solo se muestra lo que falta; si le doy atrás, regresa»).
+   * Con «Logotipo» tocado y todavía sin arte, la pregunta Logotipo · Texto se
+   * pliega y quedan sólo las tres maneras de pasarlo. «Atrás» (flecha o el del
+   * navegador) la vuelve a abrir: un nivel más adentro que el del estudio. */
+  const queVaPlegada =
+    !!el && !pendienteQueVa && el.modo === "imagen" && !el.logo && !el.arteDelCliente;
+  useNivelAtras({
+    profundidad: 3.5,
+    puede: () => queVaPlegada && ventanaLogo === null && seccion === "que",
+    volver: () =>
+      setQueVaElegido((m) => {
+        const { [llaveQueVa]: _fuera, ...resto } = m;
+        return resto;
+      }),
   });
 
   const [masPartes, setMasPartes] = useState(false);
@@ -4995,6 +5012,7 @@ export function Editor({
                      * omisión. Al pasar de logotipo a texto se sigue pidiendo
                      * confirmación de pérdida. */
                     <QueVaEnLaPosicion
+                      plegada={queVaPlegada}
                       valor={pendienteQueVa ? null : el.modo}
                       onElegir={(q: QueVa) => {
                         setQueVaElegido((m) => ({ ...m, [llaveQueVa]: true }));

@@ -61,6 +61,14 @@ export async function elegirTexto(
   page: Page,
   clave: "LG006A" | "LG007A" | null = "LG006A",
 ): Promise<void> {
+  /* v48 · lo elegido se pliega (Diego, 2026-12-02): si ya se contestó
+   * «Logotipo», la pregunta está plegada; «Atrás» (aquí, el del navegador) la
+   * vuelve a abrir. */
+  const que = page.getByTestId("que-va-en-la-posicion");
+  if ((await que.getAttribute("data-plegada").catch(() => null)) === "si") {
+    await page.goBack();
+    await expect(que).toHaveAttribute("data-plegada", "no");
+  }
   await page.getByTestId("que-va-texto").click();
   /* 2026-11-23 · Lo PRIMERO del texto es su clave (1 o 2 renglones), sin
    * preseleccionar: sin clave todavía no hay editor. */

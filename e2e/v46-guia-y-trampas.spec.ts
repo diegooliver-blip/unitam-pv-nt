@@ -24,7 +24,8 @@ for (const [ancho, alto] of [
     const campana = page.getByTestId("campana-de-alertas");
     if ((await campana.count()) > 0)
       await expect(campana.first()).toHaveAttribute("data-cuantas", "0");
-    await expect(page.getByTestId("que-sigue").first()).toContainText("nombre del cliente");
+    /* v48 (Diego 2026-12-02): sin el renglón «Siguiente: …» arriba. */
+    await expect(page.getByTestId("que-sigue")).toHaveCount(0);
     await foto(page, `${ancho}-0-cliente-nuevo`);
 
     const nombre = page.getByPlaceholder(/nombre, empresa/i);
@@ -50,7 +51,8 @@ for (const [ancho, alto] of [
     }).toPass({ timeout: 25_000 });
 
     await alCarrito(page, "CACSMC0A2979C", 2);
-    await expect(page.getByTestId("que-sigue").first()).toContainText("personaliza el logotipo");
+    /* v48 (Diego 2026-12-02): sin el renglón «Siguiente: …» arriba. */
+    await expect(page.getByTestId("que-sigue")).toHaveCount(0);
     await page.getByTestId("ver-pedido-y-continuar").click();
 
     /* 8 · Con prendas y 0 logotipos: «Personalizar logotipo» al pie, visible sin
