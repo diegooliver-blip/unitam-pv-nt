@@ -1266,8 +1266,24 @@ function FichaPrenda({
               )}
 
               <p className="mt-4 mb-3 text-sm font-semibold">
-                {skus.length > 1 ? "¿Qué tallas y cuántas?" : skus.length === 1 ? "¿Cuántas?" : ""}
+                {skus.length > 1
+                  ? "¿Qué tallas y cuántas?"
+                  : skus.length === 1
+                    ? `Talla ${skus[0]!.talla} · ¿cuántas?`
+                    : ""}
               </p>
+              {/* PLACEHOLDER HONESTO (v46, 2-dic): una prenda sin ninguna talla
+               * vigente se quedaba con «¿Cuántas?» y nada que tocar. Se dice por
+               * qué, en palabras de mostrador. */}
+              {skus.length === 0 && (
+                <p
+                  role="status"
+                  data-testid="prenda-sin-tallas"
+                  className="mb-3 rounded-xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground"
+                >
+                  Esta prenda no tiene tallas a la venta en el sistema hoy. Ofrécele otra parecida.
+                </p>
+              )}
 
               {/* LA REJILLA DE TALLAS (Diego, 2026-10-09): la talla al centro
                * del botón, sin huecos reservados. Lo que acompaña va EN EL
