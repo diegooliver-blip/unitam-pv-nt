@@ -149,7 +149,11 @@ export function CarritoHoja({
             <ShoppingCart className="size-5 shrink-0 text-[var(--tela-azure)]" />
             <h2 className="prendas-hoja__titulo text-xl">{TEXTOS.pedido.nombre}</h2>
             {totales.prendas > 0 && (
-              <span className="rounded-full bg-[var(--tela-navy)] px-2.5 py-0.5 text-xs font-bold tabular-nums text-white">
+              /* La cuenta voltea al cambiar (sólo opacidad y desplazamiento). */
+              <span
+                key={`${totales.partidas}-${totales.prendas}`}
+                className="flip-num rounded-full bg-[var(--tela-navy)] px-2.5 py-0.5 text-xs font-bold tabular-nums text-white"
+              >
                 {totales.partidas} · {totales.prendas} {totales.prendas === 1 ? "pza" : "pzas"}
               </span>
             )}
@@ -182,7 +186,7 @@ export function CarritoHoja({
             <div
               role="status"
               data-testid="carrito-vaciado"
-              className="mx-4 mt-3 flex items-center gap-3 rounded-2xl bg-[var(--tela-navy)] px-4 py-2.5 text-sm text-white"
+              className="mov-entra mx-4 mt-3 flex items-center gap-3 rounded-2xl bg-[var(--tela-navy)] px-4 py-2.5 text-sm text-white"
             >
               <span className="flex-1">{TEXTOS.pedido.vaciado}</span>
               <button

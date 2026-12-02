@@ -3165,6 +3165,11 @@ NADA». Vio un logotipo de camisa sobre la bolsa del frente.
   `.mov-eleva`; sólo transform/opacity; quieto con movimiento reducido.
 - **Carga**: el brillo del esqueleto se desliza con transform (ya no repinta) y hay
   `<EsqueletoRejilla>` con la huella de la tarjeta del catálogo (`estados/Cargando.tsx`).
+- **El catálogo carga con `<EsqueletoRejilla>` a su medida viva** (columnas, alto de tarjeta y hueco
+  de la rejilla real: al llegar las prendas nada se recorre); los chips de familia y género se hunden
+  al tocar (`.mov-toque`); la hoja «Pedido» voltea su cuenta al cambiar y el aviso de vaciado entra;
+  en «Revisar y confirmar» la hoja y el total llegan uno tras otro una sola vez y luego quietos.
+  Sólo transform/opacity; quieto con movimiento reducido.
 
 ## 2026-12-01 · v46 · La plataforma guía el pedido (colaboradora nueva)
 

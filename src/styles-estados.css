@@ -172,6 +172,37 @@
     width: 55%;
   }
 
+  /* Con la medida viva del catálogo: mismas columnas, hueco y alto que la
+   * tarjeta real (`.prendas-rejilla` + `--alto-tarjeta`); la foto se estira y
+   * las dos líneas quedan donde irán el nombre y el precio. Cero salto. */
+  .esqueleto-rejilla--medida {
+    grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+    gap: var(--hueco-rejilla, 14px);
+  }
+  .esqueleto-rejilla--medida .esqueleto-rejilla__tarjeta {
+    height: var(--alto-tarjeta, 250px);
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    padding-bottom: 10px;
+  }
+  .esqueleto-rejilla--medida .esqueleto-rejilla__foto {
+    aspect-ratio: auto;
+  }
+  .esqueleto-rejilla--medida .esqueleto-rejilla__linea {
+    width: 70%;
+    margin-inline: 4px;
+  }
+  .esqueleto-rejilla--medida .esqueleto-rejilla__linea + .esqueleto-rejilla__linea {
+    width: 4rem;
+  }
+  /* Aparece en cascada corta (tope 160 ms) y luego se queda quieta: sólo el
+   * brillo corre mientras se espera. */
+  @media (prefers-reduced-motion: no-preference) {
+    .esqueleto-rejilla__tarjeta {
+      animation: mov-aparece var(--mov-normal) var(--curva-salida) both;
+      animation-delay: min(calc(var(--i, 0) * 20ms), 160ms);
+    }
+  }
+
   /* ── VACÍO ─────────────────────────────────────────────────────────────*/
   .estado-vacio {
     display: grid;

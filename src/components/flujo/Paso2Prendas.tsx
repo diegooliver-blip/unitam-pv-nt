@@ -49,6 +49,7 @@ import { abrirFotoDesdeLaTarjeta, recordarFotoDeLaTarjeta, volarConHilo } from "
 import { listaErp, precioDelRenglon, tablaDeLaRespuesta } from "@/server/pedidos/precio-vivo";
 import { HistorialDePedidos } from "./HistorialDePedidos";
 import { TarjetaPrenda } from "./TarjetaPrenda";
+import { EsqueletoRejilla } from "@/components/estados/Cargando";
 import { LoQueSueleComprar } from "./LoQueSueleComprar";
 import {
   calcularHabituales,
@@ -648,7 +649,7 @@ export function Paso2Prendas({
                 type="button"
                 aria-pressed={genero === g}
                 onClick={() => setGenero(g)}
-                className="prendas-genero"
+                className="prendas-genero mov-toque"
                 data-testid="filtro-genero"
               >
                 <span>{g}</span>
@@ -665,7 +666,7 @@ export function Paso2Prendas({
                     type="button"
                     aria-pressed={vitrina === v.id}
                     onClick={() => setVitrina(vitrina === v.id ? "todo" : v.id)}
-                    className="prendas-genero"
+                    className="prendas-genero mov-toque"
                     data-testid="vitrina"
                     data-vitrina={v.id}
                   >
@@ -722,7 +723,7 @@ export function Paso2Prendas({
                 centrarChip(ev.currentTarget);
               }}
               style={{ "--i": i } as React.CSSProperties}
-              className="tela-chip prendas-carrete"
+              className="tela-chip prendas-carrete mov-toque"
             >
               {c.nombre}
               <span className="chip-conteo">{esperandoCatalogo ? "…" : c.n}</span>
@@ -736,38 +737,15 @@ export function Paso2Prendas({
         {esperandoCatalogo ? (
           <div className="prendas-carrusel" data-testid="catalogo-esqueleto" aria-busy="true">
             <span aria-hidden className="prendas-flecha" />
-            <ul
-              aria-label="Cargando el catálogo"
-              className="grid prendas-rejilla"
-              style={
-                {
-                  "--cols": medida.cols,
-                  "--alto-tarjeta": `${medida.alto}px`,
-                  "--hueco-rejilla": `${medida.hueco}px`,
-                } as React.CSSProperties
-              }
-            >
-              {Array.from({ length: porPagina }, (_, i) => (
-                <li key={i}>
-                  <span aria-hidden className="prendas-tarjeta">
-                    <span className="prendas-tarjeta__foto" />
-                    {/* Las mismas líneas que la tarjeta real (nombre y el pie
-                     * con el precio): la rejilla no cambia de medida al
-                     * llegar el catálogo. */}
-                    <span className="prendas-tarjeta__info">
-                      <span className="prendas-tarjeta__nombre">
-                        <span className="esqueleto__renglon" style={{ width: "70%" }} />
-                      </span>
-                      <span className="prendas-tarjeta__pie">
-                        <span className="prendas-tarjeta__precio">
-                          <span className="esqueleto__renglon" style={{ width: "4rem" }} />
-                        </span>
-                      </span>
-                    </span>
-                  </span>
-                </li>
-              ))}
-            </ul>
+            {/* El esqueleto de siempre (`estados/Cargando.tsx`) con la medida
+             * viva de la rejilla: mismas columnas, alto y hueco que las tarjetas
+             * que vienen, así que al llegar el catálogo nada se recorre. */}
+            <EsqueletoRejilla
+              tarjetas={porPagina}
+              etiqueta="Cargando el catálogo"
+              medida={medida}
+              className="min-w-0"
+            />
             <span aria-hidden className="prendas-flecha" />
           </div>
         ) : totalCeldas === 0 ? (
@@ -1198,7 +1176,7 @@ function FichaPrenda({
                         <button
                           key={c.sku}
                           type="button"
-                          className="prendas-genero"
+                          className="prendas-genero mov-toque"
                           aria-pressed={c.sku === prenda.sku}
                           onClick={() => c.sku !== prenda.sku && onCambiarColor?.(c)}
                           data-testid="ficha-color"
