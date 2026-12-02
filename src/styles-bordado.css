@@ -2984,7 +2984,8 @@ body .prenda-libre[data-soltar-sobre="no-disponible"] .prenda-libre__punto {
     align-items: start;
   }
   /* La prenda tocable: su rejilla vive en paso3/texto/prenda-del-texto.css. */
-  .texto-completo.tc-con-prenda .tc-rejilla {
+  .texto-completo.tc-con-prenda .tc-rejilla,
+  .texto-completo.tc-sin-vista .tc-rejilla {
     grid-template-columns: minmax(0, 1fr);
   }
   .texto-completo .tc-vivo-marco {
