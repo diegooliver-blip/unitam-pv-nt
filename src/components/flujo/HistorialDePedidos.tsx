@@ -17,6 +17,7 @@ import { usePedido } from "@/lib/pedido-erp";
 import { fotoDe } from "@/lib/fotos";
 import { formatoMXN } from "@/lib/precios";
 import { urlArteLogo } from "@/lib/logos-norte-url";
+import { abrirEnPestanaNueva, descargarArchivo } from "@/lib/descargar-archivo";
 import type { HojaDelPedidoRpt } from "@/lib/erp/hoja-rpt";
 import { urlImagenDePosicionDelNt, urlImagenDelNt } from "@/lib/erp/imagen-del-nt";
 import type { ImagenesDeLaHoja } from "@/lib/pdf/hoja-de-pedido-erp";
@@ -580,12 +581,36 @@ function VisorDeHoja({
                   <Plus className="size-4" aria-hidden />
                 </button>
               </span>
-              <a className="historial-accion press" href={url} target="_blank" rel="noreferrer">
+              {/* v50 · Ninguno de los dos navega ESTA pestaña: en iPad
+               * un ancla con descarga abría el PDF encima de la app y se perdía el
+               * pedido (Diego, 2026-12-02). */}
+              <button
+                type="button"
+                className="historial-accion press"
+                data-testid="historial-hoja-abrir"
+                onClick={() => {
+                  if (bytesPdf)
+                    abrirEnPestanaNueva(
+                      new Blob([bytesPdf as BlobPart], { type: "application/pdf" }),
+                    );
+                }}
+              >
                 <ExternalLink className="size-4" aria-hidden /> Abrir
-              </a>
-              <a className="historial-accion press" href={url} download={`pedido-${folio}.pdf`}>
+              </button>
+              <button
+                type="button"
+                className="historial-accion press"
+                data-testid="historial-hoja-descargar"
+                onClick={() => {
+                  if (bytesPdf)
+                    descargarArchivo(
+                      new Blob([bytesPdf as BlobPart], { type: "application/pdf" }),
+                      `pedido-${folio}.pdf`,
+                    );
+                }}
+              >
                 <Download className="size-4" aria-hidden /> Descargar
-              </a>
+              </button>
             </>
           )}
           <button

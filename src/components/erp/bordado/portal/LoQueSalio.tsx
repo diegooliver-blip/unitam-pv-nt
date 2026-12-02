@@ -25,6 +25,7 @@
 import type { ReactNode } from "react";
 import { Download, TriangleAlert } from "lucide-react";
 import { BotonGrande } from "./piezas";
+import { descargarArchivo } from "@/lib/descargar-archivo";
 import { DAMERO, aDataUrl } from "./estilos";
 import type { CajaPx } from "./propuesta";
 
@@ -56,14 +57,7 @@ export function LoQueSalio({
 }) {
   const descargar = () => {
     if (!svg) return;
-    const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "logotipo.svg";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    descargarArchivo(new Blob([svg], { type: "image/svg+xml" }), "logotipo.svg");
   };
 
   return (

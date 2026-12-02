@@ -2,6 +2,13 @@ import type { AvisoConfirmado } from "@/lib/avisos-prenda/registro";
 import type { DigitalizacionSuelta } from "@/lib/digitalizacion-suelta";
 import type { Encabezado, Entrega, Opciones, Partida } from "@/lib/calculo";
 import type { Pago } from "@/lib/pago";
+import {
+  arteEnMemoria,
+  guardarArtes,
+  idDeContenido,
+  leerArtes,
+  olvidarArtes,
+} from "@/lib/borrador-imagenes";
 
 /* El borrador del pedido, guardado en la tablet.
  *
@@ -38,10 +45,19 @@ import type { Pago } from "@/lib/pago";
  * exacta. La tabla es opcional: un borrador v2 sin ella se lee igual, por eso
  * no subió `VERSION_BORRADOR`.
  *
- * Si aun así no cabe, se BORRA el borrador del disco: el `catch` vacío de
+ * v50 (Diego, 2026-12-02: «me regresa a la primera pantalla»): aun así, con
+ * un logotipo real la tabla `artes` pasaba de la cuota de localStorage, el
+ * guardado se rendía y el borrador se BORRABA; tras la siguiente recarga no
+ * había pedido. Ahora la tabla va a IndexedDB (`borrador-imagenes.ts`, cada
+ * imagen con su id de contenido) y localStorage guarda sólo el JSON chico con
+ * la lista de ids (`fuera`). Si IndexedDB falla, se intenta la tabla en
+ * localStorage; si tampoco, el JSON se queda SIN imágenes y al retomar se
+ * avisa «se perdió la imagen, vuelve a subirla» (`imagenesPerdidas`): nunca se
+ * pierde el pedido entero por una imagen.
+ *
+ * Si ni el JSON chico cabe, se BORRA el borrador del disco: el `catch` vacío de
  * antes dejaba el borrador ANTERIOR y al recargar se retomaba una captura más
- * vieja sin avisar. Mejor ninguno que uno viejo. El pedido en memoria y sus
- * logotipos no se tocan.
+ * vieja sin avisar. Mejor ninguno que uno viejo.
  *
  * Cuándo se borra: al confirmar el pedido, al empezar uno nuevo, y solo por
  * caducidad. La tablet es compartida: un borrador de ayer no debe aparecerle
@@ -73,11 +89,18 @@ export type Borrador = {
   /** v44 P7 · avisos por prenda confirmados al cliente. Opcional: los
    *  borradores de antes siguen valiendo sin cambiar de versión. */
   avisosConfirmados?: AvisoConfirmado[] | undefined;
+  /** v50 · Imágenes de logotipo que no se pudieron recuperar del disco: su
+   *  data URL vuelve vacía y la pantalla pide volver a subirlas. */
+  imagenesPerdidas?: number | undefined;
 };
 
 /** Lo que va al disco: el borrador con cada data URL cambiada por su
  *  referencia, más la tabla opcional que las guarda una sola vez. */
-type BorradorEnDisco = Borrador & { artes?: Record<string, string> };
+type BorradorEnDisco = Borrador & {
+  artes?: Record<string, string>;
+  /** v50 · Ids de las imágenes que viven en IndexedDB, no aquí. */
+  fuera?: string[];
+};
 
 const REF = "@arte";
 /** Desde qué largo una data URL se manda a la tabla. Una corta no ahorra nada. */
@@ -109,19 +132,55 @@ function conReferencias(
   return valor;
 }
 
-/** El regreso: cada `{ "@arte": id }` vuelve a ser la cadena exacta. */
-function sinReferencias(valor: unknown, artes: Record<string, string>): unknown {
-  if (Array.isArray(valor)) return valor.map((v) => sinReferencias(v, artes));
+/** El regreso: cada `{ "@arte": id }` vuelve a ser la cadena exacta. Con
+ *  `perdidas`, una referencia sin imagen vuelve como cadena VACÍA (nunca una
+ *  de relleno) y se cuenta. */
+function sinReferencias(
+  valor: unknown,
+  artes: Record<string, string>,
+  perdidas?: { n: number },
+): unknown {
+  if (Array.isArray(valor)) return valor.map((v) => sinReferencias(v, artes, perdidas));
   if (valor && typeof valor === "object") {
     const o = valor as Record<string, unknown>;
     const llaves = Object.keys(o);
     if (llaves.length === 1 && llaves[0] === REF && typeof o[REF] === "string") {
       const arte = artes[o[REF] as string];
       if (typeof arte === "string") return arte;
+      if (perdidas) {
+        perdidas.n++;
+        return "";
+      }
     }
-    return Object.fromEntries(llaves.map((k) => [k, sinReferencias(o[k], artes)]));
+    return Object.fromEntries(llaves.map((k) => [k, sinReferencias(o[k], artes, perdidas)]));
   }
   return valor;
+}
+
+/** Cambia cada `{ "@arte": id }` por `{ "@arte": nuevo[id] }`. */
+function renombrarReferencias(valor: unknown, nuevo: Record<string, string>): unknown {
+  if (Array.isArray(valor)) return valor.map((v) => renombrarReferencias(v, nuevo));
+  if (valor && typeof valor === "object") {
+    const o = valor as Record<string, unknown>;
+    const llaves = Object.keys(o);
+    if (llaves.length === 1 && llaves[0] === REF && typeof o[REF] === "string")
+      return { [REF]: nuevo[o[REF] as string] ?? o[REF] };
+    return Object.fromEntries(llaves.map((k) => [k, renombrarReferencias(o[k], nuevo)]));
+  }
+  return valor;
+}
+
+/** Cache del id de contenido: el mismo PNG no se vuelve a recorrer en cada
+ *  guardado. */
+const idsDeContenido = new Map<string, string>();
+function idCacheado(s: string): string {
+  let id = idsDeContenido.get(s);
+  if (id === undefined) {
+    if (idsDeContenido.size > 64) idsDeContenido.clear();
+    id = idDeContenido(s);
+    idsDeContenido.set(s, id);
+  }
+  return id;
 }
 
 /** Las partidas como van al disco (sin `arte.proceso`, cada data URL una sola
@@ -170,7 +229,11 @@ export function partidasDeDisco(partidas: unknown, artes: unknown): Partida[] {
   ) as Partida[];
 }
 
-export function guardarBorrador(b: Omit<Borrador, "v" | "en">): void {
+/** Guarda el borrador. El JSON chico se escribe en localStorage AL INSTANTE
+ *  (síncrono: sobrevive a un `pagehide`); las imágenes van a IndexedDB y la
+ *  promesa resuelve cuando quedaron escritas (`recarga-por-chunk` la espera
+ *  antes de recargar). */
+export function guardarBorrador(b: Omit<Borrador, "v" | "en">): Promise<void> {
   try {
     // Un pedido sin cliente ni partidas no es un borrador: es una pantalla
     // recién abierta, y guardarla solo dejaría basura en la tablet.
@@ -179,43 +242,59 @@ export function guardarBorrador(b: Omit<Borrador, "v" | "en">): void {
       b.partidas.length === 0 &&
       (b.digitalizaciones?.length ?? 0) === 0
     ) {
-      localStorage.removeItem(LLAVE);
-      return;
+      olvidarBorrador();
+      return Promise.resolve();
     }
     const { partidas, digitalizaciones, artes } = partidasADisco(
       b.partidas,
       b.digitalizaciones ?? [],
     );
-    const { digitalizaciones: _d, ...sinSueltas } = b;
+    const { digitalizaciones: _d, imagenesPerdidas: _p, ...sinSueltas } = b as Borrador;
     void _d;
-    const disco: BorradorEnDisco = {
+    void _p;
+    let disco: BorradorEnDisco = {
       ...sinSueltas,
       partidas,
       ...(digitalizaciones ? { digitalizaciones } : {}),
       v: VERSION,
       en: Date.now(),
     };
-    if (artes) disco.artes = artes;
-    try {
-      localStorage.setItem(LLAVE, JSON.stringify(disco));
-    } catch (e) {
-      /* «Editar logotipo» (2026-11-13): la foto original del cliente es lo
-       * más pesado del borrador. Si no cabe, se guarda sin ella antes que
-       * perder el borrador entero. */
-      const sinFoto = partidasADisco(sinRecibidaDelCliente(b.partidas), b.digitalizaciones ?? []);
-      void e;
-      const ligero: BorradorEnDisco = { ...disco, partidas: sinFoto.partidas };
-      if (sinFoto.artes) ligero.artes = sinFoto.artes;
-      else delete ligero.artes;
-      if (sinFoto.digitalizaciones) ligero.digitalizaciones = sinFoto.digitalizaciones;
-      localStorage.setItem(LLAVE, JSON.stringify(ligero));
+    let imagenes: Promise<void> = Promise.resolve();
+    if (artes) {
+      /* Ids de contenido: el mismo PNG es la misma llave en IndexedDB entre
+       * guardados, y la poda sabe qué sobra. */
+      const nuevo: Record<string, string> = {};
+      const porId: Record<string, string> = {};
+      for (const [a, v] of Object.entries(artes)) {
+        const h = idCacheado(v);
+        nuevo[a] = h;
+        porId[h] = v;
+      }
+      disco = renombrarReferencias(disco, nuevo) as BorradorEnDisco;
+      disco.fuera = Object.keys(porId);
+      const conTabla: BorradorEnDisco = { ...disco, artes: porId };
+      imagenes = guardarArtes(porId).catch(() => {
+        /* Sin IndexedDB: la tabla en localStorage, si cabe. Si no cabe, el
+         * JSON se queda sin imágenes y al retomar se avisa que hay que volver
+         * a subirlas. El pedido no se pierde. */
+        try {
+          localStorage.setItem(LLAVE, JSON.stringify(conTabla));
+        } catch {
+          console.warn("[borrador] las imágenes no caben en el disco; el pedido sí se guardó.");
+        }
+      });
     }
+    localStorage.setItem(LLAVE, JSON.stringify(disco));
+    return imagenes;
   } catch {
-    /* Sin almacenamiento (modo privado, cuota llena) el pedido sigue vivo en
-     * memoria: se pierde la red de seguridad, no la captura. Pero el borrador
-     * que ya estaba en disco es de una captura ANTERIOR: si se queda, al
-     * recargar se retoma algo más viejo sin avisar. Se borra. */
+    /* Sin almacenamiento (modo privado, cuota llena aun sin imágenes) el
+     * pedido sigue vivo en memoria: se pierde la red de seguridad, no la
+     * captura. Pero el borrador que ya estaba en disco es de una captura
+     * ANTERIOR: si se queda, al recargar se retoma algo más viejo sin avisar.
+     * Se borra, y se dice en la consola. */
+    console.error("[borrador] no se pudo guardar el borrador en el disco.");
     olvidarBorrador();
+    return Promise.resolve();
   }
 }
 
@@ -269,44 +348,75 @@ export function borradorVigente(b: Pick<Borrador, "en">, ahora = Date.now()): bo
   return ahora - b.en <= HORAS_DE_VIDA * 3_600_000;
 }
 
-export function leerBorrador(): Borrador | null {
+type Crudo = Omit<BorradorEnDisco, "pagos"> & { pagos?: unknown };
+
+/** undefined = no hay; null = hay pero no se entiende. */
+function crudoDelDisco(): Crudo | null | undefined {
   try {
     const raw = localStorage.getItem(LLAVE);
-    if (!raw) return null;
-    const crudo = JSON.parse(raw) as Omit<BorradorEnDisco, "pagos"> & { pagos?: unknown };
-    const { artes, ...resto } = crudo;
-    const leido =
-      artes && typeof artes === "object"
-        ? {
-            ...resto,
-            partidas: sinReferencias(resto.partidas, artes) as Partida[],
-            ...(resto.digitalizaciones
-              ? { digitalizaciones: sueltasDeDisco(resto.digitalizaciones, artes) }
-              : {}),
-          }
-        : resto;
-    const b: Borrador | null =
-      leido.v === VERSION && Array.isArray(leido.pagos)
-        ? (leido as Borrador)
-        : leido.v === 1
-          ? { ...leido, v: VERSION, pagos: [] }
-          : null;
-    if (!b) {
-      localStorage.removeItem(LLAVE);
-      return null;
-    }
-    if (!borradorVigente(b)) {
-      localStorage.removeItem(LLAVE);
-      return null;
-    }
-    if (!Array.isArray(b.partidas) || typeof b.encabezado?.cliente !== "string") {
-      localStorage.removeItem(LLAVE);
-      return null;
-    }
-    return b;
+    return raw ? (JSON.parse(raw) as Crudo) : undefined;
   } catch {
     return null;
   }
+}
+
+function interpretar(crudo: Crudo, externas: Record<string, string>): Borrador | null {
+  const { artes: tabla, fuera, ...resto } = crudo;
+  const artes = { ...externas, ...(tabla && typeof tabla === "object" ? tabla : {}) };
+  const perdidas = { n: 0 };
+  const leido =
+    tabla || fuera
+      ? {
+          ...resto,
+          partidas: sinReferencias(resto.partidas, artes, perdidas) as Partida[],
+          ...(resto.digitalizaciones
+            ? {
+                digitalizaciones: sinReferencias(
+                  resto.digitalizaciones,
+                  artes,
+                  perdidas,
+                ) as DigitalizacionSuelta[],
+              }
+            : {}),
+        }
+      : resto;
+  const b: Borrador | null =
+    leido.v === VERSION && Array.isArray(leido.pagos)
+      ? (leido as Borrador)
+      : leido.v === 1
+        ? { ...leido, v: VERSION, pagos: [] }
+        : null;
+  if (!b || !borradorVigente(b)) return null;
+  if (!Array.isArray(b.partidas) || typeof b.encabezado?.cliente !== "string") return null;
+  /* Se cuentan IMÁGENES distintas, no los lugares donde se repiten. */
+  const sinImagen = (fuera ?? []).filter((id) => !(id in artes)).length;
+  return perdidas.n > 0 ? { ...b, imagenesPerdidas: Math.max(1, sinImagen) } : b;
+}
+
+/** Lectura síncrona: resuelve las imágenes que ya estén en memoria. Sirve
+ *  para saber SI hay borrador; para retomarlo completo, `leerBorradorCompleto`. */
+export function leerBorrador(): Borrador | null {
+  const crudo = crudoDelDisco();
+  if (crudo === undefined) return null;
+  const externas: Record<string, string> = {};
+  for (const id of crudo?.fuera ?? []) {
+    const v = arteEnMemoria(id);
+    if (v !== undefined) externas[id] = v;
+  }
+  const b = crudo ? interpretar(crudo, externas) : null;
+  if (!b) olvidarBorrador();
+  return b;
+}
+
+/** El borrador con sus imágenes de IndexedDB. Una imagen que no aparezca no
+ *  tumba el borrador: vuelve vacía y `imagenesPerdidas` lo cuenta. */
+export async function leerBorradorCompleto(): Promise<Borrador | null> {
+  const crudo = crudoDelDisco();
+  if (crudo === undefined) return null;
+  const externas = crudo?.fuera?.length ? await leerArtes(crudo.fuera) : {};
+  const b = crudo ? interpretar(crudo, externas) : null;
+  if (!b) olvidarBorrador();
+  return b;
 }
 
 export function olvidarBorrador(): void {
@@ -315,6 +425,7 @@ export function olvidarBorrador(): void {
   } catch {
     /* nada que borrar si no hay almacenamiento */
   }
+  void olvidarArtes();
 }
 
 /** Cuánto tiempo lleva guardado, en palabras de mostrador. */

@@ -3,6 +3,7 @@ import QRCode from "qrcode";
 import { Download, FileText, Loader2, QrCode, Share2, TriangleAlert } from "lucide-react";
 import type { PedidoPDF } from "@/lib/pedido-pdf";
 import { MAX_BYTES_DEL_PDF } from "@/lib/pedido-pdf";
+import { descargarArchivo, prepararDescarga } from "@/lib/descargar-archivo";
 import { SIN_PUBLICAR, type EntradaDelPdf, type RenderDePrenda } from "@/lib/pdf/entrada";
 import {
   nombreDelArchivo,
@@ -172,19 +173,18 @@ export function DescargaPdf({
   }, [eleccion, hayFolio, entrada.folio]);
 
   async function descargar() {
+    /* iOS: las pestañas nuevas se abren YA, dentro del toque (v50). */
+    const ventanas = tiposDe(eleccion).map(() => prepararDescarga());
     for (const [i, tipo] of tiposDe(eleccion).entries()) {
       const f = await generarTipo(tipo);
-      if (!f) return;
+      if (!f) {
+        for (const w of ventanas) w?.close();
+        return;
+      }
       /* Con «Ambos», un respiro entre los dos: algunos navegadores tiran el
        * segundo click si llega en el mismo instante. */
       if (i > 0) await new Promise((r) => setTimeout(r, 600));
-      const url = URL.createObjectURL(f);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = f.name;
-      a.click();
-      /* El navegador necesita el objeto vivo el instante del click. */
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      descargarArchivo(f, f.name, ventanas[i]);
     }
   }
 

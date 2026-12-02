@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Download, Loader2 } from "lucide-react";
 import { usePedido } from "@/lib/pedido-erp";
 import { lineasParaElCliente } from "@/lib/avisos-prenda/registro";
+import { descargarArchivo, prepararDescarga } from "@/lib/descargar-archivo";
 
 /* «DESCARGAR PDF DEL PEDIDO» EN 5.2 (Diego, 21-oct). La hoja de 5.1 resumida
  * (`lib/pdf/hoja-resumida.ts`). Antes de firmar baja marcada «Sin firmar ·
@@ -14,6 +15,8 @@ export function DescargaHojaResumida() {
   const [error, setError] = useState<string | null>(null);
 
   async function descargar() {
+    /* iOS: la pestaña nueva se abre YA, dentro del toque (v50). */
+    const ventana = prepararDescarga();
     setTrabajando(true);
     setError(null);
     try {
@@ -36,13 +39,9 @@ export function DescargaHojaResumida() {
         nombreHojaResumida(encabezado.cliente, firma != null),
         { type: "application/pdf" },
       );
-      const url = URL.createObjectURL(f);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = f.name;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      descargarArchivo(f, f.name, ventana);
     } catch (e) {
+      ventana?.close();
       setError(e instanceof Error ? e.message : "No se pudo generar el PDF.");
     } finally {
       setTrabajando(false);

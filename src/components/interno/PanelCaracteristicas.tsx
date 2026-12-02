@@ -36,6 +36,7 @@ import {
   publicarCaracteristica,
 } from "@/server/caracteristicas/panel";
 import { LienzoDePoligono } from "./LienzoDePoligono";
+import { descargarArchivo } from "@/lib/descargar-archivo";
 
 /* /interno/caracteristicas · el panel donde Roberto, Diseño o Diego cargan
  * dónde está cada doblez, costura, bolsa o cierre de cada prenda (v44 P7).
@@ -313,14 +314,10 @@ export function PanelCaracteristicas() {
       version,
       caracteristicas: publicadas,
     };
-    const url = URL.createObjectURL(
+    descargarArchivo(
       new Blob([JSON.stringify(archivo, null, 2)], { type: "application/json" }),
+      `caracteristicas-de-prenda-v${version}.json`,
     );
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `caracteristicas-de-prenda-v${version}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   const archivoRef = useRef<HTMLInputElement>(null);
   const importar = async (f: File) => {
