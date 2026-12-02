@@ -7,6 +7,7 @@ import {
   marcarDesdeElCarrito,
   pasarPrendas,
   letraYColorDelTexto,
+  personalizarDelCarrito,
 } from "./entrar";
 
 /* v40 · UN RENDER POR PRENDA Y EL VISOR DE 4 VISTAS.
@@ -47,7 +48,7 @@ test("un render por prenda bordada, y el visor gira entre sus vistas", async ({ 
 
   await page.getByTestId("ver-pedido-y-continuar").click();
   await expect(carrito(page)).toBeVisible();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
   await bordarConTexto(page, "UNITAM");
 

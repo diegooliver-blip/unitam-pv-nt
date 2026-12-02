@@ -1,6 +1,13 @@
 import { existsSync, readFileSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { abrirTalla, altaRapida, cruzarElMarcado, entrar } from "./entrar";
+import {
+  abrirTalla,
+  altaRapida,
+  cruzarElMarcado,
+  entrar,
+  logotipoListo,
+  botonCorregirLogotipo,
+} from "./entrar";
 
 /* v75 · EL ARREGLO DEL LOGOTIPO NUEVO Y EL EDITOR EN VIVO (Diego, 2026-10-29).
  *
@@ -38,7 +45,7 @@ async function alResultado(page: Page) {
     mimeType: "image/jpeg",
     buffer: readFileSync(BIMBO!),
   });
-  const resultado = page.getByTestId("resultado-del-logotipo");
+  const resultado = logotipoListo(page);
   await expect(resultado).toBeVisible({ timeout: 120_000 });
   return resultado;
 }
@@ -99,7 +106,7 @@ test("el arreglo nuevo: logotipo completo, panel alto, editor y sus acciones", a
   test.skip(!BIMBO, "falta la foto de prueba (fuera de git)");
   test.setTimeout(300_000);
   const resultado = await alResultado(page);
-  await resultado.getByTestId("resultado-corregir").click();
+  await botonCorregirLogotipo(resultado).click();
   const arreglo = page.getByTestId("estudio-de-arreglo");
   await expect(arreglo).toBeVisible();
 
@@ -148,7 +155,7 @@ test("«Agregar otro logotipo» y «Continuar con la imagen del cliente» desde 
   test.skip(!BIMBO, "falta la foto de prueba (fuera de git)");
   test.setTimeout(300_000);
   const resultado = await alResultado(page);
-  await resultado.getByTestId("resultado-corregir").click();
+  await botonCorregirLogotipo(resultado).click();
   const arreglo = page.getByTestId("estudio-de-arreglo");
   await arreglo.getByTestId("arreglo-agregar-otro").click();
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();

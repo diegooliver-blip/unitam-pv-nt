@@ -1,5 +1,11 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { alCarrito, clienteNuevo, cruzarElMarcado, sinCompuertaPorOmision } from "./entrar";
+import {
+  personalizarDelCarrito,
+  alCarrito,
+  clienteNuevo,
+  cruzarElMarcado,
+  sinCompuertaPorOmision,
+} from "./entrar";
 
 /* v98 · BARRIDO DEL ARRASTRE (Diego, 25-nov noche 3): con el RATÓN (down/move/up,
  * ≥12 pasos) cada arrastre cae EXACTO en la clave del ERP que se quiso, y la
@@ -137,11 +143,7 @@ async function alEstudioCon(page: Page, sku: string) {
   );
   await page.reload();
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await page
-    .getByTestId("panel-del-pedido")
-    .getByTestId("personalizar-bordado-partida")
-    .nth(0)
-    .click();
+  await personalizarDelCarrito(page.getByTestId("panel-del-pedido")).click();
   await page.waitForTimeout(1200);
   await page.getByRole("button", { name: /Siguiente: dónde va/i }).click();
   await expect(page.getByTestId("logotipo-para-asignar").first()).toBeVisible();

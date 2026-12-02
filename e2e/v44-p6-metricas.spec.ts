@@ -9,6 +9,8 @@ import {
   letraYColorDelTexto,
   sinCompuertaPorOmision,
   tocarPunto,
+  botonUsarLogotipo,
+  logotipoListo,
 } from "./entrar";
 
 /* v44 · P6 · ESTUDIO LIMPIO · MÉTRICAS (Diego, 30-nov-2026: «Que se recorte la
@@ -148,7 +150,7 @@ async function alEstudio(page: Page, nombre: string) {
 /** Del logotipo ya elegido a la prenda, sin generar. Igual que `alTamanoEnLaPrenda`,
  *  pero tolera que el estudio limpio ya no tenga algún paso intermedio. */
 async function alaPrenda(page: Page) {
-  const seguir = page.getByTestId("resultado-seguir");
+  const seguir = botonUsarLogotipo(page);
   const hilos = page.getByTestId("hilos-continuar");
   const siguiente = page.getByTestId("siguiente-al-tamano");
   const libre = page.locator("button[data-punto-parte]").first();
@@ -215,9 +217,9 @@ test("tarea 2 · logotipo nuevo en dos posiciones", async ({ page }) => {
     mimeType: "image/png",
     buffer: await artePng(page),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 60_000 });
   await medir(page, "t2", "2-resultado");
-  await page.getByTestId("resultado-seguir").click();
+  await botonUsarLogotipo(page).click();
   const hilos = page.getByTestId("hilos-continuar");
   if (await hilos.isVisible().catch(() => false)) {
     await medir(page, "t2", "3-hilos");

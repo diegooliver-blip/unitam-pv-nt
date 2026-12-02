@@ -1,6 +1,14 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { alCarrito, alTamanoEnLaPrenda, clienteNuevo, cruzarElMarcado } from "./entrar";
+import {
+  alCarrito,
+  alTamanoEnLaPrenda,
+  clienteNuevo,
+  cruzarElMarcado,
+  aceptarLogotipo,
+  logotipoListo,
+  personalizarDelCarrito,
+} from "./entrar";
 
 /* v71 · PROBADOR DE TELAS (Diego, 2026-11-06). En «¿Así va tu pedido?», la
  * ventana del logotipo abre «Verlo en otras telas»: el logotipo bordado sobre
@@ -28,15 +36,14 @@ for (const vp of [
     await clienteNuevo(page, "CLIENTE PROBADOR");
     await alCarrito(page, "CACSML0A2203C");
     await page.getByTestId("ver-pedido-y-continuar").click();
-    await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+    await personalizarDelCarrito(carrito(page)).click();
     await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', {
       name: "logo-unitam.png",
       mimeType: "image/png",
       buffer: readFileSync("public/logo-unitam.png"),
     });
-    await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
-    await page.getByTestId("resultado-seguir").click();
-    await page.getByTestId("hilos-continuar").click();
+    await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
+    await aceptarLogotipo(page);
     await alTamanoEnLaPrenda(page, "Pecho izquierdo");
     await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
     await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({

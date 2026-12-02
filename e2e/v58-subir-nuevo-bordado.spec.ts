@@ -1,6 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import { pngDeLogo } from "./logo-de-prueba";
-import { alCarrito, clienteNuevo, cruzarElMarcado, marcarDesdeElCarrito } from "./entrar";
+import {
+  alCarrito,
+  clienteNuevo,
+  cruzarElMarcado,
+  marcarDesdeElCarrito,
+  botonUsarLogotipo,
+} from "./entrar";
 
 /* v58 · «SUBIR NUEVO BORDADO» DESDE EL ESTUDIO (Diego, 2026-10-21).
  *
@@ -40,7 +46,7 @@ async function subir(page: Page, color: string, nombre: string) {
 async function terminarElLogo(page: Page) {
   const siguiente = page.getByTestId("siguiente-al-tamano");
   /* v46 · una tarjeta por logotipo: [Usar] lleva directo al estudio. */
-  const seguir = page.getByTestId("resultado-seguir").or(page.getByTestId("tarjeta-usar"));
+  const seguir = botonUsarLogotipo(page).or(page.getByTestId("tarjeta-usar"));
   const hilos = page.getByTestId("hilos-continuar");
   await expect(siguiente.or(seguir).or(hilos).first()).toBeVisible({ timeout: 15_000 });
   if (await seguir.isVisible()) await seguir.click();

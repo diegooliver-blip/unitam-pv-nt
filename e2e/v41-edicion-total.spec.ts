@@ -6,6 +6,7 @@ import {
   pasarPrendas,
   letraYColorDelTexto,
   alTamanoEnLaPrenda,
+  personalizarDelCarrito,
 } from "./entrar";
 
 /* 7-C · EDICIÓN TOTAL DESDE EL CARRITO. Se arma un pedido real, se le pone un
@@ -33,7 +34,7 @@ test("carrito: subir cantidad recalcula el total y cambiar color conserva el bor
 
   await page.getByTestId("ver-pedido-y-continuar").click();
   await expect(carrito(page)).toBeVisible();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();

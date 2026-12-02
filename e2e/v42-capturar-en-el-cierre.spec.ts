@@ -8,6 +8,7 @@ import {
   clienteNuevo,
   cruzarElMarcado,
   irAlCierre,
+  logotipoListo,
 } from "./entrar";
 
 /* v42 · LOS DATOS DEL ALTA SE CAPTURAN EN EL CIERRE (Diego, 2026-10-08).
@@ -37,7 +38,7 @@ test("logo nuevo: descripción y tela de muestra se capturan en el cierre", asyn
   await page.locator("button[data-bordar]").click();
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
   await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', FOTO);
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
 
   /* Nada se captura en el paso 3. */
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");

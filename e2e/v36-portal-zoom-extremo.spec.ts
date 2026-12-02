@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { cruzarElMarcado } from "./entrar";
+import { cruzarElMarcado, logotipoListo } from "./entrar";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
@@ -38,12 +38,12 @@ async function subirLogo(page: Page) {
     mimeType: "image/png",
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 60_000 });
 }
 
 test("ver de cerca llega a 2500 % sobre el trazo, se mueve, compara y cierra", async ({ page }) => {
   await subirLogo(page);
-  const r = page.getByTestId("resultado-del-logotipo");
+  const r = logotipoListo(page);
   const estado = await r.getAttribute("data-estado");
   console.log(`estado del resultado: ${estado}`);
   await r.getByTestId("abrir-zoom-extremo").click();

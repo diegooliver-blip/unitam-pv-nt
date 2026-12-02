@@ -1,5 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
-import { altaRapida, abrirTalla, cruzarElMarcado, entrar, tocarPunto } from "./entrar";
+import {
+  altaRapida,
+  abrirTalla,
+  cruzarElMarcado,
+  entrar,
+  tocarPunto,
+  aceptarLogotipo,
+  logotipoListo,
+} from "./entrar";
 
 /* v46 · «Tamaño y ajustes» desfasado (diagnóstico 1-dic, hallazgos 13 y 14):
  * en cada pantalla el panel no se mete debajo de las barras fijas de abajo,
@@ -100,6 +108,7 @@ async function unaSolaBarra(page: Page, nombre: string) {
       '[data-testid="de-donde-sale"] canvas',
       '[data-testid="de-donde-sale"] svg[role="img"]',
       '[data-testid="resultado-del-logotipo"]',
+      '[data-testid="tarjeta-del-logotipo"]',
       '[data-testid="prenda-del-texto"]',
       '[data-testid="agregar-otro-logotipo"]',
       ".estudio-subpasos__acciones button",
@@ -145,11 +154,10 @@ test("v46: «Tamaño y ajustes» en esta pantalla", async ({ page }, info) => {
     mimeType: "image/png",
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 60_000 });
   await page.waitForTimeout(500);
   await unaSolaBarra(page, `${info.project.name} tarjeta`);
-  await page.getByTestId("resultado-seguir").click();
-  await page.getByTestId("hilos-continuar").click();
+  await aceptarLogotipo(page);
   await page.waitForTimeout(800);
   if (DIR) await page.screenshot({ path: `${DIR}/${info.project.name}-00-estudio.png` });
   await unaSolaBarra(page, `${info.project.name} estudio`);

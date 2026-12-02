@@ -9,6 +9,8 @@ import {
   abrirTalla,
   irAlCierre,
   alTamanoEnLaPrenda,
+  aceptarLogotipo,
+  logotipoListo,
 } from "./entrar";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
@@ -80,7 +82,7 @@ async function pedidoConBordado(page: Page, piezas = "25") {
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
 
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 60_000 });
 }
 
 async function hastaElCierre(page: Page) {
@@ -119,10 +121,8 @@ test("un pedido cerrado con logotipo llega a «Pedido levantado» sin la entrega
   await expect(page.getByTestId("fondo-en-la-recepcion")).toHaveCount(0);
 
   /* La recepción del arte se cierra por su botón: lo que sigue es el pedido. */
-  await page.getByTestId("resultado-seguir").click();
-  // «Continuar» abre la sección de hilos (Diego, 2026-10-07); su «Continuar» sigue.
-  await page.getByTestId("hilos-continuar").click();
-  await expect(page.getByTestId("resultado-del-logotipo")).toHaveCount(0);
+  await aceptarLogotipo(page);
+  await expect(logotipoListo(page)).toHaveCount(0);
 
   await hastaElCierre(page);
   /* LA MUESTRA EN TELA: el logotipo bordado sobre un retazo del color de la

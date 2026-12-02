@@ -1,5 +1,11 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { alCarrito, clienteNuevo, cruzarElMarcado, sinCompuertaPorOmision } from "./entrar";
+import {
+  personalizarDelCarrito,
+  alCarrito,
+  clienteNuevo,
+  cruzarElMarcado,
+  sinCompuertaPorOmision,
+} from "./entrar";
 
 /* v44 · P5 · LAS 3 POSICIONES MÁS USADAS + «MÁS» (Diego, 30-nov-2026: «al
  * arrastrar un logotipo, que me salgan solo las 3 posiciones MÁS usadas, las
@@ -73,11 +79,7 @@ async function alEstudio(page: Page) {
   );
   await page.reload();
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await page
-    .getByTestId("panel-del-pedido")
-    .getByTestId("personalizar-bordado-partida")
-    .nth(0)
-    .click();
+  await personalizarDelCarrito(page.getByTestId("panel-del-pedido")).click();
   await page.waitForTimeout(1200);
   await page.getByRole("button", { name: /Siguiente: dónde va/i }).click();
   await expect(page.getByTestId("logotipo-para-asignar").first()).toBeVisible();

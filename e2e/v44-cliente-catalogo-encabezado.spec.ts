@@ -76,12 +76,13 @@ test("T-H7 · S-H12 · H11 · la ficha: talla sobre la barra, Bordar distinto e 
   await page.locator("ul.grid > li button").first().click();
   await expect(page.getByTestId("ficha-de-la-prenda")).toBeVisible();
 
-  /* S-H12: con 0 piezas «Bordar» no se ve igual que «Al carrito». */
+  /* S-H12: con 0 piezas el botón del bordado no se ve igual que «Al carrito»;
+   * desde el 2026-11-30 dice «Personalizar logotipo» (glosario v44 · P3). */
   const fondo = (n: string) =>
     page
       .getByRole("button", { name: n, exact: true })
       .evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect.soft(await fondo("Bordar")).not.toBe(await fondo("Agregar al pedido"));
+  expect.soft(await fondo("Personalizar logotipo")).not.toBe(await fondo("Agregar al pedido"));
 
   /* T-H7: el campo de piezas de la talla tocada queda arriba de la barra. */
   const campo = await abrirTalla(page, 3);

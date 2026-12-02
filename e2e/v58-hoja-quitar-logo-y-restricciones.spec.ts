@@ -1,5 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
-import { alCarrito, alTamanoEnLaPrenda, clienteNuevo, cruzarElMarcado } from "./entrar";
+import {
+  alCarrito,
+  alTamanoEnLaPrenda,
+  clienteNuevo,
+  cruzarElMarcado,
+  aceptarLogotipo,
+  logotipoListo,
+  personalizarDelCarrito,
+} from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
 
 /* v58 · LA HOJA DEL PEDIDO, 2026-10-23 (Diego).
@@ -30,9 +38,8 @@ async function logoSubido(page: Page, parte: string, punto?: string) {
     mimeType: "image/png",
     buffer: Buffer.from(arte.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
-  await page.getByTestId("resultado-seguir").click();
-  await page.getByTestId("hilos-continuar").click();
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
+  await aceptarLogotipo(page);
   await alTamanoEnLaPrenda(page, parte);
   if (punto) {
     /* El punto verde (v60): el logotipo cae en esa posición. */
@@ -54,7 +61,7 @@ test("tabla de hilos y quitar el único logotipo: la prenda queda sin bordado y 
   await clienteNuevo(page, "CLIENTE QUITAR LOGO");
   await alCarrito(page, "CACSML0A2203C");
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   await logoSubido(page, "Pecho izquierdo");
   await page.getByTestId("abrir-pedido").click();
   await carrito(page).getByRole("button", { name: "Pagar ahora" }).click();
@@ -96,7 +103,7 @@ test("aplicar a todas: la restricción va en la ficha de la prenda, no bajo el i
   await alCarrito(page, "CACSML0A2203C");
   await alCarrito(page, "CACSMC0A2979C");
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   await logoSubido(page, "Pecho izquierdo", "Puño derecho");
   await page.getByRole("button", { name: /Revisar y firmar/i }).click();
 

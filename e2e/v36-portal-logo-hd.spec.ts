@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { pngDeLogo } from "./logo-de-prueba";
+import { logotipoListo } from "./entrar";
 
 /* LA VÍA HD (Diego, 2026-10-07, `src/lib/logo-hd.ts`). Con el servidor en
  * `LOGO_HD_PROVEEDOR=apagado` la nube responde `delegar-local`; sin WebGPU
@@ -27,7 +28,7 @@ test("la HD corre en paralelo, avisa y no bloquea el resultado", async ({ page }
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
   await page.getByTestId("recorte-procesar").click();
-  const resultado = page.getByTestId("resultado-del-logotipo");
+  const resultado = logotipoListo(page);
   await expect(resultado).toBeVisible({ timeout: 60_000 });
   /* El aviso ya no se pinta (Diego, 2026-10-16: fuera «Usando la versión
    * rápida»); qué vía se usó viaja en `data-hd-aviso` del resultado. */

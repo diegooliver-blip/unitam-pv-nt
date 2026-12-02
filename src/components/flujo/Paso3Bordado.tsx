@@ -24,6 +24,7 @@ import { ProveedorArteEnCurso, useArteEnCursoDelPaso } from "./paso3/arte-en-cur
 import { fotoDe } from "@/lib/fotos";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { PosicionSinLogotipo } from "./paso3/PosicionSinLogotipo";
+import { PonerEnLasOtras } from "./paso3/PonerEnLasOtras";
 import { logotipoParaAsignar, posicionesVacias, type PosicionVacia } from "@/lib/posiciones-vacias";
 import { bancoDelPedido, huellaDeLogotipo } from "@/lib/banco-de-logotipos";
 import type { Partida } from "@/lib/calculo";
@@ -523,6 +524,9 @@ export function Paso3Bordado({
               )}
             </nav>
           )}
+          {/* «Poner en las otras N prendas» (v46, 2026-12-01): el mismo copiado que
+           * el interruptor de la revisión, a un toque y a la vista en el estudio. */}
+          {enEstudio && partida && <PonerEnLasOtras origen={partida} />}
           {porCambiar && (
             <ConfirmarAccion
               titulo={`¿Reiniciar la asignación de ${porCambiar.descripcion || porCambiar.modelo}? Lleva ${logosAsignados(porCambiar)} ${logosAsignados(porCambiar) === 1 ? "logotipo puesto" : "logotipos puestos"}.`}

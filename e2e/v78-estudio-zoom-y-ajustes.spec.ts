@@ -1,5 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
-import { altaRapida, abrirTalla, cruzarElMarcado, entrar, tocarPunto } from "./entrar";
+import {
+  altaRapida,
+  abrirTalla,
+  cruzarElMarcado,
+  entrar,
+  tocarPunto,
+  aceptarLogotipo,
+  logotipoListo,
+} from "./entrar";
 
 /* ESTUDIO DE BORDADO · 24-nov noche (Diego):
  * (A) «Tamaño y ajustes» abierto por omisión al colocar, y se respeta cerrarlo.
@@ -62,9 +70,8 @@ test("v78: ajustes abiertos, pista chica y el zoom siempre regresa", async ({ pa
     mimeType: "image/png",
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
-  await page.getByTestId("resultado-seguir").click();
-  await page.getByTestId("hilos-continuar").click();
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 60_000 });
+  await aceptarLogotipo(page);
 
   /* (B) La pista: visible, letra chica, a lo más 2 renglones. */
   const pista = page.getByTestId("ayuda-puntos");

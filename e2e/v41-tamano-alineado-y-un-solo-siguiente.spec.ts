@@ -63,7 +63,7 @@ for (const v of [
 test("sub-paso Logotipo: nunca dos botones de avanzar a la vista", async ({ page }) => {
   await alEstudioConLogoDelIndice(page);
   const avanzar = page.locator(
-    '[data-testid="siguiente-al-tamano"]:visible, [data-testid="resultado-seguir"]:visible, [data-testid="hilos-continuar"]:visible',
+    '[data-testid="siguiente-al-tamano"]:visible, [data-testid="resultado-seguir"]:visible, [data-testid="tarjeta-usar"]:visible, [data-testid="hilos-continuar"]:visible',
   );
   await expect(page.getByTestId("siguiente-al-tamano")).toBeVisible();
   await expect(avanzar).toHaveCount(1);

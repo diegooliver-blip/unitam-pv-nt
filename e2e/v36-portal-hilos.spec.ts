@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { buscarHilo, cruzarElMarcado } from "./entrar";
+import { buscarHilo, cruzarElMarcado, botonUsarLogotipo, logotipoListo } from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
 
 /* LA SECCIÓN DE HILOS (Diego, 2026-10-07).
@@ -39,11 +39,11 @@ test("la sección de hilos: lupa, toque, buscar, quitar y tope de 12", async ({ 
     color: "#1438c8",
   });
   await subir(page, png);
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 60_000 });
   // El resultado ya no enseña hilos.
   await expect(page.getByTestId("aviso-hilos")).toHaveCount(0);
 
-  await page.getByTestId("resultado-seguir").click();
+  await botonUsarLogotipo(page).click();
   toques += 1;
   const s = page.getByTestId("seccion-hilos");
   await expect(s).toBeVisible();

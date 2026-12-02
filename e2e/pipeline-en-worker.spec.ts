@@ -10,7 +10,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { cruzarElMarcado } from "./entrar";
+import { cruzarElMarcado, logotipoListo } from "./entrar";
 
 const RAIZ = process.cwd();
 const FOTOS = [
@@ -122,7 +122,7 @@ for (const ruta of ["", "?pipeline=principal"]) {
     });
     const t0 = Date.now();
     await page.setInputFiles('input[type="file"]', join(RAIZ, "e2e/fixtures/formatos/logo.pdf"));
-    await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
+    await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
     const ms = Date.now() - t0;
     const largas = await page.evaluate(
       () => (window as unknown as { __largas: number[] }).__largas,

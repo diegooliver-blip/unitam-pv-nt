@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { cruzarElMarcado } from "./entrar";
+import { cruzarElMarcado, botonUsarLogotipo, logotipoListo } from "./entrar";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -34,7 +34,7 @@ test("4.1: una sola imagen; el fondo elegido es el que continúa, sin volver a c
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
   await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', FOTO);
 
-  const resultado = page.getByTestId("resultado-del-logotipo");
+  const resultado = logotipoListo(page);
   await expect(resultado).toBeVisible({ timeout: 120_000 });
 
   await expect(resultado).toHaveAttribute("data-fondo", "transparente");
@@ -43,7 +43,7 @@ test("4.1: una sola imagen; el fondo elegido es el que continúa, sin volver a c
    * los hilos, igual que el editor en vivo ya no se ofrece. */
   await expect(resultado.locator('[data-testid^="fondo-"]')).toHaveCount(0);
   await expect(resultado.getByTestId("editor-en-vivo")).toHaveCount(0);
-  await page.getByTestId("resultado-seguir").click();
+  await botonUsarLogotipo(page).click();
   const estudio = page.getByTestId("seccion-de-hilos-paso3");
   const hilos = estudio.locator(".hl-img");
   await expect(hilos).toBeVisible({ timeout: 30_000 });

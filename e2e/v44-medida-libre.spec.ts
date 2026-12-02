@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { alCarrito, clienteNuevo, marcarDesdeElCarrito, tocarPunto } from "./entrar";
+import {
+  alCarrito,
+  clienteNuevo,
+  marcarDesdeElCarrito,
+  tocarPunto,
+  botonUsarLogotipo,
+  logotipoListo,
+} from "./entrar";
 
 /* v44 · MEDIDA LIBRE DEL LOGOTIPO CON LÍMITE DEL BASTIDOR (Diego, 2026-10-15).
  *
@@ -35,8 +42,8 @@ test("medida libre: sugerida llena; la que no cabe se ajusta sola a lo más cerc
     mimeType: "image/png",
     buffer: readFileSync("public/logo-unitam.png"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
-  await page.getByTestId("resultado-seguir").click();
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
+  await botonUsarLogotipo(page).click();
   const hilos = page.getByTestId("hilos-continuar");
   await expect(hilos).toBeEnabled({ timeout: 15_000 });
   await hilos.click();

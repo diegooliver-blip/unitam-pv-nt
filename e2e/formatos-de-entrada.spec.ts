@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { cruzarElMarcado } from "./entrar";
+import { cruzarElMarcado, logotipoListo } from "./entrar";
 import sharp from "sharp";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
@@ -88,7 +88,7 @@ async function esperarArteDerecho(page: Page, alfa?: boolean) {
 }
 
 async function esperarResultado(page: Page) {
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 90_000 });
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 90_000 });
 }
 
 test.describe("(a) /logotipo · el campo de archivo", () => {

@@ -5,6 +5,7 @@ import {
   marcarDesdeElCarrito,
   aceptarRecodificacionSiAparece,
   tocarPunto,
+  botonUsarLogotipo,
 } from "./entrar";
 
 /* v43 · ASIGNAR NUNCA BORRA UN LOGOTIPO YA COLOCADO (Diego, 2026-10-15 tarde).
@@ -27,7 +28,7 @@ const subpaso = (page: Page) => tira(page).locator('[aria-current="step"]');
 async function alDondeVa(page: Page) {
   const siguiente = page.getByTestId("siguiente-al-tamano");
   /* v46 · una tarjeta por logotipo: [Usar] lleva directo al estudio. */
-  const seguir = page.getByTestId("resultado-seguir").or(page.getByTestId("tarjeta-usar"));
+  const seguir = botonUsarLogotipo(page).or(page.getByTestId("tarjeta-usar"));
   const hilos = page.getByTestId("hilos-continuar");
   await expect(siguiente.or(seguir).or(hilos).first()).toBeVisible({ timeout: 15_000 });
   if (await seguir.isVisible()) await seguir.click();

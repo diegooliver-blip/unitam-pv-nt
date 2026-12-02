@@ -3221,3 +3221,11 @@ NADA». Vio un logotipo de camisa sobre la bolsa del frente.
 - **Logotipos en lote**: si llegan 2 o más a la vez (QR o varios archivos de esta tablet, hasta 8), se ven
   todos en una rejilla con un solo [Usar todos] y [Corregir] por tarjeta; [Usar todos] lleva al estudio con
   todos en la tira. Un [Corregir] de uno en espera lo marca y el lote se detiene en su tarjeta.
+- **«Poner en las otras N prendas» en el estudio.** En cuanto la prenda que se edita tiene un logotipo puesto y
+  el pedido tiene otras prendas sin él, arriba del estudio (bajo la tira de prendas) sale la acción de un toque
+  con las miniaturas de esas prendas. Es la MISMA escritura que el interruptor «Aplicar logotipo a todas las
+  familias» (`aplicarBordadoATodas` con `todasLasPrendas` + `respetarPropias`; equivalencia por
+  `traducirBordadoAPrenda`): no pisa una prenda con personalización propia, la gorra no recibe. Deja «Deshacer»
+  unos segundos y dice en una línea lo que no tuvo posición equivalente («… no tiene Pecho izquierdo: ponlo a
+  mano») sin bloquear. El interruptor de la revisión sigue igual. `lib/poner-en-las-otras.ts`,
+  `paso3/PonerEnLasOtras.tsx`, eval `reglas-poner-en-todas`.

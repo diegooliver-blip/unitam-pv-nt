@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { cruzarElMarcado } from "./entrar";
+import { cruzarElMarcado, logotipoListo } from "./entrar";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
@@ -56,7 +56,7 @@ test("foto que no alcanza → reconstrucción comparada con la foto → «Usar e
 
   await page.getByTestId("reconstruccion-usar").click();
 
-  const resultado = page.getByTestId("resultado-del-logotipo");
+  const resultado = logotipoListo(page);
   await expect(resultado).toBeVisible({ timeout: 60_000 });
   await expect(resultado).not.toHaveAttribute("data-estado", "volver-a-tomar");
   await expect(page.getByTestId("marca-reconstruido")).toBeVisible();
