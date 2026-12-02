@@ -1,10 +1,12 @@
 /* Bienvenida (2026-12-01, Diego: «un diseño completamente nuevo en la página
- * de inicio… que se vea MUCHO MÁS NUEVO»).
+ * de inicio… que se vea MUCHO MÁS NUEVO»; 2026-12-02 v47: fuera las 3 fotos
+ * de fondo azul, media pantalla de foto de costurería).
  *
- * Dos mitades: a la izquierda la decisión (pregunta, dos caminos, la ruta de
- * 3 pasos); a la derecha la vitrina navy con tres prendas reales cosidas a un
- * hilo. En la tablet vertical / celular la vitrina sube como franja corta.
- * Colores y letras sólo de tokens.css. Movimiento: styles-motion.css. */
+ * Dos mitades: a la izquierda el taller (foto a sangre, lavada de navy, con un
+ * pespunte azure por dentro de la orilla); a la derecha la decisión (pregunta,
+ * dos caminos, la ruta de 3 pasos). En celular / tablet vertical la foto sube
+ * como franja. Colores y letras sólo de tokens.css (Geist). Movimiento:
+ * styles-motion.css. */
 
 .inicio {
   --inicio-navy: var(--color-unitam-navy);
@@ -180,86 +182,80 @@
   color: var(--color-neutral-0);
 }
 
-/* ── La vitrina ──────────────────────────────────────────────────────── */
+/* ── El taller: media pantalla de foto ──────────────────────────────── */
 
-.inicio__vitrina {
+.inicio__taller {
   position: relative;
   order: -1;
-  height: clamp(116px, 17vh, 200px);
-  container-type: size;
+  margin: 0;
+  height: clamp(150px, 35vh, 340px);
   border-radius: 24px;
   overflow: hidden;
-  background:
-    radial-gradient(
-      120% 90% at 80% 0%,
-      color-mix(in oklab, var(--inicio-azure) 45%, transparent),
-      transparent 60%
-    ),
-    linear-gradient(160deg, var(--inicio-navy), var(--inicio-tinta));
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  align-items: center;
-  padding: 0 6%;
-  gap: 4%;
+  isolation: isolate;
+  /* Mientras llega la foto: su versión de 24 px difuminada (no un hueco). */
+  background: var(--inicio-tinta)
+    url("data:image/webp;base64,UklGRmoAAABXRUJQVlA4IF4AAABQBACdASoYABAAPu1orU2ppqSiMAgBMB2JZQCdACFoWmA/SYr5ZlGSQ5YAAP7pw9LA/Unx+1Y84jRva7JCMYs24Fdm1oDwO4xD157kCgB7uq5Ob/9qzaq8BPNFDOAA")
+    center / cover no-repeat;
+  box-shadow: var(--shadow-lg);
 }
-.inicio__hilo {
+.inicio__taller img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  fill: none;
-  stroke: var(--color-brand-300);
-  stroke-width: 2;
-  stroke-dasharray: 9 7;
-  vector-effect: non-scaling-stroke;
-  opacity: 0.7;
+  object-fit: cover;
+  object-position: 50% 62%;
 }
-.inicio__prenda {
-  position: relative;
-  margin: 0;
-  aspect-ratio: 3 / 4;
-  max-height: 86%;
-  justify-self: center;
+/* Lavado de marca: la foto se queda en su luz cálida arriba y se hunde en el
+ * navy de UNITAM hacia la orilla donde empieza la decisión. */
+.inicio__taller::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      180deg,
+      transparent 52%,
+      color-mix(in oklab, var(--inicio-navy) 62%, transparent) 100%
+    ),
+    linear-gradient(
+      90deg,
+      transparent 60%,
+      color-mix(in oklab, var(--inicio-navy) 30%, transparent) 100%
+    );
+  pointer-events: none;
+}
+/* El pespunte: costura azure a 12 px de la orilla, como en la superficie de
+ * las tarjetas (--superficie-pespunte), aquí sobre la foto. */
+.inicio__pespunte {
+  position: absolute;
+  inset: 12px;
+  z-index: 1;
   border-radius: 14px;
-  background: var(--color-neutral-0);
-  box-shadow: var(--shadow-xl);
-  overflow: hidden;
-  transform: rotate(calc((var(--n) - 1) * 5deg))
-    translate3d(0, calc((var(--n) - 1) * (var(--n) - 1) * 10px), 0);
-}
-.inicio__prenda img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  padding: 8%;
+  border: 1.5px dashed color-mix(in oklab, var(--color-brand-200) 70%, transparent);
+  pointer-events: none;
 }
 
 /* Escritorio y tablet horizontal: dos mitades. */
 @media (min-width: 900px) {
   .inicio {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-    min-height: min(100%, 760px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    max-width: 1880px;
+    gap: clamp(28px, 4vw, 88px);
+    padding-left: clamp(12px, 1.4vw, 28px);
   }
-  .inicio__vitrina {
-    order: 0;
-    height: clamp(360px, 62vh, 760px);
-    grid-template-columns: 1fr;
-    grid-template-rows: repeat(3, 1fr);
-    padding: 0;
-    gap: 0;
+  .inicio__taller {
+    align-self: stretch;
+    height: auto;
+    min-height: clamp(360px, 72vh, 1040px);
+    border-radius: 28px;
   }
-  .inicio__prenda {
-    position: absolute;
-    /* Medidas contra la vitrina (container query): caben las tres en
-     * cualquier proporción, de 1024×768 a 2560×1440. */
-    height: min(64cqh, 42cqw);
-    width: auto;
-    max-height: none;
-    top: calc(50cqh - min(32cqh, 21cqw) + (var(--n) - 1) * 7cqh);
-    left: calc(5cqw + var(--n) * 28cqw);
+  .inicio__taller img {
+    object-position: 46% 55%;
   }
-  .inicio__hilo path {
-    d: path("M-10 40 C 160 60, 120 220, 300 200 S 520 300, 610 380");
+  .inicio__pespunte {
+    inset: 16px;
+    border-radius: 16px;
   }
   .inicio__caminos {
     grid-template-columns: minmax(0, 1fr);
@@ -292,31 +288,34 @@
 }
 
 /* ── Entrada: un solo momento orquestado ─────────────────────────────── */
-
+/* La foto se descubre de abajo hacia arriba y asienta su acercamiento; el
+ * pespunte se cose después. Sólo transform/opacity/clip-path; quieto con
+ * movimiento reducido. */
 @media (prefers-reduced-motion: no-preference) {
-  .inicio__vitrina {
-    animation: mov-aparece var(--mov-lento) var(--curva-salida) both;
+  .inicio__taller {
+    animation: inicio-descubre 900ms var(--curva-salida) both;
   }
-  .inicio__hilo {
-    animation: inicio-cose 1100ms var(--curva-salida) 200ms both;
+  .inicio__taller img {
+    animation: inicio-asienta 2400ms var(--curva-salida) both;
   }
-  .inicio__prenda {
-    animation: inicio-cae var(--mov-lento) var(--curva-resorte) both;
-    animation-delay: calc(380ms + var(--n) * 120ms);
+  .inicio__pespunte {
+    animation: mov-aparece var(--mov-lento) var(--curva-salida) 650ms both;
   }
 }
-@keyframes inicio-cose {
+@keyframes inicio-descubre {
   from {
-    clip-path: inset(0 100% 0 0);
+    clip-path: inset(100% 0 0 0 round 28px);
   }
   to {
-    clip-path: inset(0 0 0 0);
+    clip-path: inset(0 0 0 0 round 28px);
   }
 }
-@keyframes inicio-cae {
+@keyframes inicio-asienta {
   from {
-    opacity: 0;
-    transform: rotate(calc((var(--n) - 1) * 12deg)) translate3d(0, -28px, 0) scale(0.92);
+    transform: scale(1.08);
+  }
+  to {
+    transform: scale(1);
   }
 }
 
