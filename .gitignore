@@ -113,3 +113,4 @@ datos-reales/derivados/nt-dibujos/**/*.jpg
 
 # Descargas del modelo de embeddings (se regeneran con npm run modelo:embeddings)
 modelos/embeddings/.descarga/
+GERMAN.env
