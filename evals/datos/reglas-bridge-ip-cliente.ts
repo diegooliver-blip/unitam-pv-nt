@@ -1,0 +1,69 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { AddressInfo } from "node:net";
+import { crearServidor, ipDelCliente } from "../../bridge/servidor";
+import { crearServicio } from "../../bridge/servicio";
+import { EjecutorSimulado } from "../../bridge/simulado";
+import { LimiteDePeticiones } from "../../bridge/resiliencia";
+
+/* LA IP DEL LÍMITE DETRÁS DE IIS+ARR (v7, 2026-12-02). Toda tablet llegaba
+ * como 127.0.0.1 y compartía un cubo de 240 GET/min → 429 con 2–3 tablets.
+ * Desde loopback se cuenta por la primera IP de X-Forwarded-For; desde otra
+ * IP la cabecera se ignora (no se le cree a cualquiera). */
+
+let fallas = 0;
+function comprobar(que: string, ok: boolean, detalle = "") {
+  console.log(`${ok ? "  ok   " : " FALLA "} ${que}${detalle ? ` — ${detalle}` : ""}`);
+  if (!ok) fallas++;
+}
+
+console.log("\nipDelCliente");
+comprobar(
+  "loopback + XFF → primera IP",
+  ipDelCliente("127.0.0.1", "10.0.0.5, 10.0.0.9") === "10.0.0.5",
+);
+comprobar(
+  "::1 + XFF con puerto → sin puerto",
+  ipDelCliente("::1", "10.0.0.6:51234") === "10.0.0.6",
+);
+comprobar(
+  "::ffff:127.0.0.1 + XFF IPv6 entre corchetes → sin corchetes ni puerto",
+  ipDelCliente("::ffff:127.0.0.1", "[fe80::1]:443") === "fe80::1",
+);
+comprobar("IPv6 sin puerto queda igual", ipDelCliente("::1", "fe80::2") === "fe80::2");
+comprobar(
+  "XFF desde IP NO loopback → se ignora",
+  ipDelCliente("172.16.0.40", "1.2.3.4") === "172.16.0.40",
+);
+comprobar("loopback sin XFF → loopback", ipDelCliente("127.0.0.1", undefined) === "127.0.0.1");
+comprobar("XFF vacío → loopback", ipDelCliente("127.0.0.1", " ") === "127.0.0.1");
+comprobar("tope de 64 caracteres", ipDelCliente("127.0.0.1", "x".repeat(200)).length === 64);
+
+console.log("\npor HTTP, límite de 1 GET por cubo");
+const servicio = crearServicio({
+  ejecutor: new EjecutorSimulado(),
+  simulado: true,
+  dirSnapshot: mkdtempSync(join(tmpdir(), "bridge-ip-")),
+});
+const servidor = crearServidor(servicio, { origenes: [], sql: null }, new LimiteDePeticiones(1), {
+  bitacora: null,
+  legadoSinLlave: true,
+  simulado: true,
+});
+await new Promise<void>((r) => servidor.listen(0, "127.0.0.1", r));
+const base = `http://127.0.0.1:${(servidor.address() as AddressInfo).port}`;
+const get = (xff?: string, ruta = "/erp/salud-escritura") =>
+  fetch(base + ruta, { headers: xff ? { "X-Forwarded-For": xff } : {} }).then((r) => r.status);
+
+const a1 = await get("10.0.0.1");
+const b1 = await get("10.0.0.2");
+const a2 = await get("10.0.0.1");
+comprobar("dos tablets (XFF distintos) = cubos distintos", a1 !== 429 && b1 !== 429, `${a1}/${b1}`);
+comprobar("la misma tablet pasa su tope → 429", a2 === 429);
+comprobar("/erp/salud-escritura sin pool de escritura (simulado) → 503", a1 === 503, String(a1));
+servidor.closeAllConnections();
+await new Promise<void>((r) => servidor.close(() => r()));
+
+console.log(fallas ? `\n${fallas} FALLA(S)` : "\ntodo ok");
+process.exitCode = fallas ? 1 : 0;

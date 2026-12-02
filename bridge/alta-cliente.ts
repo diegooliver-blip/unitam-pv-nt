@@ -6,7 +6,7 @@ import {
   type AltaClienteNt,
 } from "@/lib/erp/pedido-pv/alta-cliente";
 import { RFC_MOSTRADOR } from "@/lib/sat";
-import { configDelPool } from "./sql";
+import { poolFirmeSql, type PoolFirme } from "./pool-firme";
 import type { ConfigSql } from "./config";
 
 /* EL ALTA DEL CLIENTE NUEVO, ANTES DE SU PEDIDO · `spu_GuardaCliente`.
@@ -141,63 +141,60 @@ export async function darDeAltaAntesDelPedido(
 /* ── Acceso real (lecturas siempre; el EXEC sólo lo llama `real`) ───────── */
 
 export class AccesoAltaClienteSql implements AccesoAltaCliente {
-  private pool: Promise<sql.ConnectionPool> | null = null;
-  constructor(private readonly cfg: ConfigSql) {}
-
-  private conectar(): Promise<sql.ConnectionPool> {
-    if (!this.pool) {
-      const p = new sql.ConnectionPool({ ...configDelPool(this.cfg), pool: { max: 1, min: 0 } });
-      p.on("error", () => {
-        this.pool = null;
-      });
-      this.pool = p.connect().catch((e: unknown) => {
-        this.pool = null;
-        throw e;
-      });
-    }
-    return this.pool;
+  /** Pool de escritura propio que se tira y reconecta solo (bridge/pool-firme.ts). */
+  readonly firme: PoolFirme<sql.ConnectionPool>;
+  constructor(cfg: ConfigSql) {
+    this.firme = poolFirmeSql(cfg, 1, "alta-cliente");
   }
 
   async claveExiste(clave: string): Promise<boolean> {
-    const r = await (
-      await this.conectar()
-    )
-      .request()
-      .input("c", sql.VarChar(15), clave)
-      .query<{ n: number }>(
-        `SELECT (SELECT COUNT(*) FROM pvCatClientes WITH (NOLOCK) WHERE id_cte = @c)
+    const r = await this.firme.leer((pool) =>
+      pool
+        .request()
+        .input("c", sql.VarChar(15), clave)
+        .query<{ n: number }>(
+          `SELECT (SELECT COUNT(*) FROM pvCatClientes WITH (NOLOCK) WHERE id_cte = @c)
               + (SELECT COUNT(*) FROM UNITA..RM00101 WITH (NOLOCK) WHERE CUSTNMBR = @c) AS n`,
-      );
+        ),
+    );
     return Number(r.recordset[0]?.n ?? 0) > 0;
   }
 
   async clientesConRfc(rfc: string): Promise<{ clave: string; suspendido: boolean }[]> {
-    const r = await (
-      await this.conectar()
-    )
-      .request()
-      .input("r", sql.VarChar(25), rfc)
-      .query<{ clave: string; hold: number }>(
-        `SELECT TOP 20 RTRIM(CUSTNMBR) AS clave, HOLD AS hold
+    const r = await this.firme.leer((pool) =>
+      pool
+        .request()
+        .input("r", sql.VarChar(25), rfc)
+        .query<{ clave: string; hold: number }>(
+          `SELECT TOP 20 RTRIM(CUSTNMBR) AS clave, HOLD AS hold
            FROM UNITA..RM00101 WITH (NOLOCK) WHERE TXRGNNUM = @r`,
-      );
+        ),
+    );
     return r.recordset.map((f) => ({ clave: f.clave, suspendido: Number(f.hold) === 1 }));
   }
 
   async cpDeSucursal(sucursal: string): Promise<string> {
-    const r = await (
-      await this.conectar()
-    )
-      .request()
-      .input("s", sql.VarChar(15), sucursal)
-      .query<{ cp: string | null }>(
-        `SELECT RTRIM(PaqCodigoPostal) AS cp FROM pvcatsucursal WITH (NOLOCK) WHERE cve_sucursal = @s`,
-      );
+    const r = await this.firme.leer((pool) =>
+      pool
+        .request()
+        .input("s", sql.VarChar(15), sucursal)
+        .query<{ cp: string | null }>(
+          `SELECT RTRIM(PaqCodigoPostal) AS cp FROM pvcatsucursal WITH (NOLOCK) WHERE cve_sucursal = @s`,
+        ),
+    );
     return String(r.recordset[0]?.cp ?? "");
   }
 
   async guardar(p: AltaClienteNt): Promise<{ error: number; mensaje: string }> {
-    const req = (await this.conectar()).request();
+    /* NUNCA se reintenta; un error de conexión tira el pool para la próxima. */
+    const r = await this.firme.escribir((pool) =>
+      this.armarAlta(pool.request(), p).execute(`dbo.${SP_ALTA_CLIENTE}`),
+    );
+    const f = (r.recordset?.[0] ?? {}) as Record<string, unknown>;
+    return { error: Number(f["@error"] ?? -1), mensaje: String(f["Mensaje"] ?? "").trim() };
+  }
+
+  private armarAlta(req: sql.Request, p: AltaClienteNt): sql.Request {
     const texto: [keyof AltaClienteNt, number | typeof sql.MAX][] = [
       ["idcliente", 15],
       ["nombre", 500],
@@ -231,8 +228,6 @@ export class AccesoAltaClienteSql implements AccesoAltaCliente {
     req.input("Categoria", sql.Int, p.Categoria);
     req.input("Regimen", sql.Int, p.Regimen);
     req.input("Constancia", sql.Xml, null);
-    const r = await req.execute(`dbo.${SP_ALTA_CLIENTE}`);
-    const f = (r.recordset?.[0] ?? {}) as Record<string, unknown>;
-    return { error: Number(f["@error"] ?? -1), mensaje: String(f["Mensaje"] ?? "").trim() };
+    return req;
   }
 }

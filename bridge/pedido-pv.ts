@@ -9,7 +9,7 @@ import { listasFueraDelPedido, type PrioridadDeCliente } from "@/lib/erp/listas-
 import { ID_DE_LISTA_EN_ERP, listaValida } from "@/lib/precios";
 import { SQL_CLASIFICACION } from "./consultas-clientes";
 import { sanearMensaje, type ConfigSql } from "./config";
-import { configDelPool } from "./sql";
+import { poolFirmeSql, type PoolFirme } from "./pool-firme";
 import {
   copiarImagenRecodificada,
   subirImagenDeLogotipo,
@@ -469,39 +469,30 @@ export interface AccesoPedidoPv {
 }
 
 export class AccesoPedidoPvSql implements AccesoPedidoPv {
-  private pool: Promise<sql.ConnectionPool> | null = null;
-  constructor(private readonly cfg: ConfigSql) {}
-
-  private conectar(): Promise<sql.ConnectionPool> {
-    if (!this.pool) {
-      const p = new sql.ConnectionPool({ ...configDelPool(this.cfg), pool: { max: 2, min: 0 } });
-      p.on("error", () => {
-        this.pool = null;
-      });
-      this.pool = p.connect().catch((e: unknown) => {
-        this.pool = null;
-        throw e;
-      });
-    }
-    return this.pool;
+  /** Pool de escritura propio que se tira y reconecta solo (bridge/pool-firme.ts). */
+  readonly firme: PoolFirme<sql.ConnectionPool>;
+  constructor(cfg: ConfigSql) {
+    this.firme = poolFirmeSql(cfg, 2, "pedido-pv");
   }
 
   async precios(items: { articulo: string; lista: string }[]): Promise<Map<string, number>> {
     const m = new Map<string, number>();
     if (!items.length) return m;
-    const req = (await this.conectar()).request();
-    const arts = [...new Set(items.map((i) => i.articulo))];
-    const listas = [...new Set(items.map((i) => i.lista))];
-    arts.forEach((a, i) => req.input(`a${i}`, sql.VarChar(31), a));
-    listas.forEach((l, i) => req.input(`l${i}`, sql.VarChar(11), l));
-    const r = await req.query<{ i: string; l: string; p: number }>(
-      `SELECT RTRIM(ITEMNMBR) AS i, RTRIM(PRCLEVEL) AS l, MIN(UOMPRICE) AS p
+    const r = await this.firme.leer((pool) => {
+      const req = pool.request();
+      const arts = [...new Set(items.map((i) => i.articulo))];
+      const listas = [...new Set(items.map((i) => i.lista))];
+      arts.forEach((a, i) => req.input(`a${i}`, sql.VarChar(31), a));
+      listas.forEach((l, i) => req.input(`l${i}`, sql.VarChar(11), l));
+      return req.query<{ i: string; l: string; p: number }>(
+        `SELECT RTRIM(ITEMNMBR) AS i, RTRIM(PRCLEVEL) AS l, MIN(UOMPRICE) AS p
          FROM UNITA..IV00108 WITH (NOLOCK)
         WHERE CURNCYID = 'MXP' AND UOMPRICE > 0
           AND RTRIM(ITEMNMBR) IN (${arts.map((_, i) => `@a${i}`).join(",")})
           AND RTRIM(PRCLEVEL) IN (${listas.map((_, i) => `@l${i}`).join(",")})
         GROUP BY RTRIM(ITEMNMBR), RTRIM(PRCLEVEL)`,
-    );
+      );
+    });
     for (const f of r.recordset) m.set(llavePrecio(f.i, f.l), Number(f.p));
     return m;
   }
@@ -513,11 +504,12 @@ export class AccesoPedidoPvSql implements AccesoPedidoPv {
   async recargosFast(articulos: string[]): Promise<Map<string, number>> {
     const m = new Map<string, number>();
     if (!articulos.length) return m;
-    const req = (await this.conectar()).request();
-    articulos.forEach((a, i) => req.input(`a${i}`, sql.VarChar(31), a));
-    const lista = articulos.map((_, i) => `@a${i}`).join(",");
-    const r = await req.query<{ i: string; p: number }>(
-      `SELECT RTRIM(pv.cve_logotipo) AS i, MAX(ISNULL(sf.Precio, 0)) AS p
+    const r = await this.firme.leer((pool) => {
+      const req = pool.request();
+      articulos.forEach((a, i) => req.input(`a${i}`, sql.VarChar(31), a));
+      const lista = articulos.map((_, i) => `@a${i}`).join(",");
+      return req.query<{ i: string; p: number }>(
+        `SELECT RTRIM(pv.cve_logotipo) AS i, MAX(ISNULL(sf.Precio, 0)) AS p
          FROM pvcatborimp pv WITH (NOLOCK)
          LEFT JOIN pvPrecioSF sf WITH (NOLOCK) ON sf.IdTamano = pv.IdTamano
         WHERE RTRIM(pv.cve_logotipo) IN (${lista})
@@ -527,20 +519,21 @@ export class AccesoPedidoPvSql implements AccesoPedidoPv {
         GROUP BY RTRIM(pv.cve_logotipo)
        UNION ALL
        SELECT 'DIGITALIZACION', MAX(Precio) FROM pvPrecioSF WITH (NOLOCK) WHERE IdTamano = 9`,
-    );
+      );
+    });
     for (const f of r.recordset) m.set(f.i.trim().toUpperCase(), Number(f.p ?? 0));
     return m;
   }
 
   /** La misma lectura que la API v1 usa para las listas del cliente. */
   async clasificacion(clave: string): Promise<ClasificacionDelCliente> {
-    const r = await (
-      await this.conectar()
-    )
-      .request()
-      .input("clave", sql.VarChar(15), clave.trim())
-      .input("suc", sql.VarChar(20), SUCURSAL_DE_ENVIO)
-      .query<{ prioridadGp: number | null; rfcAutorizados: number | null }>(SQL_CLASIFICACION);
+    const r = await this.firme.leer((pool) =>
+      pool
+        .request()
+        .input("clave", sql.VarChar(15), clave.trim())
+        .input("suc", sql.VarChar(20), SUCURSAL_DE_ENVIO)
+        .query<{ prioridadGp: number | null; rfcAutorizados: number | null }>(SQL_CLASIFICACION),
+    );
     const f = r.recordset[0];
     if (!f) return { prioridad: null, distribuidorAutorizado: false };
     const p = f.prioridadGp == null ? null : Number(f.prioridadGp);
@@ -554,18 +547,19 @@ export class AccesoPedidoPvSql implements AccesoPedidoPv {
    *  en IV00101. Un modelo sin clase en IV00101 no se juzga (no hay con qué). */
   async posicionesInvalidas(items: PosicionDeBordado[]): Promise<string[]> {
     if (!items.length) return [];
-    const req = (await this.conectar()).request();
-    const filas = items
-      .map((x, i) => {
-        req.input(`m${i}`, sql.VarChar(15), x.modelo);
-        req.input(`l${i}`, sql.VarChar(2), x.linea);
-        req.input(`s${i}`, sql.VarChar(2), x.sublinea);
-        req.input(`p${i}`, sql.VarChar(2), x.posic);
-        return `SELECT @m${i} AS modelo, @l${i} AS l, @s${i} AS s, @p${i} AS p`;
-      })
-      .join(" UNION ALL ");
-    const r = await req.query<{ modelo: string; pos: string; clase: string | null; vale: number }>(
-      `WITH x AS (${filas})
+    const r = await this.firme.leer((pool) => {
+      const req = pool.request();
+      const filas = items
+        .map((x, i) => {
+          req.input(`m${i}`, sql.VarChar(15), x.modelo);
+          req.input(`l${i}`, sql.VarChar(2), x.linea);
+          req.input(`s${i}`, sql.VarChar(2), x.sublinea);
+          req.input(`p${i}`, sql.VarChar(2), x.posic);
+          return `SELECT @m${i} AS modelo, @l${i} AS l, @s${i} AS s, @p${i} AS p`;
+        })
+        .join(" UNION ALL ");
+      return req.query<{ modelo: string; pos: string; clase: string | null; vale: number }>(
+        `WITH x AS (${filas})
        SELECT x.modelo, x.l + x.s + x.p AS pos, c.clase,
               CASE WHEN EXISTS (SELECT 1 FROM pvuPosicionPrenda pp WITH (NOLOCK)
                                  WHERE pp.Lin = x.l AND pp.SubLin = x.s AND pp.ClavePosic = x.p
@@ -573,19 +567,18 @@ export class AccesoPedidoPvSql implements AccesoPedidoPv {
          FROM x
          OUTER APPLY (SELECT TOP 1 RTRIM(i.ITMCLSCD) AS clase FROM UNITA..IV00101 i WITH (NOLOCK)
                        WHERE RTRIM(i.ITEMNMBR) LIKE RTRIM(x.modelo) + '%') c`,
-    );
+      );
+    });
     return r.recordset
       .filter((f) => f.clase && !f.vale)
       .map((f) => `${f.modelo}: la posición ${f.pos} no existe para su clase ${f.clase} en el ERP`);
   }
 
   async ejecutar(json: string): Promise<ResultadoSp> {
-    const r = await (
-      await this.conectar()
-    )
-      .request()
-      .input("json", sql.NVarChar(sql.MAX), json)
-      .execute("dbo.Usp_InsPedidoPv");
+    /* NUNCA se reintenta: si se cortó a media ejecución, es «dudoso». */
+    const r = await this.firme.escribir((pool) =>
+      pool.request().input("json", sql.NVarChar(sql.MAX), json).execute("dbo.Usp_InsPedidoPv"),
+    );
     const sets = r.recordsets as unknown as Record<string, unknown>[][];
     const c = sets[0]?.[0] as { seriePedido?: string; foliopedido?: number } | undefined;
     if (!c?.seriePedido || c.foliopedido == null)
