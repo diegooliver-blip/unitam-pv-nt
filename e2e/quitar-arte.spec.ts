@@ -76,7 +76,10 @@ const imagenDe = (r: Locator) =>
     .or(r.getByAltText("Tu logotipo", { exact: true }))
     .first();
 const quitarArte = (page: Page) =>
-  page.getByTestId("resultado-quitar-arte").or(page.getByTestId("quitar-arte")).first();
+  page
+    .getByTestId("resultado-quitar-arte")
+    .or(page.getByTestId("tarjeta-del-logotipo").getByTestId("quitar-arte"))
+    .first();
 
 async function resultadoListo(page: Page) {
   const r = logotipoListo(page);
@@ -113,7 +116,7 @@ test("pedido, paso 3: subir A, quitarlo, subir B y ver B", async ({ page }) => {
   expect(llegoB).not.toBe(llegoA);
 
   /* Y desde la tarjeta del logotipo, el mismo archivo B otra vez también entra. */
-  await page.getByTestId("quitar-arte").click();
+  await quitarArte(page).click();
   await page.getByTestId("si-perder-logotipo").click();
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
   await page.setInputFiles(ENTRADA, archivo(b, "arte-b.png"));
