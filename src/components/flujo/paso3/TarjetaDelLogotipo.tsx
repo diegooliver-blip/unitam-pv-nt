@@ -1,4 +1,4 @@
-import { Check, CheckCheck, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
+import { Check, CheckCheck, Plus, SlidersHorizontal, Trash2, Type } from "lucide-react";
 import type { MapaDeHilos } from "@/lib/hilos-mapa";
 import { useRanuraPrincipal } from "./useRanuraPrincipal";
 
@@ -24,6 +24,7 @@ export function TarjetaDelLogotipo({
   onUsar,
   onCorregir,
   onAgregarOtro,
+  onAgregarTexto,
   onQuitar,
 }: {
   imagen: string;
@@ -38,6 +39,10 @@ export function TarjetaDelLogotipo({
   /** «Agregar otro logotipo»: con la tarjeta a la vista, el «+» del estudio
    *  no se dibuja; vive aquí (un solo lugar). Trae la siguiente de la cola. */
   onAgregarOtro?: (() => void) | undefined;
+  /** «+ Texto» (v51, Diego 2026-12-02: «ya no me dio opción de agregar un
+   *  TEXTO u otro logo»): con el logotipo listo, el paso sigue ofreciendo las
+   *  dos cosas aquí mismo; sólo [Usar] pasa al estudio. */
+  onAgregarTexto?: (() => void) | undefined;
   /** «Quitar este arte»: pide confirmación antes de borrar. */
   onQuitar?: (() => void) | undefined;
 }) {
@@ -116,24 +121,37 @@ export function TarjetaDelLogotipo({
             </button>,
           )}
         </div>
-        {(onAgregarOtro || onQuitar) && (
+        {(onAgregarOtro || onAgregarTexto || onQuitar) && (
           <div className="flex flex-wrap items-center justify-between gap-x-3">
-            {onAgregarOtro ? (
-              <span data-testid="otro-logotipo">
-                <button
-                  type="button"
-                  data-testid="agregar-otro-logotipo"
-                  aria-label="Agregar otro logotipo"
-                  className="press flex min-h-11 items-center gap-1.5 text-[13px] font-semibold text-primary underline underline-offset-2"
-                  onClick={onAgregarOtro}
-                >
-                  <Plus className="size-4" aria-hidden />
-                  {enCola > 0 ? "Ver el siguiente logotipo" : "Agregar otro logotipo"}
-                </button>
-              </span>
-            ) : (
-              <span />
-            )}
+            <span className="flex flex-wrap items-center gap-x-4">
+              {onAgregarOtro && (
+                <span data-testid="otro-logotipo">
+                  <button
+                    type="button"
+                    data-testid="agregar-otro-logotipo"
+                    aria-label="Agregar otro logotipo"
+                    className="press flex min-h-11 items-center gap-1.5 text-[13px] font-semibold text-primary underline underline-offset-2"
+                    onClick={onAgregarOtro}
+                  >
+                    <Plus className="size-4" aria-hidden />
+                    {enCola > 0 ? "Ver el siguiente logotipo" : "Agregar otro logotipo"}
+                  </button>
+                </span>
+              )}
+              {onAgregarTexto && (
+                <span data-testid="texto-junto-al-logotipo">
+                  <button
+                    type="button"
+                    data-testid="agregar-texto"
+                    className="press flex min-h-11 items-center gap-1.5 text-[13px] font-semibold text-primary underline underline-offset-2"
+                    onClick={onAgregarTexto}
+                  >
+                    <Type className="size-4" aria-hidden />
+                    Agregar texto
+                  </button>
+                </span>
+              )}
+            </span>
             {onQuitar && (
               <button
                 type="button"

@@ -782,78 +782,209 @@
   opacity: 0.45;
 }
 
-/* v49 · LA REJILLA DE CELDAS (Diego 2026-12-02): todas las tallas a la vista y
- * sin scroll, aun con 9 tallas × 8 piezas. Cada celda: la talla (botón chico)
- * y a su lado − cantidad +. Las etiquetas «+$N» y «Quedan N» siguen en el borde. */
+/* v51 · LA REJILLA, COMO ETIQUETAS DE PRENDA (Diego 2026-12-02: «algo
+ * estéticamente más bonito»). Misma densidad y sin scroll que v49: una fila
+ * por talla. Cada celda es una etiqueta colgante: a la izquierda el talón con
+ * la talla como protagonista (y su «+$N» debajo, dentro del talón, ya no
+ * flotando) y a la derecha la cantidad, grande, entre dos pasos discretos.
+ * Con piezas, el talón se vuelve navy sólido y la celda toma el tono suave:
+ * se lee de lejos qué tallas llevan algo. Todo color sale de los tokens. */
 .prendas-celdas {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
-  gap: 10px 6px;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 10px 8px;
   padding-top: 8px;
 }
-/* Una sola fila por celda (talla | − cantidad +): con 12 tallas la rejilla
- * mide la mitad que apilada y cabe en 1536×730. */
 .prendas-celda {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px;
+  align-items: stretch;
+  min-height: 50px;
   border-radius: var(--tela-radio-s);
-  border: 1.5px solid var(--tela-borde);
+  border: 1px solid var(--tela-borde);
   background: var(--tela-fondo);
+  box-shadow: var(--tela-sombra-1);
+  transition:
+    border-color 200ms var(--tela-ease),
+    background-color 200ms var(--tela-ease),
+    box-shadow 200ms var(--tela-ease);
 }
 .prendas-celda[data-con-piezas] {
   border-color: var(--tela-navy);
   background: var(--tela-navy-suave);
-}
-.prendas-hoja .prendas-celda .prendas-talla {
-  flex: 0 0 40px;
-  min-height: 40px;
-  font-size: 1rem;
-  border-radius: 10px;
   box-shadow: none;
 }
-.prendas-celda .prendas-talla__extra {
-  top: -11px;
-  left: -2px;
+/* Foco claro en toda la etiqueta, venga del talón, del campo o de un paso. */
+.prendas-celda:focus-within {
+  border-color: var(--tela-azure);
+  box-shadow: 0 0 0 3px var(--tela-azure-suave);
 }
+/* EL TALÓN: la talla en la letra de títulos, grande. */
+.prendas-hoja .prendas-celda .prendas-talla {
+  /* Ancho fijo: con o sin «+$N», todos los talones miden lo mismo. */
+  flex: 0 0 54px;
+  width: 54px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 0;
+  padding: 4px 2px;
+  border: 0;
+  border-right: 1px dashed var(--tela-borde);
+  border-radius: calc(var(--tela-radio-s) - 1px) 0 0 calc(var(--tela-radio-s) - 1px);
+  background: var(--tela-navy-suave);
+  color: var(--tela-navy);
+  font-family: var(--tela-letra-pregunta);
+  font-size: 1.1875rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  box-shadow: none;
+}
+.prendas-hoja .prendas-celda .prendas-talla[aria-pressed="true"] {
+  background: var(--tela-navy);
+  border-right-color: var(--tela-navy);
+  color: var(--tela-fondo);
+  box-shadow: none;
+  animation: none;
+}
+/* La puntada de alta costura, quieta y por dentro del talón: con piezas, la
+ * etiqueta se ve cosida (la de las tallas sueltas crece hacia afuera; aquí
+ * la celda la recortaría). */
+.prendas-hoja .prendas-celda .prendas-talla::after {
+  inset: 4px;
+  border: 1px dashed var(--tela-fondo);
+  border-radius: 6px;
+  transition: opacity 240ms var(--tela-ease);
+}
+.prendas-hoja .prendas-celda .prendas-talla[aria-pressed="true"]::after {
+  opacity: 0.4;
+  animation: none;
+}
+.prendas-hoja .prendas-celda .prendas-talla:active {
+  transform: none;
+}
+.prendas-hoja .prendas-celda .prendas-talla:focus-visible {
+  outline: none;
+}
+/* «+$N»: etiqueta fina dentro del talón, en la letra de trabajo. */
+.prendas-celda .prendas-talla__extra {
+  position: static;
+  padding: 2px 5px;
+  border: 0;
+  background: var(--tela-azure-suave);
+  color: var(--tela-navy);
+  font-family: var(--tela-letra-trabajo);
+  font-size: 9px;
+  letter-spacing: 0;
+}
+.prendas-celda .prendas-talla[aria-pressed="true"] .prendas-talla__extra {
+  background: color-mix(in oklab, var(--tela-fondo) 20%, transparent);
+  color: var(--tela-fondo);
+}
+/* «Quedan N»: sobre el borde de abajo, centrado en el talón. */
+.prendas-celda .prendas-talla__pocas {
+  bottom: -9px;
+  left: 27px;
+  font-family: var(--tela-letra-trabajo);
+}
+/* LA CANTIDAD: el número manda; los pasos acompañan. */
 .prendas-celda__paso {
   flex: 1 1 auto;
   min-width: 0;
   display: grid;
-  grid-template-columns: 30px minmax(28px, 1fr) 30px;
+  grid-template-columns: 34px minmax(28px, 1fr) 34px;
   align-items: center;
-  gap: 3px;
+  padding: 0 3px;
 }
 .prendas-celda__boton {
   display: grid;
   place-items: center;
-  height: 40px;
-  border-radius: 10px;
-  color: var(--tela-tinta);
-  background: var(--tela-navy-suave);
+  width: 34px;
+  height: 44px;
+  color: var(--tela-navy);
+  background: transparent;
+  transition:
+    opacity 160ms var(--tela-ease),
+    transform 120ms var(--tela-ease);
+}
+.prendas-celda__boton > svg {
+  width: 30px;
+  height: 30px;
+  padding: 7px;
+  border-radius: 999px;
+  border: 1px solid var(--tela-borde);
+  background: var(--tela-fondo);
+  transition:
+    background-color 160ms var(--tela-ease),
+    border-color 160ms var(--tela-ease),
+    color 160ms var(--tela-ease);
+}
+@media (hover: hover) {
+  .prendas-celda__boton:not(:disabled):hover > svg {
+    border-color: var(--tela-navy);
+  }
+}
+/* Con piezas, los pasos se afirman con el borde navy; el peso lo lleva el talón. */
+.prendas-celda[data-con-piezas] .prendas-celda__boton:not(:disabled) > svg {
+  border-color: color-mix(in oklab, var(--tela-navy) 45%, var(--tela-fondo));
 }
 .prendas-celda__boton:disabled {
-  opacity: 0.35;
+  opacity: 0.3;
 }
 .prendas-celda__boton:not(:disabled):active {
-  transform: scale(0.94);
+  transform: scale(0.86);
+}
+.prendas-celda__boton:focus-visible {
+  outline: none;
+}
+.prendas-celda__boton:focus-visible > svg {
+  outline: 2px solid var(--tela-azure);
+  outline-offset: 1px;
 }
 .prendas-celda__campo {
   width: 100%;
   min-width: 0;
   height: 40px;
-  border-radius: 10px;
-  border: 1.5px solid var(--tela-borde);
-  background: var(--tela-fondo);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
   color: var(--tela-tinta);
   text-align: center;
-  font-size: 1rem;
-  font-weight: 700;
+  font-family: var(--tela-letra-pregunta);
+  font-size: 1.375rem;
+  font-weight: 600;
+  caret-color: var(--tela-azure);
+}
+.prendas-celda__campo::placeholder {
+  color: var(--tela-borde);
 }
 .prendas-celda__campo:focus-visible {
-  outline: 2px solid var(--tela-azure);
-  outline-offset: 1px;
+  outline: none;
+  background: var(--tela-fondo);
+}
+/* Cada cambio de cantidad: un latido corto alrededor de la etiqueta (la marca
+ * se vuelve a montar con `key={n}`). Quieto si el sistema pide menos movimiento. */
+.prendas-celda__latido {
+  position: absolute;
+  inset: -1px;
+  border-radius: var(--tela-radio-s);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .prendas-celda__latido {
+    animation: prendas-latido 480ms var(--tela-ease) both;
+  }
+}
+@keyframes prendas-latido {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--tela-azure) 50%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 9px color-mix(in oklab, var(--tela-azure) 0%, transparent);
+  }
 }
 .prendas-hoja .prendas-tallas__leyenda {
   margin-top: 10px;

@@ -50,7 +50,7 @@ test("subir una foto, elegir el candidato y agregar al carrito", async ({ page }
   await expect(renglones.nth(1)).toHaveAttribute("data-listo", "false");
   await expect(renglones.nth(1)).toHaveAttribute("data-duda", "true");
   await expect(hoja.getByTestId("pda-pendientes")).toContainText("1 renglón pendiente");
-  await expect(hoja.getByTestId("pda-agregar")).toHaveText("Agregar 4 prendas al carrito");
+  await expect(hoja.getByTestId("pda-agregar")).toHaveText("Agregar 4 prendas al pedido");
 
   const candidatos = renglones.nth(1).getByTestId("pda-candidato");
   expect(await candidatos.count()).toBeGreaterThan(0);
@@ -64,7 +64,7 @@ test("subir una foto, elegir el candidato y agregar al carrito", async ({ page }
     await talla.selectOption(primera!);
   }
   await expect(renglones.nth(1)).toHaveAttribute("data-listo", "true");
-  await expect(hoja.getByTestId("pda-agregar")).toHaveText("Agregar 10 prendas al carrito");
+  await expect(hoja.getByTestId("pda-agregar")).toHaveText("Agregar 10 prendas al pedido");
 
   await hoja.getByTestId("pda-agregar").click();
   await expect(hoja).toHaveCount(0);

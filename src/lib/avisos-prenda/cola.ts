@@ -148,7 +148,7 @@ export function deFaltaDigitalizacion(faltan: readonly FaltaDigitalizacion[]): A
   ];
 }
 
-/** Recodificación por cambio que cobra digitalización: el texto de
+/** Recodificación por cambio (gratis desde 2026-11-24, sólo informa): el texto de
  *  `avisoDeNuevaRecodificacion(r)` (null = no hay aviso). */
 export function deRecodificacion(texto: string | null | undefined, cveLogo: string): AvisoEnCola[] {
   if (!texto) return [];

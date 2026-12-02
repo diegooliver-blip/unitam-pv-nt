@@ -292,7 +292,7 @@ function SelectorDeLogotipo({
           <p className="flex items-start gap-1.5 font-semibold text-warning-foreground">
             <TriangleAlert className="mt-px size-3.5 shrink-0" />
             {ev.motivo}
-            {ev.cargo && ` (${ev.cargo.articulo} ${formatoMXN(ev.cargo.precio)} + IVA)`}
+            {ev.cargo && ` · sin costo (${ev.cargo.articulo} $0.00)`}
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             <button

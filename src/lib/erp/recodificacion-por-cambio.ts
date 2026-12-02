@@ -171,5 +171,5 @@ export function conRecodificacionPorCambio(e: Eleccion, impreso: boolean): Elecc
 /** Lo que se dice en el estudio cuando la elección ya es recodificación. */
 export const avisoDeNuevaRecodificacion = (r: Recodificar) =>
   r.porCambio
-    ? `Cambiaste ${QUE_CAMBIO(r.porCambio)} de ${r.cveLogo}: se registra como NUEVA RECODIFICACIÓN y se cobra la digitalización.`
+    ? `Cambiaste ${QUE_CAMBIO(r.porCambio)} de ${r.cveLogo}: se registra como NUEVA RECODIFICACIÓN, sin costo (la recodificación es gratis siempre).`
     : null;

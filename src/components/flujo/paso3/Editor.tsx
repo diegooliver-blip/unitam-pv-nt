@@ -1695,7 +1695,12 @@ export function Editor({
     !!el && !pendienteQueVa && el.modo === "imagen" && !el.logo && !el.arteDelCliente;
   useNivelAtras({
     profundidad: 3.5,
-    puede: () => queVaPlegada && ventanaLogo === null && seccion === "que",
+    /* v51: también dentro de la ventana de «Subir nuevo bordado», que empieza
+     * en la pregunta: «Atrás» regresa a Logotipo · Texto antes de cerrarla. */
+    puede: () =>
+      queVaPlegada &&
+      seccion === "que" &&
+      (ventanaLogo === null || nuevoBordado?.clave === ventanaLogo),
     volver: () =>
       setQueVaElegido((m) => {
         const { [llaveQueVa]: _fuera, ...resto } = m;
@@ -3260,10 +3265,10 @@ export function Editor({
    *  «Logotipo · Texto». Es la misma elección del tap 3, hecha con ese botón. */
   const marcarComoLogotipo = (clave: string) =>
     setQueVaElegido((m) => ({ ...m, [`${partida.id}:${renglon?.sku ?? ""}:${clave}`]: true }));
-  const agregarOtroLogotipo = () => {
+  const agregarOtroLogotipo = (contestada = true) => {
     const libre = cajonParaEstacionar(mapa.map(clavesDe), renglon.elecciones);
     if (!libre) return;
-    marcarComoLogotipo(libre);
+    if (contestada) marcarComoLogotipo(libre);
     if (mismoLogo) {
       setMismoLogo(false);
       setAvisoMismoLogo(true);
@@ -3753,8 +3758,48 @@ export function Editor({
     setSelector(null);
     setMenuCtx(null);
     setNuevoBordado({ clave: libre, enfocada, seccion, aMano });
-    agregarOtroLogotipo();
+    /* v51 (Diego, 2026-12-02: «nunca me pregunta si es logotipo o texto»): la
+     * ventana EMPIEZA en «¿Qué lleva?». El botón dice «bordado», no
+     * «logotipo»: aquí la compuerta no se contesta sola. */
+    agregarOtroLogotipo(false);
     setVentanaLogo(libre);
+  };
+  /** «Texto» en la ventana de «Subir nuevo bordado» (v51): el cajón vacío se
+   *  va, la ventana se cierra y el texto nuevo entra en una clave de texto libre
+   *  del pecho (el del bordado de donde se vino, de preferencia) y se escribe
+   *  en el panel del estudio, como el «+ Texto» del estudio. */
+  const textoDesdeLaVentana = () => {
+    const nuevo = nuevoBordado;
+    const c = ventanaLogo;
+    if (!nuevo || !c) return;
+    const filaActual = mapa.find((p0) => deLaFila(p0).claves.includes(nuevo.enfocada))?.nombre;
+    const libres = posicionesDeTextoPermitidas(candidatasDeTexto(), null).filter(
+      (p) => p.clave === c || !renglon.elecciones[p.clave],
+    );
+    const destino =
+      repartoDeLaPrenda.libres > 0
+        ? (libres.find((p) => p.fila === filaActual) ?? libres[0])
+        : null;
+    if (!destino) {
+      notificar({
+        tipo: "restriccion",
+        texto: "Esta prenda ya no tiene lugar para otro texto en el pecho.",
+      });
+      return;
+    }
+    if (destino.clave !== c) quitarPosicion(partida.id, renglon.sku, c);
+    setEleccion(partida.id, renglon.sku, destino.clave, {
+      ...eleccionInicialDe(partida),
+      modo: "texto",
+      sinPosicion: undefined,
+    });
+    setQueVaElegido((m) => ({ ...m, [`${partida.id}:${renglon.sku}:${destino.clave}`]: true }));
+    setNuevoBordado(null);
+    setVentanaLogo(null);
+    setVistaAMano(null);
+    setLogoSel(null);
+    setSeccion("que");
+    escribirEnElEstudio(destino.clave);
   };
   /** Cierra la ventana del archivo y regresa a los ajustes de esa posición. */
   const cerrarVentanaLogo = () => {
@@ -5015,6 +5060,13 @@ export function Editor({
                       plegada={queVaPlegada}
                       valor={pendienteQueVa ? null : el.modo}
                       onElegir={(q: QueVa) => {
+                        if (
+                          q === "texto" &&
+                          ventanaLogo &&
+                          nuevoBordado?.clave === ventanaLogo &&
+                          !conContenido(el)
+                        )
+                          return textoDesdeLaVentana();
                         setQueVaElegido((m) => ({ ...m, [llaveQueVa]: true }));
                         if (q === el.modo) return;
                         /* 2026-11-24 · «Texto» sobre un logotipo (copiado o
@@ -5072,6 +5124,9 @@ export function Editor({
                                   agregarOtroLogotipo();
                                 },
                               }
+                            : {})}
+                          {...(!ventanaLogo && hayTextoLibreEnElPecho()
+                            ? { onAgregarTexto: agregarTextoEnElPecho }
                             : {})}
                           onReemplazoAtendido={() => setReemplazo(null)}
                           el={el}
@@ -5168,7 +5223,9 @@ export function Editor({
                * logotipo era un botón fuera de lugar. */}
               {/* Con «Tamaño y ajustes» abierto (paso 4) el botón vive DENTRO del
                * panel (v45): aquí lo tapaba la hoja en iPad 1180×820 y 1536×730. */}
-              {paso !== 4 && textoEnElPecho}
+              {/* v51: con la tarjeta del logotipo a la vista, «+ Texto» vive en
+               * ella, junto a «Agregar otro logotipo» (un solo lugar). */}
+              {paso !== 4 && !tarjetaDelLogo && textoEnElPecho}
               {paso === 3 && logotipos.length > 0 && (
                 <div className="mt-3" data-testid="otro-logotipo">
                   {/* SIN CUENTA NI TIRA (Diego, 2026-10-24): «quita lo de abajo que dice
