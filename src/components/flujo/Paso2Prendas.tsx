@@ -1157,6 +1157,12 @@ function FichaPrenda({
               {skus.length > 0 && (
                 <div className="mt-2 flex min-h-8 items-center gap-2">
                   <p className="text-sm font-semibold">¿Qué tallas y cuántas?</p>
+                  {/* v51: la pista vive sólo mientras no hay nada capturado. */}
+                  {piezas === 0 && (
+                    <p className="text-xs text-[var(--tela-texto-2)]">
+                      Toca el número para escribirlo
+                    </p>
+                  )}
                   {piezas > 0 && (
                     <button
                       type="button"
@@ -1202,6 +1208,8 @@ function FichaPrenda({
                         className={`prendas-celda ${apagada ? "opacity-50" : ""}`}
                         data-con-piezas={n > 0 ? "" : undefined}
                       >
+                        {/* v51: un latido al cambiar la cantidad (se remonta con n). */}
+                        {n > 0 && <span key={n} aria-hidden className="prendas-celda__latido" />}
                         <button
                           type="button"
                           data-testid="chip-talla"
