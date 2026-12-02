@@ -48,6 +48,7 @@ import "./catalogo-alta-costura.css";
 import { abrirFotoDesdeLaTarjeta, recordarFotoDeLaTarjeta, volarConHilo } from "./vuelo-al-carrito";
 import { listaErp, precioDelRenglon, tablaDeLaRespuesta } from "@/server/pedidos/precio-vivo";
 import { HistorialDePedidos } from "./HistorialDePedidos";
+import { BotonPedidoDesdeArchivo } from "./pedido-desde-archivo/PedidoDesdeArchivo";
 import { TarjetaPrenda } from "./TarjetaPrenda";
 import { EsqueletoRejilla } from "@/components/estados/Cargando";
 import { LoQueSueleComprar } from "./LoQueSueleComprar";
@@ -623,6 +624,15 @@ export function Paso2Prendas({
               className="tela-campo"
             />
           </label>
+          <BotonPedidoDesdeArchivo
+            onAgregado={(piezas) =>
+              setAgregado((a) => ({
+                piezas,
+                descripcion: "lo leído del pedido",
+                k: (a?.k ?? 0) + 1,
+              }))
+            }
+          />
         </div>
         {conTexto && (busqueda.cambios.length > 0 || busqueda.rescatadas > 0) && (
           <p className="prendas-aviso mt-2" data-testid="busqueda-entendida" aria-live="polite">

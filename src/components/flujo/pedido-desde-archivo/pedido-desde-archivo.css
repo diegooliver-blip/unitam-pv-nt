@@ -1,0 +1,177 @@
+/* v49 · Pedido desde una foto o un documento. Solo tokens (`tela-*` y los del tema). */
+.pda-velo {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: color-mix(in oklab, var(--tela-navy) 45%, transparent);
+}
+.pda-hoja {
+  width: min(880px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  border-radius: var(--tela-radio-m);
+  border: 1px solid var(--tela-papel-borde);
+  background: var(--tela-papel);
+  color: var(--tela-tinta);
+  padding: 20px;
+  box-shadow: 0 24px 60px -20px color-mix(in oklab, var(--tela-navy) 60%, transparent);
+}
+.pda-titulo {
+  font-family: var(--tela-letra-pregunta);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--tela-navy);
+}
+.pda-opciones {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  margin-top: 16px;
+}
+.pda-opcion {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 150px;
+  padding: 18px;
+  text-align: left;
+  border-radius: var(--tela-radio-m);
+  border: 1.5px solid var(--tela-borde);
+  background: var(--tela-fondo);
+  transition:
+    border-color 0.2s var(--tela-ease),
+    transform 0.2s var(--tela-ease);
+}
+.pda-opcion:hover,
+.pda-opcion:focus-visible {
+  border-color: var(--tela-azure);
+}
+.pda-opcion:active {
+  transform: scale(0.98);
+}
+.pda-opcion > svg {
+  width: 34px;
+  height: 34px;
+  color: var(--tela-azure);
+}
+.pda-opcion strong {
+  font-size: 1.05rem;
+  color: var(--tela-navy);
+}
+.pda-qr {
+  display: block;
+  width: min(260px, 70vw);
+  aspect-ratio: 1;
+  margin: 12px auto 0;
+  border-radius: var(--tela-radio-s);
+  border: 1px solid var(--tela-borde);
+  background: var(--tela-papel);
+}
+
+/* LEYENDO: una hoja con su renglón de lectura que baja y sube. */
+.pda-leyendo {
+  display: grid;
+  place-items: center;
+  gap: 14px;
+  padding: 28px 8px;
+  text-align: center;
+}
+.pda-hoja-leida {
+  position: relative;
+  width: 96px;
+  height: 124px;
+  overflow: hidden;
+  border-radius: 8px;
+  border: 1.5px solid var(--tela-borde);
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--tela-papel) 0 14px,
+    var(--tela-azure-suave) 14px 16px
+  );
+}
+.pda-hoja-leida::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 18px;
+  background: linear-gradient(to bottom, transparent, var(--tela-azure), transparent);
+  opacity: 0.75;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pda-hoja-leida::after {
+    animation: pda-lee 1.4s var(--tela-ease) infinite alternate;
+  }
+}
+@keyframes pda-lee {
+  from {
+    transform: translateY(-18px);
+  }
+  to {
+    transform: translateY(124px);
+  }
+}
+
+/* REVISIÓN */
+.pda-renglon {
+  border-radius: var(--tela-radio-s);
+  border: 1px solid var(--tela-borde);
+  background: var(--tela-fondo);
+  padding: 12px;
+}
+.pda-renglon[data-duda="true"] {
+  border-color: var(--warning);
+  background: color-mix(in oklab, var(--warning) 10%, var(--tela-fondo));
+}
+.pda-candidatos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.pda-candidato {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  min-height: 44px;
+  text-align: left;
+  border-radius: var(--tela-radio-s);
+  border: 1.5px solid var(--tela-borde);
+  background: var(--tela-papel);
+  font-size: 12px;
+}
+.pda-candidato[aria-pressed="true"] {
+  border-color: var(--tela-azure);
+  box-shadow: 0 0 0 2px var(--tela-azure-suave);
+}
+.pda-mini {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: contain;
+  border-radius: 6px;
+  background: var(--tela-papel);
+}
+.pda-mini--chica {
+  width: 56px;
+  flex: none;
+}
+.pda-sin-foto {
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  color: var(--muted-foreground);
+  border: 1px dashed var(--tela-borde);
+}
+.pda-campo {
+  min-height: 44px;
+  border-radius: var(--tela-radio-s);
+  border: 1px solid var(--tela-borde);
+  background: var(--tela-papel);
+  padding: 0 10px;
+  font-size: 15px;
+}
