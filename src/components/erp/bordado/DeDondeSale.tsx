@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ButtonHTMLAttributes } from "react";
+import type { LucideIcon } from "lucide-react";
 import {
   BadgeCheck,
   ChevronDown,
   History,
   ImageOff,
   Library,
+  Loader2,
   QrCode,
   Search,
   Upload,
@@ -18,7 +20,6 @@ import {
 } from "@/server/logotipos/catalogo";
 import { precargarDetector } from "@/lib/vector/detector-logotipo-navegador";
 import { ACCEPT_DE_ARCHIVO } from "@/lib/formato-para-el-erp";
-import { BurbujaOpcion } from "@/components/tela";
 import { ClaveDeLogo } from "@/components/flujo/paso3/ClaveDeLogo";
 import "./portal/logotipo-tela.css";
 import "@/components/flujo/paso3/logotipo-guiado.css";
@@ -293,48 +294,52 @@ export function DeDondeSale({
        * archivo» abre el explorador de la tablet. Los testids de siempre
        * (`abrir-qr`, `ver-indice`, `abrir-archivo`) viven en las burbujas. */}
       <section className="mt-3.5 lg-caminos" data-camino={verIndice ? "indice" : "ninguno"}>
-        <div className="tela-burbujas lt-burbujas" role="group" aria-label={pregunta}>
-          <BurbujaOpcion
+        <div
+          className="tela-burbujas lt-burbujas lg-caminos__fila"
+          role="group"
+          aria-label={pregunta}
+        >
+          <TarjetaCamino
             data-testid="abrir-qr"
             icono={QrCode}
             etiqueta="1 · Con QR desde su celular"
-            subtitulo={qrEscuchando ? "El QR sigue escuchando · toque para verlo" : undefined}
+            subtitulo={
+              qrEscuchando
+                ? "El QR sigue escuchando · toque para verlo"
+                : "El cliente lo manda desde su celular"
+            }
             data-escuchando={qrEscuchando ? "si" : "no"}
-            tamano="grande"
             className="lg-camino"
             data-plegado={verIndice ? "si" : "no"}
             tabIndex={verIndice ? -1 : undefined}
-            desfase={0}
             onElegir={onDelCelular}
           />
-          <BurbujaOpcion
+          <TarjetaCamino
             data-testid="ver-indice"
             icono={Library}
             etiqueta="2 · De los que ya existen"
             subtitulo={
               recientes.length > 0
-                ? `${recientes.length} reciente${recientes.length > 1 ? "s" : ""}`
-                : undefined
+                ? `Busca en el catálogo · ${recientes.length} reciente${recientes.length > 1 ? "s" : ""}`
+                : "Busca en el catálogo de logotipos"
             }
             aria-expanded={verIndice}
-            tamano="grande"
             className="lg-camino"
             data-elegido={verIndice ? "si" : "no"}
-            desfase={1}
             onElegir={() => setVerIndice((v) => !v)}
           />
-          <BurbujaOpcion
+          <TarjetaCamino
             data-testid="abrir-archivo"
             icono={Upload}
             etiqueta="3 · Desde esta tablet"
-            subtitulo={leyendoArchivo ? "Abriendo el archivo…" : undefined}
+            subtitulo={
+              leyendoArchivo ? "Abriendo el archivo…" : "Sube un archivo de esta tablet/computadora"
+            }
             disabled={leyendoArchivo}
             aria-busy={leyendoArchivo}
-            tamano="grande"
             className="lg-camino"
             data-plegado={verIndice ? "si" : "no"}
             tabIndex={verIndice ? -1 : undefined}
-            desfase={2}
             onElegir={() => archivo.current?.click()}
           />
         </div>
@@ -768,5 +773,47 @@ export function DeDondeSale({
         />
       )}
     </div>
+  );
+}
+
+/* v53 · TARJETA DE CAMINO (Diego, 2026-12-03: «figuras amorfas, se ven
+ * horribles»). Ya no es burbuja que flota: es una tarjeta sobria, del mismo
+ * lenguaje que Logotipo · Texto (radio y sombra de la tela), con el ícono en
+ * una placa teñida, título y una línea de pista. Elige al instante. */
+function TarjetaCamino({
+  etiqueta,
+  subtitulo,
+  icono: Icono,
+  onElegir,
+  className,
+  ...resto
+}: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onClick" | "children"> & {
+  etiqueta: string;
+  subtitulo: string;
+  icono: LucideIcon;
+  onElegir: () => void;
+}) {
+  const ocupada = resto["aria-busy"] === true;
+  return (
+    <button
+      type="button"
+      {...resto}
+      className={`lg-tarjeta ${className ?? ""}`}
+      onClick={() => {
+        if (!resto.disabled) onElegir();
+      }}
+    >
+      <span className="lg-tarjeta__icono" aria-hidden="true">
+        {ocupada ? (
+          <Loader2 className="animate-spin" size={24} strokeWidth={1.8} />
+        ) : (
+          <Icono size={24} strokeWidth={1.8} />
+        )}
+      </span>
+      <span className="lg-tarjeta__textos">
+        <span className="lg-tarjeta__titulo">{etiqueta}</span>
+        <span className="lg-tarjeta__pista">{subtitulo}</span>
+      </span>
+    </button>
   );
 }

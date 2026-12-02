@@ -791,15 +791,17 @@
  * se lee de lejos qué tallas llevan algo. Todo color sale de los tokens. */
 .prendas-celdas {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
-  gap: 10px 8px;
+  grid-template-columns: repeat(auto-fill, minmax(146px, 1fr));
+  gap: 9px 7px;
   padding-top: 8px;
 }
 .prendas-celda {
   position: relative;
   display: flex;
   align-items: stretch;
-  min-height: 50px;
+  /* v53 (Diego 2026-12-03: «un poco más chicas»): 50 → 43 px. Los pasos
+   * siguen midiendo 44 px de alto para el dedo: se salen apenas del borde. */
+  min-height: 43px;
   border-radius: var(--tela-radio-s);
   border: 1px solid var(--tela-borde);
   background: var(--tela-fondo);
@@ -822,23 +824,23 @@
 /* EL TALÓN: la talla en la letra de títulos, grande. */
 .prendas-hoja .prendas-celda .prendas-talla {
   /* Ancho fijo: con o sin «+$N», todos los talones miden lo mismo. */
-  flex: 0 0 54px;
-  width: 54px;
+  flex: 0 0 48px;
+  width: 48px;
   min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
   min-height: 0;
-  padding: 4px 2px;
+  padding: 3px 2px;
   border: 0;
   border-right: 1px dashed var(--tela-borde);
   border-radius: calc(var(--tela-radio-s) - 1px) 0 0 calc(var(--tela-radio-s) - 1px);
   background: var(--tela-navy-suave);
   color: var(--tela-navy);
   font-family: var(--tela-letra-pregunta);
-  font-size: 1.1875rem;
+  font-size: 1.0625rem;
   font-weight: 600;
   letter-spacing: -0.01em;
   box-shadow: none;
@@ -854,7 +856,7 @@
  * etiqueta se ve cosida (la de las tallas sueltas crece hacia afuera; aquí
  * la celda la recortaría). */
 .prendas-hoja .prendas-celda .prendas-talla::after {
-  inset: 4px;
+  inset: 3px;
   border: 1px dashed var(--tela-fondo);
   border-radius: 6px;
   transition: opacity 240ms var(--tela-ease);
@@ -887,7 +889,7 @@
 /* «Quedan N»: sobre el borde de abajo, centrado en el talón. */
 .prendas-celda .prendas-talla__pocas {
   bottom: -9px;
-  left: 27px;
+  left: 24px;
   font-family: var(--tela-letra-trabajo);
 }
 /* LA CANTIDAD: el número manda; los pasos acompañan. */
@@ -895,15 +897,16 @@
   flex: 1 1 auto;
   min-width: 0;
   display: grid;
-  grid-template-columns: 34px minmax(28px, 1fr) 34px;
+  grid-template-columns: 34px minmax(24px, 1fr) 34px;
   align-items: center;
-  padding: 0 3px;
+  padding: 0 2px;
 }
 .prendas-celda__boton {
   display: grid;
   place-items: center;
   width: 34px;
   height: 44px;
+  margin-block: -4px;
   color: var(--tela-navy);
   background: transparent;
   transition:
@@ -911,9 +914,9 @@
     transform 120ms var(--tela-ease);
 }
 .prendas-celda__boton > svg {
-  width: 30px;
-  height: 30px;
-  padding: 7px;
+  width: 26px;
+  height: 26px;
+  padding: 6px;
   border-radius: 999px;
   border: 1px solid var(--tela-borde);
   background: var(--tela-fondo);
@@ -947,14 +950,14 @@
 .prendas-celda__campo {
   width: 100%;
   min-width: 0;
-  height: 40px;
+  height: 34px;
   border: 0;
   border-radius: 8px;
   background: transparent;
   color: var(--tela-tinta);
   text-align: center;
   font-family: var(--tela-letra-pregunta);
-  font-size: 1.375rem;
+  font-size: 1.1875rem;
   font-weight: 600;
   caret-color: var(--tela-azure);
 }
