@@ -896,6 +896,10 @@
     {
       "fecha": "2026-12-02T05:15:00-06:00",
       "texto": "v46 en producción (main d9a626af, deploy unitam-pv-lrki5lf2h; regreso: unitam-pv-f2lqyjy0x). Inicio nuevo, guía «Qué sigue», una tarjeta por logotipo ([Usar]/[Corregir]), una sola barra abajo, «Poner en las otras», texto dentro del estudio, sistema adaptativo y movimiento. Arreglado en la verificación: el pellizco del iPad no acercaba si el 2.º dedo caía en un punto verde; doble desplazamiento del estudio en iPad; en 1536×730 «Qué sigue» baja a la barra (prenda 303→355 px, entera); el texto nuevo de «Subir nuevo bordado» se queda enfocado. e2e: 75 pasan en la rama y 14/14 contra producción; las que fallan son viejas (fallan igual en el deploy anterior o piden el ERP apagado). Pendiente menor: al cambiar el tamaño de la ventana con un texto seleccionado se cierra su acercamiento (v73). Batería: 0 fallas nuevas."
+    },
+    {
+      "fecha": "2026-12-02T15:00:00-06:00",
+      "texto": "v47 en producción (main 96ad2a5d, deploy unitam-pv-ntuf18o9x; regreso: unitam-pv-lrki5lf2h). Decisiones de Diego del 2-dic: sin Playfair en toda la plataforma (todo en Geist), soltar vuelve a preguntar la posición exacta, fuera «Poner en las otras» y la tira de prendas del estudio (selector «Prenda 1 de 3»), estudio con la prenda más grande (1536×730: 237×355 → 304×456; 1920×950: 400×600), «Tamaño y ajustes» a todo el ancho con el tamaño a la izquierda y campos grandes, entrada animada del estudio; inicio con media pantalla de foto de bordadora (Unsplash, PJ Wallace). e2e: 61+ del estudio pasan en la rama y 13/13 contra producción."
     }
   ]
 }
