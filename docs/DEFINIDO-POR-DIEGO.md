@@ -3200,3 +3200,17 @@ NADA». Vio un logotipo de camisa sobre la bolsa del frente.
 - **El texto se escribe dentro del estudio.** «+ Texto en el pecho» y «Editar» del texto ya no sacan al paso 1:
   se escribe, se elige hilo y se ve en la prenda sin salir. Sigue valiendo «no se escribe antes de elegir el
   lugar» (24/25-nov): dentro del estudio el lugar ya está elegido.
+
+## 2026-12-01 (noche) · v46 · Decisiones de Diego para bajar el pedido industrial a < 5 min
+
+- **Una sola tarjeta por logotipo.** Al llegar un logotipo (QR, subido de la laptop o del catálogo del NT) se ve
+  UNA tarjeta «Así quedó · N hilos» con [Usar] y [Corregir], y [Usar] lleva directo al estudio. Sustituye la
+  cadena «¿Así está bien?» del QR → «Arreglo del logotipo · ¿Así está bien?» → «Estudio de hilos» (23-oct y
+  siguientes). Recorte, fondo e hilos siguen disponibles en [Corregir] y dentro del estudio; nada se borra.
+- **Al soltar en un punto verde se pone sola la posición principal** de esa parte para ese modelo, con
+  «Pecho izquierdo · cambiar posición exacta» para elegir otra. Sustituye 2026-11-25 (noche) «soltar pregunta la
+  posición exacta».
+- **Una sola barra abajo**: «Atrás» a la izquierda y el único botón principal del paso a la derecha; sin la
+  bandeja «Siguiente» aparte ni botones duplicados («Sí, continuar al estudio» = «Siguiente: dónde va»), y
+  «+ Agregar otro logotipo» en un solo lugar. Ningún contenido queda debajo de la barra. Ajusta 2026-11-14
+  «Siguiente siempre a la vista» (sigue a la vista, ahora dentro de la barra) y los botones del 15/23/24-oct.
