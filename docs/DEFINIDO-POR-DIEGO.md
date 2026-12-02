@@ -3284,3 +3284,17 @@ NADA». Vio un logotipo de camisa sobre la bolsa del frente.
   plataforma lee modelo, color, talla y piezas —aunque venga escrito a mano— y llena el carrito; lo que no es
   seguro se enseña como duda para que la colaboradora escoja el modelo exacto, nunca se rellena a ojo. Damas en
   talla alfanumérica (CH/M/G), caballeros en numérica, según el catálogo real.
+
+## 2026-12-02 (noche 3) · v50–v51 · Cierre de la ronda
+
+- **El pedido a medio capturar sobrevive cualquier recarga** (deploy nuevo, PDF, «volver a cargar»): vuelve al mismo
+  paso con prendas y logotipos. Las imágenes del borrador van a IndexedDB; descargar nunca saca de la plataforma.
+- **Sin el recuadro de nombre, SKU, talla y piezas sobre la previsualización del estudio.**
+- **Las alarmas dicen las reglas vigentes**: la recodificación NO se cobra (gratis siempre, 2026-11-24); ninguna
+  alarma promete un cobro que el sistema no hace.
+- **Siempre se puede agregar logotipo o texto**: tras escoger o subir logotipos en el paso «Logotipo» sigue la
+  opción de otro logotipo o un texto; «Subir nuevo bordado» del estudio pregunta primero «Logotipo o Texto».
+- **«Tamaño y ajustes» es el menú mejor resuelto de la plataforma**: un solo diseño oscuro, sin restos del menú
+  blanco, «Más opciones» se despliega sin desfasar nada, todo cabe y se adapta a cada pantalla.
+- **La rejilla de tallas de la ficha, más bonita**, sin perder que todo quepa sin desplazar.
+- Diego: después de esta ronda, no más cambios sin que él los pida.
