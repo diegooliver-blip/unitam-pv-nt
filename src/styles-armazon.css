@@ -105,6 +105,118 @@ html:has(.armazon) {
   .armazon-cabeza__hilo {
     margin-top: 0;
   }
+  .armazon-cabeza .tela-hilo {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  /* `styles.css` daba 68 px mínimos a cada hijo del encabezado: en dos filas
+   * eso sumaba ~40 px de aire. */
+  .armazon-cabeza.encabezado-app > div {
+    min-height: 0;
+  }
+}
+/* La campana y el carrete van lado a lado (antes la campana quedaba ENCIMA
+ * del carrete: dos bloques apilados que doblaban el alto de la banda). */
+.armazon-cabeza__carrete {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── CELULAR (≤ 640 px): UNA SOLA FILA de ≤ 64 px (v46, Diego 1-dic). ──────
+ * [inicio][atrás] [hilo del pedido, tira desplazable] [campana][carrete].
+ * Con pedido la marca cede su lugar al hilo (la bienvenida la conserva y la
+ * portada la lleva grande); el carrete queda sólo con su bobina y su cuenta
+ * —«PEDIDO» sigue en el nombre accesible y en el `title`—. El hilo es la
+ * misma tabla de la hoja en un renglón por celda: rótulo arriba, cifra abajo,
+ * cada celda de su ancho natural (nada cortado) y la tira se desliza con el
+ * dedo si no cabe. */
+@media (max-width: 640px) {
+  .armazon {
+    --armazon-toque: 2.75rem;
+  }
+  .armazon-cabeza {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "marca hilo carrete";
+    align-items: center;
+    column-gap: 6px;
+    row-gap: 0;
+    padding: 6px var(--armazon-margen);
+  }
+  .armazon .armazon-cabeza {
+    padding-bottom: 6px;
+  }
+  .armazon-cabeza__marca,
+  .armazon-cabeza__carrete {
+    gap: 4px;
+  }
+  .armazon-cabeza:has(.tela-hilo__etiquetas) .marca-unitam--cabeza,
+  .armazon-cabeza .tela-hilo__vacio {
+    display: none;
+  }
+  .armazon-carrete {
+    justify-content: center;
+    width: var(--armazon-toque);
+    padding: 0;
+    gap: 0;
+  }
+  .armazon-carrete__rotulo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .armazon-carrete__bobina {
+    width: 30px;
+    height: 30px;
+  }
+  .armazon-carrete__bobina svg {
+    width: 26px;
+    height: 26px;
+  }
+  .armazon-cabeza .tela-hilo {
+    padding: 0;
+  }
+  .armazon-cabeza .tela-hilo__etiquetas {
+    width: 100%;
+    margin: 0;
+    box-shadow: none;
+    overscroll-behavior-x: contain;
+    /* La orilla derecha se desvanece: dice «hay más, desliza». */
+    mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent);
+  }
+  .armazon-cabeza .tela-hilo__etiquetas > li {
+    flex: none;
+  }
+  .armazon-cabeza .tela-hilo .tela-etiqueta__papel {
+    align-content: center;
+    row-gap: 1px;
+    min-width: 0;
+    max-width: 13rem;
+    height: 2.5rem;
+    padding: 2px 26px 2px 10px;
+  }
+  .armazon-cabeza .tela-hilo .tela-etiqueta__titulo {
+    font-size: 0.6rem;
+    line-height: 1.1;
+  }
+  .armazon-cabeza .tela-hilo .hilo-nivel__sello {
+    top: 3px;
+    right: 4px;
+    width: 16px;
+    height: 16px;
+  }
+  .armazon-cabeza .tela-hilo .tela-etiqueta[data-paso] .tela-etiqueta__valor {
+    display: block;
+    margin-top: 1px;
+    font-size: 0.8rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 /* Botones redondos de la marca: un botón de camisa, 48 px. */
