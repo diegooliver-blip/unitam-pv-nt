@@ -839,8 +839,9 @@ export async function buscarHilo(page: Page, termino: string): Promise<void> {
 }
 
 /** v53 (Diego, 2026-12-03): «+ Texto» del estudio ya no pregunta posición; el
- *  texto espera en la bandeja. Lo arrastra a `parte` (sobre su logotipo si lo
- *  hay, si no a su punto verde) y elige la opción de texto `opcion` si pregunta. */
+ *  texto espera en la bandeja. Lo arrastra al destino de `parte` (aunque lleve
+ *  logotipo) y elige la opción de texto `opcion` si pregunta; si sale el aviso
+ *  de restricción, falla con su texto. */
 export async function soltarTextoDeLaBandeja(
   page: Page,
   texto: string | RegExp,
@@ -849,13 +850,13 @@ export async function soltarTextoDeLaBandeja(
 ): Promise<void> {
   const item = page.getByTestId("logotipo-para-asignar").filter({ hasText: texto }).first();
   await expect(item).toBeVisible();
-  const logo = page
-    .locator(`.prenda-marca[data-posicion^="${parte}"]:not([data-texto]):visible`)
+  /* El destino es el punto (o la caja) de la zona que mide el arrastre
+   * (`data-soltar-parte`), no la marca del bordado: su caja no es donde se ve
+   * (filipina a 1080: la marca medía 158 px lejos del pecho). */
+  const destino = page
+    .locator(`[data-soltar-parte^="${parte}"]:not(.prenda-marca):visible`)
+    .filter({ hasNot: page.locator("xpath=ancestor::*[contains(@class,'logos-mini')]") })
     .first();
-  const punto = page.locator(
-    `[data-testid="posicion-libre-en-la-prenda"][data-posicion^="${parte}"]:visible`,
-  );
-  const destino = (await logo.count()) > 0 ? logo : punto.first();
   const a = (await item.boundingBox())!;
   const b = (await destino.boundingBox())!;
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
@@ -864,7 +865,18 @@ export async function soltarTextoDeLaBandeja(
   await page.waitForTimeout(150);
   await page.mouse.up();
   const menu = page.getByTestId("menu-del-punto");
-  await expect.poll(async () => (await menu.isVisible()) || (await item.count()) === 0).toBe(true);
+  /* El aviso de ESTA zona (uno viejo de otra zona no cuenta). */
+  const aviso = page
+    .getByTestId("zona-sin-principal")
+    .filter({ hasText: new RegExp(`^${parte}:`) });
+  await expect
+    .poll(
+      async () =>
+        (await menu.isVisible()) || (await item.count()) === 0 || (await aviso.count()) > 0,
+    )
+    .toBe(true);
+  if ((await aviso.count()) > 0)
+    throw new Error(`El texto no cupo en ${parte}: ${await aviso.innerText()}`);
   if (await menu.isVisible())
     await menu.locator('[data-testid="menu-del-punto-texto"]:enabled').nth(opcion).click();
   await expect(item).toHaveCount(0);

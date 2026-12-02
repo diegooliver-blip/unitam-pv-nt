@@ -163,6 +163,10 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
   /* 3b · Acercamiento al pecho del texto: el texto va a escala real (de lejos
    * no se lee); con el texto enfocado la lente se acerca sola a su pecho. */
   const lente = page.locator('.prenda-lente[data-acercada="si"]:visible');
+  /* v53 (Diego 2026-12-03): el texto llegó arrastrado desde la bandeja; se
+   * toca para enfocarlo y la lente se acerca a su pecho. */
+  if (!(await lente.first().isVisible()))
+    await page.locator(`${izq}[data-texto="si"]`).first().click();
   await expect(lente.first()).toBeVisible({ timeout: 5_000 });
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${CAPTURAS}/final-acercamiento-texto.png` });

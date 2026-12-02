@@ -1973,7 +1973,16 @@ export function Editor({
     parte: string;
     zona: string;
     motivo: string;
+    /** v53: lo que se soltó era un texto (el aviso no habla del logotipo). */
+    texto?: boolean;
   } | null>(null);
+  /* v53: el aviso de un TEXTO que no cupo también sale como restricción: el
+   * del escenario puede quedar fuera de la vista y el texto se quedaba callado. */
+  useEffect(() => {
+    if (sinPrincipal?.texto)
+      notificar({ tipo: "restriccion", texto: `${sinPrincipal.zona}: ${sinPrincipal.motivo}` });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sinPrincipal]);
   /** La caja 3:4 de coordenadas de la foto: mide los `cqw` del bordado. */
   const cajaCoordRef = useRef<HTMLDivElement>(null);
   const [aterrizaMov, setAterrizaMov] = useState<{
@@ -2231,6 +2240,7 @@ export function Editor({
       setSinPrincipal({
         parte,
         zona: nombre,
+        texto: true,
         motivo: "El texto sólo va en el pecho izquierdo o el pecho derecho.",
       });
       return;
@@ -2250,14 +2260,19 @@ export function Editor({
      * ERP (`relacionConLogo`); una posición de texto suelta del mismo pecho
      * caería encima del logotipo. */
     const logoAqui = logoDeLaZona(nombre);
+    /* Si el ERP no trae posiciones «arriba/abajo del logotipo» en ese pecho (la
+     * filipina), siguen valiendo las de texto del pecho junto al logotipo
+     * (DEFINIDO 2026-11-23, «logo+texto mismo pecho»). */
+    const conRelacion = zona.some((p) => p.relacionConLogo !== "ninguna");
     const compatible = (p: (typeof zona)[number]) =>
-      !logoAqui || p.relacionConLogo !== "ninguna" || p.clave === desdePuesto;
+      !logoAqui || !conRelacion || p.relacionConLogo !== "ninguna" || p.clave === desdePuesto;
     const libres = zona.filter((p) => libreParaTexto(p.clave) && compatible(p));
     if (logoAqui && libres.length === 0) {
       setSinPrincipal({
         parte,
         zona: nombre,
-        motivo: `${nombre} lleva un logotipo y no le queda posición de texto arriba ni abajo de él para esta prenda.`,
+        texto: true,
+        motivo: `${nombre} lleva un logotipo y ya no le queda posición de texto que vaya con él en esta prenda.`,
       });
       return;
     }
@@ -2288,6 +2303,7 @@ export function Editor({
       setSinPrincipal({
         parte,
         zona: nombre,
+        texto: true,
         motivo: `${nombre} ya no tiene posición de texto libre para esta clave.`,
       });
       return;
@@ -6723,7 +6739,10 @@ export function Editor({
         {sinPrincipal && (
           <p className="estudio-subposicion" role="status" data-testid="zona-sin-principal">
             <span>
-              <b>{sinPrincipal.zona}</b>: {sinPrincipal.motivo} El logotipo se quedó donde estaba.
+              <b>{sinPrincipal.zona}</b>: {sinPrincipal.motivo}{" "}
+              {sinPrincipal.texto
+                ? "El texto se quedó donde estaba."
+                : "El logotipo se quedó donde estaba."}
             </span>
             <button
               type="button"
@@ -6978,12 +6997,19 @@ export function Editor({
           const desde =
             menuPunto.desde && renglon.elecciones[menuPunto.desde] ? menuPunto.desde : null;
           const deTexto = (
-            textoPuesto || (!desde && (textoTomado || conLogo)) ? zonaDeTexto : []
+            textoPuesto || (!desde && (textoTomado || conLogo))
+              ? /* v53: soltado sobre un logotipo, TODAS las que van con él: las
+                 * 6 más usadas pueden ser sólo de texto suelto y el menú salía vacío. */
+                menuPunto.soltado === "texto" && conLogo
+                ? zonaCompleta
+                : zonaDeTexto
+              : []
           ).filter(
             /* v53: soltado sobre un logotipo, sólo las de texto que van con él. */
             (o) =>
               menuPunto.soltado !== "texto" ||
               !conLogo ||
+              !zonaCompleta.some((z) => z.relacionConLogo !== "ninguna") ||
               o.relacionConLogo !== "ninguna" ||
               (o.clave === textoPuesto && !estacionadas.has(o.clave)),
           );

@@ -102,7 +102,20 @@ test("v46: tres textos con hilo escritos dentro del estudio", async ({ page }, i
     await toca("texto-listo");
     /* v53 (Diego 2026-12-03): «+ Texto» ya no pregunta posición; el texto espera
      * en la bandeja y se arrastra a la prenda. */
-    await soltarTextoDeLaBandeja(page, nombre);
+    /* La filipina no trae posición de texto junto al logotipo del pecho
+     * izquierdo (sale el aviso de restricción): se prueba el derecho y luego
+     * el izquierdo; si ninguno tiene lugar, es el tope de la prenda. */
+    let puesto = false;
+    for (const parte of ["Pecho derecho", "Pecho izquierdo"]) {
+      try {
+        await soltarTextoDeLaBandeja(page, nombre, parte);
+        puesto = true;
+        break;
+      } catch (e) {
+        console.log(info.project.name, `texto ${i + 1} en ${parte}:`, String(e).slice(0, 160));
+      }
+    }
+    if (!puesto) break;
     await enElEstudio(page);
     toquesPorTexto.push(toques);
   }
