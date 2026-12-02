@@ -108,7 +108,8 @@ Telmex, sin duplicar la prenda.
 
 ## PENDIENTE DE UNITAM · plazo del Super Fast
 
-El Super Fast existe (sin costo por ahora), pero el plazo comprometido (24 h, 48 h)
+El Super Fast existe y se cobra en la hoja final (+$40 por logotipo bordado y +$50 por
+digitalización, IVA incluido; Diego 2026-11-24), pero el plazo comprometido (24 h, 48 h)
 no está confirmado por el negocio. RENO no promete tiempos.`,
   logo: `# Logotipos
 
@@ -206,8 +207,13 @@ No son banderas guardadas: se derivan del pedido cada vez.
   un logotipo del catálogo se confirma con Diseño y no suma mientras tanto. El
   monto es el del artículo de la técnica en la lista oficial, más IVA; el
   cierre lo enseña en su propia partida «Digitalizaciones».
-- **Super Fast**: se marca por partida y se anota para producción, sin costo
-  por ahora: no existe su artículo en el ERP, así que no suma al total.
+- **Recodificación** (logotipo de otra sucursal, o nueva recodificación por
+  cambio de tamaño o hilos): gratis siempre, con o sin Super Fast (Diego
+  2026-11-24). Se anota para producción con $0 y nunca suma al total.
+- **Super Fast**: se elige en la hoja final para todo el pedido y se cobra
+  (Diego 2026-11-24): +$40 por logotipo bordado y +$50 por digitalización, IVA
+  incluido (34.48 y 43.10 sin IVA, de \`pvPrecioSF\`); viaja dentro del precio
+  unitario como lo graba el NT.
 
 ## Ningún monto lo calcula el chat
 
@@ -307,8 +313,10 @@ otro de ahí para arriba. Así lo cobra el ERP. No es un recargo de la tienda.
 Se derivan del pedido, no son banderas que alguien active a mano:
 digitalización (una vez por logotipo + técnica + tamaño en todo el pedido: arte
 nuevo o cambio de técnica, incluido bordado → estampado; un cambio de tamaño lo
-confirma Diseño). El recorte de manga es gratis siempre y el Super Fast (por
-partida) va sin costo por ahora: los dos se anotan para producción y no suman.
+confirma Diseño). El recorte de manga y la recodificación de un logotipo de otra
+sucursal son gratis siempre: se anotan para producción y no suman. El Super Fast se
+elige en la hoja final y sí se cobra: +$40 por logotipo bordado y +$50 por
+digitalización, IVA incluido (Diego 2026-11-24).
 Si preguntan por qué se cobra una digitalización, se dice el motivo que trae el
 pedido para ese logotipo, con su clave y su monto. Los montos exactos los da el sistema;
 no se citan de memoria.

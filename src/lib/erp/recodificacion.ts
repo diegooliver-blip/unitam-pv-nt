@@ -344,7 +344,7 @@ export function evaluarRecodificacion(
   if (ficha.recodificadoAqui)
     return {
       tipo: "ya-recodificado-aqui",
-      motivo: `Esta sucursal ya tiene la recodificación ${ficha.recodificadoAqui} de ${clave}: se usa esa clave y no se cobra otra vez.`,
+      motivo: `Esta sucursal ya tiene la recodificación ${ficha.recodificadoAqui} de ${clave}: se usa esa clave, sin costo.`,
       autorizaAlInstante: null,
       cargo: null,
       claveAUsar: ficha.recodificadoAqui,
@@ -354,7 +354,7 @@ export function evaluarRecodificacion(
   const año = ficha.fechaOriginal ? Number(ficha.fechaOriginal.slice(0, 4)) : NaN;
   return {
     tipo: "recodificacion",
-    motivo: `Este logotipo es de la sucursal ${dueña}. Se tomará como RECODIFICACIÓN y se cobrará la digitalización.`,
+    motivo: `Este logotipo es de la sucursal ${dueña}. Se tomará como RECODIFICACIÓN, sin costo (la recodificación es gratis siempre).`,
     autorizaAlInstante: Number.isFinite(año) ? año >= 2017 : null,
     cargo: { articulo: ficha.impreso ? "LG013A" : "LG012A", precio: precio(ficha.impreso) },
     claveAUsar: clave,

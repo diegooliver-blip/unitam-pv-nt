@@ -558,7 +558,7 @@ const cola = armarCola(
   deAvisosDePrenda(c1.avisos, SKU), // duplicado: otra talla de la partida
   deBloqueoDeMedida(medida, "08032U"), // impide
   deRecodificacion(
-    "Cambiaste la escala de L9: se registra como NUEVA RECODIFICACIÓN y se cobra la digitalización.",
+    "Cambiaste la escala de L9: se registra como NUEVA RECODIFICACIÓN, sin costo (la recodificación es gratis siempre).",
     "L9",
   ),
   deFaltaExistencia([{ partida: 1, talla: "0M", pedido: 12, hay: 7, porTienda: false }]),

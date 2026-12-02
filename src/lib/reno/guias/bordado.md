@@ -29,5 +29,6 @@ Telmex, sin duplicar la prenda.
 
 ## PENDIENTE DE UNITAM · plazo del Super Fast
 
-El Super Fast existe (sin costo por ahora), pero el plazo comprometido (24 h, 48 h)
+El Super Fast existe y se cobra en la hoja final (+$40 por logotipo bordado y +$50 por
+digitalización, IVA incluido; Diego 2026-11-24), pero el plazo comprometido (24 h, 48 h)
 no está confirmado por el negocio. RENO no promete tiempos.
