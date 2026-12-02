@@ -25,9 +25,9 @@ test.beforeEach(({ page }) => {
 
 async function hastaLaTarjeta(page: Page) {
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
-  await alCarrito(page, "PLCSTPCJ6316C", 2);
+  await alCarrito(page, "CACSML0A2203C", 2);
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await marcarDesdeElCarrito(page, /POLO/i);
+  await marcarDesdeElCarrito(page, /CAMISA/i);
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
   await page.setInputFiles(ENTRADA, {
     name: "escudo.jpeg",
@@ -56,7 +56,8 @@ test("llega el logotipo: una tarjeta y [Usar] lleva al estudio en 1 toque", asyn
   if (CAPS) await page.screenshot({ path: `${CAPS}/tarjeta-${info.project.name}.png` });
 
   let toques = 0;
-  await tarjeta.getByTestId("tarjeta-usar").click();
+  /* [Usar] vive en la barra única de abajo (DEFINIDO 2026-12-01 noche). */
+  await page.getByTestId("tarjeta-usar").click();
   toques++;
   await expect(
     page.getByTestId("subpasos-del-estudio").locator('[aria-current="step"]'),
@@ -105,9 +106,9 @@ test("dos logotipos a la vez: rejilla, [Usar todos] y los dos en la tira del est
   page,
 }, info) => {
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
-  await alCarrito(page, "PLCSTPCJ6316C", 2);
+  await alCarrito(page, "CACSML0A2203C", 2);
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await marcarDesdeElCarrito(page, /POLO/i);
+  await marcarDesdeElCarrito(page, /CAMISA/i);
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
   await page.setInputFiles(ENTRADA, [
     { name: "escudo.jpeg", mimeType: "image/jpeg", buffer: LOGO },
@@ -120,7 +121,7 @@ test("dos logotipos a la vez: rejilla, [Usar todos] y los dos en la tira del est
   await page.waitForTimeout(600);
   await aLaVistaSinDesplazar(page, "lote-usar-todos");
   if (CAPS) await page.screenshot({ path: `${CAPS}/lote-${info.project.name}.png` });
-  await lote.getByTestId("lote-usar-todos").click();
+  await page.getByTestId("lote-usar-todos").click();
   await expect(
     page.getByTestId("subpasos-del-estudio").locator('[aria-current="step"]'),
   ).toContainText("Estudio de bordado", { timeout: 180_000 });

@@ -56,7 +56,10 @@ test("4.1 del logotipo de la base: vista grande, sin Ajustar logotipo, + flotant
   await expect(otro.locator(".agregar-otro__leyenda")).toHaveText("Agrega otro logotipo");
   const seguir = page.getByTestId("siguiente-al-tamano");
   expect(await fondo(page, '[data-testid="siguiente-al-tamano"]')).toBe(AZURE);
-  expect((await seguir.boundingBox())!.height).toBeGreaterThanOrEqual(64);
+  /* Desde 2026-12-01 (noche) vive en la barra única de abajo, de un renglón:
+   * botón de 48 px (blanco de dedo), ya no la bandeja de 64 px. */
+  expect(await seguir.evaluate((b) => !!b.closest(".estudio-acciones"))).toBe(true);
+  expect((await seguir.boundingBox())!.height).toBeGreaterThanOrEqual(48);
   await page.screenshot({ path: test.info().outputPath("v67-recodificado.png") });
 });
 

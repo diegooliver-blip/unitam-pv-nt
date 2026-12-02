@@ -36,10 +36,10 @@ const corridas = (page: Page) =>
 
 async function hasta41(page: Page) {
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
-  await alCarrito(page, "PLCSTPCJ6316C", 2);
+  await alCarrito(page, "CACSML0A2203C", 2);
   await page.getByTestId("ver-pedido-y-continuar").click();
   await expect(page.getByTestId("panel-del-pedido")).toBeVisible();
-  await marcarDesdeElCarrito(page, /POLO/i);
+  await marcarDesdeElCarrito(page, /CAMISA/i);
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
 }
 

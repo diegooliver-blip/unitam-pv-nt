@@ -53,6 +53,20 @@ async function tapado(page: Page, donde: string) {
       const y = r.top + r.height / 2;
       if (y < caja.top || y > caja.bottom || x < caja.left || x > caja.right) continue;
       if (getComputedStyle(el).visibility === "hidden") continue;
+      /* Lo recortado por un contenedor propio (un panel plegado a 0 px, la
+       * lista de resultados con su scroll) no se ve con o sin barra: no está
+       * «tapado». Diagnóstico 2-dic: el buscador plegado del paso 1 y los
+       * resultados bajo el borde de su lista daban falso positivo. */
+      let recortado = false;
+      for (let p = el.parentElement; p && p !== m; p = p.parentElement) {
+        if (getComputedStyle(p).overflowY === "visible") continue;
+        const c = p.getBoundingClientRect();
+        if (y < c.top || y > c.bottom || x < c.left || x > c.right) {
+          recortado = true;
+          break;
+        }
+      }
+      if (recortado) continue;
       const hit = document.elementFromPoint(x, y);
       if (!hit || el.contains(hit) || hit.contains(el)) continue;
       /* La barra única del bordado (`.estudio-acciones`) también tapa. */

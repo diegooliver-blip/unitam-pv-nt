@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { pngDeLogo } from "./logo-de-prueba";
 import {
   cruzarElMarcado,
@@ -70,6 +70,14 @@ async function hastaElPaso3(page: Page) {
 
 const ENTRADA = '[data-testid="de-donde-sale"] input[type="file"]';
 
+const imagenDe = (r: Locator) =>
+  r
+    .getByTestId("tarjeta-del-logotipo-imagen")
+    .or(r.getByAltText("Tu logotipo", { exact: true }))
+    .first();
+const quitarArte = (page: Page) =>
+  page.getByTestId("resultado-quitar-arte").or(page.getByTestId("quitar-arte")).first();
+
 async function resultadoListo(page: Page) {
   const r = logotipoListo(page);
   await expect(r).toBeVisible({ timeout: 120_000 });
@@ -86,11 +94,13 @@ test("pedido, paso 3: subir A, quitarlo, subir B y ver B", async ({ page }) => {
   /* En el pedido, «¿Así está bien?» enseña UNA sola imagen, «Tu logotipo»
    * (DEFINIDO 2026-10-20 «4.1: una sola imagen y su fondo»): ya no hay panel
    * «La foto que subiste». Se compara esa imagen entre A y B. */
-  const llegoA = await r1.getByAltText("Tu logotipo", { exact: true }).getAttribute("src");
+  /* UNA TARJETA POR LOGOTIPO (DEFINIDO 2026-12-01 noche): la imagen es la de
+   * la tarjeta «Así quedó» y «Quitar este arte» vive pequeño dentro de ella. */
+  const llegoA = await imagenDe(r1).getAttribute("src");
 
-  /* El control está a la vista, con texto, en el resultado y en la tarjeta. */
-  await expect(page.getByTestId("resultado-quitar-arte")).toBeVisible();
-  await page.getByTestId("resultado-quitar-arte").click();
+  /* El control está a la vista, con texto, en la tarjeta (o en el resultado). */
+  await expect(quitarArte(page)).toBeVisible();
+  await quitarArte(page).click();
   /* Un arte subido no se quita sin preguntar (2026-10-16). */
   await page.getByTestId("si-perder-logotipo").click();
   await expect(logotipoListo(page)).toHaveCount(0);
@@ -98,7 +108,7 @@ test("pedido, paso 3: subir A, quitarlo, subir B y ver B", async ({ page }) => {
 
   await page.setInputFiles(ENTRADA, archivo(b, "arte-b.png"));
   const r2 = await resultadoListo(page);
-  const llegoB = await r2.getByAltText("Tu logotipo", { exact: true }).getAttribute("src");
+  const llegoB = await imagenDe(r2).getAttribute("src");
   expect(llegoB).toBeTruthy();
   expect(llegoB).not.toBe(llegoA);
 
