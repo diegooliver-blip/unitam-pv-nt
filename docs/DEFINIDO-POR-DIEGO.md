@@ -3305,3 +3305,14 @@ NADA». Vio un logotipo de camisa sobre la bolsa del frente.
   (posición · logotipo · tamaño · piezas) que se desliza a los lados; Alto y Ancho siempre a la vista y grandes,
   en laptop y en iPad. La bandeja de arriba enseña sólo las miniaturas desde 3 logotipos (sin desplazar, para que
   el arrastre no se corte) y nada desborda la página a lo ancho.
+
+## 2026-12-03 · v53 · Sin la caja «¿Volver a cargar el sitio?», tallas y 3 maneras
+
+- **La recarga de la plataforma por versión nueva no enseña la caja del navegador** «¿Volver a cargar el sitio?
+  Es posible que los cambios no se guarden»: el borrador ya está guardado (v50) y regresa al mismo paso. La
+  alarma propia de salir del estudio con «Atrás» (2026-10-23) sigue igual.
+- **Cada casilla de talla (número con − y +) un poco más chica**; todo sigue sin desplazar.
+- **Las 3 maneras de traer un logotipo** (QR, los que ya existen, esta tablet) son tarjetas iguales con icono, título
+  y una línea de ayuda; sustituyen los círculos grandes de v48.
+- **Un texto nuevo no pregunta posición**: va a la bandeja junto a los logotipos y se arrastra a la prenda; sobre un
+  logotipo ofrece sólo las posiciones de texto que le corresponden (en curso al cerrar v53).
