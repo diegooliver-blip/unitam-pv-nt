@@ -7,10 +7,12 @@ import { clienteNuevo, cruzarElMarcado } from "./entrar";
  * clave exacta queda elegida; «BLUSA BLANCA» queda ambigua y NO entra hasta
  * elegir prenda y talla; al agregar entra todo por el mismo camino del carrito. */
 
-const CSV = Buffer.from("Modelo,Talla,Piezas
-PLCSTPCJ6301C,CH,4
-BLUSA BLANCA,M,6
-", "utf8");
+const CSV = Buffer.from(
+  ["Modelo,Talla,Piezas", "PLCSTPCJ6301C,CH,4", "BLUSA BLANCA,M,6", ""].join(
+    String.fromCharCode(10),
+  ),
+  "utf8",
+);
 
 test.beforeEach(async ({ page }) => {
   await cruzarElMarcado(page);
