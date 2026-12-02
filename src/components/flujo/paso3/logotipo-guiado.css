@@ -136,74 +136,132 @@ html
   }
 }
 
-/* ── 3 · LAS TRES MANERAS, GRANDES ─────────────────────────────────────── */
-.lg-caminos .lt-burbujas > .lg-camino[data-tamano="grande"] .tela-burbuja__cuerpo {
-  min-height: 120px;
-  flex-direction: column;
-  justify-content: center;
-  text-align: center;
-  gap: 10px;
-  padding: 16px 14px;
+/* ── 3 · LAS TRES MANERAS: TRES TARJETAS SOBRIAS (v53, Diego 2026-12-03) ──
+ * Antes eran burbujas blancas enormes («figuras amorfas»). Ahora: tres
+ * tarjetas iguales, rectángulos redondeados del mismo lenguaje que Logotipo ·
+ * Texto (radio y sombra de la tela), ícono en placa teñida, título y una línea
+ * de pista. Moderadas: la fila apenas más ancha que las dos con foto, para que cada título quepa en un renglón. */
+html body .lg-caminos .lg-caminos__fila.lg-caminos__fila {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  width: min(100%, 860px);
+  margin-inline: auto;
+  align-items: stretch;
 }
-.lg-caminos .lt-burbujas > .lg-camino .tela-burbuja__icono {
+.lg-caminos .lg-tarjeta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  min-height: 116px;
+  padding: 14px 16px;
+  text-align: left;
+  font: inherit;
+  color: var(--tela-tinta);
+  background: var(--tela-fondo);
+  border: 1px solid var(--tela-borde);
+  border-radius: var(--tela-radio-l);
+  box-shadow: var(--tela-sombra-1);
+  cursor: pointer;
+  transition:
+    transform var(--duration-base) var(--ease-out-expo),
+    box-shadow var(--duration-base) var(--ease-out-expo),
+    border-color var(--duration-base) var(--ease-out-expo);
+}
+.lg-caminos .lg-tarjeta__icono {
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radius-pill);
-  background: var(--tela-navy-suave);
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--tela-radio-m);
+  background: var(--tela-azure-suave);
+  color: var(--tela-navy);
+  transition:
+    background var(--duration-base) var(--ease-out-expo),
+    color var(--duration-base) var(--ease-out-expo);
+}
+.lg-caminos .lg-tarjeta__textos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.lg-caminos .lg-tarjeta__titulo {
+  font-size: var(--font-size-base);
+  font-weight: 700;
+  line-height: 1.2;
   color: var(--tela-navy);
 }
-.lg-caminos .lt-burbujas > .lg-camino .tela-burbuja__etiqueta {
-  font-size: 1.05rem;
-  font-weight: 700;
+.lg-caminos .lg-tarjeta__pista {
+  font-size: var(--font-size-sm);
+  line-height: 1.35;
+  color: var(--tela-texto-2);
 }
+@media (hover: hover) {
+  .lg-caminos .lg-tarjeta:hover:not(:disabled) {
+    transform: translateY(-2px);
+    border-color: color-mix(in oklab, var(--tela-navy) 30%, var(--tela-fondo));
+    box-shadow: var(--tela-sombra-2);
+  }
+  .lg-caminos .lg-tarjeta:hover:not(:disabled) .lg-tarjeta__icono {
+    background: var(--tela-navy);
+    color: var(--tela-fondo);
+  }
+}
+.lg-caminos .lg-tarjeta:active:not(:disabled) {
+  transform: scale(0.98);
+  box-shadow: var(--tela-sombra-1);
+}
+.lg-caminos .lg-tarjeta:focus-visible {
+  outline: 3px solid var(--tela-azure);
+  outline-offset: 3px;
+}
+.lg-caminos .lg-tarjeta:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+.lg-caminos .lg-tarjeta[data-escuchando="si"] {
+  border-color: var(--tela-azure);
+}
+.lg-caminos .lg-tarjeta[data-escuchando="si"] .lg-tarjeta__pista {
+  color: var(--tela-navy);
+  font-weight: 600;
+}
+
+/* Teléfono: renglones, ícono a la izquierda. */
 @media (max-width: 599px) {
-  .lg-caminos .lt-burbujas {
-    display: grid;
+  html body .lg-caminos .lg-caminos__fila.lg-caminos__fila {
     grid-template-columns: 1fr;
     gap: 10px;
   }
-  .lg-caminos .lt-burbujas > .lg-camino[data-tamano="grande"] .tela-burbuja__cuerpo {
-    min-height: 76px;
+  .lg-caminos .lg-tarjeta {
     flex-direction: row;
-    justify-content: flex-start;
-    text-align: left;
-  }
-  .lg-caminos .lt-burbujas > .lg-camino .tela-burbuja__icono {
-    width: 46px;
-    height: 46px;
+    align-items: center;
+    min-height: 76px;
+    padding: 12px 14px;
   }
 }
 
-/* Elegida «De los que ya existen»: las otras dos se van y ella ocupa la fila. */
-.lg-caminos[data-camino="indice"] .lt-burbujas {
-  display: grid;
+/* Elegida «De los que ya existen»: las otras dos se van y ella queda como el
+ * renglón-título del buscador. «Atrás» las vuelve a abrir. */
+html body .lg-caminos[data-camino="indice"] .lg-caminos__fila.lg-caminos__fila {
   grid-template-columns: 1fr;
 }
-.lg-caminos[data-camino="indice"] .lt-burbujas > .lg-camino[data-plegado="si"] {
+.lg-caminos[data-camino="indice"] .lg-tarjeta[data-plegado="si"] {
   display: none;
 }
-.lg-caminos[data-camino="indice"] .lt-burbujas > .lg-camino[data-elegido="si"] {
-  animation: none;
-}
-.lg-caminos[data-camino="indice"]
-  .lt-burbujas
-  > .lg-camino[data-elegido="si"]
-  .tela-burbuja__cuerpo {
-  min-height: 64px;
+.lg-caminos[data-camino="indice"] .lg-tarjeta[data-elegido="si"] {
   flex-direction: row;
-  justify-content: flex-start;
-  text-align: left;
+  align-items: center;
+  min-height: 64px;
+  padding: 10px 16px 10px 10px;
   border-color: var(--tela-navy);
   animation: lg-se-queda var(--duration-slow) var(--ease-out-expo);
 }
-.lg-caminos[data-camino="indice"]
-  .lt-burbujas
-  > .lg-camino[data-elegido="si"]
-  .tela-burbuja__icono {
-  width: 44px;
-  height: 44px;
+.lg-caminos[data-camino="indice"] .lg-tarjeta[data-elegido="si"] .lg-tarjeta__icono {
   background: var(--tela-navy);
   color: var(--tela-fondo);
 }
@@ -234,30 +292,10 @@ html
 @media (prefers-reduced-motion: reduce) {
   .que-va.estudio-que-va[data-plegada="si"],
   .lg-buscador[data-entra="si"],
-  .lg-caminos[data-camino="indice"] .lt-burbujas > .lg-camino .tela-burbuja__cuerpo,
+  .lg-caminos .lg-tarjeta,
   .que-va__foto img {
     animation: none;
     transition: none;
-  }
-}
-
-/* La elegida deja de ser burbuja redonda: se vuelve el renglón-título del
- * buscador. En el teléfono las tres van en renglones. */
-.lg-caminos[data-camino="indice"]
-  .lt-burbujas
-  > .lg-camino[data-elegido="si"][data-tamano="grande"]
-  .tela-burbuja__cuerpo {
-  width: 100%;
-  aspect-ratio: auto;
-  border-radius: var(--radius-pill);
-  padding: 8px 20px 8px 10px;
-}
-@media (max-width: 599px) {
-  .lg-caminos .lt-burbujas > .lg-camino[data-tamano="grande"] .tela-burbuja__cuerpo {
-    width: 100%;
-    aspect-ratio: auto;
-    border-radius: var(--tela-radio-l);
-    padding: 12px 16px;
   }
 }
 
