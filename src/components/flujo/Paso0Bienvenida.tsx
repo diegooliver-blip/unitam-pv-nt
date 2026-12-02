@@ -219,16 +219,16 @@ export function Paso0Bienvenida({
   );
 }
 
-/* EL TALLER. Media pantalla de foto: conos de hilo en una devanadora, la
- * materia de la que sale cada bordado. Sólo adorno (aria-hidden): no es un
- * producto del catálogo ni dice nada del pedido.
+/* EL TALLER. Media pantalla de foto: conos de hilo de colores en una máquina
+ * de bordar industrial, la materia de la que sale cada bordado. Sólo adorno
+ * (aria-hidden): no es un producto del catálogo ni dice nada del pedido.
  *
- * Procedencia: «Spools of thread on a machine in a factory», de T
- * (@tanyabarrow), Unsplash, https://unsplash.com/photos/P2OTSZtU6jE —
- * Licencia Unsplash (uso libre, sin atribución obligatoria). Original 2800 px;
- * derivados AVIF/WebP en public/inicio/ (docs/creditos-imagenes.md). Es la
- * imagen más grande de la portada: carga primero (fetchpriority) y, mientras,
- * se ve su versión de 24 px difuminada (bienvenida.css). */
+ * Procedencia: «Colorful spools of thread on an industrial sewing machine»,
+ * de PJ Wallace (@pjdoesvideo), Unsplash, https://unsplash.com/photos/KAMaLRggG9g
+ * — Licencia Unsplash (uso libre, sin atribución obligatoria). Original
+ * 3000 px; derivados AVIF/WebP en public/inicio/ (docs/creditos-imagenes.md).
+ * Es la imagen más grande de la portada: carga primero (fetchpriority) y,
+ * mientras, se ve su versión de 24 px difuminada (bienvenida.css). */
 const TALLER_SIZES = "(min-width: 900px) 50vw, 100vw";
 
 function Taller() {
@@ -237,19 +237,19 @@ function Taller() {
       <picture>
         <source
           type="image/avif"
-          srcSet="/inicio/costura-1600.avif 1600w, /inicio/costura-2400.avif 2400w"
+          srcSet="/inicio/hilos-1600.avif 1600w, /inicio/hilos-2400.avif 2400w"
           sizes={TALLER_SIZES}
         />
         <source
           type="image/webp"
-          srcSet="/inicio/costura-1600.webp 1600w, /inicio/costura-2400.webp 2400w"
+          srcSet="/inicio/hilos-1600.webp 1600w, /inicio/hilos-2400.webp 2400w"
           sizes={TALLER_SIZES}
         />
         <img
-          src="/inicio/costura-1600.webp"
+          src="/inicio/hilos-1600.webp"
           alt=""
           width={1600}
-          height={1092}
+          height={1069}
           fetchPriority="high"
           decoding="async"
           draggable={false}

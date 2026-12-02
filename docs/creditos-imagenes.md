@@ -4,13 +4,16 @@ Fotos de bancos libres usadas en la plataforma. Cada una con su origen, autor y 
 
 ## Inicio · «¿Ya es cliente o es la primera vez?» (v47, 2026-12-02)
 
-- **Foto:** «Spools of thread on a machine in a factory» (conos de hilo en una devanadora).
-- **Autor:** T (@tanyabarrow) en Unsplash.
-- **Origen:** https://unsplash.com/photos/P2OTSZtU6jE
-  (archivo: `images.unsplash.com/photo-1760818072388-4604d5cb39ac`, descargado a 2800×1911).
+- **Foto:** «Colorful spools of thread on an industrial sewing machine» (conos de hilo de colores en
+  una máquina de bordar industrial).
+- **Autor:** PJ Wallace (@pjdoesvideo) en Unsplash.
+- **Origen:** https://unsplash.com/photos/KAMaLRggG9g
+  (archivo: `images.unsplash.com/photo-1783070610671-1cc98dffba42`, descargado a 3000×2004).
 - **Licencia:** Licencia Unsplash (uso comercial libre, sin atribución obligatoria; se acredita igual).
-- **Tratamiento:** brillo +18 %, matiz −14° (hacia cálido), contraste ligero; derivados con `sharp`.
-- **Archivos:** `public/inicio/costura-1600.avif` (108 KB), `costura-1600.webp` (173 KB),
-  `costura-2400.avif` (317 KB), `costura-2400.webp` (452 KB); marcador difuminado de 24 px en línea
-  en `src/components/flujo/bienvenida.css`.
+- **Tratamiento:** sin retoque de color; sólo redimensionado y codificado con `sharp`.
+- **Archivos:** `public/inicio/hilos-1600.avif` (38 KB), `hilos-1600.webp` (53 KB),
+  `hilos-2400.avif` (84 KB), `hilos-2400.webp` (123 KB); marcador difuminado de 24 px en línea en
+  `src/components/flujo/bienvenida.css`.
 - **Uso:** `src/components/flujo/Paso0Bienvenida.tsx` (`Taller`), sólo adorno (`aria-hidden`).
+- **Descartada antes (misma fecha):** «Spools of thread on a machine in a factory» de T
+  (@tanyabarrow): oscura y verdosa; sus archivos `costura-*` se borraron.

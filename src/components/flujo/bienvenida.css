@@ -3,7 +3,7 @@
  * de fondo azul, media pantalla de foto de costurería).
  *
  * Dos mitades: a la izquierda el taller (foto a sangre, lavada de navy, con un
- * pespunte azure por dentro de la orilla); a la derecha la decisión (pregunta,
+ * pespunte por dentro de la orilla); a la derecha la decisión (pregunta,
  * dos caminos, la ruta de 3 pasos). En celular / tablet vertical la foto sube
  * como franja. Colores y letras sólo de tokens.css (Geist). Movimiento:
  * styles-motion.css. */
@@ -194,7 +194,7 @@
   isolation: isolate;
   /* Mientras llega la foto: su versión de 24 px difuminada (no un hueco). */
   background: var(--inicio-tinta)
-    url("data:image/webp;base64,UklGRmoAAABXRUJQVlA4IF4AAABQBACdASoYABAAPu1orU2ppqSiMAgBMB2JZQCdACFoWmA/SYr5ZlGSQ5YAAP7pw9LA/Unx+1Y84jRva7JCMYs24Fdm1oDwO4xD157kCgB7uq5Ob/9qzaq8BPNFDOAA")
+    url("data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAADQAwCdASoYABAAPu1kqk2ppaQiMAgBMB2JZQABEwRmHN3miHTVmAAA9rQIofbUsgMSl/6iCoDQoKb70jLPB3WJIvqDir6W5JReWRIDwAA=")
     center / cover no-repeat;
   box-shadow: var(--shadow-lg);
 }
@@ -204,7 +204,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 62%;
+  object-position: 62% 45%;
 }
 /* Lavado de marca: la foto se queda en su luz cálida arriba y se hunde en el
  * navy de UNITAM hacia la orilla donde empieza la decisión. */
@@ -215,13 +215,13 @@
   background:
     linear-gradient(
       180deg,
-      transparent 52%,
-      color-mix(in oklab, var(--inicio-navy) 62%, transparent) 100%
+      transparent 70%,
+      color-mix(in oklab, var(--inicio-navy) 30%, transparent) 100%
     ),
     linear-gradient(
       90deg,
-      transparent 60%,
-      color-mix(in oklab, var(--inicio-navy) 30%, transparent) 100%
+      transparent 70%,
+      color-mix(in oklab, var(--inicio-navy) 10%, transparent) 100%
     );
   pointer-events: none;
 }
@@ -251,7 +251,7 @@
     border-radius: 28px;
   }
   .inicio__taller img {
-    object-position: 46% 55%;
+    object-position: 68% 50%;
   }
   .inicio__pespunte {
     inset: 16px;
