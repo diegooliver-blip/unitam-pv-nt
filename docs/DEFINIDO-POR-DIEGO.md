@@ -3298,3 +3298,10 @@ NADA». Vio un logotipo de camisa sobre la bolsa del frente.
   blanco, «Más opciones» se despliega sin desfasar nada, todo cabe y se adapta a cada pantalla.
 - **La rejilla de tallas de la ficha, más bonita**, sin perder que todo quepa sin desplazar.
 - Diego: después de esta ronda, no más cambios sin que él los pida.
+
+## 2026-12-03 · v52 · «Tamaño y ajustes» con muchos logotipos
+
+- **Con 3, 5 o más logotipos el menú no crece hacia abajo**: los logotipos de la prenda son UNA fila de fichas
+  (posición · logotipo · tamaño · piezas) que se desliza a los lados; Alto y Ancho siempre a la vista y grandes,
+  en laptop y en iPad. La bandeja de arriba enseña sólo las miniaturas desde 3 logotipos (sin desplazar, para que
+  el arrastre no se corte) y nada desborda la página a lo ancho.

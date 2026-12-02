@@ -850,3 +850,226 @@
     transition: none;
   }
 }
+
+/* ═══ v52 · MUCHOS LOGOTIPOS (Diego, 2026-12-03: «cuando agrego más de 3 o 5
+ * logos la lista se va haciendo más larga hacia abajo y el ancho y el alto no
+ * se adaptan, se ve todo cortado y no puedo ni ver dónde escribir»).
+ * Medido a 1536×730 con 5 logotipos: cada logotipo era un renglón de 64 px, la
+ * lista llenaba el panel y Alto/Ancho quedaban en y=707, bajo la barra; la
+ * bandeja «Arte del cliente 1…5» se partía en dos renglones y desbordaba la
+ * página a lo ancho. Ahora las dos listas son UNA fila de fichas que se desliza
+ * a los lados: miden lo mismo con 1 o con 10 logotipos y el tamaño (Alto/Ancho)
+ * siempre queda a la vista. ═══ */
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .menu-tam__titulo {
+  display: none;
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .menu-tam__lista {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  min-width: 0;
+  max-height: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  overscroll-behavior-x: contain;
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .menu-tam__grupo {
+  display: contents;
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .menu-tam__lista
+  > .menu-tam__grupo
+  > :is(.menu-tam__fila, .menu-tam__prenda) {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: auto;
+  gap: 1px;
+  align-content: center;
+  min-width: 9.5rem;
+  max-width: 14rem;
+  min-height: 44px;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 12px;
+  text-align: left;
+  scroll-snap-align: start;
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .menu-tam__fila
+  > .menu-tam__fila-pos {
+  order: -1;
+  overflow: hidden;
+  font-weight: 700;
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .menu-tam__fila
+  > :is(.menu-tam__fila-logo, .menu-tam__num) {
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0.8;
+}
+/* La bandeja de arriba («Arte del cliente 1…5»): una fila que se desliza. */
+.estudio-editor.estudio-editor[data-estudio="si"] .estudio-arte-fila {
+  min-width: 0;
+  max-width: 100%;
+}
+.estudio-editor.estudio-editor[data-estudio="si"] .estudio-arte-fila .logos-mini {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.estudio-editor.estudio-editor[data-estudio="si"] .estudio-arte-fila .logos-mini__tira {
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+}
+/* Con 3 o más logotipos, cada uno se ve sólo con su miniatura (su nombre y
+ * posición siguen para el lector de pantalla y en las fichas del menú de
+ * abajo): caben 6–7 en un renglón sin desplazar a los lados. Desplazar la
+ * bandeja recortaba el logotipo al arrastrarlo. */
+.estudio-editor.estudio-editor[data-estudio="si"]
+  .estudio-arte-fila
+  .logos-mini__tira:has(> :nth-child(3))
+  .logo-mini__texto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.estudio-editor.estudio-editor[data-estudio="si"]
+  .estudio-arte-fila
+  .logos-mini__tira:has(> :nth-child(3))
+  > .logo-mini {
+  padding: 4px;
+}
+.estudio-editor.estudio-editor[data-estudio="si"] .estudio-arte-fila .logos-mini__tira > * {
+  flex: 0 0 auto;
+}
+/* Nada del estudio empuja la página a lo ancho. */
+.estudio-editor.estudio-editor[data-estudio="si"] > .estudio-entrevista > * {
+  min-width: 0;
+}
+
+/* v52 (2.ª vuelta): la fila del arte en UN renglón —fichas, «Soltar» y «Subir
+ * nuevo bordado» lado a lado— y cada ficha del menú en dos renglones
+ * (posición; logotipo · tamaño · piezas). */
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"] .estudio-arte-fila {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"] .estudio-arte-fila .logos-mini {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  .estudio-arte-fila
+  .logos-mini__tira {
+  order: 0;
+  flex: 1 1 auto;
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  .estudio-arte-fila
+  .logos-mini__ayuda:empty {
+  display: none;
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  .estudio-arte-fila
+  .logos-mini__soltar {
+  order: 1;
+  flex: 0 0 auto;
+  margin-left: 0;
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  .estudio-arte-fila
+  .estudio-subir-nuevo {
+  flex: 0 0 auto;
+  margin-top: 0;
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .menu-tam__lista
+  > .menu-tam__grupo
+  > .menu-tam__fila {
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 6px;
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .menu-tam__fila
+  > .menu-tam__fila-pos {
+  grid-column: 1 / -1;
+}
+
+/* v52: Alto/Ancho grandes también en el iPad y pantallas medianas. */
+@media (max-width: 1199px) {
+  .estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+    [data-testid="paso-4"]
+    .menu-tam__libre-campos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 10px;
+    align-items: end;
+  }
+  .estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+    [data-testid="paso-4"]
+    .menu-tam__libre-campo {
+    width: auto;
+    min-width: 0;
+  }
+  .estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+    [data-testid="paso-4"]
+    .menu-tam__libre-campo
+    input {
+    width: 100%;
+    min-height: 48px;
+    font-size: var(--font-size-lg);
+    font-weight: 700;
+    text-align: center;
+  }
+  .estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+    [data-testid="paso-4"]
+    .menu-tam__libre-clase {
+    grid-column: 1 / -1;
+    width: auto;
+  }
+}
+
+/* v52 · iPad (768–1199): la columna derecha es angosta; las miniaturas van en
+ * su propio renglón a todo lo ancho y «Soltar» / «Subir nuevo bordado» abajo. */
+@media (max-width: 1199px) {
+  .estudio-editor.estudio-editor.estudio-editor[data-estudio="si"] .estudio-arte-fila,
+  .estudio-editor.estudio-editor.estudio-editor[data-estudio="si"] .estudio-arte-fila .logos-mini {
+    flex-wrap: wrap;
+  }
+  .estudio-editor.estudio-editor.estudio-editor[data-estudio="si"] .estudio-arte-fila .logos-mini {
+    flex: 1 1 auto;
+  }
+  .estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+    .estudio-arte-fila
+    .logos-mini__tira {
+    flex: 1 1 100%;
+  }
+}
