@@ -614,18 +614,6 @@ export function MenuDeTamano({
          * izquierda; técnica, precio y nota a la derecha— y todo cabe sin
          * desplazar. En angosto siguen uno bajo otro, como antes. */}
         <div className="menu-tam__inspector-izq">
-          {/* POSICIÓN (Diego, 2026-10-15 noche): se conserva cambiarla y
-           * ajustarla; las acciones del arte van en una sola fila compacta. */}
-          {/* PLEGADA POR OMISIÓN (Diego, 2026-10-20: «para ahorrar espacio»): la
-           * cabeza dice qué logotipo y dónde; las acciones se despliegan. */}
-          <details className="menu-tam__plegable" data-testid="plegable-posicion">
-            <summary className="menu-tam__cabeza" data-testid="posicion-del-inspector">
-              {/* La fila de arriba ya dice qué y dónde (v44 · P6): aquí, la acción. */}
-              <span className="menu-tam__etiqueta">Cambiar o quitar</span>
-            </summary>
-            {accionesDelInspector}
-          </details>
-          {avisoDelInspector}
           {el.modo === "texto" && inspectorDeTexto ? (
             inspectorDeTexto
           ) : (
@@ -985,6 +973,21 @@ export function MenuDeTamano({
           )}
         </div>
         <div className="menu-tam__inspector-der">
+          {/* v47 (Diego, 2-dic: «Tamaño y ajustes mal dimensionado»): la posición
+           * y «Cambiar o quitar» pasan a esta columna; la de la izquierda queda
+           * entera para el tamaño, que es lo que más se ajusta. */}
+          {/* POSICIÓN (Diego, 2026-10-15 noche): se conserva cambiarla y
+           * ajustarla; las acciones del arte van en una sola fila compacta. */}
+          {/* PLEGADA POR OMISIÓN (Diego, 2026-10-20: «para ahorrar espacio»): la
+           * cabeza dice qué logotipo y dónde; las acciones se despliegan. */}
+          <details className="menu-tam__plegable" data-testid="plegable-posicion">
+            <summary className="menu-tam__cabeza" data-testid="posicion-del-inspector">
+              {/* La fila de arriba ya dice qué y dónde (v44 · P6): aquí, la acción. */}
+              <span className="menu-tam__etiqueta">Cambiar o quitar</span>
+            </summary>
+            {accionesDelInspector}
+          </details>
+          {avisoDelInspector}
           {/* LOS AVISOS DE COSTO NUNCA SE PLIEGAN (v44 · P6): la digitalización
            * (`plegadoDelInspector`) iba dentro de «Nota para el taller»; ahora va
            * a la vista y lo ocasional pasa a «Más opciones». */}

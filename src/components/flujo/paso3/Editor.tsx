@@ -37,6 +37,7 @@ import {
 } from "lucide-react";
 import "./estudio-de-bordado.css";
 import "./estudio-ola24.css";
+import "./estudio-v47.css";
 import { NombreDeLaPrenda } from "./NombreDeLaPrenda";
 import { PosicionSinLogotipo } from "./PosicionSinLogotipo";
 import { logotipoParaAsignar } from "@/lib/posiciones-vacias";
