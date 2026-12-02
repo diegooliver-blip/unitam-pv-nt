@@ -9,7 +9,8 @@ import { FallosDeFlete, LimiteDePeticiones } from "./resiliencia";
 import { cargarEnvLocal, leerConfig, sanearMensaje, type ConfigBridge } from "./config";
 import { crearServicio, type Salida, type Servicio } from "./servicio";
 import { EjecutorSimulado } from "./simulado";
-import { EjecutorSql } from "./sql";
+import { EjecutorSql, ErrorDeRed } from "./sql";
+import { salidaSaludEscritura } from "./pool-firme";
 import { configImagen } from "./logotipos-imagen";
 import { arrancarSondeoDelBuzon, esEnsayo } from "./buzon";
 import { arrancarPuenteRemoto, diagnosticoDeRedLocal, llaveDelPuenteValida } from "./puente-remoto";
@@ -50,7 +51,8 @@ import {
  * ESCRIBE en el ERP: Usp_InsPedidoPv sólo a PRUEBAS, bridge/pedido-pv.ts—): /erp/health, /erp/clientes?q=, /erp/cliente/:clave, /erp/sucursales,
  * /erp/productos, /erp/familias, /erp/articulo/:sku, /erp/reglas/mangas?sku=, /erp/tipos-prenda,
  * /erp/tipo-prenda/:sku, /erp/vistas?clase=&idTipoPrenda=…, /erp/posiciones?vista=…,
- * /erp/cliente/:clave/pedidos?n=5, /erp/pedido/:serie/:folio (v45, historial).
+ * /erp/cliente/:clave/pedidos?n=5, /erp/pedido/:serie/:folio (v45, historial),
+ * /erp/salud-escritura (v7: SELECT 1 + permiso de EXECUTE por el pool de ESCRITURA; 200/503).
  * CORS solo para los orígenes de ERP_BRIDGE_ORIGENES (coma separada; un `*` vale por
  * un tramo de subdominio sin puntos, para las vistas previas de Vercel, cuyo dominio
  * cambia en cada despliegue); preflight de
@@ -104,6 +106,28 @@ export interface OpcionesServidor {
   /** Fallos de la contraseña del flete; por omisión el del proceso (lo
    *  comparten el puerto local y el del puente). */
   fallosDeFlete?: FallosDeFlete;
+  /** GET /erp/salud-escritura (bridge/pool-firme.ts); ausente = 503 sin SQL. */
+  saludEscritura?: () => Promise<{ status: number; cuerpo: unknown }>;
+}
+
+const LOOPBACK: ReadonlySet<string> = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
+
+/** La IP con la que se cuenta el límite (y los fallos del flete). Detrás de
+ *  IIS+ARR toda tablet llega como 127.0.0.1/::1 y compartían UN cubo de 240
+ *  GET/min: con 2–3 tablets el bridge daba 429 («se desconecta»). Desde
+ *  loopback, y sólo desde loopback, se cuenta por la PRIMERA IP de
+ *  X-Forwarded-For (ARR la pone); de cualquier otra IP la cabecera se ignora. */
+export function ipDelCliente(
+  remota: string | undefined,
+  xff: string | string[] | undefined,
+): string {
+  const r = remota ?? "?";
+  if (!LOOPBACK.has(r) || !xff) return r;
+  const crudo = (Array.isArray(xff) ? xff[0] : xff)?.split(",")[0]?.trim() ?? "";
+  const ipv6 = /^\[([^\]]+)\](?::\d+)?$/.exec(crudo);
+  const v4 = /^([\d.]+):\d+$/.exec(crudo);
+  const ip = (ipv6?.[1] ?? v4?.[1] ?? crudo).slice(0, 64);
+  return ip || r;
 }
 
 /** Compartido por los dos puertos: probar en uno no reinicia la cuenta del otro. */
@@ -346,7 +370,9 @@ export function crearServidor(
     const delPuente = op.llaveDelPuente
       ? String(req.headers[CABECERA_CLIENTE_DEL_PUENTE] ?? "").slice(0, 64)
       : "";
-    const ip = delPuente ? `puente:${delPuente}` : (req.socket.remoteAddress ?? "?");
+    const ip = delPuente
+      ? `puente:${delPuente}`
+      : ipDelCliente(req.socket.remoteAddress, req.headers["x-forwarded-for"]);
     if (!limite.permitir(ip)) {
       res.setHeader("Retry-After", "60");
       enviar({
@@ -531,7 +557,19 @@ export function crearServidor(
     let salida: Salida;
     try {
       if (ruta === "/erp/health") salida = await servicio.salud();
-      else if (ruta === "/erp/clientes")
+      else if (ruta === "/erp/salud-escritura") {
+        /* Sólo lee (SELECT 1 + HAS_PERMS_BY_NAME) por el MISMO pool del pedido. */
+        const t0 = Date.now();
+        const r = op.saludEscritura
+          ? await op.saludEscritura()
+          : {
+              status: 503,
+              cuerpo: { ok: false, escritura: { pool: "falla", error: "Bridge sin escritura" } },
+            };
+        if (r.status === 200) servicio.metricas.exito("salud-escritura", Date.now() - t0);
+        else servicio.metricas.fallo("salud-escritura", new ErrorDeRed("salud-escritura"));
+        salida = { status: r.status, cuerpo: r.cuerpo, aviso: null };
+      } else if (ruta === "/erp/clientes")
         salida = await servicio.clientes(
           url.searchParams.get("q") ?? "",
           url.searchParams.get("clave") ?? undefined,
@@ -640,6 +678,21 @@ async function main() {
   /* Alta del cliente nuevo (spu_GuardaCliente): ENSAYO salvo ERP_ALTA_CLIENTE_REAL=1. */
   const accesoAlta = cfg.simulado || !cfg.sql ? null : new AccesoAltaClienteSql(cfg.sql);
   const altaReal = esAltaReal();
+  const saludEscritura = () =>
+    salidaSaludEscritura(
+      accesoPv?.firme ?? null,
+      {
+        altaClienteReal: altaReal,
+        logotiposSimular: cfg.simulado || process.env["ERP_LOGOTIPOS_SIMULAR"]?.trim() !== "0",
+        buzonEnsayo: esEnsayo(),
+        puenteRemoto: ["1", "true", "si", "sí"].includes(
+          (process.env["ERP_PUENTE_REMOTO"] ?? "").trim().toLowerCase(),
+        ),
+        simulado: cfg.simulado,
+        sinSql: !cfg.sql,
+      },
+      (m) => sanearMensaje(m, cfg.sql),
+    );
   console.log(
     `[bridge] alta de cliente nuevo: ${altaReal ? "REAL (spu_GuardaCliente)" : "ENSAYO (sin EXEC; un pedido real con cliente nuevo no sale)"}`,
   );
@@ -665,6 +718,7 @@ async function main() {
     simulado: cfg.simulado,
     legadoSinLlave,
     pedidoPv,
+    saludEscritura,
   }).listen(cfg.puerto, cfg.host, () => {
     console.log(
       `[bridge] escuchando en http://${cfg.host}:${cfg.puerto} · ${cfg.simulado ? "MODO SIMULADO (datos de ejemplo)" : "ERP en vivo, solo lectura"}`,
@@ -678,6 +732,7 @@ async function main() {
       simulado: cfg.simulado,
       legadoSinLlave: true,
       llaveDelPuente: llave,
+      saludEscritura,
     }),
   );
 }
