@@ -1048,9 +1048,10 @@
  * contenido y parte era el piso «la hoja llega al pie de la prenda», que la
  * estiraba vacía por debajo de la barra (la prenda sí sigue bajo la barra:
  * DEFINIDO, alto del escenario). `Editor.tsx` mide `--hasta-la-barra` (del
- * tope de la hoja al tope de la barra): el piso no pasa de ahí. El contenido
- * que no cabe sigue la regla del 24-nov (noche 2): un solo desplazamiento, el
- * de la página; la hoja NO se desplaza por dentro. */
+ * tope de la hoja al tope de la barra): el piso no pasa de ahí.
+ * SCROLL PROPIO (DEFINIDO 2026-12-01, excepción explícita a 24-nov noche 2
+ * sólo para este panel): el techo también es `--hasta-la-barra`; lo que no
+ * cabe se desplaza DENTRO de la hoja y la rueda no se escapa a la página. */
 @media (min-width: 1200px) {
   .estudio-editor.estudio-editor[data-estudio="si"][data-subpaso]
     > .estudio-entrevista
@@ -1062,6 +1063,10 @@
       ),
       var(--hasta-la-barra, 100000px)
     );
+    max-height: var(--hasta-la-barra, none);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
   }
 }
 /* «Posición» con la lista vacía (las posiciones viven en los puntos verdes de
@@ -1128,4 +1133,38 @@
     min-width: 0;
     white-space: normal;
   }
+}
+
+/* ── 20 · LA TIRA 1-2-3 IGUAL EN EL PASO 1 Y EN EL ESTUDIO (v46, hallazgo 15)
+ * En el paso 1 («Logotipo») la tira seguía la cuadrícula de 4 columnas de
+ * styles-bordado.css: «1 Logotipo» (un rótulo) se pegaba a la izquierda de su
+ * celda y «2»/«3» (botones a lo ancho) quedaban corridos. Ahora es la misma
+ * píldora compacta del estudio (§8), centrada, con cada paso del ancho de su
+ * contenido: los tres alineados en el mismo renglón. */
+.estudio-editor.estudio-editor:not([data-estudio="si"]) .estudio-subpasos {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--color-neutral-0) 70%, transparent);
+  box-shadow: inset 0 0 0 1px var(--color-neutral-200);
+}
+.estudio-editor.estudio-editor:not([data-estudio="si"]) .estudio-subpasos .estudio-subpasos__item {
+  flex: none;
+}
+.estudio-editor.estudio-editor:not([data-estudio="si"])
+  .estudio-subpasos
+  .estudio-subpasos__paso.estudio-subpasos__paso[data-estado] {
+  width: auto;
+  min-height: 36px;
+  padding: 0 12px 0 6px;
+  font-size: var(--font-size-xs);
+}
+.estudio-editor.estudio-editor:not([data-estudio="si"]) [data-testid="subpaso-pista"] {
+  display: none;
 }

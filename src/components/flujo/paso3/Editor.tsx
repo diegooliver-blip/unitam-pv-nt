@@ -1320,20 +1320,27 @@ export function Editor({
     const t = window.setTimeout(() => setAroActivo(0), 1200);
     return () => window.clearTimeout(t);
   }, [aroActivo]);
-  /* La rueda del ratón acerca y aleja; `passive: false` para que no desplace la página. */
+  /* RUEDA: BAJA LA PÁGINA; CTRL+RUEDA ACERCA (DEFINIDO 2026-12-01, sustituye
+   * 2026-11-23 «zoom por rueda»): una colaboradora nueva quedó atrapada al
+   * 205 % queriendo bajar. La rueda sola sigue de largo y desplaza la página;
+   * con Ctrl (o el pellizco del touchpad, que el navegador manda con Ctrl)
+   * acerca hacia el cursor. `passive: false` para frenar el zoom del navegador.
+   * La rueda sobre el logotipo enfocado (2026-11-06) sigue midiendo. */
   const quitarRueda = useRef<(() => void) | null>(null);
   const refCamara = useCallback((el: HTMLDivElement | null) => {
     quitarRueda.current?.();
     quitarRueda.current = null;
     if (!el) return;
     const rueda = (ev: WheelEvent) => {
-      ev.preventDefault();
       const sobreLogo = (ev.target as Element | null)?.closest?.('[data-rueda-medida="si"]');
       if (sobreLogo && ruedaMedidaRef.current) {
+        ev.preventDefault();
         if (ev.deltaY !== 0) ruedaMedidaRef.current(ev.deltaY < 0 ? 1 : -1);
         setAroActivo(Date.now());
         return;
       }
+      if (!ev.ctrlKey && !ev.metaKey) return;
+      ev.preventDefault();
       /* Centrada en el cursor (Diego, 2026-11-23: «con el puro zoom está bien»). */
       const f = Math.exp(-ev.deltaY * 0.0015);
       const { px, py } = puntoEnLaCaja(el.parentElement ?? el, ev.clientX, ev.clientY);
@@ -6344,6 +6351,7 @@ export function Editor({
                 type="button"
                 className="estudio-camara__nivel press inline-flex items-center gap-1"
                 onClick={() => setCamaraAbierta(true)}
+                title="Ctrl + rueda o pellizco para acercar"
                 data-testid="camara-abrir"
               >
                 <ZoomIn className="size-4" aria-hidden /> Zoom

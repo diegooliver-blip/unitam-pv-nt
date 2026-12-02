@@ -257,7 +257,7 @@ export function VisorDeVistas({
   };
   useEffect(() => soltarDedo, []);
 
-  /* La rueda necesita `passive: false` para no desplazar la página. */
+  /* Ctrl+rueda necesita `passive: false` para frenar el zoom del navegador. */
   const encRef = useRef(enc);
   encRef.current = enc;
   const zoomEnRef = useRef(zoomEn);
@@ -266,6 +266,8 @@ export function VisorDeVistas({
     const el = escenaRef.current;
     if (!el) return;
     const rueda = (e: WheelEvent) => {
+      /* Rueda sola: baja la página; Ctrl+rueda acerca (DEFINIDO 2026-12-01). */
+      if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
       const r = el.getBoundingClientRect();
       const f = Math.exp(-e.deltaY * 0.0025);
@@ -620,8 +622,8 @@ export function VisorDeVistas({
           {enc.s > 1
             ? "Arrastra para mover · pellizca o doble toque para alejar"
             : n > 1
-              ? "Pellizca, usa la rueda o toca dos veces para acercar · arrastra a los lados para girar"
-              : "Pellizca, usa la rueda o toca dos veces para acercar · de este modelo solo hay una vista fotográfica; las demás no se simulan"}
+              ? "Ctrl + rueda o pellizco para acercar (o toca dos veces) · arrastra a los lados para girar"
+              : "Ctrl + rueda o pellizco para acercar (o toca dos veces) · de este modelo solo hay una vista fotográfica; las demás no se simulan"}
         </p>
       </div>
     </SobreLaPantalla>

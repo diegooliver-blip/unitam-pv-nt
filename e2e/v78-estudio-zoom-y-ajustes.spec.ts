@@ -106,9 +106,11 @@ test("v78: ajustes abiertos, pista chica y el zoom siempre regresa", async ({ pa
     expect(e, via).toEqual(quieta);
   };
 
-  /* Rueda. */
+  /* Ctrl+rueda (DEFINIDO 2026-12-01: la rueda sola baja la página). */
   await page.mouse.move(b.x + b.width / 2, b.y + b.height * 0.35);
+  await page.keyboard.down("Control");
   for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -200);
+  await page.keyboard.up("Control");
   await page.waitForTimeout(800);
   expect((await estado(page)).escala).toBeGreaterThan(1.5);
   await foto(page, "02-rueda", info);
