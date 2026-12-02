@@ -61,8 +61,18 @@ test("arrastrar el 2.º logotipo a pecho izquierdo deja los dos; el menú lleva 
   const seguir = botonUsarLogotipo(page);
   const hilos = page.getByTestId("hilos-continuar");
   await expect(siguiente.or(seguir).or(hilos).first()).toBeVisible({ timeout: 15_000 });
-  if (await seguir.isVisible()) await seguir.click();
-  if (await hilos.isVisible()) {
+  /* v46 (DEFINIDO 2026-12-01): [Usar] lleva directo al estudio. */
+  if (await seguir.isVisible()) {
+    await seguir.click();
+    const hayHilos = await hilos
+      .waitFor({ state: "visible", timeout: 3000 })
+      .then(() => true)
+      .catch(() => false);
+    if (hayHilos) {
+      await expect(hilos).toBeEnabled({ timeout: 15_000 });
+      await hilos.click();
+    }
+  } else if (await hilos.isVisible()) {
     await expect(hilos).toBeEnabled({ timeout: 15_000 });
     await hilos.click();
   } else await siguiente.click();
