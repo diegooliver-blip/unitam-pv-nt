@@ -900,6 +900,10 @@
     {
       "fecha": "2026-12-02T15:00:00-06:00",
       "texto": "v47 en producción (main 96ad2a5d, deploy unitam-pv-ntuf18o9x; regreso: unitam-pv-lrki5lf2h). Decisiones de Diego del 2-dic: sin Playfair en toda la plataforma (todo en Geist), soltar vuelve a preguntar la posición exacta, fuera «Poner en las otras» y la tira de prendas del estudio (selector «Prenda 1 de 3»), estudio con la prenda más grande (1536×730: 237×355 → 304×456; 1920×950: 400×600), «Tamaño y ajustes» a todo el ancho con el tamaño a la izquierda y campos grandes, entrada animada del estudio; inicio con media pantalla de foto de bordadora (Unsplash, PJ Wallace). e2e: 61+ del estudio pasan en la rama y 13/13 contra producción."
+    },
+    {
+      "fecha": "2026-12-02T23:00:00-06:00",
+      "texto": "v48 en producción (main 5af65378, deploy unitam-pv-eutleuvys; regreso: unitam-pv-ntuf18o9x). Menú «Tamaño y ajustes» cabe entero a 1536×730 y Alto/Ancho se escriben; estudio sin sub-pasos, «Posición», selector de prenda ni «lleva bordado»; catálogo sin filtros de género; carrito sin contadores y botones chicos; paso Logotipo con fotos y revelado progresivo (Atrás regresa); miniaturas de la base con caché y carga por lo visible. Pendiente: adaptar 10 e2e que apagaban el bordado desde la casilla quitada, y v78/v98 que tocaban «Posición» y «Texto» en la ventana."
     }
   ]
 }
