@@ -586,14 +586,15 @@ export async function alTamanoEnLaPrenda(page: Page, parte?: string): Promise<vo
   /* UN SOLO BOTÓN DE AVANZAR (Diego, 2026-10-07): mientras el resultado o la
    * sección de Hilos están abiertos, la barra esconde su «Siguiente»; se avanza
    * con «Listo, seguir» → Hilos → «Siguiente: tamaño en la prenda». */
-  const seguir = page.getByTestId("resultado-seguir");
+  /* v46 · una tarjeta por logotipo: [Usar] lleva directo al estudio. */
+  const seguir = page.getByTestId("resultado-seguir").or(page.getByTestId("tarjeta-usar"));
   const hilos = page.getByTestId("hilos-continuar");
   await expect(generar.or(siguiente).or(listo).or(seguir).or(hilos).first()).toBeVisible({
     timeout: 15_000,
   });
   if (await seguir.isVisible()) {
     await seguir.click();
-    await expect(hilos).toBeVisible();
+    await expect(hilos.or(generar).or(listo).first()).toBeVisible();
   }
   if (await hilos.isVisible()) {
     await expect(hilos).toBeEnabled({ timeout: 15_000 });

@@ -29,6 +29,7 @@ import { LlegaDelCelular } from "@/components/erp/bordado/LlegaDelCelular";
  * que confirmar para seguir; corregir es un enlace. */
 import { EstacionDeBordado } from "@/components/erp/bordado/portal/automatico/EstacionDeBordado";
 import { marca41 } from "@/lib/tiempos/reloj-4-1";
+import { TarjetaDelLogotipo } from "./TarjetaDelLogotipo";
 import {
   ResultadoDelLogotipo,
   type ImagenParaElNT,
@@ -1323,7 +1324,42 @@ export function Logo({
   const vistaAutomatica =
     auto && recepcion ? (
       <div className="mt-3" data-testid="camino-automatico">
-        {auto.alResultado && auto.resultado ? (
+        {auto.alResultado &&
+        auto.resultado &&
+        el.logo &&
+        auto.resultado.estado !== "volver-a-tomar" &&
+        !auto.propuesta ? (
+          /* UNA SOLA TARJETA POR LOGOTIPO (Diego, 2026-12-01 noche): [Usar]
+           * va directo al estudio; [Corregir] abre el arreglo (recorte,
+           * fondo, hilos). Sustituye resultado → arreglo → estudio de hilos. */
+          <TarjetaDelLogotipo
+            imagen={
+              /* El arte del pedido (lo que se borda y viaja al NT), con «tal
+               * cual» ya aplicado; mientras no se escribe, el recorte. */
+              (el.arteDelCliente && el.logoNombre.startsWith("data:") ? el.logoNombre : null) ??
+              alNt.png ??
+              auto.resultado.recorte ??
+              auto.resultado.recortada ??
+              auto.foto
+            }
+            mapa={mapaLeido}
+            cargo={
+              el.arteDelCliente
+                ? `Digitalización ${formatoMXN(cargoDigitalizacionConIva(sucursalDelPedido))} con IVA`
+                : null
+            }
+            enCola={cuantasEnLaCola()}
+            onUsar={() => {
+              marca41("usar");
+              setRecepcion(false);
+              hilosDesdeArreglo.current = false;
+              soltar();
+              onAlTamano?.();
+            }}
+            onCorregir={() => setRecepcion(false)}
+            onAgregarOtro={onAgregarOtro}
+          />
+        ) : auto.alResultado && auto.resultado ? (
           <ResultadoDelLogotipo
             {...auto.resultado}
             {...(auto.propuesta
@@ -1421,6 +1457,22 @@ export function Logo({
     if (qr) retener();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- sólo al montar
   }, []);
+  /* UNA SOLA TARJETA POR LOGOTIPO (Diego, 2026-12-01 noche): lo que llega del
+   * celular ya no se detiene en «¿Así está bien?»; entra directo al camino
+   * automático y su única pregunta es la tarjeta «Así quedó». Lo mismo con la
+   * siguiente de la cola al «agregar otro». Es lo que hacía «Sí, continuar al
+   * estudio», sin el toque. */
+  useEffect(() => {
+    if (!delCelular) return;
+    const foto = delCelular;
+    fotoTalCual.current = talCual ? foto : null;
+    setTalCual(false);
+    setDelCelular(null);
+    setQr(false);
+    setOtraForma(false);
+    trabajarLaFoto(foto, "celular");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sólo al llegar una foto
+  }, [delCelular]);
   const hayAlgoEncima = recepcion || seccionHilos || qr || !!delCelular;
   /* Y por si acaso: al desmontarse se suelta. Un cambio de talla o de posición
    * con una pantalla abierta dejaría la entrevista clavada en el paso 3. */
@@ -1929,91 +1981,11 @@ export function Logo({
   ) : null;
   if (qr && !delCelular && !otraForma) return escucha;
 
-  /* 2026-10-23 · «¿Así está bien?» antes del estudio (Diego). «Subir otro»
-   * vuelve al código sin tocar nada más del pedido. */
-  if (delCelular) {
-    return (
-      <>
-        {escucha}
-        <section
-          className="mx-auto flex w-full max-w-xl flex-col items-center gap-4 rounded-2xl border border-border bg-card p-5 text-center"
-          data-testid="confirmar-logo-del-celular"
-          aria-labelledby="confirmar-logo-del-celular-titulo"
-        >
-          <p className="text-[13px] font-semibold text-success">Llegó tu logotipo del celular</p>
-          <h3
-            id="confirmar-logo-del-celular-titulo"
-            className="font-[family-name:var(--tela-letra-trabajo)] text-[1.375rem] leading-snug font-semibold text-foreground"
-          >
-            ¿Así está bien?
-          </h3>
-          <div className="grid w-full place-items-center rounded-xl border border-border bg-white p-4">
-            <img
-              src={delCelular}
-              alt="Logotipo recibido del celular"
-              className="max-h-[42vh] w-auto max-w-full object-contain"
-              data-testid="logo-del-celular"
-            />
-          </div>
-          {talCual && (
-            <p
-              className="flex flex-wrap items-center justify-center gap-x-2 text-[13px] text-muted-foreground"
-              data-testid="aviso-tal-cual"
-            >
-              El cliente pidió usarla tal cual.
-              <button
-                type="button"
-                className="font-semibold text-primary underline underline-offset-2"
-                data-testid="limpiar-de-todos-modos"
-                onClick={() => setTalCual(false)}
-              >
-                Limpiarla y recortarla de todos modos
-              </button>
-            </p>
-          )}
-          <div className="grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2">
-            <button
-              type="button"
-              className="press min-h-12 rounded-xl border-2 border-border bg-card px-4 text-[15px] font-semibold text-foreground"
-              onClick={() => {
-                /* La siguiente que ya llegó, o el MISMO código escuchando. */
-                setDelCelular(siguienteDeLaCola());
-                setOtraForma(false);
-                setQr(true);
-              }}
-            >
-              Subir otro logotipo
-            </button>
-            <button
-              type="button"
-              className="press min-h-12 rounded-xl bg-primary px-4 text-[15px] font-semibold text-primary-foreground"
-              onClick={() => {
-                const foto = delCelular;
-                fotoTalCual.current = talCual ? foto : null;
-                setTalCual(false);
-                setDelCelular(null);
-                setQr(false);
-                setOtraForma(false);
-                trabajarLaFoto(foto, "celular");
-              }}
-            >
-              Sí, continuar al estudio
-            </button>
-          </div>
-          {cuantasEnLaCola() > 0 && (
-            <p
-              className="text-[13px] font-semibold text-muted-foreground"
-              data-testid="cola-del-celular"
-            >
-              {cuantasEnLaCola() === 1
-                ? "Llegó 1 logotipo más del celular: lo verás con «Agrega otro logotipo»."
-                : `Llegaron ${cuantasEnLaCola()} logotipos más del celular: los verás con «Agrega otro logotipo».`}
-            </p>
-          )}
-        </section>
-      </>
-    );
-  }
+  /* v46 · UNA SOLA TARJETA POR LOGOTIPO (Diego, 2026-12-01 noche): el
+   * «¿Así está bien?» del 2026-10-23 se fue. Lo que llega del celular entra
+   * solo al camino automático (efecto de arriba); mientras ese efecto corre,
+   * sólo el código escuchando. */
+  if (delCelular) return <>{escucha}</>;
 
   /* Con el QR escuchando detrás, elegir otra forma lo apaga como lo hacía
    * «Otra manera» antes (suelta la reja); el código del pedido sigue vivo en
