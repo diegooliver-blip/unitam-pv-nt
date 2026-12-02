@@ -91,20 +91,16 @@ test("tres logotipos por un QR llegan a la bandeja sin posición; «agregar otro
 
   await mandarDesdeElCelular(page, ["#c0392b", "#1f4fbf", "#1e8449"]);
 
-  /* La primera se revisa; las otras dos esperan en la cola del pedido. */
-  await expect(page.getByTestId("tarjeta-del-logotipo")).toBeVisible({ timeout: 120_000 });
-  await expect(page.getByTestId("cola-del-celular")).toContainText("2 logotipos más", {
-    timeout: 30_000,
-  });
-  await continuarAlEstudio(page);
-
-  for (let n = 2; n <= 3; n++) {
-    await page.getByTestId("otro-logotipo").getByTestId("agregar-otro-logotipo").click();
-    /* No se vuelve a pedir el código: sale directo la que ya llegó. */
-    await expect(page.getByRole("img", { name: /código para subir/i })).toBeHidden();
-    await expect(page.getByTestId("de-donde-sale")).toHaveCount(0);
-    await continuarAlEstudio(page);
-  }
+  /* LOGOTIPOS EN LOTE (DEFINIDO 2026-12-01 noche): las tres llegan juntas a
+   * UNA rejilla con un solo [Usar todos] (en la barra única) y [Corregir] por
+   * tarjeta; ya no se revisan de una en una con «agregar otro». */
+  await expect(page.getByTestId("confirmar-logo-del-celular")).toHaveCount(0);
+  const lote = page.getByTestId("lote-de-logotipos");
+  await expect(lote).toBeVisible({ timeout: 120_000 });
+  await expect(lote.getByTestId("tarjeta-del-lote")).toHaveCount(3, { timeout: 60_000 });
+  await expect(lote.getByTestId("lote-corregir")).toHaveCount(3);
+  await page.getByTestId("lote-usar-todos").click();
+  await expect(page.getByTestId("logotipo-para-asignar")).toHaveCount(3, { timeout: 180_000 });
 
   /* «Agregar otro» sin nada en la cola: el MISMO código, escuchando. */
   await page.getByTestId("otro-logotipo").getByTestId("agregar-otro-logotipo").click();

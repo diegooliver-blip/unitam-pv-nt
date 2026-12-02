@@ -81,7 +81,8 @@ test("el logo del QR llega directo a la tarjeta «Así quedó», sin «¿Así es
   await expect(page.getByTestId("llega-del-celular")).toHaveCount(0);
   if (CAPTURAS)
     await page.screenshot({ path: `${CAPTURAS}/v63-qr-tarjeta-${info.project.name}.png` });
-  await tarjeta.getByTestId("tarjeta-usar").click();
+  /* [Usar] vive en la barra única de abajo (DEFINIDO 2026-12-01 noche). */
+  await page.getByTestId("tarjeta-usar").click();
   await expect(tarjeta).toHaveCount(0);
   await expect(page.getByTestId("de-donde-sale")).toHaveCount(0);
   await expect(

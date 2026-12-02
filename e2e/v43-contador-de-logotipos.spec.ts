@@ -48,9 +48,9 @@ async function subir(page: Page, color: string, nombre: string) {
 test("sin cuenta ni tira de logotipos; «Agregar otro logotipo» en navy", async ({ page }) => {
   test.setTimeout(420_000);
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
-  await alCarrito(page, "PLCSTPCJ6316C", 2);
+  await alCarrito(page, "CACSML0A2203C", 2);
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await marcarDesdeElCarrito(page, /POLO/i);
+  await marcarDesdeElCarrito(page, /CAMISA/i);
 
   await subir(page, "#c0392b", "logo-1.png");
   const bloque = page.getByTestId("otro-logotipo");

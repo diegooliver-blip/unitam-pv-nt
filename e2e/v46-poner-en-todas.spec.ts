@@ -45,7 +45,8 @@ test("un logotipo en una prenda → «Poner en las otras 2» → 3 de 3 y cobro 
   await page.setInputFiles(ENTRADA, { name: "escudo.jpeg", mimeType: "image/jpeg", buffer: LOGO });
   const tarjeta = page.getByTestId("tarjeta-del-logotipo");
   await expect(tarjeta).toBeVisible({ timeout: 120_000 });
-  await tarjeta.getByTestId("tarjeta-usar").click();
+  /* [Usar] vive en la barra única de abajo (DEFINIDO 2026-12-01 noche). */
+  await page.getByTestId("tarjeta-usar").click();
   await tocarPunto(page, "Pecho izquierdo");
 
   /* La tira: la filipina con 1 logotipo, las otras sin. */
