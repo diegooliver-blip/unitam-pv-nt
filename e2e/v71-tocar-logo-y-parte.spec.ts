@@ -1,6 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import { pngDeLogo } from "./logo-de-prueba";
-import { alCarrito, clienteNuevo, cruzarElMarcado, marcarDesdeElCarrito } from "./entrar";
+import {
+  alCarrito,
+  clienteNuevo,
+  cruzarElMarcado,
+  marcarDesdeElCarrito,
+  botonUsarLogotipo,
+  logotipoListo,
+} from "./entrar";
 
 /* v71 · TOCAR UN LOGOTIPO DE LA TIRA LO TOMA, Y LA PARTE QUE SE TOQUE DESPUÉS
  * ES PARA ESE LOGOTIPO (producción, 2026-10-27, dos veces).
@@ -33,7 +40,7 @@ async function subir(page: Page, color: string, nombre: string) {
     mimeType: "image/png",
     buffer: Buffer.from(dataUrl.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
 }
 
 async function dosLogotiposSinPosicion(page: Page) {
@@ -45,7 +52,7 @@ async function dosLogotiposSinPosicion(page: Page) {
   await page.getByTestId("otro-logotipo").getByTestId("agregar-otro-logotipo").click();
   await subir(page, "#1f4fbf", "logo-2.png");
   const siguiente = page.getByTestId("siguiente-al-tamano");
-  const seguir = page.getByTestId("resultado-seguir");
+  const seguir = botonUsarLogotipo(page);
   const hilos = page.getByTestId("hilos-continuar");
   await expect(siguiente.or(seguir).or(hilos).first()).toBeVisible({ timeout: 15_000 });
   if (await seguir.isVisible()) await seguir.click();

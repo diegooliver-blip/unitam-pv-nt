@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { buscarHilo, cruzarElMarcado } from "./entrar";
+import { buscarHilo, cruzarElMarcado, botonUsarLogotipo, logotipoListo } from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
 
 /* v65 · LOS HILOS CABEN EN 1920×1080 (Diego, 2026-10-23: «todos los elementos se
@@ -30,8 +30,8 @@ async function abrirHilos(page: Page) {
     mimeType: "image/png",
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
-  await page.getByTestId("resultado-seguir").click();
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 60_000 });
+  await botonUsarLogotipo(page).click();
   await expect(page.getByTestId("seccion-hilos")).toBeVisible();
   await expect(page.getByTestId("hilos-gotero").locator(".hl-lienzo")).toHaveAttribute(
     "data-listo",

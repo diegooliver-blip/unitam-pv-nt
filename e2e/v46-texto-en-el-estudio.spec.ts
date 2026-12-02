@@ -1,5 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
-import { abrirTalla, altaRapida, cruzarElMarcado, entrar, tocarPunto } from "./entrar";
+import {
+  abrirTalla,
+  altaRapida,
+  cruzarElMarcado,
+  entrar,
+  tocarPunto,
+  aceptarLogotipo,
+  logotipoListo,
+} from "./entrar";
 
 /* v46 · EL TEXTO SE ESCRIBE DENTRO DEL ESTUDIO (Diego, 1-dic; diagnóstico de la
  * colaboradora nueva, hallazgos 5, 6 y 7). Pedido real: filipina con un
@@ -50,9 +58,8 @@ test("v46: tres textos con hilo escritos dentro del estudio", async ({ page }, i
     mimeType: "image/png",
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 90_000 });
-  await page.getByTestId("resultado-seguir").click();
-  await page.getByTestId("hilos-continuar").click();
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 90_000 });
+  await aceptarLogotipo(page);
   await page.waitForTimeout(800);
   await tocarPunto(page, "Pecho izquierdo");
   await enElEstudio(page);

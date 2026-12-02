@@ -1,5 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
-import { abrirTalla, clienteNuevo, elegirLogotipo, entrar, sinCompuertaPorOmision } from "./entrar";
+import {
+  abrirTalla,
+  clienteNuevo,
+  elegirLogotipo,
+  entrar,
+  sinCompuertaPorOmision,
+  botonUsarLogotipo,
+  logotipoListo,
+} from "./entrar";
 
 /* v46 · ARMAZÓN ADAPTATIVO. Recorre inicio → cliente nuevo → catálogo → hoja
  * de la prenda → paso 1 del bordado con el QR abierto en las 7 pantallas de
@@ -111,12 +119,12 @@ for (const [ancho, alto] of PANTALLAS) {
     await foto("7-busqueda-logotipos");
     /* «¿Así está bien?» de un logotipo subido. */
     await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', LOGO);
-    await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
+    await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
     await page.waitForTimeout(800);
     await foto("8-asi-esta-bien");
     /* El estudio (DEFINIDO 2026-12-01 noche, una sola barra): el principal
      * vive en la barra y nada queda debajo. */
-    const seguir = page.getByTestId("resultado-seguir");
+    const seguir = botonUsarLogotipo(page);
     if (await seguir.isVisible().catch(() => false)) await seguir.click();
     const hilos = page.getByTestId("hilos-continuar");
     if (await hilos.isVisible({ timeout: 5000 }).catch(() => false)) await hilos.click();

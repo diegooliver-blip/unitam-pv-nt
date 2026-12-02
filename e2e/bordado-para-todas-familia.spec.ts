@@ -8,6 +8,7 @@ import {
   letraYColorDelTexto,
   alTamanoEnLaPrenda,
   subPasoDelCierre,
+  personalizarDelCarrito,
 } from "./entrar";
 
 /* «APLICAR BORDADO A TODAS LAS FAMILIAS» · lo que se hereda y lo que no.
@@ -34,7 +35,7 @@ const cierre = (page: Page) =>
  *  abre el carrito para aplicarlo a todas las familias. */
 async function bordarGenerarYAplicar(page: Page, parte: string) {
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   await expect(estudio(page)).toBeVisible();
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();

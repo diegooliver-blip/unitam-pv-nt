@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { abrirMasOpcionesTamano, abrirTalla, alTamanoEnLaPrenda, clienteNuevo } from "./entrar";
+import {
+  abrirMasOpcionesTamano,
+  abrirTalla,
+  alTamanoEnLaPrenda,
+  clienteNuevo,
+  logotipoListo,
+} from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
 
 /* v77 · DEFECTOS VISTOS EN PRODUCCIÓN (ola 24-nov, 2.ª vuelta), a la ventana
@@ -34,7 +40,7 @@ async function alEstudioConLogoNuevo(page: Page) {
     mimeType: "image/png",
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
 }
 

@@ -6,6 +6,7 @@ import {
   alCarrito,
   clienteNuevo,
   marcarDesdeElCarrito,
+  botonUsarLogotipo,
 } from "./entrar";
 
 /* v55 · 4.3 DESPLEGADO Y LOGOTIPO SIN IMAGEN EN LA PRENDA (Diego, 2026-10-18).
@@ -42,7 +43,7 @@ test("4.3 sin scroll, nota abierta, menú a la altura de la prenda y logo sin im
   await sinArte.first().click();
   await aceptarRecodificacionSiAparece(page);
   const siguiente = page.getByTestId("siguiente-al-tamano");
-  const seguir = page.getByTestId("resultado-seguir");
+  const seguir = botonUsarLogotipo(page);
   const hilos = page.getByTestId("hilos-continuar");
   await expect(siguiente.or(seguir).or(hilos).first()).toBeVisible({ timeout: 15_000 });
   if (await seguir.isVisible()) await seguir.click();

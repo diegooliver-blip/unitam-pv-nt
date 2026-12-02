@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { cruzarElMarcado } from "./entrar";
+import { cruzarElMarcado, botonUsarLogotipo, logotipoListo } from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
@@ -35,13 +35,13 @@ test("/logotipo: resultado → hilos → mesa, y el alta lleva los hilos", async
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
 
-  const resultado = page.getByTestId("resultado-del-logotipo");
+  const resultado = logotipoListo(page);
   await expect(resultado).toBeVisible({ timeout: 90_000 });
   const dejamos = page.getByTestId("elegir-imagen-dejamos");
   if (await dejamos.isVisible()) await dejamos.click();
   await capturar(page, "1-resultado-antes");
 
-  await page.getByTestId("resultado-seguir").click();
+  await botonUsarLogotipo(page).click();
   const seccion = page.getByTestId("seccion-hilos");
   await expect(seccion).toBeVisible();
   await expect(resultado).toHaveCount(0);
@@ -55,7 +55,7 @@ test("/logotipo: resultado → hilos → mesa, y el alta lleva los hilos", async
   /* «Volver» regresa al resultado; «Continuar» de nuevo abre los hilos. */
   await page.getByTestId("hilos-volver").click();
   await expect(resultado).toBeVisible();
-  await page.getByTestId("resultado-seguir").click();
+  await botonUsarLogotipo(page).click();
   await expect(seccion).toBeVisible();
 
   await page.getByTestId("hilos-continuar").click();

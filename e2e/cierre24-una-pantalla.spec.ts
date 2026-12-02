@@ -6,6 +6,8 @@ import {
   alTamanoEnLaPrenda,
   cruzarElMarcado,
   entrar,
+  aceptarLogotipo,
+  logotipoListo,
 } from "./entrar";
 
 /* RESUMEN + FIRMA EN UNA PANTALLA (Diego, 2026-11-24). Sustituye el cierre en
@@ -64,9 +66,8 @@ test("cierre24: resumen y firma en una pantalla, sin «Sí, así va»", async ({
     mimeType: "image/png",
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
-  await page.getByTestId("resultado-seguir").click();
-  await page.getByTestId("hilos-continuar").click();
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 60_000 });
+  await aceptarLogotipo(page);
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await page.getByRole("button", { name: /generar mi bordado personalizado/i }).click();
   const seguir = page.getByRole("button", { name: /revisar y firmar/i });

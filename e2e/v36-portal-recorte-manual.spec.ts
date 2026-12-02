@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { pngDeLogo } from "./logo-de-prueba";
+import { logotipoListo } from "./entrar";
 
 /* «MARCA TU LOGOTIPO» (Diego, 2026-10-07): la imagen sube, se ve completa con
  * un recuadro ajustable y NADA corre hasta «Procesar este logotipo» o «Usar
@@ -30,7 +31,7 @@ test("sube → se marca → «Procesar» → escáner y resultado", async ({ pag
   const caja = page.getByTestId("recorte-caja");
   await expect(caja).toBeVisible();
   // Nada arranca sin marcar.
-  await expect(page.getByTestId("resultado-del-logotipo")).toHaveCount(0);
+  await expect(logotipoListo(page)).toHaveCount(0);
   // La sugerencia del detector llega y achica el recuadro.
   await expect(caja).not.toHaveAttribute("data-caja", "0,0,600,600", { timeout: 20_000 });
   const asa = page.getByTestId("recorte-asa-se");
@@ -46,7 +47,7 @@ test("sube → se marca → «Procesar» → escáner y resultado", async ({ pag
 
   await page.getByTestId("recorte-procesar").click();
   await expect(etapa).toHaveCount(0);
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 60_000 });
   // El recuadro sugerido abarca el logotipo: no hay aviso.
   await expect(page.getByTestId("aviso-del-recuadro")).toHaveCount(0);
   await page.screenshot({ path: "test-results/recorte/2-resultado.png" });
@@ -64,7 +65,7 @@ test("«Usar toda la imagen» también corre", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Subir el logotipo" })).toBeVisible();
   await page.setInputFiles('input[type="file"]', archivo("logo.png", await logo(page)));
   await page.getByTestId("recorte-toda").click();
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 60_000 });
 });
 
 test("con 2 imágenes, cada una pide su recorte", async ({ page }) => {
@@ -82,7 +83,7 @@ test("con 2 imágenes, cada una pide su recorte", async ({ page }) => {
   await page.screenshot({ path: "test-results/recorte/3-segunda-imagen.png" });
   await page.getByTestId("recorte-procesar").click();
   await expect(etapa).toHaveCount(0);
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 90_000 });
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 90_000 });
 });
 
 test("un recuadro chico no recorta la entrada: se procesa la foto completa y se avisa", async ({
@@ -111,7 +112,7 @@ test("un recuadro chico no recorta la entrada: se procesa la foto completa y se 
   const chica = (await caja.getAttribute("data-caja"))!.split(",").map(Number);
   expect(chica[2]!).toBeLessThan(250);
   await page.getByTestId("recorte-procesar").click();
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 60_000 });
   // El pipeline encontró el logotipo entero (más grande que el recuadro): sólo
   // pudo verlo si recibió la foto completa.
   const aviso = page.getByTestId("aviso-del-recuadro");

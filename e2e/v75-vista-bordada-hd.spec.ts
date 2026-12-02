@@ -8,6 +8,8 @@ import {
   cruzarElMarcado,
   entrar,
   firmarElBordado,
+  botonUsarLogotipo,
+  logotipoListo,
 } from "./entrar";
 
 /* v75 · LA VISTA BORDADA HD (Diego, 2026-11-13: «que todos los logotipos se
@@ -47,7 +49,7 @@ async function simularArteDelNT(page: Page) {
 
 async function alDondeVa(page: Page) {
   const siguiente = page.getByTestId("siguiente-al-tamano");
-  const seguir = page.getByTestId("resultado-seguir");
+  const seguir = botonUsarLogotipo(page);
   const hilos = page.getByTestId("hilos-continuar");
   await expect(siguiente.or(seguir).or(hilos).first()).toBeVisible({ timeout: 30_000 });
   if (await seguir.isVisible()) await seguir.click();
@@ -72,7 +74,7 @@ async function hastaElEstudio(page: Page, origen: "cliente" | "nt", nombre: stri
       mimeType: "image/png",
       buffer: PNG,
     });
-    await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
+    await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
   } else {
     await page.getByTestId("ver-indice").click();
     await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");

@@ -99,7 +99,11 @@ test("regresar a 4.1 abre el arreglo; el fondo se elige en los hilos y se queda"
   const arreglo = page.getByTestId("estudio-de-arreglo");
   /* El arte inyectado no se «saludó» en esta tablet: sale su resultado
    * encima. Su «Corregir algo» lleva al mismo estudio de arreglo. */
-  const corregir = page.getByRole("button", { name: "Corregir algo" });
+  /* v46 (2026-12-01 noche): o [Corregir] de la tarjeta «Así quedó». */
+  const corregir = page
+    .getByRole("button", { name: "Corregir algo" })
+    .or(page.getByTestId("tarjeta-corregir"))
+    .first();
   await expect(arreglo.or(corregir).first()).toBeVisible({ timeout: 30_000 });
   if (await corregir.isVisible()) await corregir.click();
   await expect(arreglo).toBeVisible();

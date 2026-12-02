@@ -10,6 +10,7 @@ import {
   abrirTalla,
   alTamanoEnLaPrenda,
   abrirAccionesDelLogotipo,
+  logotipoListo,
 } from "./entrar";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
@@ -115,7 +116,7 @@ test("el camino corto es un toque y el fondo se decide por omisión", async ({ p
 
   await expect(page.getByTestId("estacion-de-bordado")).toBeVisible({ timeout: 10_000 });
   await capturar(page, info, "1-la-estacion-trabajando");
-  const resultado = page.getByTestId("resultado-del-logotipo");
+  const resultado = logotipoListo(page);
   await expect(resultado).toBeVisible({ timeout: 60_000 });
 
   /* NINGUNA PARADA: ni la del fondo ni la de los hilos. */

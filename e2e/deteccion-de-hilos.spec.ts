@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { cruzarElMarcado, clienteNuevo, abrirTalla } from "./entrar";
+import {
+  cruzarElMarcado,
+  clienteNuevo,
+  abrirTalla,
+  botonUsarLogotipo,
+  logotipoListo,
+} from "./entrar";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
@@ -91,9 +97,9 @@ for (const caso of CASOS) {
     await subirArte(page, caso.dibujo);
     /* Desde 2026-10-07 los hilos salen en su sección, que abre «Continuar»
      * tras el resultado: uno por chip, ya identificados sin que nadie toque. */
-    const resultado = page.getByTestId("resultado-del-logotipo");
+    const resultado = logotipoListo(page);
     await expect(resultado).toBeVisible({ timeout: 60_000 });
-    await page.getByTestId("resultado-seguir").click();
+    await botonUsarLogotipo(page).click();
     await expect(page.getByTestId("seccion-hilos")).toBeVisible();
     await expect(page.locator(".hl-chip")).toHaveCount(caso.hilos, { timeout: 15_000 });
   });

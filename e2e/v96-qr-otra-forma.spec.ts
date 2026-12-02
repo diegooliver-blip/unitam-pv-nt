@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { alCarrito, clienteNuevo, cruzarElMarcado, sinCompuertaPorOmision } from "./entrar";
+import {
+  personalizarDelCarrito,
+  alCarrito,
+  clienteNuevo,
+  cruzarElMarcado,
+  sinCompuertaPorOmision,
+} from "./entrar";
 
 const SALIDA = process.env.SALIDA_QR ?? "test-results/qr";
 const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
@@ -45,7 +51,7 @@ test("estudio: con el QR abierto se puede volver a las 3 formas", async ({ page 
   }, logo("LN00001"));
   await page.reload();
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   await page.waitForTimeout(1500);
   const ir = page.getByTestId("subpaso-ir-logotipo");
   if (await ir.isVisible()) await ir.click();

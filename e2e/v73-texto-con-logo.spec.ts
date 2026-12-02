@@ -9,6 +9,9 @@ import {
   letraYColorDelTexto,
   sinCompuertaPorOmision,
   colocarTexto,
+  aceptarLogotipo,
+  logotipoListo,
+  personalizarDelCarrito,
 } from "./entrar";
 
 /* v73 · TEXTO CON CLAVE Y LOGOTIPO + TEXTO EN EL MISMO PECHO (Diego, 2026-11-23).
@@ -53,16 +56,15 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
   await sinCompuertaPorOmision(page);
   await alCarrito(page, "CACSML0A2203C");
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   await expect(page.getByTestId("que-va-en-la-posicion")).toBeVisible({ timeout: 15_000 });
   await elegirLogotipo(page);
   await page.setInputFiles(
     '[data-testid="de-donde-sale"] input[type="file"]',
     await arteDePrueba(page),
   );
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
-  await page.getByTestId("resultado-seguir").click();
-  await page.getByTestId("hilos-continuar").click();
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
+  await aceptarLogotipo(page);
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   /* De regreso al logotipo: ahí vive «+ Texto en el pecho». */
   /* «+ Texto en el pecho» vive en el estudio (v44 · P6): ya no se regresa a «Logotipo». */
@@ -342,16 +344,15 @@ test("polo: texto arriba a 5 cm y abajo a 2 cm del logotipo arrastrando el texto
   await sinCompuertaPorOmision(page);
   await alCarrito(page, "PLCSTPCJ6316C");
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   await expect(page.getByTestId("que-va-en-la-posicion")).toBeVisible({ timeout: 15_000 });
   await elegirLogotipo(page);
   await page.setInputFiles(
     '[data-testid="de-donde-sale"] input[type="file"]',
     await arteDePrueba(page),
   );
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
-  await page.getByTestId("resultado-seguir").click();
-  await page.getByTestId("hilos-continuar").click();
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
+  await aceptarLogotipo(page);
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await page.screenshot({ path: `${CAPTURAS}/p4-prenda-completa.png` });
   /* «+ Texto en el pecho» vive en el estudio (v44 · P6): ya no se regresa a «Logotipo». */

@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clienteNuevo, alCarrito, marcarDesdeElCarrito, pasarPrendas } from "./entrar";
+import {
+  personalizarDelCarrito,
+  clienteNuevo,
+  alCarrito,
+  marcarDesdeElCarrito,
+  pasarPrendas,
+} from "./entrar";
 
 /* QUÉ PRENDAS LLEVAN BORDADO · YA NO ES UNA PREGUNTA DEL ESTUDIO (v39).
  *
@@ -37,13 +43,9 @@ test("el estudio no pregunta qué prendas: abre en la prenda con la que se lleg�
   /* Sin ninguna marcada, «Personalizar el bordado» abre en la PRIMERA del
    * pedido, y abre directo en «¿Dónde va el bordado?». */
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await page
-    .getByTestId("panel-del-pedido")
-    /* UN solo botón (Diego, 2026-10-15): sin marcadas no hay «Personalizar el
-     * bordado»; marcar «Lleva bordado» en la PRIMERA abre el estudio en ella. */
-    .getByTestId("personalizar-bordado-partida")
-    .first()
-    .click();
+  await /* UN solo botón (Diego, 2026-10-15): sin marcadas no hay «Personalizar el
+   * bordado»; marcar «Lleva bordado» en la PRIMERA abre el estudio en ella. */
+  personalizarDelCarrito(page.getByTestId("panel-del-pedido")).click();
   await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
   await pasarPrendas(page);
   await expect(page.getByTestId("prenda-activa")).toHaveAttribute(

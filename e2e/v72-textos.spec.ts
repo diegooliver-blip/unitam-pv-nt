@@ -9,6 +9,7 @@ import {
   letraYColorDelTexto,
   pasarPrendas,
   sinCompuertaPorOmision,
+  personalizarDelCarrito,
 } from "./entrar";
 
 /* v72 · TEXTOS EN LA PANTALLA (Diego, 2026-10-28; «YA implementes todo lo de
@@ -28,7 +29,7 @@ async function alEstudio(page: Page, nombre: string) {
   await sinCompuertaPorOmision(page);
   await alCarrito(page, "CACSML0A2203C");
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   await pasarPrendas(page);
 }
 

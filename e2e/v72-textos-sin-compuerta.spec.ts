@@ -8,6 +8,9 @@ import {
   cruzarElMarcado,
   elegirLogotipo,
   sinCompuertaPorOmision,
+  aceptarLogotipo,
+  logotipoListo,
+  personalizarDelCarrito,
 } from "./entrar";
 
 /* v72 · LA COMPUERTA «LOGOTIPO · TEXTO» NO TAPA LOS CAMINOS DEL LOGOTIPO
@@ -47,14 +50,14 @@ async function conUnLogotipo(page: Page, nombre: string) {
   await sinCompuertaPorOmision(page);
   await alCarrito(page, "CACSML0A2203C");
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   await expect(page.getByTestId("que-va-en-la-posicion")).toBeVisible({ timeout: 15_000 });
   await elegirLogotipo(page);
   await page.setInputFiles(
     '[data-testid="de-donde-sale"] input[type="file"]',
     await arteDePrueba(page),
   );
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
 }
 
 test("«Agregar otro logotipo» no vuelve a preguntar Logotipo · Texto", async ({ page }) => {
@@ -68,8 +71,7 @@ test("«Agregar otro logotipo» no vuelve a preguntar Logotipo · Texto", async 
 
 test("«Personalizar esta prenda» abre el estudio sin la compuerta encima", async ({ page }) => {
   await conUnLogotipo(page, "CLIENTE PERSONALIZAR SIN COMPUERTA");
-  await page.getByTestId("resultado-seguir").click();
-  await page.getByTestId("hilos-continuar").click();
+  await aceptarLogotipo(page);
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
   await page.getByRole("button", { name: /Revisar y firmar/i }).click();

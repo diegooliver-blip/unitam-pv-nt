@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { alCarrito, elegirCamino, entrar } from "./entrar";
+import { personalizarDelCarrito, alCarrito, elegirCamino, entrar } from "./entrar";
 
 /* ATRÁS EXACTO (orden de Diego, 2026-10-15, docs/FLUJO-2026-10-15.md).
  *
@@ -117,7 +117,7 @@ test("los tres atrás regresan exactamente un nivel por el camino de Diego", asy
   await page.getByTestId("ver-pedido-y-continuar").click();
   /* UN solo botón (Diego, 2026-10-15): sin prendas marcadas no hay
    * «Personalizar el bordado»; marcar «Lleva bordado» abre el estudio. */
-  await hoja.getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(hoja).click();
   await esperarPaso(page, /^4/);
   await capturar(page, "05-estudio");
   for (let i = 0; i < 6 && (await paso(page)) !== "3"; i++) {
