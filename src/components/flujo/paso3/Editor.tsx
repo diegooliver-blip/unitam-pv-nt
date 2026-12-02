@@ -5736,6 +5736,16 @@ export function Editor({
                   if (ev.pointerType === "touch") {
                     if (ev.isPrimary) dedosCamara.current.clear();
                     dedosCamara.current.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+                    /* Y si el SEGUNDO dedo es el que cae en el punto (v46, 2-dic: con
+                     * el escenario más alto los puntos quedan bajo los dedos), el
+                     * pellizco arranca aquí mismo; antes sólo arrancaba si el
+                     * segundo dedo caía en la foto y la cámara no se acercaba. */
+                    if (dedosCamara.current.size > 1) {
+                      if (presionPrenda.current) window.clearTimeout(presionPrenda.current.t);
+                      presionPrenda.current = null;
+                      ev.currentTarget.setPointerCapture?.(ev.pointerId);
+                      empezarGestoCamara(ev.currentTarget.getBoundingClientRect());
+                    }
                   }
                   return;
                 }
