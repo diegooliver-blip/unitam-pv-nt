@@ -186,7 +186,12 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
       Math.round(foto.width),
       Math.round(foto.height),
     );
-    expect(foto.height).toBeGreaterThanOrEqual(455);
+    /* v46 (DEFINIDO 2026-12-01 «Una sola barra abajo»: ningún contenido debajo
+     * de la barra). Antes medía 472 px pero el pie quedaba tapado; ahora entera
+     * sobre la barra, y «Qué sigue» baja a la barra para no quitarle alto. */
+    const barraArriba = (await page.locator(".estudio-acciones").boundingBox())!.y;
+    expect(foto.y + foto.height).toBeLessThanOrEqual(barraArriba + 1);
+    expect(foto.height).toBeGreaterThanOrEqual(340);
   };
   await sobreLaBarra();
   await page.setViewportSize({ width: 1920, height: 950 });
