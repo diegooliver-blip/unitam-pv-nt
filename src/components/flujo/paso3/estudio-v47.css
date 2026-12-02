@@ -461,3 +461,9 @@
 .estudio-editor-y-acciones > header [data-testid="talla-del-estudio"] {
   display: none;
 }
+
+/* v50 (Diego, 2-dic noche 3): «en la previsualización quita el recuadro con el
+ * nombre de la prenda, el SKU, las tallas y las piezas». */
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"] > .estudio-ficha {
+  display: none;
+}
