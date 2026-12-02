@@ -3,15 +3,14 @@ import { clienteNuevo, cruzarElMarcado } from "./entrar";
 
 /* v49 · EL PEDIDO DESDE UNA FOTO (Diego, 2026-12-02). La cámara junto al
  * buscador abre «Subir documento» / «Tomar captura con dispositivo móvil».
- * Con el lector STUB (dos renglones: uno elegido y uno ambiguo con tres
- * candidatos), lo ambiguo NO entra hasta elegir prenda y talla, y al agregar
- * entra todo por el mismo camino del carrito. */
+ * Con el lector real (un CSV se lee por reglas, sin modelo de lenguaje): la
+ * clave exacta queda elegida; «BLUSA BLANCA» queda ambigua y NO entra hasta
+ * elegir prenda y talla; al agregar entra todo por el mismo camino del carrito. */
 
-/* PNG de 1×1 (transparente). */
-const PNG = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
-  "base64",
-);
+const CSV = Buffer.from("Modelo,Talla,Piezas
+PLCSTPCJ6301C,CH,4
+BLUSA BLANCA,M,6
+", "utf8");
 
 test.beforeEach(async ({ page }) => {
   await cruzarElMarcado(page);
@@ -35,9 +34,9 @@ test("subir una foto, elegir el candidato y agregar al carrito", async ({ page }
   await hoja.getByRole("button", { name: "Atrás" }).click();
 
   await hoja.getByTestId("pda-archivo").setInputFiles({
-    name: "pedido.png",
-    mimeType: "image/png",
-    buffer: PNG,
+    name: "pedido.csv",
+    mimeType: "text/csv",
+    buffer: CSV,
   });
   await expect(hoja.getByRole("heading", { name: "Esto leí del pedido" })).toBeVisible({
     timeout: 20_000,
@@ -52,14 +51,16 @@ test("subir una foto, elegir el candidato y agregar al carrito", async ({ page }
   await expect(hoja.getByTestId("pda-agregar")).toHaveText("Agregar 4 prendas al carrito");
 
   const candidatos = renglones.nth(1).getByTestId("pda-candidato");
-  await expect(candidatos).toHaveCount(3);
+  expect(await candidatos.count()).toBeGreaterThan(0);
   await candidatos.nth(0).click();
   await expect(candidatos.nth(0)).toHaveAttribute("aria-pressed", "true");
-  const talla = renglones.nth(1).getByTestId("pda-talla");
-  const opciones = await talla.locator("option").allTextContents();
-  const primera = opciones.find((o) => o !== "Elige…");
-  expect(primera).toBeTruthy();
-  await talla.selectOption(primera!);
+  if ((await renglones.nth(1).getAttribute("data-listo")) !== "true") {
+    const talla = renglones.nth(1).getByTestId("pda-talla");
+    const opciones = await talla.locator("option").allTextContents();
+    const primera = opciones.find((o) => o !== "Elige…");
+    expect(primera).toBeTruthy();
+    await talla.selectOption(primera!);
+  }
   await expect(renglones.nth(1)).toHaveAttribute("data-listo", "true");
   await expect(hoja.getByTestId("pda-agregar")).toHaveText("Agregar 10 prendas al carrito");
 

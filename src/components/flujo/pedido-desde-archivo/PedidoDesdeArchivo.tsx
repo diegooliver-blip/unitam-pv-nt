@@ -91,6 +91,31 @@ function leerComoBase64(file: File): Promise<string> {
 }
 
 /** La cámara junto al buscador del catálogo, con su hoja. */
+
+/** Los tipos que el lector acepta (src/server/pedido-desde-archivo/leer.ts). El
+ *  navegador a veces no dice el tipo (o dice otro para .csv): se decide por la
+ *  extensión. Sin tipo aceptado → null y la pantalla lo dice. */
+const POR_EXTENSION = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  gif: "image/gif",
+  pdf: "application/pdf",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  xls: "application/vnd.ms-excel",
+  csv: "text/csv",
+  txt: "text/plain",
+} as const;
+type MimeAceptado = (typeof POR_EXTENSION)[keyof typeof POR_EXTENSION];
+const ACEPTADOS = new Set<string>(Object.values(POR_EXTENSION));
+function mimeAceptado(a: ArchivoParaLeer): MimeAceptado | null {
+  if (ACEPTADOS.has(a.mime)) return a.mime as MimeAceptado;
+  const ext = a.nombre.toLowerCase().split(".").pop() ?? "";
+  return (POR_EXTENSION as Record<string, MimeAceptado>)[ext] ?? null;
+}
+
 export function BotonPedidoDesdeArchivo({
   onAgregado,
 }: {
@@ -139,8 +164,17 @@ export function PedidoDesdeArchivo({
 
   async function leer(archivo: ArchivoParaLeer) {
     setFase({ t: "leyendo", nombre: archivo.nombre });
+    const mime = mimeAceptado(archivo);
+    if (!mime) {
+      setFase({
+        t: "error",
+        mensaje:
+          "Ese formato no lo leo. Súbelo como foto (JPG o PNG), PDF, Word (.docx) o Excel (.xlsx o .csv).",
+      });
+      return;
+    }
     try {
-      const r = await leerPedidoDeArchivo({ data: archivo });
+      const r = await leerPedidoDeArchivo({ data: { ...archivo, mime } });
       if (!vivo.current) return;
       if (r.renglones.length === 0) {
         setFase({
