@@ -17,8 +17,8 @@ import {
  * tenían. El estado se lee del pedido, no de un booleano guardado. Ver
  * `src/components/flujo/cierre/InterruptorTodasLasFamilias.tsx`. */
 
-const CAMISAS = ["CACSML0A2203C", "CACSML0A2245C"] as const;
-const POLO = "PLCSTPCJ6316C";
+const CAMISAS = ["CACSML0A2203C", "CACSML0A2238C"] as const;
+const POLO = "PLCSTPCJ6301C";
 const CAPTURAS = process.env.CAPTURAS;
 
 const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
@@ -56,7 +56,10 @@ test("encender copia el logotipo a todas las prendas; apagar las deja como estab
   await page.getByTestId("cierre-editar-pedido").click();
   await expect(carrito(page).locator('[data-estado="definido"]')).toHaveCount(1);
   await expect(carrito(page).locator('[data-estado="falta"]')).toHaveCount(0);
-  await expect(carrito(page).getByTestId("personalizar-bordado-partida")).toHaveCount(3);
+  /* Sin botón por renglón (v49/v50): un solo «Editar logotipo nuevo» bajo la
+   * lista lleva al estudio, y ningún renglón trae su propio «Personalizar». */
+  await expect(personalizarDelCarrito(carrito(page))).toBeVisible();
+  await expect(carrito(page).getByTestId("personalizar-bordado-partida")).toHaveCount(0);
   await carrito(page).getByTestId("cerrar-pedido").click();
   await expect(carrito(page)).toBeHidden();
 

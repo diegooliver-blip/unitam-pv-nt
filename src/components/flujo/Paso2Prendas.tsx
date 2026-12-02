@@ -1311,7 +1311,7 @@ function FichaPrenda({
                           data-solo-cotizacion={s.soloCotizacion ? "" : undefined}
                           aria-pressed={on}
                           disabled={agotada}
-                          aria-label={`Talla ${s.talla}${extra ? `, cuesta ${extra}` : ""}${agotada ? ", no disponible" : s.soloCotizacion ? ", sólo cotización" : ""}${pocas ? `, ${pocas}` : ""}${n > 0 ? `, ${n} piezas` : ""}`}
+                          aria-label={`Talla ${s.talla}${extra ? ` ${extra}` : ""}${agotada ? ", no disponible" : s.soloCotizacion ? ", sólo cotización" : ""}${pocas ? `, ${pocas}` : ""}${n > 0 ? `, ${n} piezas` : ""}`}
                           title={agotada ? s.leyenda || undefined : undefined}
                           onClick={() => conmutarTalla(s.sku)}
                           className={`prendas-talla ${apagada ? "opacity-50" : ""}`}

@@ -22,7 +22,7 @@ import {
  * `src/components/flujo/cierre/InterruptorTodasLasFamilias.tsx`. */
 
 /** Camisa casual (PT_CAMISA), polo (PT_PLAYERA) y bata corta: tres familias. */
-const PEDIDO = ["CACSML0A2203C", "PLCSTPCJ6316C", "BAHSMCCC4202D"] as const;
+const PEDIDO = ["CACSML0A2203C", "PLCSTPCJ6301C", "BAHSMCCC4202D"] as const;
 
 const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 

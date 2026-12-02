@@ -275,8 +275,9 @@ function Camino({
       className="inicio__camino mov-entra mov-toque"
       data-tono={tono}
       data-elegido={elegido || undefined}
-      aria-labelledby={`${id}-titulo`}
-      aria-describedby={`${id}-sub`}
+      /* El nombre lleva todo lo que se ve (etiqueta + subtítulo): quien dicta
+       * «Ya es cliente, lo busca y trae sus logotipos» encuentra el botón. */
+      aria-labelledby={`${id}-titulo ${id}-sub`}
       style={{ ["--mov-i" as string]: orden }}
       onClick={tocar}
     >

@@ -39,7 +39,7 @@ test("carrito: «Editar logotipo nuevo» en lugar del recuadro, en los tres esta
   test.slow();
   await clienteNuevo(page, "CLIENTE CAPTURA");
   await alCarrito(page, "CACSMC0A2979C", 1);
-  await alCarrito(page, "BAISTCBA6830U", 3);
+  await alCarrito(page, "BAISMC0C4210U", 3);
   await alCarrito(page, "PLCSCR0A3715U", 2);
   await page.getByTestId("ver-pedido-y-continuar").click();
   const hoja = carrito(page);

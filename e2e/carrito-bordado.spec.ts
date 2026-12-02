@@ -23,7 +23,8 @@ import {
  * ofrece (`seOfrece`), y el pantalón todavía no tiene ninguna. */
 const PEDIDO = [
   { sku: "CACSMC0A2979C", piezas: 1, nombre: /CAMISA CASUAL/i },
-  { sku: "BAISTCBA6830U", piezas: 3, nombre: /BATA 3\/4/i },
+  /* BAISTCBA6830U salió del catálogo vivo del ERP (2-dic): otra bata con tallas. */
+  { sku: "BAISMC0C4210U", piezas: 3, nombre: /BATA/i },
   { sku: "PLCSCR0A3715U", piezas: 3, nombre: /PLAY C\/RED/i },
 ] as const;
 

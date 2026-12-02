@@ -30,7 +30,7 @@ test("aplicar a todas las familias: el resumen enseña la copia y no pide re-gen
   page,
 }) => {
   await clienteNuevo(page, "CLIENTE SIN ALARMA");
-  for (const sku of ["CACSML0A2203C", "PLCSTPCJ6316C"]) await alCarrito(page, sku);
+  for (const sku of ["CACSML0A2203C", "PLCSTPCJ6301C"]) await alCarrito(page, sku);
   await page.getByTestId("ver-pedido-y-continuar").click();
   await personalizarDelCarrito(carrito(page)).click();
   await pasarPrendas(page);
