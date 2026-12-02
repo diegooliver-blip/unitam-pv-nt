@@ -314,18 +314,25 @@ test("10 · pedido grande (3 familias × 4 tallas) llega al folio en tiempo razo
     if (!(await fichaAbierta.isVisible({ timeout: 2000 }).catch(() => false)))
       await page.getByTestId("tarjeta-prenda").first().click();
     const chips = page.getByTestId("chip-talla");
-    await expect(chips.first().or(page.getByLabel(/Cantidad exacta talla/i).first())).toBeVisible();
+    await expect(
+      chips
+        .first()
+        .or(page.getByLabel(/Cantidad exacta talla/i).first())
+        .first(),
+    ).toBeVisible();
     const n = Math.min(4, await chips.count());
     if (n === 0)
       await page
         .getByLabel(/Cantidad exacta talla/i)
         .first()
         .fill("12");
+    /* v49 (Diego 2026-12-02): cada talla trae su campo a la vista; ya no se
+     * despliega el renglón de la última talla tocada. */
     for (let i = 0; i < n; i++) {
       await chips.nth(i).click();
       await page
         .getByLabel(/Cantidad exacta talla/i)
-        .last()
+        .nth(i)
         .fill(String(10 + i));
     }
     await page.getByTestId("agregar-al-pedido").click();

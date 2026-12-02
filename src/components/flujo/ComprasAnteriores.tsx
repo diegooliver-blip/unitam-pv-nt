@@ -333,6 +333,17 @@ function TarjetaUltimo({
 }
 
 /** Paso 1: el acceso directo bajo la tarjeta del cliente. */
+/** v49 (Diego 2026-12-02): la pantalla «¿A nombre de quién?» ya no enseña
+ *  compras; sólo deja pedidos en segundo plano el historial y «Lo que suele
+ *  comprar» del cliente identificado, para que el catálogo los tenga listos. */
+export function PrecargaDelCliente() {
+  const { encabezado } = usePedido();
+  const clave = encabezado.registrado ? encabezado.clienteClave.trim() : "";
+  useHistorialDelCliente(clave && bridge.activo ? clave : null);
+  useComprasDelCliente(clave || null);
+  return null;
+}
+
 export function RepetirUltimoPedido() {
   const { encabezado } = usePedido();
   const clave = encabezado.registrado ? encabezado.clienteClave.trim() : "";

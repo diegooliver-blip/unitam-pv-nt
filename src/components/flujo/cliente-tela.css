@@ -163,6 +163,20 @@
   padding: 18px 22px 14px 28px;
   background: var(--tela-papel);
 }
+/* v49 (Diego 2026-12-02): confirmación sutil de que el cliente ya quedó. */
+.cliente-ficha__identificado {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding: 3px 10px 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--tela-exito) 12%, var(--tela-fondo));
+  color: var(--tela-exito);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
 .cliente-ficha__nombre {
   font-family: var(--font-family-base);
   font-size: clamp(1.25rem, 1.05rem + 0.4vw, 1.375rem);

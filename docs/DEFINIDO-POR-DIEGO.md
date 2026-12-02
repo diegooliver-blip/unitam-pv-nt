@@ -3268,3 +3268,19 @@ NADA». Vio un logotipo de camisa sobre la bolsa del frente.
   regresa un nivel y vuelve a enseñar lo que desapareció. En «De los que ya existen» la barra de búsqueda entra
   animada y se esconde «el último logotipo del cliente».
 - **Las miniaturas de los logotipos de la base cargan rápido** (caché y carga por lo visible).
+
+## 2026-12-02 (noche 2) · v49 · Inicio a todo lo ancho, cliente identificado, ficha sin scroll y pedido desde foto
+
+- **Inicio**: la foto a todo lo ancho de la página, sin esquinas redondeadas ni el pespunte blanco; minimalista
+  y de alta gama. «¿Ya es cliente o es la primera vez?» más chico y más centrado. Fuera «1 Cliente · 2 Prendas ·
+  3 Bordado». Ajusta 2026-12-02 «media pantalla con foto».
+- **Cliente registrado**: al encontrarlo no se enseña su última compra ni sus compras anteriores; sólo su ficha
+  y «Cliente identificado».
+- **Ficha de la prenda en el catálogo**: sin «lista MENUDEO», sin la descripción larga, tela/composición ni
+  manga/estilo; sin «Manga larga de fábrica, recortar a corta» ni «Curva +1 +6 docena»; botones de talla más
+  chicos y TODO sin desplazar aunque se pidan 9 tallas. Sustituye en esta ficha el recorte de manga y las curvas.
+- **Pedido desde foto o documento**: botón de cámara en el catálogo con dos opciones: «Subir documento» (foto,
+  PDF, Word o Excel) y «Tomar captura con dispositivo móvil» (QR que vincula el celular y sube la foto). La
+  plataforma lee modelo, color, talla y piezas —aunque venga escrito a mano— y llena el carrito; lo que no es
+  seguro se enseña como duda para que la colaboradora escoja el modelo exacto, nunca se rellena a ojo. Damas en
+  talla alfanumérica (CH/M/G), caballeros en numérica, según el catálogo real.

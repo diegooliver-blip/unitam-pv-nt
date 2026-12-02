@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Mail, Phone, RotateCcw, Search, UserPlus, X } from "lucide-react";
+import { ArrowRight, CircleCheck, Mail, Phone, RotateCcw, Search, UserPlus, X } from "lucide-react";
 import { Espera, Pregunta } from "@/components/tela";
 import { listaValida } from "@/lib/precios";
 import { usePedido } from "@/lib/pedido-erp";
@@ -13,7 +13,7 @@ import type { ClienteDelErp } from "@/lib/erp/contrato-bridge";
 import { listaInicialDelCliente, listasDelCliente } from "@/lib/erp/listas-del-cliente";
 import { useNivelAtras } from "@/lib/atras";
 import { useMarcarPaso } from "./navegacion";
-import { RepetirUltimoPedido } from "./ComprasAnteriores";
+import { PrecargaDelCliente } from "./ComprasAnteriores";
 import { nombrePropio } from "@/lib/nombre-propio";
 import "./cliente-tela.css";
 
@@ -595,9 +595,11 @@ export function Paso1Cliente({
               sinConsultar={fichaFallo !== null}
             />
           )}
-          {/* «Repetir último pedido» (Diego, 2026-11-12): FUERA de la tarjeta,
-           * que sigue con nombre, correo y teléfono nada más. */}
-          {reconocido && <RepetirUltimoPedido />}
+          {/* v49 (Diego 2026-12-02): aquí ya no se enseña la última compra ni
+           * las anteriores; sólo la tarjeta con «Cliente identificado». El
+           * historial y «Lo que suele comprar» se precargan en silencio para
+           * el catálogo (Paso 2), donde siguen viviendo. */}
+          {reconocido && <PrecargaDelCliente />}
           {reconocido && fichaFallo && (
             <div className="mt-3 flex justify-center">
               <button
@@ -683,6 +685,10 @@ function TarjetaDelCliente({
       className="cliente-ficha mx-auto mt-2 w-full max-w-xl"
     >
       <div className="cliente-ficha__cabeza">
+        <p data-testid="cliente-identificado" role="status" className="cliente-ficha__identificado">
+          <CircleCheck className="size-4" strokeWidth={2.5} aria-hidden />
+          Cliente identificado
+        </p>
         <h3 data-testid="tarjeta-nombre" className="cliente-ficha__nombre" title={nombre}>
           {nombrePropio(nombre)}
         </h3>

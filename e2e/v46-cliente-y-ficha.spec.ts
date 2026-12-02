@@ -48,6 +48,11 @@ test("cliente registrado: búsqueda y tarjeta en una pantalla antes del catálog
   await expect(tarjeta).not.toContainText("RFC");
   await expect(tarjeta).not.toContainText(/consultando el erp/i, { timeout: 15_000 });
   await expect(page.getByRole("heading", { name: "¿Son sus datos?" })).toHaveCount(0);
+  /* v49 (Diego 2026-12-02): la tarjeta confirma «Cliente identificado» y la
+   * pantalla ya no enseña su última compra ni las anteriores. */
+  await expect(page.getByTestId("cliente-identificado")).toHaveText(/cliente identificado/i);
+  await expect(page.getByTestId("repetir-ultimo")).toHaveCount(0);
+  await expect(page.getByText(/buscando su última compra/i)).toHaveCount(0);
   await expect(page.getByTestId("motivo-no-sigue")).toHaveCount(0);
   await page.screenshot({ path: "test-results/v46-tarjeta-del-cliente.png" });
 

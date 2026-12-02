@@ -163,6 +163,7 @@
     "imagetracerjs": "^1.2.6",
     "libheif-js": "^1.23.2",
     "lucide-react": "^0.575.0",
+    "mammoth": "^1.8.0",
     "mssql": "^12.7.2",
     "onnxruntime-web": "^1.30.0",
     "pdf-lib": "^1.17.1",
@@ -176,6 +177,7 @@
     "tw-animate-css": "^1.3.4",
     "utif2": "^4.1.0",
     "vite-tsconfig-paths": "^6.0.2",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "zod": "^4.6.5"
   },
   "devDependencies": {

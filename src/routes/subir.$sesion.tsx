@@ -10,6 +10,7 @@ import {
 } from "@/lib/destino-de-subida";
 import { ACCEPT_DE_ARCHIVO } from "@/lib/formato-para-el-erp";
 import { MarcaUnitam } from "@/components/MarcaUnitam";
+import { SubirFotoDelPedido } from "@/components/flujo/pedido-desde-archivo/SubirFotoDelPedido";
 
 export const Route = createFileRoute("/subir/$sesion")({
   head: () => ({
@@ -18,8 +19,17 @@ export const Route = createFileRoute("/subir/$sesion")({
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
-  component: Subir,
+  /* v49 · `?modo=pedido`: el mismo relevo, para la foto del pedido. */
+  validateSearch: (s: Record<string, unknown>): { modo?: "pedido" } =>
+    s["modo"] === "pedido" ? { modo: "pedido" } : {},
+  component: PaginaDeSubida,
 });
+
+function PaginaDeSubida() {
+  const { sesion } = Route.useParams();
+  const { modo } = Route.useSearch();
+  return modo === "pedido" ? <SubirFotoDelPedido sesion={sesion} /> : <Subir />;
+}
 
 /** El tope del relevo, importado de `relay-logo.ts` (no escrito a mano: antes
  *  eran dos números que podían separarse), con 3 % de margen para que el

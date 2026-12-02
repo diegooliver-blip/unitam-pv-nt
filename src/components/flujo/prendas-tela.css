@@ -781,3 +781,86 @@
   color: var(--color-neutral-0);
   opacity: 0.45;
 }
+
+/* v49 · LA REJILLA DE CELDAS (Diego 2026-12-02): todas las tallas a la vista y
+ * sin scroll, aun con 9 tallas × 8 piezas. Cada celda: la talla (botón chico)
+ * y a su lado − cantidad +. Las etiquetas «+$N» y «Quedan N» siguen en el borde. */
+.prendas-celdas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
+  gap: 10px 6px;
+  padding-top: 8px;
+}
+/* Una sola fila por celda (talla | − cantidad +): con 12 tallas la rejilla
+ * mide la mitad que apilada y cabe en 1536×730. */
+.prendas-celda {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--tela-radio-s);
+  border: 1.5px solid var(--tela-borde);
+  background: var(--tela-fondo);
+}
+.prendas-celda[data-con-piezas] {
+  border-color: var(--tela-navy);
+  background: var(--tela-navy-suave);
+}
+.prendas-hoja .prendas-celda .prendas-talla {
+  flex: 0 0 40px;
+  min-height: 40px;
+  font-size: 1rem;
+  border-radius: 10px;
+  box-shadow: none;
+}
+.prendas-celda .prendas-talla__extra {
+  top: -11px;
+  left: -2px;
+}
+.prendas-celda__paso {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 30px minmax(28px, 1fr) 30px;
+  align-items: center;
+  gap: 3px;
+}
+.prendas-celda__boton {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  border-radius: 10px;
+  color: var(--tela-tinta);
+  background: var(--tela-navy-suave);
+}
+.prendas-celda__boton:disabled {
+  opacity: 0.35;
+}
+.prendas-celda__boton:not(:disabled):active {
+  transform: scale(0.94);
+}
+.prendas-celda__campo {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  border-radius: 10px;
+  border: 1.5px solid var(--tela-borde);
+  background: var(--tela-fondo);
+  color: var(--tela-tinta);
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.prendas-celda__campo:focus-visible {
+  outline: 2px solid var(--tela-azure);
+  outline-offset: 1px;
+}
+.prendas-hoja .prendas-tallas__leyenda {
+  margin-top: 10px;
+}
+.prendas-hoja .prendas-precio {
+  padding: 8px 12px;
+}
+.prendas-hoja .prendas-precio__monto {
+  font-size: 1.625rem;
+}
