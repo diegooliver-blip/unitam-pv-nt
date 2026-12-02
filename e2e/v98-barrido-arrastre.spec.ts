@@ -251,11 +251,15 @@ test("barrido: logotipos y textos en la camisa", async ({ page }) => {
   await page.getByTestId("que-va-texto").click();
   const lg = page.getByTestId("clave-texto-LG006A");
   if (await lg.isVisible().catch(() => false)) await lg.click();
-  const donde = page.locator('[data-testid="donde-opcion"]:enabled').first();
-  const clave8 = (await donde.getAttribute("data-clave"))!;
-  await donde.click();
+  /* v51 (Diego, 2026-12-02): «Texto» en la ventana la cierra y el texto se
+   * escribe en el panel del estudio, ya en una clave de texto libre del pecho. */
+  await expect(page.getByTestId("ventana-reemplazar-archivo")).toHaveCount(0);
   await page.getByTestId("texto-renglon-1").fill("JUAN PEREZ");
-  await page.getByTestId("ventana-reemplazar-archivo").getByRole("button").last().click();
+  const clave8 = (await page
+    .getByTestId("posicion-enfocada-en-la-prenda")
+    .first()
+    .getAttribute("data-clave"))!;
+  await page.getByTestId("texto-listo").click();
   await page.waitForTimeout(800);
   const d8 = await puestas(page);
   console.log("camisa CASO8", clave8, JSON.stringify(d8));
