@@ -167,22 +167,23 @@ async function barridoDeLogotipos(page: Page, tag: string) {
   /* 2 · Zona con varias: selector; la 2.ª opción cae exacta. */
   const a2 = await puestas(page);
   await arrastrar(page, tira.first(), await centro(pecho(page).first()));
+  /* v46 (DEFINIDO 2026-12-01): al soltar en un punto verde se pone sola la
+   * principal, sin selector; la exacta se elige con «cambiar posición exacta». */
+  await expect.soft(menu(page), `${tag} 2: soltar no pregunta`).toBeHidden();
+  await expect
+    .poll(async () => Object.keys(await puestas(page)).filter((c) => !(c in a2)).length, {
+      message: `${tag} 2: soltar pone la principal`,
+    })
+    .toBe(1);
+  if (await page.getByTestId("cambiar-exacta").isVisible())
+    await page.getByTestId("cambiar-exacta").click();
   const sel2 = await elegirSiPregunta(page, 1, `${FINAL}/${tag}-2-selector.png`);
   const d2 = await puestas(page);
   const clave2 = sel2 ?? Object.keys(d2).find((c) => !(c in a2)) ?? "";
   console.log(tag, "CASO2 selector", Boolean(sel2), clave2, JSON.stringify(d2));
-  expect.soft(sel2, `${tag} 2: salió el selector`).not.toBeNull();
+  expect.soft(sel2, `${tag} 2: «cambiar posición exacta» abre el selector`).not.toBeNull();
   expect.soft(d2[clave2], `${tag} 2: en ${clave2}`).toMatch(/^L:/);
   await enSuZona(page, clave2, `${tag} 2`);
-
-  /* 9b · Escape con el selector abierto: nada cambia. */
-  if ((await pecho(page).count()) > 0) {
-    const a9b = await puestas(page);
-    await arrastrar(page, tira.last(), await centro(pecho(page).first()));
-    if (await menu(page).isVisible()) await page.keyboard.press("Escape");
-    await expect.soft(menu(page)).toBeHidden();
-    expect.soft(await puestas(page), `${tag} 9b`).toEqual(a9b);
-  }
 
   /* 1 · Otra zona libre (no pecho): una clave nueva, exacta si se eligió. */
   /* De frente: una zona cuya marca se vea de frente (la manga se pinta en su
@@ -229,6 +230,28 @@ async function barridoDeLogotipos(page: Page, tag: string) {
     expect.soft(d3[nueva], `${tag} 3: en ${nueva}`).toBe(a3[clave1]);
     if (nueva) await enSuZona(page, nueva, `${tag} 3`);
     await page.screenshot({ path: `${FINAL}/${tag}-3-mudado.png` });
+  }
+  /* 9b · Escape con el selector abierto: nada cambia. v46 (DEFINIDO 2026-12-01):
+   * soltar ya pone la principal (no hay selector al soltar); el selector es el de
+   * «cambiar posición exacta». Se suelta en la zona que el caso 3 dejó libre. */
+  if ((await otra.count()) > 0) {
+    const a9 = await puestas(page);
+    await arrastrar(page, tira.last(), await centro(otra));
+    await expect.soft(menu(page)).toBeHidden();
+    await expect
+      .poll(async () => Object.keys(await puestas(page)).filter((c) => !(c in a9)).length)
+      .toBe(1);
+    const a9b = await puestas(page);
+    if (await page.getByTestId("cambiar-exacta").isVisible()) {
+      await page.getByTestId("cambiar-exacta").click();
+      await expect.soft(menu(page)).toBeVisible();
+    }
+    if (await menu(page).isVisible()) await page.keyboard.press("Escape");
+    await expect.soft(menu(page)).toBeHidden();
+    expect.soft(await puestas(page), `${tag} 9b`).toEqual(a9b);
+    /* Soltar en una zona chica acerca la cámara: se regresa a la prenda completa. */
+    if (await page.getByTestId("ver-prenda-completa").isVisible())
+      await page.getByTestId("ver-prenda-completa").click();
   }
 }
 
@@ -323,6 +346,6 @@ test("barrido: logotipos y textos en la camisa", async ({ page }) => {
 });
 
 test("barrido: logotipos en la playera", async ({ page }) => {
-  await alEstudioCon(page, "PLCSTPCJ6316C");
+  await alEstudioCon(page, "PLCSTPCJ6301C");
   await barridoDeLogotipos(page, "playera");
 });

@@ -61,8 +61,10 @@ test("camisa: logo pecho izq + texto 2 renglones ABAJO tocando la zona de abajo"
   await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
   await aceptarLogotipo(page);
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
-  /* «+ Texto en el pecho» vive en el estudio (v44 · P6): ya no se regresa a «Logotipo». */
-
+  /* v46 (DEFINIDO 2026-12-01): «+ Texto en el pecho» del estudio escribe el texto
+   * dentro del estudio, sin la prenda de zonas. Esta prueba es de las zonas
+   * arriba/abajo del logotipo, que siguen en el paso «Logotipo»: se va ahí. */
+  await page.getByTestId("subpaso-ir-logotipo").click();
   await page.getByTestId("agregar-texto").click();
   await page.getByTestId("clave-texto-LG007A").click();
 

@@ -226,7 +226,7 @@ test("dos prendas con el mismo logo, sólo la OTRA generada: el aviso sale y amb
 }) => {
   test.slow();
   await clienteNuevo(page, "CLIENTE DOS PRENDAS EDITAR");
-  for (const sku of ["CACSML0A2203C", "CACSML0A2245C"]) await alCarrito(page, sku);
+  for (const sku of ["CACSML0A2203C", "PLCSTPCJ6341C"]) await alCarrito(page, sku);
   await page.getByTestId("ver-pedido-y-continuar").click();
   await personalizarDelCarrito(carrito(page)).click();
   await subirYGenerar(page);

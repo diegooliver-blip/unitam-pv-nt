@@ -8,8 +8,8 @@ const CAP = process.env["HOJA24_CAPTURAS"];
 test("vaciar carrito con deshacer; Fast y lista para todo en la hoja final", async ({ page }) => {
   test.slow();
   await clienteNuevo(page, "GRUPO GUSI");
-  await alCarrito(page, "CACSMC0A2979C", 2);
-  await alCarrito(page, "BAISTCBA6830U", 3);
+  await alCarrito(page, "CACSML0A2203C", 2);
+  await alCarrito(page, "PLCSTPCJ6301C", 3);
   await page.getByTestId("ver-pedido-y-continuar").click();
   const carrito = page.getByTestId("panel-del-pedido");
   await expect(carrito.getByTestId("vaciar-carrito")).toBeVisible();

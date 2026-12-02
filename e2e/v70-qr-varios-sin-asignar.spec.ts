@@ -103,7 +103,10 @@ test("tres logotipos por un QR llegan a la bandeja sin posición; «agregar otro
   await expect(page.getByTestId("logotipo-para-asignar")).toHaveCount(3, { timeout: 180_000 });
 
   /* «Agregar otro» sin nada en la cola: el MISMO código, escuchando. */
-  await page.getByTestId("otro-logotipo").getByTestId("agregar-otro-logotipo").click();
+  /* v46 (DEFINIDO 2026-12-01 noche): [Usar todos] lleva al estudio con todos en la
+   * tira; ahí «agregar otro» es «Subir nuevo bordado» (el mismo
+   * `agregarOtroLogotipo`, en un solo lugar). */
+  await page.getByTestId("subir-nuevo-bordado").click();
   await expect(page.getByTestId("qr-sigue-escuchando")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId("de-donde-sale")).toHaveCount(0);
   /* Cerrar sin mandar nada: el cajón vacío de «agregar otro» se quita y se
