@@ -97,9 +97,15 @@ test("la prenda 3 prende la Personalización 2, cambia a la 1 y la apaga", async
     await expect(page.getByTestId("ventana-subir-nuevo-bordado")).toBeVisible();
   }
   await subir(page, "#1f4fbf", "logo-b.png");
-  const logos = ventana.getByTestId("logotipo-para-asignar");
-  const ultimo = logos.last();
-  if ((await ultimo.getAttribute("data-seleccionado")) !== "si") await ultimo.click();
+  /* La tarjeta «Así quedó» de B se acepta con [Usar]; B entra a la tira SIN
+   * posición (A ya vive en el pecho izquierdo de esta prenda por la bandeja
+   * compartida). Se elige por eso, no por orden: la tira no garantiza que el
+   * recién llegado quede al final. */
+  const nuevoB = ventana
+    .locator('[data-testid="logotipo-para-asignar"][data-sin-posicion="si"]')
+    .first();
+  await expect(nuevoB).toBeVisible({ timeout: 30_000 });
+  if ((await nuevoB.getAttribute("data-seleccionado")) !== "si") await nuevoB.click();
   const pecho = ventana.locator('[data-punto-parte="Pecho derecho"]').first();
   await pecho.click();
   await expect(pecho).toHaveAttribute("data-puesta", /.+/);
