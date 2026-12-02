@@ -7,7 +7,6 @@ import {
   buscarHilo,
   cruzarElMarcado,
   entrar,
-  botonUsarLogotipo,
   logotipoListo,
 } from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
@@ -126,7 +125,10 @@ test("el hilo azul elegido en «Hilos y fondo» se ve en la marca del estudio y 
     buffer: Buffer.from(arte.split(",")[1]!, "base64"),
   });
   await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
-  await botonUsarLogotipo(page).click();
+  /* v46 (DEFINIDO 2026-12-01): [Usar] va directo al estudio; los hilos se
+   * eligen desde [Corregir] → «Hilos y fondo». */
+  await page.getByTestId("tarjeta-corregir").click();
+  await page.getByTestId("arreglo-hilos-y-fondo").click();
   await expect(page.getByTestId("seccion-hilos")).toBeVisible();
   await ponerAzul(page);
   await page.screenshot({ path: `${SALIDA}/1-hilos.png` });
