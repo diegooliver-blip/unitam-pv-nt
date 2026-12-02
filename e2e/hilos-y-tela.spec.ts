@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { buscarHilo, cruzarElMarcado } from "./entrar";
+import { buscarHilo, cruzarElMarcado, botonUsarLogotipo } from "./entrar";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
@@ -50,7 +50,7 @@ async function enLaPantalla(page: Page) {
 async function conElMapaLeido(page: Page) {
   await enLaPantalla(page);
   await subir(page, await pngDeTresColores(page));
-  await page.getByTestId("resultado-seguir").click({ timeout: 60_000 });
+  await botonUsarLogotipo(page).click({ timeout: 60_000 });
   await expect(page.getByTestId("seccion-hilos")).toBeVisible();
   await expect(page.locator(".hl-chip").first()).toBeVisible({ timeout: 15_000 });
 }

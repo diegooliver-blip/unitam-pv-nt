@@ -1,6 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import { pngDeLogo } from "./logo-de-prueba";
-import { cruzarElMarcado, clienteNuevo, abrirTalla, confirmarBorrado } from "./entrar";
+import {
+  cruzarElMarcado,
+  clienteNuevo,
+  abrirTalla,
+  confirmarBorrado,
+  logotipoListo,
+} from "./entrar";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
@@ -35,13 +41,13 @@ test("/logotipo: subir A, quitarlo, subir B y ver B", async ({ page }) => {
 
   await page.setInputFiles('input[type="file"]', archivo(a, "arte-a.png"));
   await expect(page.getByText("arte-a.png")).toBeVisible();
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 90_000 });
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 90_000 });
 
   await page.getByTestId("empezar-de-nuevo").click();
   /* Quitar el arte de /logotipo también pregunta (2026-10-16). */
   await confirmarBorrado(page);
   await expect(page.getByAltText("Logotipo recibido")).toHaveCount(0);
-  await expect(page.getByTestId("resultado-del-logotipo")).toHaveCount(0);
+  await expect(logotipoListo(page)).toHaveCount(0);
   await expect(page.getByRole("img", { name: /código para subir el logotipo/i })).toBeVisible();
 
   await page.setInputFiles('input[type="file"]', archivo(b, "arte-b.png"));
@@ -50,7 +56,7 @@ test("/logotipo: subir A, quitarlo, subir B y ver B", async ({ page }) => {
   await expect(page.getByAltText("Logotipo recibido")).toHaveAttribute("src", /^data:/);
   const srcB = await page.getByAltText("Logotipo recibido").getAttribute("src");
   expect(srcB).not.toBe(a);
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 90_000 });
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 90_000 });
 });
 
 async function hastaElPaso3(page: Page) {
@@ -65,7 +71,7 @@ async function hastaElPaso3(page: Page) {
 const ENTRADA = '[data-testid="de-donde-sale"] input[type="file"]';
 
 async function resultadoListo(page: Page) {
-  const r = page.getByTestId("resultado-del-logotipo");
+  const r = logotipoListo(page);
   await expect(r).toBeVisible({ timeout: 120_000 });
   return r;
 }
@@ -87,7 +93,7 @@ test("pedido, paso 3: subir A, quitarlo, subir B y ver B", async ({ page }) => {
   await page.getByTestId("resultado-quitar-arte").click();
   /* Un arte subido no se quita sin preguntar (2026-10-16). */
   await page.getByTestId("si-perder-logotipo").click();
-  await expect(page.getByTestId("resultado-del-logotipo")).toHaveCount(0);
+  await expect(logotipoListo(page)).toHaveCount(0);
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
 
   await page.setInputFiles(ENTRADA, archivo(b, "arte-b.png"));

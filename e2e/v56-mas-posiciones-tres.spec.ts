@@ -4,6 +4,7 @@ import {
   clienteNuevo,
   marcarDesdeElCarrito,
   aceptarRecodificacionSiAparece,
+  botonUsarLogotipo,
 } from "./entrar";
 
 /* v56 · «MÁS POSICIONES» DENTRO DE CADA POSICIÓN PRINCIPAL (Diego, 2026-10-21;
@@ -36,7 +37,7 @@ async function alDondeVa(page: Page) {
   await page.locator('[data-testid="de-donde-sale"] ul button').first().click({ timeout: 15_000 });
   await aceptarRecodificacionSiAparece(page);
   const siguiente = page.getByTestId("siguiente-al-tamano");
-  const seguir = page.getByTestId("resultado-seguir");
+  const seguir = botonUsarLogotipo(page);
   const hilos = page.getByTestId("hilos-continuar");
   await expect(siguiente.or(seguir).or(hilos).first()).toBeVisible({ timeout: 15_000 });
   if (await seguir.isVisible()) await seguir.click();

@@ -188,11 +188,14 @@ for (const [w, h] of [
       };
     });
     expect(m.top).toBeGreaterThanOrEqual(0);
-    /* SIN DOBLE SCROLL (DEFINIDO 2026-11-24 noche 2, sustituye 2026-10-23 «la hoja
-     * del panel se desplaza por dentro»): el panel llega al pie de la prenda y en
-     * ventanas bajas sólo se desplaza la página; el panel no tiene scroll propio. */
-    expect(m.scrollTop).toBe(0);
-    expect(m.scrollHeight, "scroll propio del panel").toBeLessThanOrEqual(m.clientHeight + 1);
+    /* «TAMAÑO Y AJUSTES» CON SCROLL PROPIO (DEFINIDO 2026-12-01, excepción a
+     * 2026-11-24 noche 2 «sin doble scroll» sólo para este panel): el panel cabe
+     * entre su tope y la barra de abajo; si su contenido es más alto, se recorre
+     * adentro. Se comprueba que cabe y, abajo, que su primer y último control se
+     * alcanzan a la vista y por encima de «Generar». */
+    expect(m.bottom, "el panel cabe en la ventana").toBeLessThanOrEqual(h + 1);
+    if (m.gen != null)
+      expect(m.bottom, "el panel no pasa bajo la barra").toBeLessThanOrEqual(m.gen + 2);
     const controles = panel.locator("button:visible, input:visible, select:visible");
     const primero = controles.first();
     await primero.scrollIntoViewIfNeeded();

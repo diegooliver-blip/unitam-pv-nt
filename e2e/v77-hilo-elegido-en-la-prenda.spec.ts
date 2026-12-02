@@ -1,7 +1,15 @@
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { abrirTalla, altaRapida, buscarHilo, cruzarElMarcado, entrar } from "./entrar";
+import {
+  abrirTalla,
+  altaRapida,
+  buscarHilo,
+  cruzarElMarcado,
+  entrar,
+  botonUsarLogotipo,
+  logotipoListo,
+} from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
 
 /* v77 · EL HILO ELEGIDO EN EL ESTUDIO DE HILOS SE VE EN LA PRENDA (Diego,
@@ -117,8 +125,8 @@ test("el hilo azul elegido en «Hilos y fondo» se ve en la marca del estudio y 
     mimeType: "image/png",
     buffer: Buffer.from(arte.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
-  await page.getByTestId("resultado-seguir").click();
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
+  await botonUsarLogotipo(page).click();
   await expect(page.getByTestId("seccion-hilos")).toBeVisible();
   await ponerAzul(page);
   await page.screenshot({ path: `${SALIDA}/1-hilos.png` });

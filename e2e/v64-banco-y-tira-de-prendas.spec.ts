@@ -1,6 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import { pngDeLogo } from "./logo-de-prueba";
-import { alCarrito, clienteNuevo, cruzarElMarcado, marcarDesdeElCarrito } from "./entrar";
+import {
+  alCarrito,
+  clienteNuevo,
+  cruzarElMarcado,
+  marcarDesdeElCarrito,
+  botonUsarLogotipo,
+  logotipoListo,
+} from "./entrar";
 
 /* v64 · BANCO DE LOGOTIPOS Y TIRA DE PRENDAS DEL ESTUDIO (Diego, 2026-10-23).
  * «Edito mi primera prenda pero NO quiero aplicar los mismos logotipos a otras
@@ -32,12 +39,12 @@ async function subir(page: Page, color: string, nombre: string) {
     mimeType: "image/png",
     buffer: Buffer.from(dataUrl.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
 }
 
 async function terminarElLogo(page: Page) {
   const siguiente = page.getByTestId("siguiente-al-tamano");
-  const seguir = page.getByTestId("resultado-seguir");
+  const seguir = botonUsarLogotipo(page);
   const hilos = page.getByTestId("hilos-continuar");
   await expect(siguiente.or(seguir).or(hilos).first()).toBeVisible({ timeout: 15_000 });
   if (await seguir.isVisible()) await seguir.click();

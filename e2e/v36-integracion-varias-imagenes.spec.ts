@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { cruzarElMarcado } from "./entrar";
+import { cruzarElMarcado, botonUsarLogotipo, logotipoListo } from "./entrar";
 
 /* VARIAS IMÁGENES EN /logotipo (pedido de Diego, 2026-10-07): se suben 3, se
  * ven 3 estaciones (una en vivo, dos en fila), terminan las 3, cada una con
@@ -29,7 +29,7 @@ test("subir 3 imágenes: tres estaciones, tres resultados independientes", async
   await page.screenshot({ path: "test-results/varias/tres-estaciones.png" });
 
   /* Terminan las 3 y aparecen las pestañas con el resultado. */
-  const resultado = page.getByTestId("resultado-del-logotipo");
+  const resultado = logotipoListo(page);
   await expect(resultado).toBeVisible({ timeout: 240_000 });
   const pestanas = page.getByTestId("pestana-logo");
   await expect(pestanas).toHaveCount(3);
@@ -49,7 +49,7 @@ test("subir 3 imágenes: tres estaciones, tres resultados independientes", async
 
   /* Hilos por logo: la sección abre para el logo a la vista. */
   await pestanas.nth(0).click();
-  await page.getByTestId("resultado-seguir").click();
+  await botonUsarLogotipo(page).click();
   await expect(page.getByTestId("seccion-hilos")).toBeVisible();
   await pestanas.nth(2).click();
   await expect(page.getByTestId("seccion-hilos")).toHaveCount(0);

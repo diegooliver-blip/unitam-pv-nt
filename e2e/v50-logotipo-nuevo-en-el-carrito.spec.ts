@@ -6,6 +6,7 @@ import {
   clienteNuevo,
   letraYColorDelTexto,
   pasarPrendas,
+  personalizarDelCarrito,
 } from "./entrar";
 
 /* «EDITAR LOGOTIPO NUEVO» EN EL CARRITO (Diego, 2026-10-16, segunda vuelta).
@@ -75,7 +76,7 @@ test("carrito: «Editar logotipo nuevo» en lugar del recuadro, en los tres esta
 
   /* 2 · Abrir el estudio de una prenda y volver sin definir: sigue lisa, sin
    *     pendientes (orden del 2026-11-23); el camino al bordado sigue ahí. */
-  await hoja.getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(hoja).click();
   await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
   await page.getByTestId("abrir-pedido").click();
   await expect(carrito(page)).toBeVisible();

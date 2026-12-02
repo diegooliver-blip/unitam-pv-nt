@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { alCarrito, clienteNuevo, elegirCamino, entrar } from "./entrar";
+import { personalizarDelCarrito, alCarrito, clienteNuevo, elegirCamino, entrar } from "./entrar";
 
 /* v44 · P4 · ATRÁS AL PASO INMEDIATO ANTERIOR (Diego, 2026-11-30).
  *
@@ -175,7 +175,7 @@ test("estudio y cierre: regresan al paso anterior; la pregunta se cancela con at
   await clienteNuevo(page, "CLIENTE ESTUDIO");
   await alCarrito(page, SKU, 1);
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await hojaCarrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(hojaCarrito(page)).click();
   await expect.poll(() => paso(page)).toMatch(/^4/);
   const enEstudio = await paso(page);
 

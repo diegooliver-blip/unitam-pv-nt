@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { cruzarElMarcado, clienteNuevo, abrirTalla } from "./entrar";
+import { cruzarElMarcado, clienteNuevo, abrirTalla, logotipoListo } from "./entrar";
 
 /* ═══ 4.1 EN MENOS DE 3 SEGUNDOS (Diego, 2026-10-21) ══════════════════════
  *
@@ -49,7 +49,7 @@ for (const img of IMAGENES) {
       const w = window as unknown as { __visto41?: number };
       const mirar = () => {
         const i = document.querySelector<HTMLImageElement>(
-          '[data-testid="resultado-del-logotipo"] img',
+          '[data-testid="tarjeta-del-logotipo-imagen"], [data-testid="resultado-del-logotipo"] img',
         );
         if (i && i.complete && i.naturalWidth > 0 && w.__visto41 == null) {
           w.__visto41 = performance.now();
@@ -68,7 +68,7 @@ for (const img of IMAGENES) {
       mimeType: img.tipo,
       buffer: fs.readFileSync(path.join(RAIZ, img.ruta)),
     });
-    await expect(page.getByTestId("resultado-del-logotipo").locator("img").first()).toBeVisible({
+    await expect(logotipoListo(page).locator("img").first()).toBeVisible({
       timeout: 30_000,
     });
     await expect

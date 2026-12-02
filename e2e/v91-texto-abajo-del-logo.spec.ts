@@ -9,6 +9,9 @@ import {
   letraYColorDelTexto,
   sinCompuertaPorOmision,
   colocarTexto,
+  aceptarLogotipo,
+  logotipoListo,
+  personalizarDelCarrito,
 } from "./entrar";
 
 /* v91 · TEXTO DE 2 RENGLONES ABAJO DEL LOGOTIPO (Diego, ola 24-nov, vuelta 2;
@@ -38,7 +41,7 @@ test("camisa: logo pecho izq + texto 2 renglones ABAJO tocando la zona de abajo"
   await sinCompuertaPorOmision(page);
   await alCarrito(page, "CACSML0A2203C");
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   await expect(page.getByTestId("que-va-en-la-posicion")).toBeVisible({ timeout: 15_000 });
   await elegirLogotipo(page);
   const d = await pngDeLogo(page, {
@@ -55,9 +58,8 @@ test("camisa: logo pecho izq + texto 2 renglones ABAJO tocando la zona de abajo"
     mimeType: "image/png",
     buffer: Buffer.from(d.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
-  await page.getByTestId("resultado-seguir").click();
-  await page.getByTestId("hilos-continuar").click();
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
+  await aceptarLogotipo(page);
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   /* «+ Texto en el pecho» vive en el estudio (v44 · P6): ya no se regresa a «Logotipo». */
 

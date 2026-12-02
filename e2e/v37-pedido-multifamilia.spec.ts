@@ -9,6 +9,7 @@ import {
   pasarPrendas,
   letraYColorDelTexto,
   asignarPosicion,
+  personalizarDelCarrito,
 } from "./entrar";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -133,13 +134,9 @@ test("un pedido de tres familias llega al bordado y lo termina", async ({ page }
   /* El avance del catálogo es el carrito; desde ahí se abre el estudio. Sin
    * prendas marcadas, abre en la primera del pedido. */
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await page
-    .getByTestId("panel-del-pedido")
-    /* UN solo botón (Diego, 2026-10-15): sin marcadas no hay «Personalizar el
-     * bordado»; marcar «Lleva bordado» en la PRIMERA abre el estudio en ella. */
-    .getByTestId("personalizar-bordado-partida")
-    .first()
-    .click();
+  await /* UN solo botón (Diego, 2026-10-15): sin marcadas no hay «Personalizar el
+   * bordado»; marcar «Lleva bordado» en la PRIMERA abre el estudio en ella. */
+  personalizarDelCarrito(page.getByTestId("panel-del-pedido")).click();
   await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
   await capturar(page, info, "2-el-estudio-abierto-con-tres-prendas");
 

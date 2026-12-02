@@ -7,6 +7,8 @@ import {
   buscarHilo,
   clienteNuevo,
   cruzarElMarcado,
+  botonUsarLogotipo,
+  logotipoListo,
 } from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
 
@@ -51,8 +53,8 @@ test("hilos del pedido: sin cuenta ni tira, botones navy lisos y «Siguiente» g
     mimeType: "image/png",
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
-  await page.getByTestId("resultado-seguir").click();
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
+  await botonUsarLogotipo(page).click();
   await expect(page.getByTestId("seccion-de-hilos-paso3")).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(1500);
   if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/v66-hilos-arriba.png` });
@@ -156,8 +158,8 @@ for (const [w, h] of [
       mimeType: "image/png",
       buffer: Buffer.from(png.split(",")[1]!, "base64"),
     });
-    await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
-    await page.getByTestId("resultado-seguir").click();
+    await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
+    await botonUsarLogotipo(page).click();
     await expect(page.getByTestId("seccion-de-hilos-paso3")).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(1200);
     if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/v66-${w}-hilos.png` });

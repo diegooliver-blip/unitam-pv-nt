@@ -6,6 +6,7 @@ import {
   letraYColorDelTexto,
   sinCompuertaPorOmision,
   colocarTexto,
+  personalizarDelCarrito,
 } from "./entrar";
 
 /* v75 · COPIAR UN PEDIDO CON LOGOTIPO Y AGREGARLE TEXTO (Diego, 2026-11-24).
@@ -74,7 +75,7 @@ test("pedido copiado: + texto LG007A abajo del logotipo a 5 cm conserva el logot
   }, COPIADO);
   await page.reload();
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   await page.waitForTimeout(1500);
   await page.screenshot({ path: `${CAPTURAS}/copia24-01-estudio-copiado.png` });
   const logoSigue = async () => {
@@ -172,7 +173,7 @@ test("pedido copiado: tocar «Texto» sobre el logotipo copiado agrega el texto 
   }, COPIADO);
   await page.reload();
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   await page.getByTestId("que-va-texto").click();
   await page.waitForTimeout(800);
   await page.screenshot({ path: `${CAPTURAS}/copia24-04-toca-texto.png` });
@@ -199,7 +200,7 @@ test("texto que no cabe en el pecho: «Siguiente» deshabilitado con su razón",
   }, COPIADO);
   await page.reload();
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   await page.getByTestId("que-va-texto").click();
   await page.getByTestId("clave-texto-LG006A").click();
   await colocarTexto(page, { pecho: "izquierdo" });

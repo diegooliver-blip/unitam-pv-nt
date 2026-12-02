@@ -1,5 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { abrirTalla, clienteNuevo, aceptarRecodificacionSiAparece } from "./entrar";
+import {
+  abrirTalla,
+  clienteNuevo,
+  aceptarRecodificacionSiAparece,
+  botonUsarLogotipo,
+} from "./entrar";
 
 /* LA ESPALDA DE LA PRENDA, TODA (Diego, 2026-10-07).
  *
@@ -45,7 +50,7 @@ test("polo: «+posiciones» de la espalda enseña sus regiones del ERP y se elig
   await page.locator('[data-testid="de-donde-sale"] ul button').first().click({ timeout: 15_000 });
   await aceptarRecodificacionSiAparece(page);
   const siguiente = page.getByTestId("siguiente-al-tamano");
-  const seguir = page.getByTestId("resultado-seguir");
+  const seguir = botonUsarLogotipo(page);
   const hilos = page.getByTestId("hilos-continuar");
   await expect(siguiente.or(seguir).or(hilos).first()).toBeVisible({ timeout: 15_000 });
   if (await seguir.isVisible()) await seguir.click();

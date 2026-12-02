@@ -5,6 +5,7 @@ import {
   alCarrito,
   pasarPrendas,
   alTamanoEnLaPrenda,
+  personalizarDelCarrito,
 } from "./entrar";
 
 /* APLICAR A TODAS, FAMILIA POR FAMILIA · overol, chamarra, chaleco y filipina
@@ -63,7 +64,7 @@ for (const caso of CASOS) {
     for (const sku of [POLO, caso.sku]) await alCarrito(page, sku);
 
     await page.getByTestId("ver-pedido-y-continuar").click();
-    await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+    await personalizarDelCarrito(carrito(page)).click();
     await pasarPrendas(page);
     await logoDelIndice(page);
     await alTamanoEnLaPrenda(page, "Pecho izquierdo");

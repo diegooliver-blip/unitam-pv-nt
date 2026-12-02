@@ -5,6 +5,7 @@ import {
   alTamanoEnLaPrenda,
   clienteNuevo,
   cruzarElMarcado,
+  botonUsarLogotipo,
 } from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
 
@@ -101,7 +102,7 @@ test("4.1: «Listo, seguir» a la vista al terminar de procesar", async ({ page 
     mimeType: "image/png",
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
-  const seguir = page.getByTestId("resultado-seguir");
+  const seguir = botonUsarLogotipo(page);
   await expect(seguir).toBeVisible({ timeout: 120_000 });
   await page.waitForTimeout(800);
   expect(await enVista(page, seguir), "«Listo, seguir» en el viewport").toBe(true);

@@ -6,6 +6,7 @@ import {
   cruzarElMarcado,
   sinCompuertaPorOmision,
   colocarTexto,
+  personalizarDelCarrito,
 } from "./entrar";
 
 /* v76 · TEXTO DESPUÉS DE VARIOS LOGOTIPOS (Diego, 24-nov, vuelta 3).
@@ -71,7 +72,7 @@ test("varios logotipos → + texto: pestaña completa, previa viva y a escala", 
   );
   await page.reload();
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   await page.waitForTimeout(1500);
   /* «+ Texto en el pecho» vive en el estudio (v44 · P6): ya no se regresa a «Logotipo». */
   const mas = page.getByTestId("agregar-texto");

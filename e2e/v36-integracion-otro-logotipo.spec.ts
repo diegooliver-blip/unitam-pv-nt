@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { pngDeLogo } from "./logo-de-prueba";
-import { cruzarElMarcado, abrirTalla, clienteNuevo } from "./entrar";
+import { cruzarElMarcado, abrirTalla, clienteNuevo, logotipoListo } from "./entrar";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
@@ -26,7 +26,7 @@ const archivo = (dataUrl: string, name: string) => ({
 async function subir(page: Page, color: string, nombre: string) {
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
   await page.setInputFiles(ENTRADA, archivo(await png(page, color), nombre));
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
 }
 
 test("paso 3: tres logotipos distintos (tope de 10 por pedido), cada uno en su posición y editable", async ({

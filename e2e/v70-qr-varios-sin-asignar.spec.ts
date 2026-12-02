@@ -1,6 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import { pngDeLogo } from "./logo-de-prueba";
-import { alCarrito, clienteNuevo, cruzarElMarcado, marcarDesdeElCarrito } from "./entrar";
+import {
+  alCarrito,
+  clienteNuevo,
+  cruzarElMarcado,
+  marcarDesdeElCarrito,
+  botonUsarLogotipo,
+} from "./entrar";
 
 /* v70 · VARIOS LOGOTIPOS POR EL MISMO QR, Y SUBIR NO ES ASIGNAR
  * (Diego, 2026-10-26).
@@ -115,7 +121,7 @@ test("tres logotipos por un QR llegan a la bandeja sin posición; «agregar otro
 
   /* A la bandeja: las tres, y NINGUNA con posición. */
   /* v46 · una tarjeta por logotipo: [Usar] lleva directo al estudio. */
-  const seguir = page.getByTestId("resultado-seguir").or(page.getByTestId("tarjeta-usar"));
+  const seguir = botonUsarLogotipo(page).or(page.getByTestId("tarjeta-usar"));
   const hilos = page.getByTestId("hilos-continuar");
   const siguiente = page.getByTestId("siguiente-al-tamano");
   const logos = page.getByTestId("logotipo-para-asignar");

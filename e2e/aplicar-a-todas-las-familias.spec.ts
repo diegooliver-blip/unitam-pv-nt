@@ -7,6 +7,7 @@ import {
   irAlCierre,
   letraYColorDelTexto,
   alTamanoEnLaPrenda,
+  personalizarDelCarrito,
 } from "./entrar";
 
 /* «APLICAR LOGOTIPO A TODAS LAS FAMILIAS» · el interruptor del cierre.
@@ -34,7 +35,7 @@ test("encender copia el logotipo a todas las prendas; apagar las deja como estab
 
   /* Toques 2 a 4 en UNA prenda: activar, elegir, generar. */
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();
   await claveDelTextoSiFalta(page);

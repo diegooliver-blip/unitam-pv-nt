@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clienteNuevo, alCarrito, pasarPrendas, alTamanoEnLaPrenda } from "./entrar";
+import {
+  personalizarDelCarrito,
+  clienteNuevo,
+  alCarrito,
+  pasarPrendas,
+  alTamanoEnLaPrenda,
+} from "./entrar";
 import { abrirLetraDelRenglon, claveDelTextoSiFalta } from "./entrar";
 
 /* v53 · TEXTOS BORDADOS COMPLETOS (Diego, 2026-10-16).
@@ -17,7 +23,7 @@ async function alTexto(page: Page, nombre: string) {
   await clienteNuevo(page, nombre);
   await alCarrito(page, "CACSML0A2203C");
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await personalizarDelCarrito(carrito(page)).click();
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();
   await claveDelTextoSiFalta(page);

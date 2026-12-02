@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { clienteNuevo, abrirTalla, tocarPunto } from "./entrar";
+import { clienteNuevo, abrirTalla, tocarPunto, aceptarLogotipo, logotipoListo } from "./entrar";
 
 /* VARIAS POSICIONES EN LA MISMA PRENDA · cada una con su tamaño, todas a la
  * vista.
@@ -65,9 +65,8 @@ test("tres posiciones, un tamaño cada una, el mismo logotipo y todas en sus vis
     mimeType: "image/png",
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
-  await page.getByTestId("resultado-seguir").click();
-  await page.getByTestId("hilos-continuar").click();
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 60_000 });
+  await aceptarLogotipo(page);
 
   /* ── 4.2 LAS TRES POSICIONES con el logotipo tocado ───────────────────── */
   /* El arte subido ya cae en su posición más usada (Pecho izquierdo); con el

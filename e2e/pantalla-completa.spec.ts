@@ -5,6 +5,8 @@ import {
   abrirTalla,
   asignarPosicion,
   abrirAccionesDelLogotipo,
+  botonUsarLogotipo,
+  logotipoListo,
 } from "./entrar";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
@@ -68,21 +70,20 @@ test("el ajuste del bordado pasa dentro del formulario, sin tapar el pedido", as
    * sigue con «Listo, seguir» y la entrevista avanza; para volver al logotipo
    * se toca su renglón ya contestado. Se espera el resultado porque el mapa de
    * hilos que el estudio abre en el acto 2 es el que el camino automático leyó. */
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 60_000 });
 
   /* UN SOLO BOTÓN DE AVANZAR (Diego, 2026-10-07): con el resultado a la vista
    * sólo está «Listo, seguir»; en Hilos sólo su «Siguiente: tamaño…». */
   const avanzar = page.locator(
-    '[data-testid="siguiente-al-tamano"]:visible, [data-testid="resultado-seguir"]:visible, [data-testid="hilos-continuar"]:visible',
+    '[data-testid="siguiente-al-tamano"]:visible, [data-testid="resultado-seguir"]:visible, [data-testid="tarjeta-usar"]:visible, [data-testid="hilos-continuar"]:visible',
   );
   await expect(avanzar).toHaveCount(1);
   await expect(page.getByTestId("siguiente-al-tamano")).toHaveCount(0);
-  await page.getByTestId("resultado-seguir").click();
-  await expect(page.getByTestId("hilos-continuar")).toHaveText(/Siguiente: dónde va/);
-  await expect(avanzar).toHaveCount(1);
-  // Hilos lleva directo al sub-paso «Tamaño en la prenda».
-  await page.getByTestId("hilos-continuar").click();
-  await expect(page.getByTestId("resultado-del-logotipo")).toHaveCount(0);
+  /* UNA SOLA TARJETA (Diego, 2026-12-01 noche): [Usar] lleva directo al
+   * estudio, sin el «Estudio de hilos» de en medio. */
+  await botonUsarLogotipo(page).click();
+  await expect(logotipoListo(page)).toHaveCount(0);
+  await expect(page.getByTestId("hilos-continuar")).toHaveCount(0);
   // Orden del 15-oct: Hilos lleva a «Dónde va» (4.2) y de ahí al tamaño.
   await asignarPosicion(page, "Pecho izquierdo");
   await expect(page.locator(".estudio-editor")).toHaveAttribute("data-subpaso", "tamano");
