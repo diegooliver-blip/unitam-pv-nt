@@ -174,7 +174,7 @@ for (const [prenda, archivo] of [
 }
 
 test("polo manga corta: manga en el hombro y sin puño", async ({ page }, info) => {
-  await alEstudio(page, "PLCSTPCJ6316C");
+  await alEstudio(page, "PLCSTPCJ6341C");
   await page.waitForTimeout(800);
   await page.screenshot({ path: info.outputPath("polo-frente.png") });
   const der = await enLaFoto(page, "Manga derecha");

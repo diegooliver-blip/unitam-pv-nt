@@ -19,7 +19,7 @@ import {
  * la carga dice «elige posición» y no se pinta nada. Pantalón y mandil no
  * tienen foto propia: no hay caso aquí (declarado en procedencia.ts). */
 
-const POLO = "PLCSTPCJ6316C";
+const POLO = "PLCSTPCJ6341C";
 const CAPTURAS = process.env.CAPTURAS;
 
 /* Familia → modelo con foto, nombre en la carga y punto calibrado esperado.

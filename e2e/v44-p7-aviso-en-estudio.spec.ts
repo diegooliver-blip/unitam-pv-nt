@@ -11,7 +11,7 @@ import {
  *
  * La característica de prueba se INYECTA por la API (page.route sobre
  * `GET /api/caracteristicas-de-prenda`), nunca en el JSON del repo: un detalle
- * REAL que cubre todo el frente de la playera PLCSTPCJ6316C (escala medida).
+ * REAL que cubre todo el frente de la playera PLCSTPCJ6341C (escala medida).
  *  1 · importante + REAL → «AVISO», zona resaltada, «Ya se lo dije al cliente»
  *      guarda quién y cuándo en el borrador del pedido.
  *  2 · impide + REAL → no deja seguir («Generar» apagado), sin confirmar, con
@@ -19,7 +19,7 @@ import {
  *  3 · PROPUESTO → aviso ligero «sin validar», sin bloqueo ni confirmación.
  * Corre con `npx playwright test -c e2e/v44-estudio.config.ts v44-p7`. */
 
-const SKU = "PLCSTPCJ6316C";
+const SKU = "PLCSTPCJ6341C";
 const TODO_EL_FRENTE = [
   [0, 0],
   [1, 0],
