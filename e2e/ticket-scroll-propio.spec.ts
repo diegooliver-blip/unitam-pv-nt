@@ -11,7 +11,7 @@ import { clienteNuevo, alCarrito } from "./entrar";
  * promesa es la misma —se revisa lo que va en el pedido sin perder la prenda
  * que se está eligiendo—; lo que cambia es cómo se cumple. */
 
-const SKUS = ["CACSML0A2203C", "CACSML0A2245C", "PLCSTPCJ6316C", "BAISMC0C4210U"] as const;
+const SKUS = ["CACSML0A2203C", "CACSML0A2238C", "PLCSTPCJ6301C", "BAISMC0C4210U"] as const;
 
 test("el hilo del pedido sigue a la vista con un pedido largo", async ({ page }) => {
   test.slow();

@@ -6,9 +6,12 @@ import { alCarrito, clienteNuevo, pasarPrendas } from "./entrar";
  * botón para agregar logotipos, eliminar ese botón en cada prenda y dejar solo
  * el de personalizar el logotipo».
  *
- * Cada prenda del pedido muestra exactamente un «Personalizar logotipo», cero
- * «Personalizar bordado» / «Editar bordado», y su línea de estado debajo.
- * Tocarlo abre el estudio (4.1) en ESA prenda. */
+ * Desde el 30-nov (noche) ni siquiera queda uno por prenda: «quita el botón
+ * PERSONALIZAR LOGOTIPO de cada una de las prendas del carrito, sólo debe de
+ * haber 1, el largo y grande dentro del carrito». Cada fila enseña sólo su
+ * línea de estado. Y desde el 2026-12-01 (v46), con prendas y CERO logotipos,
+ * ese único «Personalizar logotipo» va fijo al pie, a la vista sin desplazar,
+ * como el único azul; «Pagar ahora» queda secundario con «Sin bordado». */
 
 const PEDIDO = [
   { sku: "CAVSML0F4301C", piezas: 1, nombre: /CAMISA DE VESTIR/i },
@@ -19,7 +22,7 @@ test.beforeEach(() => {
   test.slow();
 });
 
-test("cada prenda del carrito: un solo «Personalizar logotipo» que abre el estudio en ella", async ({
+test("el pedido: un solo «Personalizar logotipo», al pie con 0 logotipos, y «Pagar ahora · Sin bordado» secundario", async ({
   page,
 }) => {
   await clienteNuevo(page, "CLIENTE UN BOTON");
@@ -33,27 +36,29 @@ test("cada prenda del carrito: un solo «Personalizar logotipo» que abre el est
   await expect(filas).toHaveCount(PEDIDO.length);
   for (let i = 0; i < PEDIDO.length; i++) {
     const fila = filas.nth(i);
-    await expect(fila.getByRole("button", { name: "Personalizar logotipo" })).toHaveCount(1);
+    /* Ningún botón de logotipo por prenda; sólo su estado en una línea. */
+    await expect(fila.getByRole("button", { name: /Personalizar logotipo/i })).toHaveCount(0);
     await expect(fila.getByRole("button", { name: /Personalizar bordado/i })).toHaveCount(0);
     await expect(fila.getByRole("button", { name: /Editar bordado/i })).toHaveCount(0);
-    await expect(fila.getByText(/Personalizar bordado/i)).toHaveCount(0);
-    /* Estado en una línea debajo del botón. */
     await expect(fila.getByTestId("estado-logotipo-partida")).toHaveText("Sin logotipo");
-    /* Área táctil ≥ 44 px. */
-    const caja = await fila.getByRole("button", { name: "Personalizar logotipo" }).boundingBox();
-    expect(caja?.height ?? 0).toBeGreaterThanOrEqual(44);
   }
-  /* En todo el carrito no queda ningún «Personalizar bordado». */
   await expect(hoja.getByText("Personalizar bordado", { exact: true })).toHaveCount(0);
 
-  /* Tocar el de la SEGUNDA prenda abre el estudio con esa prenda. */
-  await filas
-    .filter({ hasText: PEDIDO[1].nombre })
-    .getByRole("button", { name: "Personalizar logotipo" })
-    .click();
+  /* UNO solo en toda la hoja, a la vista sin desplazar y ≥ 44 px. */
+  const unico = hoja.getByRole("button", { name: "Personalizar logotipo" });
+  await expect(unico).toHaveCount(1);
+  await expect(unico).toBeInViewport({ ratio: 1 });
+  const caja = await unico.boundingBox();
+  expect(caja?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+  /* «Pagar ahora» sigue, pero secundario y diciendo que va sin bordado. */
+  const pagar = hoja.getByTestId("pagar-ahora");
+  await expect(pagar).toContainText("Pagar ahora");
+  await expect(pagar).toContainText("Sin bordado");
+  await expect(pagar).not.toHaveAttribute("data-avanza", "si");
+
+  /* Tocarlo abre el estudio de bordado. */
+  await unico.click();
   await pasarPrendas(page);
-  await expect(page.getByTestId("prenda-activa")).toHaveAttribute(
-    "data-descripcion",
-    PEDIDO[1].nombre,
-  );
+  await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
 });

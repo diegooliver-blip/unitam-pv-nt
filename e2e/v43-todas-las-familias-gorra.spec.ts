@@ -17,7 +17,7 @@ import {
  * (`restriccionesPorPrenda`). Antes (2026-10-15) la gorra recibía su frente
  * izquierdo por equivalencia; eso ya no aplica. */
 
-const POLO = "PLCSTPCJ6316C";
+const POLO = "PLCSTPCJ6301C";
 const GORRA = "GOCSTP0A2801U";
 const CAPTURAS = process.env.CAPTURAS;
 

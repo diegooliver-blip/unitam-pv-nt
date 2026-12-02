@@ -24,10 +24,18 @@ test("la bienvenida ofrece los dos caminos, con blancos de dedo", async ({ page 
   await expect(registrado).toBeVisible();
   await expect(nuevo).toBeVisible();
 
-  // Burbujas grandes: la medida es el punto de la pantalla.
+  /* Desde el 2026-12-01 (DEFINIDO: «Inicio completamente nuevo») las burbujas
+   * son dos tarjetas grandes apiladas, con los mismos ids. Siguen siendo
+   * blancos de dedo de sobra: mínimo 84 px de alto (`.inicio__camino`) y el
+   * ancho de una tarjeta, no de un botón. */
+  await expect(page.locator("#burbuja-registrado")).toBeVisible();
+  await expect(page.locator("#burbuja-nuevo")).toBeVisible();
+  await expect(registrado).toContainText(/lo busca y trae sus logotipos/i);
+  await expect(nuevo).toContainText(/captura sus datos una vez/i);
   for (const b of [registrado, nuevo]) {
     const caja = await b.boundingBox();
-    expect(caja!.height).toBeGreaterThan(200);
+    expect(caja!.height).toBeGreaterThanOrEqual(84);
+    expect(caja!.width).toBeGreaterThan(300);
   }
 
   /* Elegir con quién se atiende no es un paso del pedido, y desde el rediseño

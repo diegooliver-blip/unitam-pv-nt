@@ -33,7 +33,9 @@ test("logotipo de otra sucursal: aviso, cancelar, aceptar y cargo en el carrito"
   const conBridge = (await vivo.count()) > 0;
   const primero = conBridge
     ? vivo.first()
-    : page.locator('[data-testid="de-donde-sale"] ul button').first();
+    : /* El renglón que lleva la etiqueta «otra sucursal»: el primero del índice
+       * puede ser de esta sucursal (Serie PB) y no recodifica. */
+      page.locator('[data-testid="de-donde-sale"] ul button').filter({ has: estatico }).first();
   const dueña = conBridge
     ? (/^De (\S+)/.exec(
         (await primero.getByTestId("estado-en-sucursal").innerText()).trim(),
@@ -54,8 +56,12 @@ test("logotipo de otra sucursal: aviso, cancelar, aceptar y cargo en el carrito"
   await page.getByTestId("recod-cancelar").click();
   await expect(aviso).toHaveCount(0);
 
-  /* Usar y recodificar. */
-  await primero.click();
+  /* Usar y recodificar. Se vuelve a tocar EL MISMO logotipo (por su clave):
+   * con el ERP en vivo la lista puede reordenarse tras cancelar. */
+  await (conBridge ? vivo : page.locator('[data-testid="de-donde-sale"] ul button'))
+    .filter({ hasText: clave })
+    .first()
+    .click();
   await page.getByTestId("recod-usar").click();
   await expect(aviso).toHaveCount(0);
 

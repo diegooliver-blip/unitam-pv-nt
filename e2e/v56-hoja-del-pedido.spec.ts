@@ -13,7 +13,7 @@ test.beforeEach(() => test.slow());
 test("hoja del pedido: cifras, cantidad editable, resumen y JSON al día", async ({ page }) => {
   await clienteNuevo(page, "GRUPO GUSI");
   await alCarrito(page, "CACSMC0A2979C", 2);
-  await alCarrito(page, "BAISTCBA6830U", 3);
+  await alCarrito(page, "BAISMC0C4210U", 3);
   await page.getByTestId("ver-pedido-y-continuar").click();
   await page.getByTestId("panel-del-pedido").getByRole("button", { name: "Pagar ahora" }).click();
 

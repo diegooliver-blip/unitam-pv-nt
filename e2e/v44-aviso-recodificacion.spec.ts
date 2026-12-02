@@ -52,7 +52,9 @@ async function abrirAviso(page: Page) {
   const primero =
     (await vivo.count()) > 0
       ? vivo.first()
-      : page.locator('[data-testid="de-donde-sale"] ul button').first();
+      : /* El primer renglón del índice puede ser de esta sucursal (no recodifica):
+         * se toca el que lleva la etiqueta «otra sucursal». */
+        page.locator('[data-testid="de-donde-sale"] ul button').filter({ has: estatico }).first();
   await primero.click();
   const aviso = page.getByTestId("aviso-recodificacion");
   await expect(aviso).toBeVisible({ timeout: 15_000 });
@@ -72,8 +74,10 @@ test("H02 · el aviso de recodificación va sin jerga y con el botón a la vista
   await expect(aviso).toContainText(/RECODIFICACIÓN/);
   await expect(aviso).toContainText(/LG01[23]A \$/);
   await expect(aviso).toContainText(/color/i);
-  /* El placeholder honesto sigue a la vista (sin ERP en el preview). */
-  await expect(page.getByTestId("recod-sin-confirmar")).toBeVisible();
+  /* El placeholder honesto sale sólo cuando la ficha del ERP no confirmó la
+   * sucursal: sin ERP, a la vista; con el ERP en vivo, no se inventa la duda. */
+  const erpEnVivo = (await page.getByText(/ERP en vivo/).count()) > 0;
+  await expect(page.getByTestId("recod-sin-confirmar")).toHaveCount(erpEnVivo ? 0 : 1);
   await expect(page.getByTestId("recod-observacion")).toBeVisible();
   await expect(page.getByTestId("recod-usar")).toBeInViewport({ ratio: 1 });
   /* El detalle técnico sigue en la página, plegado. */
