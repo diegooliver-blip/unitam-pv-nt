@@ -29,8 +29,10 @@ otro de ahí para arriba. Así lo cobra el ERP. No es un recargo de la tienda.
 Se derivan del pedido, no son banderas que alguien active a mano:
 digitalización (una vez por logotipo + técnica + tamaño en todo el pedido: arte
 nuevo o cambio de técnica, incluido bordado → estampado; un cambio de tamaño lo
-confirma Diseño). El recorte de manga es gratis siempre y el Super Fast (por
-partida) va sin costo por ahora: los dos se anotan para producción y no suman.
+confirma Diseño). El recorte de manga y la recodificación de un logotipo de otra
+sucursal son gratis siempre: se anotan para producción y no suman. El Super Fast se
+elige en la hoja final y sí se cobra: +$40 por logotipo bordado y +$50 por
+digitalización, IVA incluido (Diego 2026-11-24).
 Si preguntan por qué se cobra una digitalización, se dice el motivo que trae el
 pedido para ese logotipo, con su clave y su monto. Los montos exactos los da el sistema;
 no se citan de memoria.

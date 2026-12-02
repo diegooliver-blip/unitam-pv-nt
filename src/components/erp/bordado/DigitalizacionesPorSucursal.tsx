@@ -8,8 +8,8 @@ import { deLaSucursal, resumenPorSucursal } from "@/lib/erp/logotipos-por-sucurs
  * Cuántos logotipos tiene cada sucursal en el ERP (`pvcatlogotipos` por
  * `cve_sucursal`): nuevos, recodificados, modificados, autorizados, cancelados,
  * la última alta y cuántos tiene en la lista de no recodificables. Sirve para
- * saber, antes de buscar, si un logotipo de otra sucursal se cobrará como
- * recodificación y qué tan al día está cada sucursal.
+ * saber, antes de buscar, si un logotipo de otra sucursal se tomará como
+ * recodificación (sin costo desde el 2026-11-24) y qué tan al día está cada sucursal.
  *
  * Vivo por el bridge (`/erp/logotipos/por-sucursal` o `/api/v1/…`); sin bridge, la
  * copia del repo con su fecha (`npm run datos:logotipos-por-sucursal`). Tocar

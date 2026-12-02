@@ -72,7 +72,11 @@ test("H02 · el aviso de recodificación va sin jerga y con el botón a la vista
   expect(visible).not.toMatch(/contorno/i);
   expect(visible).not.toMatch(/El ERP decide/i);
   await expect(aviso).toContainText(/RECODIFICACIÓN/);
-  await expect(aviso).toContainText(/LG01[23]A \$/);
+  /* Recodificaciones gratis siempre (DEFINIDO 2026-11-24): el aviso nombra el
+   * artículo del ERP, pero dice «sin costo» y $0.00, nunca «se cobrará». */
+  await expect(aviso).toContainText(/sin costo/);
+  await expect(aviso).toContainText(/LG01[23]A \$0\.00/);
+  await expect(aviso).not.toContainText(/se cobrar/);
   await expect(aviso).toContainText(/color/i);
   /* El placeholder honesto sale sólo cuando la ficha del ERP no confirmó la
    * sucursal: sin ERP, a la vista; con el ERP en vivo, no se inventa la duda. */

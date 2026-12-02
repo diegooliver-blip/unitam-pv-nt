@@ -28,8 +28,13 @@ No son banderas guardadas: se derivan del pedido cada vez.
   un logotipo del catálogo se confirma con Diseño y no suma mientras tanto. El
   monto es el del artículo de la técnica en la lista oficial, más IVA; el
   cierre lo enseña en su propia partida «Digitalizaciones».
-- **Super Fast**: se marca por partida y se anota para producción, sin costo
-  por ahora: no existe su artículo en el ERP, así que no suma al total.
+- **Recodificación** (logotipo de otra sucursal, o nueva recodificación por
+  cambio de tamaño o hilos): gratis siempre, con o sin Super Fast (Diego
+  2026-11-24). Se anota para producción con $0 y nunca suma al total.
+- **Super Fast**: se elige en la hoja final para todo el pedido y se cobra
+  (Diego 2026-11-24): +$40 por logotipo bordado y +$50 por digitalización, IVA
+  incluido (34.48 y 43.10 sin IVA, de `pvPrecioSF`); viaja dentro del precio
+  unitario como lo graba el NT.
 
 ## Ningún monto lo calcula el chat
 

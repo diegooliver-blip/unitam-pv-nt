@@ -166,9 +166,9 @@ export function AvisoDeRecodificacion({
                *  va aquí sólo si se sabe. Lo técnico (contorno del NT, texto
                *  literal del ERP) queda plegado en «Detalles». */}
               <span className="block">
-                Se tomará como <b>RECODIFICACIÓN</b> y se cobrará la digitalización (
-                {e.cargo?.articulo} {formatoMXN(e.cargo?.precio ?? 0)} + IVA). Sólo se le podrá
-                cambiar el color, no las medidas.
+                Se tomará como <b>RECODIFICACIÓN</b>, <b>sin costo</b> ({e.cargo?.articulo} $0.00;
+                la recodificación es gratis siempre). Sólo se le podrá cambiar el color, no las
+                medidas.
                 {typeof e.autorizaAlInstante === "boolean" && <b> {autoriza}</b>}
               </span>
               {/* Placeholder honesto: sin la ficha del ERP, se dice en una línea. */}

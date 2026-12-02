@@ -223,7 +223,7 @@ export function alarmaDeAlerta(a: Alerta, partidas: readonly Partida[]): AlarmaD
       : lugar.destino;
   const tip =
     destino.pantalla === "estudio" && punto === "firma"
-      ? "Genera el bordado para que el cliente lo vea y luego firma."
+      ? "Si el cliente quiere verlo, genera el bordado (es opcional) y luego firma."
       : lugar.tip;
   return {
     ...base,
@@ -320,7 +320,7 @@ export function alarmaDeAvisoEnCola(a: AvisoEnCola, partidaId: string): AlarmaDe
       : a.fuente === "digitalizacion"
         ? "Avísale al cliente del cobro de digitalización."
         : a.fuente === "recodificacion"
-          ? "Avísale al cliente del costo de recodificación."
+          ? "Avísale al cliente que se registra como recodificación, sin costo."
           : a.fuente === "medida"
             ? "Reduce la medida al máximo de la posición."
             : a.fuente === "existencia"

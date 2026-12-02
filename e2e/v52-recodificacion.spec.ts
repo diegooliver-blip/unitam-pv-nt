@@ -5,10 +5,10 @@ import { abrirTalla, clienteNuevo } from "./entrar";
  *
  * El pedido es de PRUEBAS y el índice es de NORTE: al elegir un logotipo del
  * índice sale el aviso «Este logotipo es de la sucursal NORTE · RECODIFICACIÓN
- * · digitalización LG012A $…» con Cancelar / Usar y recodificar. Sin ERP en el
+ * · sin costo (LG012A $0.00)» con Cancelar / Usar y recodificar. Sin ERP en el
  * preview, la dueña sale del origen del índice y el aviso lo dice. El cargo se
- * ve en el carrito como «Recodificación de LNxxxx (de sucursal NORTE) ·
- * digitalización LG012A». */
+ * ve en el carrito como «Recodificación de LNxxxx (de sucursal NORTE) · sin
+ * costo» (recodificaciones gratis siempre, DEFINIDO 2026-11-24). */
 
 test.beforeEach(() => {
   test.slow();
@@ -55,7 +55,11 @@ test("logotipo de otra sucursal: aviso, cancelar, aceptar y cargo en el carrito"
   await expect(aviso).toBeVisible({ timeout: 15_000 });
   await expect(aviso).toContainText(`sucursal ${dueña}`);
   await expect(aviso).toContainText(/RECODIFICACIÓN/);
-  await expect(aviso).toContainText(/LG01[23]A \$/);
+  /* Recodificaciones gratis siempre (DEFINIDO 2026-11-24): el aviso nombra el
+   * artículo del ERP, pero dice «sin costo» y $0.00, nunca «se cobrará». */
+  await expect(aviso).toContainText(/sin costo/);
+  await expect(aviso).toContainText(/LG01[23]A \$0\.00/);
+  await expect(aviso).not.toContainText(/se cobrar/);
   await expect(page.getByTestId("recod-observacion")).toHaveValue(
     new RegExp(`Recodificación de ${clave} de sucursal ${dueña}`),
   );

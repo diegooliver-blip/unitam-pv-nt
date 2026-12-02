@@ -255,7 +255,7 @@ export function PedidoDesdeArchivo({
         {fase.t === "menu" && (
           <>
             <p className="mt-1 text-sm text-muted-foreground">
-              Lo que se lea lo revisas antes de que entre al carrito.
+              Lo que se lea lo revisas antes de que entre al pedido.
             </p>
             <div className="pda-opciones">
               <button
@@ -657,8 +657,8 @@ function Revision({
       {pendientes.length > 0 && (
         <p className="text-sm text-muted-foreground" data-testid="pda-pendientes">
           {pendientes.length === 1
-            ? "1 renglón pendiente no entra al carrito hasta que lo resuelvas."
-            : `${pendientes.length} renglones pendientes no entran al carrito hasta que los resuelvas.`}
+            ? "1 renglón pendiente no entra al pedido hasta que lo resuelvas."
+            : `${pendientes.length} renglones pendientes no entran al pedido hasta que los resuelvas.`}
         </p>
       )}
       <button
@@ -669,8 +669,8 @@ function Revision({
         onClick={agregar}
       >
         {piezasListas === 1
-          ? "Agregar 1 prenda al carrito"
-          : `Agregar ${piezasListas} prendas al carrito`}
+          ? "Agregar 1 prenda al pedido"
+          : `Agregar ${piezasListas} prendas al pedido`}
       </button>
     </div>
   );
