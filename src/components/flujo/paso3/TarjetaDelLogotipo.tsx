@@ -1,5 +1,6 @@
 import { Check, CheckCheck, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
 import type { MapaDeHilos } from "@/lib/hilos-mapa";
+import { useRanuraPrincipal } from "./useRanuraPrincipal";
 
 /* UNA SOLA TARJETA POR LOGOTIPO (Diego, 2026-12-01 noche: bajar el pedido
  * industrial a < 5 min). Sustituye la cadena «¿Así está bien?» del QR →
@@ -43,6 +44,7 @@ export function TarjetaDelLogotipo({
   const n = mapa?.areas.length ?? null;
   const titulo =
     n === null ? "Así quedó · leyendo hilos…" : `Así quedó · ${n} ${n === 1 ? "hilo" : "hilos"}`;
+  const enLaBarra = useRanuraPrincipal();
   return (
     <section
       className="mx-auto grid w-full max-w-3xl gap-3 rounded-2xl border border-border bg-card p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] sm:p-4"
@@ -91,7 +93,7 @@ export function TarjetaDelLogotipo({
               : `Llegaron ${enCola} logotipos más del celular.`}
           </p>
         )}
-        <div className="mt-auto grid w-full grid-cols-[1fr_2fr] gap-2">
+        <div className="mt-auto flex w-full flex-wrap gap-2">
           <button
             type="button"
             className="press flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-border bg-card px-3 text-[15px] font-semibold text-foreground"
@@ -101,15 +103,18 @@ export function TarjetaDelLogotipo({
             <SlidersHorizontal className="size-4" aria-hidden />
             Corregir
           </button>
-          <button
-            type="button"
-            className="press flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-3 text-[15px] font-semibold text-primary-foreground"
-            data-testid="tarjeta-usar"
-            onClick={onUsar}
-          >
-            <Check className="size-4" aria-hidden />
-            Usar
-          </button>
+          {enLaBarra(
+            <button
+              type="button"
+              className="press tela-boton-hilo estudio-siguiente-grande flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-[15px] font-semibold text-primary-foreground"
+              data-testid="tarjeta-usar"
+              data-avanza="si"
+              onClick={onUsar}
+            >
+              <Check className="size-4" aria-hidden />
+              Usar este logotipo
+            </button>,
+          )}
         </div>
         {(onAgregarOtro || onQuitar) && (
           <div className="flex flex-wrap items-center justify-between gap-x-3">
@@ -204,6 +209,7 @@ export function LoteDeLogotipos({
 }) {
   const total = enEspera.length + 1;
   const n = mapa?.areas.length ?? null;
+  const enLaBarra = useRanuraPrincipal();
   return (
     <section
       className="mx-auto flex w-full max-w-5xl flex-col gap-3 rounded-2xl border border-border bg-card p-3 sm:p-4"
@@ -295,15 +301,18 @@ export function LoteDeLogotipos({
         ) : (
           <span />
         )}
-        <button
-          type="button"
-          data-testid="lote-usar-todos"
-          className="press flex min-h-12 min-w-[50%] items-center justify-center gap-2 rounded-xl bg-primary px-5 text-[15px] font-semibold text-primary-foreground sm:min-w-64"
-          onClick={onUsarTodos}
-        >
-          <CheckCheck className="size-4" aria-hidden />
-          Usar todos ({total})
-        </button>
+        {enLaBarra(
+          <button
+            type="button"
+            data-testid="lote-usar-todos"
+            data-avanza="si"
+            className="press tela-boton-hilo estudio-siguiente-grande flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-[15px] font-semibold text-primary-foreground"
+            onClick={onUsarTodos}
+          >
+            <CheckCheck className="size-4" aria-hidden />
+            Usar todos ({total})
+          </button>,
+        )}
       </div>
     </section>
   );

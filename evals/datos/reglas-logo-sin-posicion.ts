@@ -209,5 +209,43 @@ comprobar(
 );
 comprobar("sin estacionados", logosSinPosicion(elegido).length === 0);
 
+/* v46 (1-dic): «Usar todos» estaciona cada logotipo nuevo en cada prenda. Si
+ * ya está PUESTO en otra prenda, aquí no va y el cierre no frena; si no está
+ * puesto en ninguna, sí falta. Y su nombre nunca es la imagen cruda. */
+console.log("\nLogotipo puesto en otra prenda (v46)");
+{
+  const otra = (marcado: boolean): Partida => ({
+    ...conSegundo(marcado),
+    id: marcado ? "estacionada" : "puesta",
+  });
+  const ambos = [otra(true), otra(false)];
+  comprobar(
+    "estacionado aquí y puesto en otra prenda: no falta",
+    logosSinPosicion(ambos).length === 0,
+    JSON.stringify(logosSinPosicion(ambos)),
+  );
+  comprobar(
+    "estacionado en la única prenda: sí falta",
+    logosSinPosicion([otra(true)]).length === 1,
+  );
+  const crudo: Partida = {
+    ...conSegundo(true),
+    renglones: conSegundo(true).renglones.map((r) => ({
+      ...r,
+      elecciones: {
+        ...r.elecciones,
+        [ESTACIONADA]: {
+          ...r.elecciones[ESTACIONADA]!,
+          logo: "ARTE-CLIENTE",
+          logoNombre: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB",
+          arteDelCliente: true,
+        },
+      },
+    })),
+  };
+  const nombre = logosSinPosicion([crudo])[0]?.nombre ?? "";
+  comprobar("el nombre nunca es la imagen cruda", !/data:|base64/.test(nombre), nombre);
+}
+
 console.log(fallas ? `\n${fallas} falla(s)` : "\nTodo en orden");
 process.exit(fallas ? 1 : 0);

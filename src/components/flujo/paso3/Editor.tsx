@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useRanuraPrincipal } from "./useRanuraPrincipal";
 import type { PointerEvent as PunteroReact, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { META_USO_RECIENTE, usosDePosicionEnLaPrenda } from "@/lib/erp/uso-reciente";
@@ -1026,13 +1027,7 @@ export function Editor({
    * principal vive en la barra de «Atrás» (Paso3Bordado, hermana posterior);
    * se busca tras cada render porque la barra se monta y desmonta sola. Sin
    * ranura (estudio de hilos), el botón se queda en su lugar. */
-  const [ranuraPrincipal, setRanuraPrincipal] = useState<HTMLElement | null>(null);
-  useEffect(() => {
-    const r = document.querySelector<HTMLElement>("[data-ranura-principal]");
-    if (r !== ranuraPrincipal) setRanuraPrincipal(r);
-  });
-  const enLaBarra = (nodo: ReactNode) =>
-    ranuraPrincipal && ranuraPrincipal.isConnected ? createPortal(nodo, ranuraPrincipal) : nodo;
+  const enLaBarra = useRanuraPrincipal();
   /* «LISTO, SEGUIR» A LA VISTA (v44 R3): al terminar de procesar, el botón del
    * resultado quedaba bajo el pie en el iPad horizontal. Se trae a la vista
    * sólo si está fuera; con movimiento reducido, sin animar. */
