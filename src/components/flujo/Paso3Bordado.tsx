@@ -25,7 +25,6 @@ import { ProveedorArteEnCurso, useArteEnCursoDelPaso } from "./paso3/arte-en-cur
 import { fotoDe } from "@/lib/fotos";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { PosicionSinLogotipo } from "./paso3/PosicionSinLogotipo";
-import { PonerEnLasOtras } from "./paso3/PonerEnLasOtras";
 import { logotipoParaAsignar, posicionesVacias, type PosicionVacia } from "@/lib/posiciones-vacias";
 import { bancoDelPedido, huellaDeLogotipo } from "@/lib/banco-de-logotipos";
 import type { Partida } from "@/lib/calculo";
@@ -375,6 +374,44 @@ export function Paso3Bordado({
          * lectores de pantalla (y como ancla de las pruebas). */}
         <h2 className="sr-only">Personalizar logotipo</h2>
         <div className="flex flex-wrap items-center gap-2">
+          {/* SELECTOR COMPACTO DE PRENDA (Diego, 2026-12-02: «esconde lo de
+           * PRENDA 1, 2, 3 y esas mini previsualizaciones»). Sustituye la tira con
+           * fotos del 23/28-oct: un solo control «Prenda 1 de 3», y la talla al
+           * lado si hay varias. Cambiar de prenda sigue por `cambiarDePrenda`. */}
+          {enEstudio && prendasDelPedido.length > 1 && (
+            <label className="estudio-selector-prenda" data-testid="selector-de-prenda">
+              <span className="sr-only">Prenda que se edita</span>
+              <select
+                value={partida.id}
+                data-testid="selector-de-prenda-lista"
+                onChange={(ev) => {
+                  const p = prendasDelPedido.find((x) => x.id === ev.target.value);
+                  if (p && p.id !== partida.id) cambiarDePrenda(p);
+                }}
+              >
+                {prendasDelPedido.map((p, i) => (
+                  <option key={p.id} value={p.id}>
+                    {`Prenda ${i + 1} de ${prendasDelPedido.length} · ${p.descripcion || p.modelo} · ${resumenDeBordados(logosAsignados(p), textosAsignados(p))}`}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {enEstudio && tallasVivas.length > 1 && (
+            <label className="estudio-selector-prenda" data-testid="talla-del-estudio">
+              <span className="sr-only">Talla que se previsualiza</span>
+              <select
+                value={skuVisto ?? tallasVivas[0]?.sku}
+                onChange={(ev) => setSkuVisto(ev.target.value)}
+              >
+                {tallasVivas.map((r, i) => (
+                  <option key={r.sku} value={r.sku}>
+                    {`Talla ${r.talla || `#${i + 1}`}`}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className="tela-chip cursor-pointer">
             <input
               type="checkbox"
@@ -439,95 +476,9 @@ export function Paso3Bordado({
            * previsualiza; la bandeja de logotipos es la misma para todas. */}
           {/* SÓLO DENTRO DEL ESTUDIO DE BORDADO (Diego, 2026-10-28): en 4.1
            * Logotipo no se enseña. */}
-          {enEstudio && (prendasDelPedido.length > 1 || tallasVivas.length > 1) && (
-            <nav
-              className="mb-3 flex flex-wrap items-center gap-2"
-              aria-label="Prenda que se previsualiza"
-              data-testid="tira-de-prendas-del-estudio"
-            >
-              <span className="text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
-                Prenda
-              </span>
-              <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1">
-                {prendasDelPedido.map((p, i) => {
-                  const actual = p.id === partida.id;
-                  const mini = fotoDe(p.modelo)?.mini;
-                  const logos = logosAsignados(p);
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      aria-current={actual ? "true" : undefined}
-                      data-testid="prenda-del-estudio"
-                      data-partida={p.id}
-                      data-actual={actual ? "si" : undefined}
-                      data-con-bordado={llevaBordado(p) ? "si" : undefined}
-                      onClick={() => !actual && cambiarDePrenda(p)}
-                      className={`press flex shrink-0 items-center gap-2 rounded-xl border bg-background p-1.5 pr-3 text-left ${
-                        actual ? "border-primary ring-2 ring-primary/30" : "border-border"
-                      }`}
-                    >
-                      {mini ? (
-                        <img
-                          src={mini}
-                          alt=""
-                          className="h-12 w-9 shrink-0 rounded-md bg-muted object-contain"
-                        />
-                      ) : (
-                        <span className="h-12 w-9 shrink-0 rounded-md bg-muted" aria-hidden />
-                      )}
-                      <span className="min-w-0">
-                        <span className="block max-w-[11rem] truncate text-[12px] font-bold text-foreground">
-                          {i + 1}. {p.descripcion || p.modelo}
-                        </span>
-                        <span
-                          className="block text-[11px] text-muted-foreground tabular-nums"
-                          data-testid="logos-de-la-prenda"
-                        >
-                          {resumenDeBordados(logos, textosAsignados(p))}
-                        </span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-              {tallasVivas.length > 1 && (
-                <div
-                  role="radiogroup"
-                  aria-label="Talla que se previsualiza"
-                  data-testid="talla-del-estudio"
-                  className="flex flex-wrap items-center gap-1"
-                >
-                  <span className="text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
-                    Talla
-                  </span>
-                  {tallasVivas.map((r, i) => {
-                    const marcada = (skuVisto ?? tallasVivas[0]?.sku) === r.sku;
-                    return (
-                      <button
-                        key={r.sku}
-                        type="button"
-                        role="radio"
-                        aria-checked={marcada}
-                        data-sku={r.sku}
-                        onClick={() => setSkuVisto(r.sku)}
-                        className={`press min-h-11 min-w-11 rounded-lg border px-2 text-xs font-bold ${
-                          marcada
-                            ? "border-primary bg-primary text-primary-foreground"
-                            : "border-border bg-background text-foreground"
-                        }`}
-                      >
-                        {r.talla || `#${i + 1}`}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </nav>
-          )}
-          {/* «Poner en las otras N prendas» (v46, 2026-12-01): el mismo copiado que
-           * el interruptor de la revisión, a un toque y a la vista en el estudio. */}
-          {enEstudio && partida && <PonerEnLasOtras origen={partida} />}
+          {/* «Poner en las otras N prendas» SE QUITÓ (Diego, 2026-12-02). El mismo
+           * copiado sigue en el interruptor «Aplicar logotipo a todas las
+           * familias» de la revisión. */}
           {porCambiar && (
             <ConfirmarAccion
               titulo={`¿Reiniciar la asignación de ${porCambiar.descripcion || porCambiar.modelo}? Lleva ${logosAsignados(porCambiar)} ${logosAsignados(porCambiar) === 1 ? "logotipo puesto" : "logotipos puestos"}.`}

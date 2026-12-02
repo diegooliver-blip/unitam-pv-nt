@@ -3,6 +3,7 @@ import {
   abrirTalla,
   aceptarRecodificacionSiAparece,
   clienteNuevo,
+  elegirAlSoltar,
   sinCompuertaPorOmision,
 } from "./entrar";
 
@@ -86,12 +87,15 @@ test("estudio: arrastrar a pecho izquierdo (libre y luego ocupado) desde Tamaño
       page.locator('[data-punto-parte="Pecho izquierdo"][data-soltar-sobre]'),
     ).toHaveCount(1);
     await page.mouse.up();
-    /* Soltar pone la principal sin preguntar (DEFINIDO 2026-12-01 noche, sustituye
-     * «soltar pregunta la posición exacta» del 25-nov): ni libre ni ocupado abren
-     * el menú, y la prenda se acerca 1.6 s al soltar. */
+    /* Soltar pregunta la posición exacta del pecho LIBRE (DEFINIDO 2026-11-25
+     * noche); en el pecho ya OCUPADO no hay pregunta y la prenda se acerca 1.6 s
+     * al soltar. Se espera lo que pase primero —el menú o el acercamiento—, no
+     * los 2 s de `elegirAlSoltar` a ciegas, que se comían el acercamiento. */
+    const menu = page.getByTestId("menu-del-punto");
     const acercada = page.locator(".prenda-lente[data-al-soltar='si']");
+    await expect(menu.or(acercada).first()).toBeVisible();
+    if (await menu.isVisible()) await elegirAlSoltar(page, "Pecho izquierdo");
     await expect(acercada).toHaveCount(1);
-    await expect(page.getByTestId("menu-del-punto")).toBeHidden();
   };
   await arrastrar();
   /* Ya ocupado: su círculo se apaga… */
@@ -103,10 +107,11 @@ test("estudio: arrastrar a pecho izquierdo (libre y luego ocupado) desde Tamaño
   /* …y aun así recibe otro arrastre (el fallo que reportó Diego). */
   await arrastrar();
 
-  /* Alto/ancho chicos y la nota grande. */
+  /* Alto/ancho GRANDES desde v47 (Diego, 2-dic: «Tamaño y ajustes mal
+   * dimensionado, no se puede ajustar nada») y la nota grande. */
   const campo = page.getByTestId("medida-libre-alto");
   if (await campo.count())
-    expect((await campo.first().boundingBox())!.width).toBeLessThanOrEqual(72);
+    expect((await campo.first().boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect((await page.getByTestId("nota-del-bordado").boundingBox())!.height).toBeGreaterThanOrEqual(
     56,
   );
@@ -132,6 +137,13 @@ test("posición marcada sin logotipo: pregunta y «Sí» se la asigna", async ({
     await page.mouse.move(a.x + a.width / 2 + 15, a.y + a.height / 2 - 15, { steps: 3 });
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 14 });
     await page.mouse.up();
+    /* Soltar pregunta la posición exacta (DEFINIDO 2026-12-02): la primera. */
+    const menu = page.getByTestId("menu-del-punto");
+    const pregunta = await menu
+      .waitFor({ state: "visible", timeout: 1500 })
+      .then(() => true)
+      .catch(() => false);
+    if (pregunta) await menu.getByTestId("menu-del-punto-renglon").first().click();
   };
   const elecciones = () =>
     page.evaluate(

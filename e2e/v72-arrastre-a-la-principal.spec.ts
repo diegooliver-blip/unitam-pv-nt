@@ -111,8 +111,8 @@ test("frente: cada zona, al centro y en 4 puntos más, cae en su posición princ
       /* Poner manga o cuello gira la prenda a su vista: se regresa al frente,
        * donde se midieron las zonas. */
       await page.locator('[data-testid="vistas-de-la-prenda"] button[title="Frente"]').click();
-      /* Soltar pone sola la principal (DEFINIDO 2026-12-01 noche): sin menú; el
-       * enlace «cambiar posición exacta» del panel ya marca la principal. */
+      /* Soltar en el punto pregunta la posición exacta (Diego, 30-nov): el menú
+       * es el de ESA zona y trae su principal, que es la que se elige. */
       await arrastrarAlPunto(page, punto, dx, dy);
       await elegirAlSoltar(page, zona, esperada);
       await expect.poll(() => claves(page)).toContain(esperada);

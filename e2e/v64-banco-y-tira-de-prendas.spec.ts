@@ -102,7 +102,7 @@ test("4 logotipos en el banco; la prenda 2 lleva otro y la prenda 1 no cambia", 
 
   /* La tira de prendas sólo vive dentro del estudio (Diego, 2026-10-28):
    * en 4.1 Logotipo no aparece. */
-  await expect(page.getByTestId("tira-de-prendas-del-estudio")).toHaveCount(0);
+  await expect(page.getByTestId("selector-de-prenda")).toHaveCount(0);
 
   /* 1. El banco: 4 logotipos (el primero en 4.1, los otros desde el estudio). */
   await subir(page, "#c0392b", "logo-1.png");
@@ -135,23 +135,25 @@ test("4 logotipos en el banco; la prenda 2 lleva otro y la prenda 1 no cambia", 
       .getByRole("button", { name: /Cerrar/i })
       .first()
       .click();
-  const tira = page.getByTestId("tira-de-prendas-del-estudio");
-  await expect(tira).toBeVisible();
-  const prendas = tira.getByTestId("prenda-del-estudio");
+  /* v47 (DEFINIDO 2026-12-02): la tira con fotos es un selector «Prenda 1 de 2». */
+  const lista = page.getByTestId("selector-de-prenda-lista");
+  await expect(lista).toBeVisible();
+  const prendas = lista.locator("option");
   await expect(prendas).toHaveCount(2);
-  await expect(prendas.first()).toHaveAttribute("data-actual", "si");
+  const valorDe = async (i: number) => (await prendas.nth(i).getAttribute("value"))!;
+  await expect(lista).toHaveValue(await valorDe(0));
   await page.waitForTimeout(600);
   await page.screenshot({ path: ruta("v64-prenda-1.png") });
 
   /* 3. Prenda 2: la bandeja trae los 4 del pedido; se pone el logotipo 3. */
-  await prendas.nth(1).click();
-  await expect(prendas.nth(1)).toHaveAttribute("data-actual", "si");
+  await lista.selectOption({ index: 1 });
+  await expect(lista).toHaveValue(await valorDe(1));
   await expect(logos).toHaveCount(4);
   await logos.nth(2).click();
   const pecho2 = page.locator('[data-punto-parte="Pecho izquierdo"]').first();
   await pecho2.click();
   await expect(pecho2).toHaveAttribute("data-puesta", /.+/);
-  await expect(prendas.nth(1).getByTestId("logos-de-la-prenda")).toHaveText("1 logotipo");
+  await expect(prendas.nth(1)).toHaveText(/1 logotipo/);
   await page.waitForTimeout(600);
   await page.screenshot({ path: ruta("v64-prenda-2.png") });
 
@@ -162,9 +164,9 @@ test("4 logotipos en el banco; la prenda 2 lleva otro y la prenda 1 no cambia", 
 
   /* 4. De vuelta a la prenda 1: ya lleva logotipo, así que pregunta
    * (Diego, 2026-10-28); «Conservar lo asignado» la deja como estaba. */
-  await prendas.first().click();
+  await lista.selectOption({ index: 0 });
   await page.getByTestId("reiniciar-asignacion-conservar").click();
-  await expect(prendas.first()).toHaveAttribute("data-actual", "si");
+  await expect(lista).toHaveValue(await valorDe(0));
   /* Abre en el estudio con sus puntos, no en 4.1 pidiendo el logotipo otra
    * vez (Diego, 2026-10-28: «se está regresando mucho»). */
   await expect(page.locator('[data-punto-parte="Pecho izquierdo"]').first()).toBeVisible();
@@ -175,10 +177,10 @@ test("4 logotipos en el banco; la prenda 2 lleva otro y la prenda 1 no cambia", 
 
   /* 5. A la prenda 2 reiniciando: su logotipo regresa a la bandeja, los 4
    * siguen en el banco y la prenda 1 no se toca. */
-  await prendas.nth(1).click();
+  await lista.selectOption({ index: 1 });
   await page.getByTestId("reiniciar-asignacion-confirmar").click();
-  await expect(prendas.nth(1)).toHaveAttribute("data-actual", "si");
-  await expect(prendas.nth(1).getByTestId("logos-de-la-prenda")).toHaveText("Sin logotipo");
+  await expect(lista).toHaveValue(await valorDe(1));
+  await expect(prendas.nth(1)).toHaveText(/Sin logotipo/);
   await expect(logos).toHaveCount(4);
   expect((await puestos(page))[1]).toEqual([]);
   expect((await puestos(page))[0]).toEqual(antes[0]);

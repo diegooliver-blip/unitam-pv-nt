@@ -92,7 +92,7 @@ test("arrastrar el 2.º logotipo a pecho izquierdo deja los dos; el menú lleva 
   for (let k = 1; k <= 15; k++)
     await page.mouse.move(x0 + ((x1 - x0) * k) / 15, y0 + ((y1 - y0) * k) / 15);
   await page.mouse.up();
-  /* Soltar pone la principal del pecho, sin menú (DEFINIDO 2026-12-01 noche). */
+  /* Soltar pregunta la posición exacta del pecho (Diego, 30-nov): la primera. */
   await elegirAlSoltar(page, "Pecho izquierdo");
 
   await expect(page.locator('[data-punto-parte="Pecho izquierdo"]').first()).toHaveAttribute(

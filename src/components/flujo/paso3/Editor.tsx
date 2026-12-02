@@ -37,6 +37,7 @@ import {
 } from "lucide-react";
 import "./estudio-de-bordado.css";
 import "./estudio-ola24.css";
+import "./estudio-v47.css";
 import { NombreDeLaPrenda } from "./NombreDeLaPrenda";
 import { PosicionSinLogotipo } from "./PosicionSinLogotipo";
 import { logotipoParaAsignar } from "@/lib/posiciones-vacias";
@@ -3139,12 +3140,9 @@ export function Editor({
         r.clave !== desde &&
         (!conContenido(renglon.elecciones[r.clave]) || estacionadas.has(r.clave)),
     );
-  /** SOLTAR = LA PRINCIPAL, CON «CAMBIAR POSICIÓN EXACTA» (Diego, 2026-12-01
-   *  noche; sustituye «soltar pregunta la posición exacta» del 25-nov). Soltar
-   *  ya no abre el menú: el logotipo cae en la principal de la zona para ese
-   *  modelo (`activar` → `principalDeLaZona`). La pregunta de antes se volvió
-   *  este enlace del panel: abre el MISMO menú («¿En cuál posición exacta?»),
-   *  con la actual marcada, y elegir otra la mueve (`moverA`). */
+  /** «CAMBIAR POSICIÓN EXACTA» del panel (2026-12-01): abre el MISMO menú
+   *  («¿En cuál posición exacta?») con la actual marcada; elegir otra la mueve
+   *  (`moverA`). Desde el 2-dic soltar vuelve a preguntar (`preguntarAlSoltar`). */
   const exactaPorCambiar = (clave: string) => {
     const e = renglon.elecciones[clave];
     if (!clave || e?.modo !== "imagen" || estacionadas.has(clave)) return null;
@@ -3162,6 +3160,26 @@ export function Editor({
     setMenuTodas(false);
     setMenuPunto({ parte: zona, nombre: zona, x, y, desde: clave, soltado: "logo" });
   };
+  /** SOLTAR = PREGUNTAR LA POSICIÓN EXACTA (Diego, 2026-12-02; vuelve la regla
+   *  del 25-nov y sustituye «soltar pone sola la principal» del 1-dic). En una
+   *  zona sin logotipo con varias subposiciones de logotipo, el menú del punto
+   *  (las 6 más usadas, DEFINIDO 24-nov) se abre donde cayó el dedo. «Cambiar
+   *  posición exacta» del panel sigue para cambiarla después. */
+  const preguntarAlSoltar = (
+    parte: string,
+    al: { x: number; y: number } | undefined,
+    desde: string | null = null,
+  ) => {
+    const [nombre, exacta] = parte.split("#") as [string, string | undefined];
+    if (!al || exacta || logoEnParte(parte) || soloTextoEnParte(parte)) return false;
+    if (logoLibresDelPunto(parte, desde).length < 2) return false;
+    setSinPrincipal(null);
+    setMenuCtx(null);
+    setMenuLupa(null);
+    setMenuTodas(false);
+    setMenuPunto({ parte, nombre, x: al.x, y: al.y, desde: desde ?? undefined, soltado: "logo" });
+    return true;
+  };
   const soltarLogotipoEn = (huella: string, parte: string, x?: number, y?: number) => {
     const al = x != null && y != null ? { x, y } : undefined;
     setZonasPara(null);
@@ -3177,6 +3195,7 @@ export function Editor({
       const [nombre, exacta] = parte.split("#") as [string, string | undefined];
       return colocarTextoEnZona(nombre, g.e, g.posiciones[0]?.clave ?? null, exacta, al);
     }
+    if (g && preguntarAlSoltar(parte, al)) return;
     /* LA REGLA DEL ARRASTRE DESDE LA BANDEJA (Diego, 2026-10-23):
      *  - a un punto LIBRE: AGREGA esa posición, aunque el mismo logotipo ya
      *    esté en otro punto de la prenda (o de la misma fila, p. ej. espalda);
@@ -3654,6 +3673,7 @@ export function Editor({
       return colocarTextoEnZona(nombre, eDesde, desde, exacta, al);
     }
     if (!q || q.claves.includes(desde)) return;
+    if (preguntarAlSoltar(parte, al, desde)) return;
     /* D2: a un pecho con sólo texto, el logotipo se muda a su clave de logotipo. */
     if (soloTextoEnParte(parte)) {
       const c = claveDeLogoLibre(parte);

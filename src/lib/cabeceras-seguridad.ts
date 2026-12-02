@@ -113,7 +113,7 @@ export function politicaDeContenido(): string {
      * un archivo enlazado y de origen propio. */
     ["style-src", ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"]],
 
-    // Geist, Geist Mono, Playfair Display y Montserrat (`src/routes/__root.tsx`).
+    // Geist, Geist Mono y Montserrat (`src/routes/__root.tsx`).
     ["font-src", ["'self'", "https://fonts.gstatic.com"]],
 
     /* `data:` y `blob:` son de la casa, no una concesión: la firma del cliente

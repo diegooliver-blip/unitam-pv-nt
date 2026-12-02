@@ -15,11 +15,15 @@ import "./bienvenida.css";
  * los dos caminos tocaba.
  *
  * UNA PREGUNTA, DOS CAMINOS (2026-12-01, Diego: «un diseño completamente
- * nuevo en la página de inicio»). A la izquierda la pregunta en Playfair, los
- * dos caminos como tarjetas grandes (qué pasa en cada uno en ≤ 6 palabras) y
- * la ruta «Cliente → Prendas → Bordado»; a la derecha la vitrina con tres
- * prendas reales. Al tocar, la tarjeta se hunde y avanza (`Camino`). Nada
- * más es tocable salvo el pedido a medias, que cuelga como etiqueta.
+ * nuevo en la página de inicio»). La pregunta, los dos caminos como tarjetas
+ * grandes (qué pasa en cada uno en ≤ 6 palabras) y la ruta «Cliente → Prendas
+ * → Bordado». Al tocar, la tarjeta se hunde y avanza (`Camino`). Nada más es
+ * tocable salvo el pedido a medias, que cuelga como etiqueta.
+ *
+ * MEDIA PANTALLA DE TALLER (2026-12-02, v47, Diego: fuera las 3 fotos de
+ * fondo azul; media pantalla con una foto de costurería en alta definición).
+ * A la izquierda (arriba en celular) la foto `Taller`; a la derecha la
+ * decisión. Todo en Geist: sin serif.
  *
  * Aquí no se monta `TelaViva`: el fondo vivo lo pone el armazón.
  */
@@ -58,6 +62,8 @@ export function Paso0Bienvenida({
 
   return (
     <div className="inicio">
+      <Taller />
+
       <div className="inicio__decision">
         {/* La marca y la sucursal ya las pone el armazón (Header y pie): aquí
          * no se repiten. */}
@@ -177,8 +183,6 @@ export function Paso0Bienvenida({
         </ol>
       </div>
 
-      <Vitrina />
-
       {porDescartar && borrador && (
         <ConfirmarAccion
           titulo={`¿Descartar el pedido a medias${
@@ -215,23 +219,44 @@ export function Paso0Bienvenida({
   );
 }
 
-/* LA VITRINA. Tres prendas reales del catálogo cosidas a un mismo hilo: lo
- * que se va a vender y lo que se le va a bordar. Sólo adorno (aria-hidden);
- * entra una vez y se queda quieta (styles-fluidez.css: nada que nunca pare). */
-const PRENDAS_VITRINA = ["PLCCRMLA3710U", "CACSMC0A2203C", "BAISMC0C4202U"] as const;
+/* EL TALLER. Media pantalla de foto: conos de hilo de colores en una máquina
+ * de bordar industrial, la materia de la que sale cada bordado. Sólo adorno
+ * (aria-hidden): no es un producto del catálogo ni dice nada del pedido.
+ *
+ * Procedencia: «Colorful spools of thread on an industrial sewing machine»,
+ * de PJ Wallace (@pjdoesvideo), Unsplash, https://unsplash.com/photos/KAMaLRggG9g
+ * — Licencia Unsplash (uso libre, sin atribución obligatoria). Original
+ * 3000 px; derivados AVIF/WebP en public/inicio/ (docs/creditos-imagenes.md).
+ * Es la imagen más grande de la portada: carga primero (fetchpriority) y,
+ * mientras, se ve su versión de 24 px difuminada (bienvenida.css). */
+const TALLER_SIZES = "(min-width: 900px) 50vw, 100vw";
 
-function Vitrina() {
+function Taller() {
   return (
-    <div className="inicio__vitrina" aria-hidden="true">
-      <svg className="inicio__hilo" viewBox="0 0 600 400" preserveAspectRatio="none">
-        <path d="M-10 120 C 120 40, 200 200, 300 130 S 480 40, 610 150" />
-      </svg>
-      {PRENDAS_VITRINA.map((sku, i) => (
-        <figure key={sku} className="inicio__prenda" style={{ ["--n" as string]: i }}>
-          <img src={`/prendas/${sku}-frente.webp`} alt="" decoding="async" draggable={false} />
-        </figure>
-      ))}
-    </div>
+    <figure className="inicio__taller" aria-hidden="true">
+      <picture>
+        <source
+          type="image/avif"
+          srcSet="/inicio/hilos-1600.avif 1600w, /inicio/hilos-2400.avif 2400w"
+          sizes={TALLER_SIZES}
+        />
+        <source
+          type="image/webp"
+          srcSet="/inicio/hilos-1600.webp 1600w, /inicio/hilos-2400.webp 2400w"
+          sizes={TALLER_SIZES}
+        />
+        <img
+          src="/inicio/hilos-1600.webp"
+          alt=""
+          width={1600}
+          height={1069}
+          fetchPriority="high"
+          decoding="async"
+          draggable={false}
+        />
+      </picture>
+      <span className="inicio__pespunte" />
+    </figure>
   );
 }
 

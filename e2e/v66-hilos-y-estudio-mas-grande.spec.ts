@@ -109,6 +109,13 @@ test("estudio: soltar un logotipo acerca la lente y luego la regresa", async ({ 
   await page.mouse.move(a.x + a.width / 2 + 15, a.y + a.height / 2 - 15, { steps: 3 });
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 14 });
   await page.mouse.up();
+  /* Soltar pregunta la posición exacta (DEFINIDO 2026-12-02): la primera. */
+  const menuDelPunto = page.getByTestId("menu-del-punto");
+  const pregunta = await menuDelPunto
+    .waitFor({ state: "visible", timeout: 1500 })
+    .then(() => true)
+    .catch(() => false);
+  if (pregunta) await menuDelPunto.getByTestId("menu-del-punto-renglon").first().click();
 
   const lente = page.locator('[data-testid="prenda-activa"] .prenda-lente[data-al-soltar="si"]');
   await expect(lente).toHaveCount(1, { timeout: 2_000 });
