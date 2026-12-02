@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { cruzarElMarcado, botonUsarLogotipo, logotipoListo } from "./entrar";
+import { abrirZoomYFondo, cruzarElMarcado, logotipoListo } from "./entrar";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -37,13 +37,16 @@ test("4.1: una sola imagen; el fondo elegido es el que continúa, sin volver a c
   const resultado = logotipoListo(page);
   await expect(resultado).toBeVisible({ timeout: 120_000 });
 
-  await expect(resultado).toHaveAttribute("data-fondo", "transparente");
+  /* v46: la tarjeta «Así quedó» no lleva fondo; el transparente por omisión se
+   * comprueba en el estudio de los hilos (`data-fondo-final`). */
   await expect(page.getByTestId("elegir-imagen-bordar")).toHaveCount(0);
   /* Los fondos ya NO están aquí (Diego, 2026-11-13): viven en el estudio de
    * los hilos, igual que el editor en vivo ya no se ofrece. */
   await expect(resultado.locator('[data-testid^="fondo-"]')).toHaveCount(0);
   await expect(resultado.getByTestId("editor-en-vivo")).toHaveCount(0);
-  await botonUsarLogotipo(page).click();
+  /* v46 (DEFINIDO 2026-12-01): los hilos se abren desde [Corregir]. */
+  await page.getByTestId("tarjeta-corregir").click();
+  await page.getByTestId("arreglo-hilos-y-fondo").click();
   const estudio = page.getByTestId("seccion-de-hilos-paso3");
   const hilos = estudio.locator(".hl-img");
   await expect(hilos).toBeVisible({ timeout: 30_000 });
@@ -54,6 +57,7 @@ test("4.1: una sola imagen; el fondo elegido es el que continúa, sin volver a c
   const srcSinFondo = await hilos.getAttribute("src");
 
   /* Oscuro: otra imagen (el logotipo sobre navy), sin volver a correr la foto. */
+  await abrirZoomYFondo(page);
   await estudio.getByTestId("hilos-fondo-marino").click();
   await expect(estudio.getByTestId("hilos-fondos")).toHaveAttribute("data-fondo-final", "oscuro");
   await expect(page.getByTestId("estacion-de-bordado")).toHaveCount(0);

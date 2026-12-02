@@ -12,9 +12,9 @@ import {
   alTamanoEnLaPrenda,
   aceptarConsentimiento,
   confirmarTelaDeMuestra,
-  botonUsarLogotipo,
   logotipoListo,
   botonCorregirLogotipo,
+  abrirZoomYFondo,
 } from "./entrar";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
@@ -94,7 +94,10 @@ test("sube la foto, el sistema hace todo, la prenda la lleva y el PDF trae el pr
   /* Diego, 2026-10-20: 4.1 enseña UNA sola imagen, sin fondo. Diego,
    * 2026-11-13: los fondos Transparente · Claro · Oscuro ya no viven aquí,
    * sino en el estudio de los hilos (`hilos-fondos`, se mide más abajo). */
-  await expect(resultado.locator(".br-una__marco img")).toHaveCount(1);
+  /* v46 (DEFINIDO 2026-12-01): una sola tarjeta «Así quedó» con UNA imagen. */
+  await expect(
+    resultado.locator('.br-una__marco img, img[data-testid="tarjeta-del-logotipo-imagen"]'),
+  ).toHaveCount(1);
   await expect(resultado.getByRole("radiogroup", { name: "Fondo del logotipo" })).toHaveCount(0);
   await expect(resultado.getByRole("group", { name: "Fondo del logotipo" })).toHaveCount(0);
   /* Diego, 2026-10-16: el resultado enseña sólo las tres imágenes; «Qué hizo el
@@ -119,7 +122,11 @@ test("sube la foto, el sistema hace todo, la prenda la lleva y el PDF trae el pr
    * «Listo, seguir»; corregido en Editor.tsx). */
   /* Los tres fondos que continúan viven en el estudio de los hilos (Diego,
    * 2026-11-13). */
-  await botonUsarLogotipo(page).click();
+  /* v46 (DEFINIDO 2026-12-01): [Usar] va directo al estudio; los hilos y sus
+   * tres fondos se abren desde [Corregir] → «Hilos y fondo». */
+  await page.getByTestId("tarjeta-corregir").click();
+  await page.getByTestId("arreglo-hilos-y-fondo").click();
+  await abrirZoomYFondo(page);
   await expect(page.getByTestId("hilos-fondos").getByRole("button")).toHaveCount(3);
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   const enLaPrenda = page.getByTestId("logo-sobre-la-prenda");

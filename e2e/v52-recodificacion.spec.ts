@@ -29,8 +29,14 @@ test("logotipo de otra sucursal: aviso, cancelar, aceptar y cargo en el carrito"
    * cada renglón dice su dueña; sin bridge, el índice de NORTE. */
   const vivo = page.locator('[data-testid="logotipo-en-vivo"][data-estado="recodificacion"]');
   const estatico = page.getByTestId("etiqueta-otra-sucursal");
-  await expect(vivo.first().or(estatico.first())).toBeVisible({ timeout: 20_000 });
-  const conBridge = (await vivo.count()) > 0;
+  /* El índice local llega primero y el vivo lo reemplaza: con ERP se espera
+   * al vivo; sólo si no llega se sigue con el índice. */
+  const conBridge = await vivo
+    .first()
+    .waitFor({ state: "visible", timeout: 20_000 })
+    .then(() => true)
+    .catch(() => false);
+  if (!conBridge) await expect(estatico.first()).toBeVisible();
   const primero = conBridge
     ? vivo.first()
     : /* El renglón que lleva la etiqueta «otra sucursal»: el primero del índice
