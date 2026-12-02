@@ -130,11 +130,15 @@ export function Logo({
   onQuitarDeLaPosicion,
   onReemplazoAtendido,
   onAgregarOtro,
+  onAgregarTexto,
 }: {
   /** «Agregar otro logotipo» dentro del arreglo y de «¿Así está bien?»: el
    *  «+» de abajo quedaba bajo la barra fija de «Atrás» en la tablet y el
    *  toque no le llegaba (Diego, 2026-10-29: «no me está funcionando»). */
   onAgregarOtro?: (() => void) | undefined;
+  /** «+ Texto» junto a «Agregar otro logotipo» en la tarjeta (v51, Diego
+   *  2026-12-02): con el logotipo listo todavía se puede agregar un texto. */
+  onAgregarTexto?: (() => void) | undefined;
   /** «Reemplazar archivo» desde «Logotipos de este pedido» o el panel del
    *  tamaño (MEJORAS-2026-10-14 §2): cada número nuevo quita este arte con
    *  `quitarElArte` —con su aviso si ya se generó— y se vuelve a preguntar de
@@ -1453,6 +1457,7 @@ export function Logo({
                 setRecepcion(false);
               }}
               onAgregarOtro={onAgregarOtro}
+              onAgregarTexto={onAgregarTexto}
               onQuitar={pedirQuitarArte}
             />
           )
