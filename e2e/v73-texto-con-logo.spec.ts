@@ -333,7 +333,7 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
 });
 
 /* PREVIA 2026-11-23 · LA POLO (el ERP no trae «arriba del logo» en
- * PLCSTPCJ6316C): el lado y la separación se eligen arrastrando el texto (D3; sin mini-barra desde 2026-11-23),
+ * PLCSTPCJ6341C): el lado y la separación se eligen arrastrando el texto (D3; sin mini-barra desde 2026-11-23),
  * el acercamiento encuadra el grupo logo+texto (D4) y las cajas salen de la
  * escena, sin encimarse (D1). */
 test("polo: texto arriba a 5 cm y abajo a 2 cm del logotipo arrastrando el texto", async ({
@@ -342,7 +342,7 @@ test("polo: texto arriba a 5 cm y abajo a 2 cm del logotipo arrastrando el texto
   await page.setViewportSize({ width: 1536, height: 730 });
   await clienteNuevo(page, "CLIENTE PREVIA POLO P4");
   await sinCompuertaPorOmision(page);
-  await alCarrito(page, "PLCSTPCJ6316C");
+  await alCarrito(page, "PLCSTPCJ6341C");
   await page.getByTestId("ver-pedido-y-continuar").click();
   await personalizarDelCarrito(carrito(page)).click();
   await expect(page.getByTestId("que-va-en-la-posicion")).toBeVisible({ timeout: 15_000 });

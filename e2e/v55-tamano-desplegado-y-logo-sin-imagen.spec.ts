@@ -28,7 +28,7 @@ test("4.3 sin scroll, nota abierta, menú a la altura de la prenda y logo sin im
   page,
 }) => {
   await clienteNuevo(page, "CLIENTE DESPLEGADO");
-  await alCarrito(page, "PLCSTPCJ6316C", 2);
+  await alCarrito(page, "PLCSTPCJ6341C", 2);
   await page.getByTestId("ver-pedido-y-continuar").click();
   await marcarDesdeElCarrito(page, /POLO/i);
 

@@ -84,7 +84,7 @@ test("4 logotipos en el banco; la prenda 2 lleva otro y la prenda 1 no cambia", 
   const ruta = (n: string) => (SCRATCH ? `${SCRATCH}\\${n}` : info.outputPath(n));
   await page.setViewportSize({ width: 1920, height: 1080 });
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
-  await alCarrito(page, "PLCSTPCJ6316C", 2);
+  await alCarrito(page, "PLCSTPCJ6341C", 2);
   await alCarrito(page, "CACSML0A2203C", 2);
   await page.getByTestId("ver-pedido-y-continuar").click();
   await marcarDesdeElCarrito(page, /POLO/i);

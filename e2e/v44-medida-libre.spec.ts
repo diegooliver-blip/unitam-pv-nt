@@ -31,7 +31,7 @@ test("medida libre: sugerida llena; la que no cabe se ajusta sola a lo más cerc
   page,
 }, info) => {
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
-  await alCarrito(page, "PLCSTPCJ6316C", 2);
+  await alCarrito(page, "PLCSTPCJ6341C", 2);
   await page.getByTestId("ver-pedido-y-continuar").click();
   await marcarDesdeElCarrito(page, /POLO/i);
 
@@ -43,10 +43,9 @@ test("medida libre: sugerida llena; la que no cabe se ajusta sola a lo más cerc
     buffer: readFileSync("public/logo-unitam.png"),
   });
   await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
+  /* [Usar] lleva DIRECTO al estudio (DEFINIDO 2026-12-01 noche): sin paso de hilos. */
   await botonUsarLogotipo(page).click();
-  const hilos = page.getByTestId("hilos-continuar");
-  await expect(hilos).toBeEnabled({ timeout: 15_000 });
-  await hilos.click();
+  await expect(page.getByTestId("hilos-continuar")).toHaveCount(0);
 
   /* 4.2 Dónde va. */
   await page.getByTestId("logotipo-para-asignar").first().click();

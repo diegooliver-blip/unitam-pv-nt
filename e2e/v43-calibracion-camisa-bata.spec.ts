@@ -16,7 +16,7 @@ import {
  * recibe su posición del ERP y el logotipo cae dentro de la zona calibrada de
  * SU foto (`src/lib/calibracion-de-dibujo.ts`, zona «Pecho izquierdo»). */
 
-const POLO = "PLCSTPCJ6316C";
+const POLO = "PLCSTPCJ6341C";
 const CAPTURAS = process.env.CAPTURAS;
 
 /* Centro calibrado del pecho izquierdo de cada familia, en % de la caja 3:4. */

@@ -54,10 +54,10 @@ async function alTamanoConLogoSubido(page: Page) {
     buffer: readFileSync("public/logo-unitam.png"),
   });
   await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
+  /* [Usar] lleva DIRECTO al estudio (DEFINIDO 2026-12-01 noche, «Una sola
+   * tarjeta por logotipo»): ya no hay paso de hilos en medio. */
   await botonUsarLogotipo(page).click();
-  const hilos = page.getByTestId("hilos-continuar");
-  await expect(hilos).toBeEnabled({ timeout: 15_000 });
-  await hilos.click();
+  await expect(page.getByTestId("hilos-continuar")).toHaveCount(0);
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await expect(page.getByTestId("panel-del-tamano")).toBeVisible();
 }

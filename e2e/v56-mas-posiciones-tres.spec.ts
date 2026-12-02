@@ -29,7 +29,7 @@ test.beforeEach(() => {
 
 async function alDondeVa(page: Page) {
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
-  await alCarrito(page, "PLCSTPCJ6316C", 2);
+  await alCarrito(page, "PLCSTPCJ6341C", 2);
   await page.getByTestId("ver-pedido-y-continuar").click();
   await marcarDesdeElCarrito(page, /POLO/i);
   await page.getByTestId("ver-indice").click();
