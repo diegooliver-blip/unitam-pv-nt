@@ -61,10 +61,10 @@ async function mandarDesdeElCelular(page: Page, colores: string[]) {
 }
 
 async function continuarAlEstudio(page: Page) {
-  const confirmar = page.getByTestId("confirmar-logo-del-celular");
-  await expect(confirmar).toBeVisible({ timeout: 30_000 });
-  await confirmar.getByRole("button", { name: "Sí, continuar al estudio" }).click();
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
+  /* v46 · una tarjeta por logotipo (Diego, 2026-12-01 noche): sin «¿Así está
+   * bien?»; lo que llega entra solo y su única pregunta es la tarjeta. */
+  await expect(page.getByTestId("confirmar-logo-del-celular")).toHaveCount(0);
+  await expect(page.getByTestId("tarjeta-del-logotipo")).toBeVisible({ timeout: 120_000 });
 }
 
 test("tres logotipos por un QR llegan a la bandeja sin posición; «agregar otro» no pide QR", async ({
@@ -86,7 +86,7 @@ test("tres logotipos por un QR llegan a la bandeja sin posición; «agregar otro
   await mandarDesdeElCelular(page, ["#c0392b", "#1f4fbf", "#1e8449"]);
 
   /* La primera se revisa; las otras dos esperan en la cola del pedido. */
-  await expect(page.getByTestId("confirmar-logo-del-celular")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("tarjeta-del-logotipo")).toBeVisible({ timeout: 120_000 });
   await expect(page.getByTestId("cola-del-celular")).toContainText("2 logotipos más", {
     timeout: 30_000,
   });
@@ -114,7 +114,8 @@ test("tres logotipos por un QR llegan a la bandeja sin posición; «agregar otro
   await expect(page.getByText("Todavía sin logotipo")).toHaveCount(0);
 
   /* A la bandeja: las tres, y NINGUNA con posición. */
-  const seguir = page.getByTestId("resultado-seguir");
+  /* v46 · una tarjeta por logotipo: [Usar] lleva directo al estudio. */
+  const seguir = page.getByTestId("resultado-seguir").or(page.getByTestId("tarjeta-usar"));
   const hilos = page.getByTestId("hilos-continuar");
   const siguiente = page.getByTestId("siguiente-al-tamano");
   const logos = page.getByTestId("logotipo-para-asignar");
