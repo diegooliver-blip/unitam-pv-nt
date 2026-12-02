@@ -120,8 +120,8 @@ test("10 arrastres seguidos con imán, frente y espalda, sin una falla", async (
     await page.mouse.move(bx, by, { steps: 14 });
     await expect(page.locator(`[data-punto-parte="${parte}"][data-soltar-sobre]`)).toHaveCount(1);
     await page.mouse.up();
-    /* Soltar en un punto de zona pone la principal sin menú (DEFINIDO 2026-12-01
-     * noche). */
+    /* Soltar en un punto de zona pregunta la posición exacta (Diego, 30-nov):
+     * se elige la primera que ofrece. */
     await elegirAlSoltar(page, null);
     /* Cayó: el pedido cambió (suma la posición, o la espalda —una sola
      * posición por fila— se muda a la exacta del punto). */

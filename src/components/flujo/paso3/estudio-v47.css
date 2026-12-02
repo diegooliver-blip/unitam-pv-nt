@@ -390,3 +390,13 @@
     white-space: normal;
   }
 }
+
+/* «Soltar» (dejar de cargar el logotipo) vive dentro de la fila del arte, a la
+ * derecha de los logotipos; antes flotaba 40 px arriba y tapaba la casilla
+ * «Este pedido lleva bordado». */
+.estudio-editor.estudio-editor[data-estudio="si"] .logos-mini__soltar {
+  position: static;
+  align-self: center;
+  order: 2;
+  margin-left: auto;
+}

@@ -55,8 +55,9 @@ async function enLaFoto(page: import("@playwright/test").Page, nombre: string) {
   };
 }
 
-/* Soltar pone sola la principal de la zona (DEFINIDO 2026-12-01 noche); si se
- * pide otra `clave`, se elige con «cambiar posición exacta» del panel. */
+/* Soltar en una zona con 2 o más subposiciones libres PREGUNTA la exacta junto
+ * al dedo (DEFINIDO 2026-11-25 noche, «Soltar pregunta la posición exacta»):
+ * se elige `clave` si se da; si no, la primera (la más usada). */
 async function arrastrarA(page: import("@playwright/test").Page, nombre: string, clave?: string) {
   const logo = page.getByTestId("logotipo-para-asignar").first();
   const destino = page.locator(
