@@ -88,7 +88,10 @@ const puestos = (page: Page) =>
     );
   });
 
-test("4 logotipos en el banco; la prenda 2 lleva otro y la prenda 1 no cambia", async ({
+/* PENDIENTE (Diego, 2026-12-02): el selector «Prenda 1 de N» se quitó del
+ * estudio; cambiar de prenda se hará desde el carrito («Personalizar logotipo»
+ * de esa prenda). Falta reescribir el paso 2 de esta prueba por ese camino. */
+test.fixme("4 logotipos en el banco; la prenda 2 lleva otro y la prenda 1 no cambia", async ({
   page,
 }, info) => {
   test.setTimeout(600_000);

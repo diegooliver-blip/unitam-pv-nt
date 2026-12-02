@@ -76,7 +76,7 @@ export function Paso3Bordado({
    *  cierre a bordar una prenda concreta. */
   partidaInicial?: string | undefined;
 }) {
-  const { partidas, opciones, toggle, marcarGenerado, setEleccion, quitarPosicion } = usePedido();
+  const { partidas, opciones, marcarGenerado, setEleccion, quitarPosicion } = usePedido();
   /* Posiciones marcadas sin logotipo que se preguntan antes de generar
    * (Diego, 2026-10-24; `paso3/PosicionSinLogotipo.tsx`). */
   const [porPreguntar, setPorPreguntar] = useState<PosicionVacia[]>([]);
@@ -234,15 +234,6 @@ export function Paso3Bordado({
   const [generados, setGenerados] = useState(0);
   const enCorte = tallasConCorteEnConflicto(partidas);
   const conBordado = partidas.filter((p) => bordadosDe(p).length > 0);
-  /* APAGAR EL BORDADO CON ALGO YA DEFINIDO PREGUNTA (Diego, 2026-10-16): el
-   * pedido deja de llevar los logotipos/textos ya capturados. Sin nada
-   * definido se apaga con un toque, como siempre. */
-  const [apagando, setApagando] = useState(false);
-  const definidos = conBordado.reduce((n, p) => n + bordadosDe(p).length, 0);
-  function alternarBordado() {
-    if (opciones.incluirLogo && definidos > 0) return setApagando(true);
-    toggle("incluirLogo");
-  }
   const listos = conBordado.length > 0 && bordadosDe(partida ?? partidas[0]!).length > 0;
   /* AVISO CONGRUENTE (2026-11-14): con un logotipo ya subido o un texto ya
    * escrito que todavía no tiene lugar en la prenda, el pie no pide «elige un
@@ -374,53 +365,12 @@ export function Paso3Bordado({
          * lectores de pantalla (y como ancla de las pruebas). */}
         <h2 className="sr-only">Personalizar logotipo</h2>
         <div className="flex flex-wrap items-center gap-2">
-          {/* SELECTOR COMPACTO DE PRENDA (Diego, 2026-12-02: «esconde lo de
-           * PRENDA 1, 2, 3 y esas mini previsualizaciones»). Sustituye la tira con
-           * fotos del 23/28-oct: un solo control «Prenda 1 de 3», y la talla al
-           * lado si hay varias. Cambiar de prenda sigue por `cambiarDePrenda`. */}
-          {enEstudio && prendasDelPedido.length > 1 && (
-            <label className="estudio-selector-prenda" data-testid="selector-de-prenda">
-              <span className="sr-only">Prenda que se edita</span>
-              <select
-                value={partida.id}
-                data-testid="selector-de-prenda-lista"
-                onChange={(ev) => {
-                  const p = prendasDelPedido.find((x) => x.id === ev.target.value);
-                  if (p && p.id !== partida.id) cambiarDePrenda(p);
-                }}
-              >
-                {prendasDelPedido.map((p, i) => (
-                  <option key={p.id} value={p.id}>
-                    {`Prenda ${i + 1} de ${prendasDelPedido.length} · ${p.descripcion || p.modelo} · ${resumenDeBordados(logosAsignados(p), textosAsignados(p))}`}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {enEstudio && tallasVivas.length > 1 && (
-            <label className="estudio-selector-prenda" data-testid="talla-del-estudio">
-              <span className="sr-only">Talla que se previsualiza</span>
-              <select
-                value={skuVisto ?? tallasVivas[0]?.sku}
-                onChange={(ev) => setSkuVisto(ev.target.value)}
-              >
-                {tallasVivas.map((r, i) => (
-                  <option key={r.sku} value={r.sku}>
-                    {`Talla ${r.talla || `#${i + 1}`}`}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <label className="tela-chip cursor-pointer">
-            <input
-              type="checkbox"
-              checked={opciones.incluirLogo}
-              onChange={alternarBordado}
-              className="size-4 accent-[var(--primary)]"
-            />
-            <span className="text-xs font-bold text-foreground">Este pedido lleva bordado</span>
-          </label>
+          {/* SIN SELECTOR DE PRENDA NI DE TALLA (Diego, 2026-12-02): cambiar de
+           * prenda se hace desde el carrito («Personalizar logotipo» de esa
+           * prenda). */}
+          {/* «ESTE PEDIDO LLEVA BORDADO» SE QUITÓ DE AQUÍ (Diego, 2026-12-02). Si
+           * el pedido lleva bordado se decide en el carrito; esta pantalla ya
+           * sólo pregunta lo que falta del bordado. */}
           {alarmaDeSalida}
           {porPreguntar[0] && (
             <PosicionSinLogotipo
@@ -429,19 +379,6 @@ export function Paso3Bordado({
               hayLogotipo={Boolean(logotipoParaAsignar(partida, porPreguntar[0].sku))}
               onSi={() => contestar(true)}
               onNo={() => contestar(false)}
-            />
-          )}
-          {apagando && (
-            <ConfirmarAccion
-              titulo={`¿Quitar el bordado del pedido? Se ${definidos === 1 ? "pierde el bordado ya definido" : `pierden los ${definidos} bordados ya definidos`}.`}
-              detalle="El pedido se cobra y se levanta sin logotipos ni textos bordados."
-              seguro="Conservar el bordado"
-              destruir="Quitar el bordado"
-              onCancelar={() => setApagando(false)}
-              onConfirmar={() => {
-                setApagando(false);
-                toggle("incluirLogo");
-              }}
             />
           )}
         </div>
