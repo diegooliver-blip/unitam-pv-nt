@@ -12,9 +12,12 @@ import { useAlertasDelPedido } from "./CentroDeAlertas";
 export function QueSigue({
   className = "",
   enCliente = false,
+  enBarra = false,
 }: {
   className?: string;
   enCliente?: boolean;
+  /** La copia que va en la barra de abajo del estudio (pantallas bajas). */
+  enBarra?: boolean;
 }) {
   const { encabezado, partidas, folio } = usePedido();
   const alertas = useAlertasDelPedido();
@@ -35,18 +38,19 @@ export function QueSigue({
       <span className="min-w-0 truncate">{sigue.frase}</span>
     </>
   );
-  const clase = `que-sigue flex min-h-8 max-w-full items-center gap-1.5 text-sm font-semibold text-muted-foreground ${className}`;
+  const testid = enBarra ? "que-sigue-en-barra" : "que-sigue";
+  const clase = `${enBarra ? "que-sigue--en-barra" : "que-sigue"} flex min-h-8 max-w-full items-center gap-1.5 text-sm font-semibold text-muted-foreground ${className}`;
   return sigue.alarma ? (
     <button
       type="button"
-      data-testid="que-sigue"
+      data-testid={testid}
       onClick={() => sigue.alarma && irAAlarma(sigue.alarma)}
       className={`${clase} press min-h-11 text-left underline-offset-2 hover:underline`}
     >
       {contenido}
     </button>
   ) : (
-    <p role="status" data-testid="que-sigue" className={clase}>
+    <p role="status" data-testid={testid} className={clase}>
       {contenido}
     </p>
   );

@@ -1,4 +1,5 @@
 import { resaltarControl } from "@/lib/alarmas/ir";
+import { QueSigue } from "@/components/alertas/QueSigue";
 import { useEffect, useState } from "react";
 import { ArrowRight, TriangleAlert } from "lucide-react";
 import { AVISO_CORTE_EN_POSICION, tallasConCorteEnConflicto } from "@/lib/manga-del-renglon";
@@ -590,6 +591,10 @@ export function Paso3Bordado({
               <div className="estudio-acciones__fila">
                 {!enHilos && <BotonAtras onClick={() => volverComoElNavegador(onAtras)} />}
                 <div className="estudio-acciones__medio">
+                  {/* «Qué sigue» en la barra: sólo en pantallas bajas (laptop de
+                   * Diego, 1536×730), donde arriba le quitaba ~50 px a la prenda
+                   * (v46, 2-dic). El CSS decide cuál de las dos se ve. */}
+                  {enEstudio && <QueSigue enBarra className="justify-center" />}
                   {listos && enEstudio && bloqueosTexto.length > 0 && (
                     <p
                       role="status"

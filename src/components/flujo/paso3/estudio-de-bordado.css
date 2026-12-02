@@ -20,6 +20,23 @@
  * 1200 px de ancho ese alto sale del escenario; si no, en el iPad el estudio
  * pasaba 40 px del marco y había doble desplazamiento (e2e v79). En ≥1200 px
  * sobra alto y la prenda no se achica. */
+/* En pantallas bajas y anchas (1536×730) «Qué sigue» baja a la barra del
+ * estudio, en el hueco entre «Atrás» y «Generar»: la prenda recupera su alto
+ * y la guía sigue a la vista. Si la barra ya trae un aviso, manda el aviso. */
+.estudio-acciones .que-sigue--en-barra {
+  display: none;
+}
+@media (min-width: 1200px) and (max-height: 820px) {
+  [class*="max-w-[1180px]"]:has(.estudio-editor[data-estudio="si"]) > .que-sigue {
+    display: none;
+  }
+  .estudio-acciones .estudio-acciones__medio .que-sigue--en-barra {
+    display: flex;
+  }
+  .estudio-acciones .estudio-acciones__medio:has(.estudio-acciones__ayuda) .que-sigue--en-barra {
+    display: none;
+  }
+}
 @media (max-width: 1199px) {
   [class*="max-w-[1180px]"]:has(> p.que-sigue) .estudio-editor[data-estudio="si"][data-subpaso] {
     --alto-guia: 40px;

@@ -3729,6 +3729,17 @@ export function Editor({
     setNuevoBordado(null);
     if (nuevo && c) {
       const e = renglon.elecciones[c];
+      /* EL TEXTO NUEVO YA TIENE LUGAR (v46, 2-dic): en la ventana, elegir «dónde
+       * va» mueve el texto del cajón a su clave (`moverTextoA`) y el cajón queda
+       * vacío. Eso no es «cerró sin subir nada»: el estudio se queda en el texto
+       * (antes volvía al enfoque anterior y la cámara seguía en otra zona). */
+      const movido = enfocada !== c && enfocada !== nuevo.enfocada ? enfocada : null;
+      const em = movido ? renglon.elecciones[movido] : undefined;
+      if ((!e || !conContenido(e)) && movido && em && conContenido(em)) {
+        setVerCompleta(null);
+        abrirTamanoEn(movido);
+        return;
+      }
       if (!e || !conContenido(e)) {
         /* Se cerró sin subir nada: el cajón vacío se va y todo queda como estaba. */
         if (e) quitarPosicion(partida.id, renglon.sku, c);
