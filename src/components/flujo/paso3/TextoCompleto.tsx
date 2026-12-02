@@ -343,7 +343,11 @@ export function TextoCompleto({
    * la traducción a la clave de texto equivalente es pendiente declarado. Se
    * enseña como aviso para que no viaje en silencio. */
   const avisos = [
-    ...revision.fallos.filter((f) => f.regla === "P1").map((f) => `Pendiente: ${f.mensaje}`),
+    /* v53: un texto ESTACIONADO (sin posición, en la bandeja) vive en un cajón
+     * del ERP que no es su lugar: P1 no aplica hasta que se suelte. */
+    ...revision.fallos
+      .filter((f) => f.regla === "P1" && !el.sinPosicion)
+      .map((f) => `Pendiente: ${f.mensaje}`),
     ...revision.avisos,
     ...validacion.avisos.filter((a) => !revision.avisos.includes(a) && /ruta|LG00/i.test(a)),
   ];

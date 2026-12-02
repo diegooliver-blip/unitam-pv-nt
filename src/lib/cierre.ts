@@ -250,7 +250,7 @@ export function revisarCierre(
   for (const l of logosSinPosicion(partidas))
     puntos.push({
       id: `sin-posicion-${l.partida}-${l.clave}`,
-      titulo: "Dónde va el logotipo",
+      titulo: l.tipo === "texto" ? "Dónde va el texto" : "Dónde va el logotipo",
       estado: "bloquea",
       detalle: motivoSinPosicion(l),
       paso: 2,

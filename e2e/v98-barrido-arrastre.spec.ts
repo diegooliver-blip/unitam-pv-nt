@@ -5,6 +5,7 @@ import {
   clienteNuevo,
   cruzarElMarcado,
   sinCompuertaPorOmision,
+  soltarTextoDeLaBandeja,
 } from "./entrar";
 
 /* v98 · BARRIDO DEL ARRASTRE (Diego, 25-nov noche 3): con el RATÓN (down/move/up,
@@ -255,13 +256,14 @@ test("barrido: logotipos y textos en la camisa", async ({ page }) => {
    * escribe en el panel del estudio, ya en una clave de texto libre del pecho. */
   await expect(page.getByTestId("ventana-reemplazar-archivo")).toHaveCount(0);
   await page.getByTestId("texto-renglon-1").fill("JUAN PEREZ");
-  const clave8 = (await page
-    .getByTestId("posicion-enfocada-en-la-prenda")
-    .first()
-    .getAttribute("data-clave"))!;
   await page.getByTestId("texto-listo").click();
+  /* v53 (Diego 2026-12-03): el texto ya no pregunta posición; espera en la
+   * bandeja y se arrastra a la prenda (aquí, al pecho izquierdo). */
+  const a8 = await puestas(page);
+  await soltarTextoDeLaBandeja(page, "JUAN PEREZ");
   await page.waitForTimeout(800);
   const d8 = await puestas(page);
+  const clave8 = Object.keys(d8).find((c) => !(c in a8)) ?? "";
   console.log("camisa CASO8", clave8, JSON.stringify(d8));
   expect.soft(d8[clave8], `8: texto en ${clave8}`).toBe(TEXTO);
   await enSuZona(page, clave8, "8");

@@ -7,6 +7,7 @@ import {
   tocarPunto,
   aceptarLogotipo,
   logotipoListo,
+  soltarTextoDeLaBandeja,
 } from "./entrar";
 
 /* v46 · EL TEXTO SE ESCRIBE DENTRO DEL ESTUDIO (Diego, 1-dic; diagnóstico de la
@@ -99,6 +100,9 @@ test("v46: tres textos con hilo escritos dentro del estudio", async ({ page }, i
     await enElEstudio(page);
     if (DIR) await page.screenshot({ path: `${DIR}/${info.project.name}-2-texto-${i + 1}.png` });
     await toca("texto-listo");
+    /* v53 (Diego 2026-12-03): «+ Texto» ya no pregunta posición; el texto espera
+     * en la bandeja y se arrastra a la prenda. */
+    await soltarTextoDeLaBandeja(page, nombre);
     await enElEstudio(page);
     toquesPorTexto.push(toques);
   }

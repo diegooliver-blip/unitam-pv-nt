@@ -93,7 +93,7 @@ export function queSigue(
     return {
       /* Un arte recién subido no tiene nombre todavía: su «nombre» es la imagen
        * misma (`data:image/…`) y salía tal cual en la frase (v46, 390×844). */
-      frase: `Siguiente: ponle lugar al logotipo ${/^(data|blob):/.test(sinLugar.nombre) ? "nuevo" : sinLugar.nombre} en ${nombreCorto(p?.descripcion ?? sinLugar.descripcion)}`,
+      frase: `Siguiente: ponle lugar al ${sinLugar.tipo === "texto" ? "texto" : "logotipo"} ${/^(data|blob):/.test(sinLugar.nombre) ? "nuevo" : sinLugar.nombre} en ${nombreCorto(p?.descripcion ?? sinLugar.descripcion)}`,
       alarma: null,
     };
   }

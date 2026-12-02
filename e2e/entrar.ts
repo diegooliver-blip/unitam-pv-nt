@@ -837,3 +837,35 @@ export async function buscarHilo(page: Page, termino: string): Promise<void> {
   }
   await campo.fill(termino);
 }
+
+/** v53 (Diego, 2026-12-03): «+ Texto» del estudio ya no pregunta posición; el
+ *  texto espera en la bandeja. Lo arrastra a `parte` (sobre su logotipo si lo
+ *  hay, si no a su punto verde) y elige la opción de texto `opcion` si pregunta. */
+export async function soltarTextoDeLaBandeja(
+  page: Page,
+  texto: string | RegExp,
+  parte = "Pecho izquierdo",
+  opcion = 0,
+): Promise<void> {
+  const item = page.getByTestId("logotipo-para-asignar").filter({ hasText: texto }).first();
+  await expect(item).toBeVisible();
+  const logo = page
+    .locator(`.prenda-marca[data-posicion^="${parte}"]:not([data-texto]):visible`)
+    .first();
+  const punto = page.locator(
+    `[data-testid="posicion-libre-en-la-prenda"][data-posicion^="${parte}"]:visible`,
+  );
+  const destino = (await logo.count()) > 0 ? logo : punto.first();
+  const a = (await item.boundingBox())!;
+  const b = (await destino.boundingBox())!;
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 16 });
+  await page.waitForTimeout(150);
+  await page.mouse.up();
+  const menu = page.getByTestId("menu-del-punto");
+  await expect.poll(async () => (await menu.isVisible()) || (await item.count()) === 0).toBe(true);
+  if (await menu.isVisible())
+    await menu.locator('[data-testid="menu-del-punto-texto"]:enabled').nth(opcion).click();
+  await expect(item).toHaveCount(0);
+}

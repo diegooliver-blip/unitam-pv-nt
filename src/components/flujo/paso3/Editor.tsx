@@ -2130,6 +2130,12 @@ export function Editor({
       (p) => !renglon.elecciones[p.clave],
     );
   const agregarTextoEnElPecho = () => {
+    /* v53 (Diego, 2026-12-03: «cuando yo agregue un texto, NO me pregunte la
+     * posición, sólo debe agregar el texto AL LADO de todos los otros logos…
+     * luego yo arrastro el texto hacia donde lo quiero»). En el estudio el texto
+     * nuevo nace ESTACIONADO (`sinPosicion`, como un logotipo agregado): va a la
+     * bandeja, se escribe en el panel y se arrastra a su lugar. */
+    if (paso === 4) return void estacionarTextoNuevo();
     const filaActual = mapa.find((p0) => deLaFila(p0).claves.includes(enfocada))?.nombre;
     const libres = posicionesDeTextoPermitidas(candidatasDeTexto(), null).filter(
       (p) => !renglon.elecciones[p.clave],
@@ -2147,6 +2153,24 @@ export function Editor({
     if (paso === 4) return escribirEnElEstudio(destino.clave);
     abrirLogotipoEn(destino.clave);
     setAMano(3);
+  };
+  /** v53: un texto nuevo SIN POSICIÓN en un cajón libre del ERP (el mismo de
+   *  «Agregar otro logotipo»), o en `cajon` si ya hay uno. No se cobra ni viaja
+   *  (`cuentaComoBordado`) y el cierre lo bloquea hasta que se suelte en la
+   *  prenda (`logo-sin-posicion.ts`). */
+  const estacionarTextoNuevo = (cajon?: string) => {
+    const libre = cajon ?? cajonParaEstacionar(mapa.map(clavesDe), renglon.elecciones);
+    if (!libre) return false;
+    setEleccion(partida.id, renglon.sku, libre, {
+      ...eleccionInicialDe(partida),
+      modo: "texto",
+      sinPosicion: true,
+    });
+    setQueVaElegido((m) => ({ ...m, [`${partida.id}:${renglon.sku}:${libre}`]: true }));
+    setVistaAMano(null);
+    setLogoSel(null);
+    escribirEnElEstudio(libre);
+    return true;
   };
   /** Enfoca el texto `clave` y abre su editor en el panel del estudio. */
   const escribirEnElEstudio = (clave: string) => {
@@ -2218,9 +2242,30 @@ export function Editor({
      * clave vacía, un cajón «sin posición» (se desaloja) o la suya. */
     const libreParaTexto = (c: string) =>
       c === desde || !conContenido(renglon.elecciones[c]) || estacionadas.has(c);
-    const libres = zona.filter((p) => libreParaTexto(p.clave));
+    /* v53 (Diego, 2026-12-03): un texto ESTACIONADO no tiene lugar todavía; su
+     * cajón no cuenta como «donde ya estaba». */
+    const desdePuesto = desde && !estacionadas.has(desde) ? desde : null;
+    /* CON LOGOTIPO EN LA ZONA, SÓLO LAS POSICIONES DE TEXTO QUE VAN CON ÉL
+     * (v53): arriba / abajo / a 0.5 cm del logotipo según la descripción del
+     * ERP (`relacionConLogo`); una posición de texto suelta del mismo pecho
+     * caería encima del logotipo. */
+    const logoAqui = logoDeLaZona(nombre);
+    const compatible = (p: (typeof zona)[number]) =>
+      !logoAqui || p.relacionConLogo !== "ninguna" || p.clave === desdePuesto;
+    const libres = zona.filter((p) => libreParaTexto(p.clave) && compatible(p));
+    if (logoAqui && libres.length === 0) {
+      setSinPrincipal({
+        parte,
+        zona: nombre,
+        motivo: `${nombre} lleva un logotipo y no le queda posición de texto arriba ni abajo de él para esta prenda.`,
+      });
+      return;
+    }
     const exactaLibre = exacta ? libres.find((p) => p.clave === exacta) : undefined;
-    if (alSoltar && !exactaLibre && libres.filter((p) => p.clave !== desde).length > 1) {
+    /* Soltado SOBRE un logotipo, siempre se enseñan las opciones que van con
+     * él, aunque sea una (v53: «que me dé las opciones disponibles»). */
+    const otrasLibres = libres.filter((p) => p.clave !== desdePuesto).length;
+    if (alSoltar && !exactaLibre && (otrasLibres > 1 || (logoAqui && otrasLibres > 0))) {
       setSinPrincipal(null);
       setMenuCtx(null);
       setMenuLupa(null);
@@ -2236,7 +2281,9 @@ export function Editor({
       return;
     }
     const destino =
-      exactaLibre || zona.find((p) => p.clave === desde) || libres.find((p) => p.clave !== desde);
+      exactaLibre ||
+      zona.find((p) => p.clave === desdePuesto) ||
+      libres.find((p) => p.clave !== desdePuesto);
     if (!destino) {
       setSinPrincipal({
         parte,
@@ -2267,7 +2314,9 @@ export function Editor({
         quitarPosicion(partida.id, renglon.sku, desde);
         moverDecisiones(partida.id, desde, destino.clave);
       }
-    }
+    } else if (estacionadas.has(destino.clave))
+      setEleccion(partida.id, renglon.sku, destino.clave, { ...conLado, sinPosicion: undefined });
+    if (desde && textoEnEstudio === desde) setTextoEnEstudio(destino.clave);
     setQueVaElegido((m) => ({ ...m, [`${partida.id}:${renglon.sku}:${destino.clave}`]: true }));
     setEnfocada(destino.clave);
     setVistaAMano(null);
@@ -2855,8 +2904,10 @@ export function Editor({
    * nuevo; estacionado no se pinta en la prenda, y la tira sólo juntaba
    * logotipos: no quedaba nada que tocar ni arrastrar. Se toma y se suelta con
    * la misma regla que un logotipo (`ponerEnParte`); puesto, sale de aquí. */
+  /* v53 (2026-12-03): también el texto recién agregado y aún vacío: se ve en
+   * la bandeja desde el primer momento, con «T» de miniatura. */
   const textosEsperando = Object.entries(renglon.elecciones).flatMap(([clave, e]) =>
-    e && estacionadas.has(clave) && e.modo === "texto" && e.texto.texto.trim()
+    e && estacionadas.has(clave) && e.modo === "texto"
       ? [{ huella: `texto:${clave}`, e, posiciones: [{ clave, nombre: "" }] }]
       : [],
   );
@@ -3772,34 +3823,22 @@ export function Editor({
     const nuevo = nuevoBordado;
     const c = ventanaLogo;
     if (!nuevo || !c) return;
-    const filaActual = mapa.find((p0) => deLaFila(p0).claves.includes(nuevo.enfocada))?.nombre;
-    const libres = posicionesDeTextoPermitidas(candidatasDeTexto(), null).filter(
-      (p) => p.clave === c || !renglon.elecciones[p.clave],
-    );
-    const destino =
-      repartoDeLaPrenda.libres > 0
-        ? (libres.find((p) => p.fila === filaActual) ?? libres[0])
-        : null;
-    if (!destino) {
+    if (
+      repartoDeLaPrenda.libres <= 0 ||
+      posicionesDeTextoPermitidas(candidatasDeTexto(), null).length === 0
+    ) {
       notificar({
         tipo: "restriccion",
         texto: "Esta prenda ya no tiene lugar para otro texto en el pecho.",
       });
       return;
     }
-    if (destino.clave !== c) quitarPosicion(partida.id, renglon.sku, c);
-    setEleccion(partida.id, renglon.sku, destino.clave, {
-      ...eleccionInicialDe(partida),
-      modo: "texto",
-      sinPosicion: undefined,
-    });
-    setQueVaElegido((m) => ({ ...m, [`${partida.id}:${renglon.sku}:${destino.clave}`]: true }));
+    /* v53 (Diego, 2026-12-03): el texto no pregunta posición; se queda en el
+     * cajón «sin posición» de la ventana, va a la bandeja y se arrastra. */
     setNuevoBordado(null);
     setVentanaLogo(null);
-    setVistaAMano(null);
-    setLogoSel(null);
     setSeccion("que");
-    escribirEnElEstudio(destino.clave);
+    estacionarTextoNuevo(c);
   };
   /** Cierra la ventana del archivo y regresa a los ajustes de esa posición. */
   const cerrarVentanaLogo = () => {
@@ -4208,7 +4247,10 @@ export function Editor({
     el?.modo === "texto" ? (
       <div className="menu-tam__texto mt-1" data-testid="texto-en-el-estudio">
         <div className="menu-tam__cabeza">
-          <span className="menu-tam__etiqueta">Texto · {pos.nombre}</span>
+          <span className="menu-tam__etiqueta">
+            Texto ·{" "}
+            {estacionadas.has(enfocada) ? "sin posición: arrástralo a la prenda" : pos.nombre}
+          </span>
           <button
             type="button"
             className="tela-boton-hilo"
@@ -4653,15 +4695,15 @@ export function Editor({
                           const t = g.e.texto.texto.trim();
                           return {
                             huella: g.huella,
-                            nombre: `Texto «${t}»`,
-                            detalle: "Sin posición",
+                            nombre: t ? `Texto «${t}»` : "Texto nuevo",
+                            detalle: t ? "Sin posición" : "Escríbelo y arrástralo",
                             sinPosicion: true,
                             miniatura: (
                               <span
                                 className="flex size-full items-center justify-center overflow-hidden rounded-md bg-white px-0.5 text-center text-[9px] leading-tight font-bold break-words text-foreground"
                                 aria-hidden
                               >
-                                {t}
+                                {t || "T"}
                               </span>
                             ),
                           };
@@ -6935,7 +6977,16 @@ export function Editor({
           /* Desde un logotipo puesto, «+ Texto» ya va en sus acciones (al final). */
           const desde =
             menuPunto.desde && renglon.elecciones[menuPunto.desde] ? menuPunto.desde : null;
-          const deTexto = textoPuesto || (!desde && (textoTomado || conLogo)) ? zonaDeTexto : [];
+          const deTexto = (
+            textoPuesto || (!desde && (textoTomado || conLogo)) ? zonaDeTexto : []
+          ).filter(
+            /* v53: soltado sobre un logotipo, sólo las de texto que van con él. */
+            (o) =>
+              menuPunto.soltado !== "texto" ||
+              !conLogo ||
+              o.relacionConLogo !== "ninguna" ||
+              (o.clave === textoPuesto && !estacionadas.has(o.clave)),
+          );
           const cerrar = () => setMenuPunto(null);
           return (
             <SobreLaPantalla>

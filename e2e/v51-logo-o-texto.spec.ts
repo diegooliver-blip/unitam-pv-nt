@@ -1,6 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import { pngDeLogo } from "./logo-de-prueba";
-import { alCarrito, clienteNuevo, cruzarElMarcado, marcarDesdeElCarrito } from "./entrar";
+import {
+  alCarrito,
+  clienteNuevo,
+  cruzarElMarcado,
+  marcarDesdeElCarrito,
+  soltarTextoDeLaBandeja,
+} from "./entrar";
 
 /* v51 · LOGOTIPO O TEXTO, SIEMPRE (Diego, 2026-12-02).
  *
@@ -144,6 +150,9 @@ test("estudio: «Subir nuevo bordado» pregunta Logotipo o Texto; el texto cae e
   await page.getByTestId("texto-renglon-1").fill("JUAN PEREZ");
   await page.getByTestId("hilo-renglon-1").locator('[role="radio"]:enabled').nth(1).click();
   await page.getByTestId("texto-listo").click();
+  /* v53 (Diego 2026-12-03): «+ Texto» ya no pregunta posición; el texto espera
+   * en la bandeja y se arrastra a la prenda. */
+  await soltarTextoDeLaBandeja(page, "JUAN PEREZ");
   await enElEstudio(page);
   /* El texto se dibuja en la prenda del estudio, en una posición del pecho. */
   await expect(

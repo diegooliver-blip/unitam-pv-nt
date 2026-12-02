@@ -247,5 +247,64 @@ console.log("\nLogotipo puesto en otra prenda (v46)");
   comprobar("el nombre nunca es la imagen cruda", !/data:|base64/.test(nombre), nombre);
 }
 
+/* v53 (Diego, 2026-12-03): «+ Texto» del estudio ya no pregunta posición; el
+ * texto nace estacionado, va a la bandeja y se arrastra. Estacionado no se
+ * cobra ni viaja, y el cierre dice que falta el TEXTO. */
+console.log("\nTexto estacionado (v53)");
+{
+  const conTexto = (texto: string, marcado: boolean): Partida => {
+    const p = partida(false);
+    return {
+      ...p,
+      renglones: p.renglones.map((r) => ({
+        ...r,
+        elecciones: {
+          ...r.elecciones,
+          [ESTACIONADA]: {
+            ...ELECCION_INICIAL,
+            modo: "texto",
+            texto: { ...ELECCION_INICIAL.texto, texto },
+            ...(marcado ? { sinPosicion: true } : {}),
+          },
+        },
+      })),
+    };
+  };
+  const t = [conTexto("JUAN PEREZ", true)];
+  const e0 = t[0].renglones[0].elecciones[ESTACIONADA];
+  comprobar("texto estacionado: cuentaComoBordado = false", !cuentaComoBordado(e0));
+  comprobar(
+    "texto estacionado: no viaja en la solicitud",
+    !bordadosSolicitados(t).includes(ESTACIONADA),
+  );
+  comprobar(
+    "texto estacionado: no se cobra",
+    costoBordadoDe(t[0]) === costoBordadoDe(base[0]),
+    `${costoBordadoDe(t[0])} vs ${costoBordadoDe(base[0])}`,
+  );
+  const l = logosSinPosicion(t);
+  comprobar(
+    "texto estacionado: falta, como texto",
+    l.length === 1 && l[0]!.tipo === "texto",
+    JSON.stringify(l),
+  );
+  const motivos = revisarCierre(ENC, t, calcularTotales(t, OPC, "EJERCITO"), ENT, null, true)
+    .filter((x) => x.id.startsWith("sin-posicion"))
+    .map((x) => x.detalle ?? "");
+  comprobar(
+    "el cierre dice «Falta elegir dónde va el texto «JUAN PEREZ»»",
+    motivos.some((m) => m.startsWith("Falta elegir dónde va el texto «JUAN PEREZ»")),
+    JSON.stringify(motivos),
+  );
+  comprobar(
+    "texto estacionado VACÍO: no frena (no hay nada que colocar)",
+    logosSinPosicion([conTexto("", true)]).length === 0,
+  );
+  comprobar(
+    "texto ya puesto: no falta",
+    logosSinPosicion([conTexto("JUAN PEREZ", false)]).length === 0,
+  );
+}
+
 console.log(fallas ? `\n${fallas} falla(s)` : "\nTodo en orden");
 process.exit(fallas ? 1 : 0);

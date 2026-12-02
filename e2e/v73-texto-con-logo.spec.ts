@@ -12,6 +12,7 @@ import {
   aceptarLogotipo,
   logotipoListo,
   personalizarDelCarrito,
+  soltarTextoDeLaBandeja,
 } from "./entrar";
 
 /* v73 · TEXTO CON CLAVE Y LOGOTIPO + TEXTO EN EL MISMO PECHO (Diego, 2026-11-23).
@@ -130,7 +131,8 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
    * paso «Logotipo» (sigue ahí: se prueba con el 2.º texto, paso 4). */
   const editor = page.getByTestId("texto-en-el-estudio");
   await expect(editor).toBeVisible();
-  await expect(editor).toContainText("Pecho izquierdo");
+  /* v53 (Diego 2026-12-03): el texto nuevo nace sin posición (bandeja). */
+  await expect(editor).toContainText("sin posición");
   await expect(page.getByTestId("prenda-del-texto")).toHaveCount(0);
   await page.getByTestId("texto-renglon-1").fill("JUAN PEREZ");
   await page.getByTestId("texto-renglon-2").fill("VENTAS");
@@ -139,6 +141,8 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
   await expect(page.getByTestId("cobro-clave")).toHaveAttribute("data-ruta", "12");
   await expect(page.getByTestId("renglones-de-la-prenda")).toContainText("2 de 3 renglones");
   await page.getByTestId("texto-listo").click();
+  /* v53 (Diego 2026-12-03): el texto nuevo nace sin posición (bandeja). */
+  await soltarTextoDeLaBandeja(page, "JUAN PEREZ");
   /* 3a · Arrastre en la prenda del estudio: el texto arriba del logo a 5 cm. */
   await arrastrarA(page, "Arriba", 5);
   await expect
@@ -393,11 +397,15 @@ test("polo: texto arriba a 5 cm y abajo a 2 cm del logotipo arrastrando el texto
   /* v46 (DEFINIDO 2026-12-01): «El texto se escribe dentro del estudio»; el lugar
    * ya está elegido (el pecho del logotipo) y no se sale al paso «Logotipo». */
   await expect(page.getByTestId("texto-en-el-estudio")).toBeVisible();
-  await expect(page.getByTestId("texto-en-el-estudio")).toContainText("Pecho izquierdo");
+  /* v53 (Diego 2026-12-03): el texto nuevo nace sin posición (bandeja). */
+  await expect(page.getByTestId("texto-en-el-estudio")).toContainText("sin posición");
   await page.getByTestId("texto-renglon-1").fill("JUAN PEREZ");
   await page.getByTestId("texto-renglon-2").fill("VENTAS");
   await letraYColorDelTexto(page);
   await page.getByTestId("texto-listo").click();
+  /* v53 (Diego 2026-12-03): «+ Texto» ya no pregunta posición; el texto espera
+   * en la bandeja y se arrastra a la prenda. */
+  await soltarTextoDeLaBandeja(page, "JUAN PEREZ");
   const lente = page.locator('.prenda-lente[data-acercada="si"]:visible');
   await expect(lente.first()).toBeVisible({ timeout: 5_000 });
   /* Sin mini-barra (Diego, 2026-11-23): el lado y los cm se eligen ARRASTRANDO

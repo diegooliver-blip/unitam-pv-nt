@@ -24,6 +24,9 @@ export type LogoSinPosicion = {
   descripcion: string;
   clave: string;
   nombre: string;
+  /** v53 (2026-12-03): un texto agregado desde el estudio también nace
+   *  estacionado y se arrastra a la prenda. */
+  tipo: "logotipo" | "texto";
 };
 
 /** La clave estacionada de un juego de elecciones, o `null`. */
@@ -91,6 +94,7 @@ export function logosSinPosicion(partidas: readonly Partida[]): LogoSinPosicion[
           descripcion: p.descripcion,
           clave,
           nombre: nombreDelEstacionado(e),
+          tipo: e.modo === "texto" ? "texto" : "logotipo",
         });
       }
     }
@@ -99,6 +103,8 @@ export function logosSinPosicion(partidas: readonly Partida[]): LogoSinPosicion[
 
 /** Lo que dice el cierre, con el paso que lo arregla. */
 export function motivoSinPosicion(l: LogoSinPosicion): string {
+  if (l.tipo === "texto")
+    return `Falta elegir dónde va el texto ${l.nombre} (${l.descripcion}): en el estudio, arrástralo de la bandeja a la prenda.`;
   return `Falta elegir dónde va el logotipo ${l.nombre} (${l.descripcion}): en el estudio, 4.2 Dónde va.`;
 }
 
