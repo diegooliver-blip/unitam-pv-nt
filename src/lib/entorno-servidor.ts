@@ -203,6 +203,17 @@ export const entornoServidor = createServerOnlyFn((): EntornoServidor => {
   return memoria;
 });
 
+/** SÓLO LA LLAVE DEL MODELO DE LENGUAJE (v49, 2-dic). RENO y el lector de
+ * pedidos no dependen de Supabase, NT ni nada más: si otra pieza del entorno
+ * está rota (p. ej. SUPABASE_URL sin su SERVICE_ROLE_KEY en producción),
+ * `entornoServidor()` lanza y antes se llevaba a RENO y al lector con él. Aquí
+ * se lee la pareja de siempre (OPENAI_API_KEY + RENO_MODEL) sin validar lo
+ * demás. */
+export const llaveDeOpenAI = createServerOnlyFn((): EntornoServidor["openai"] => {
+  const llave = leer("OPENAI_API_KEY");
+  return llave ? { llave, modelo: leer("RENO_MODEL") } : null;
+});
+
 /** Para quien no puede funcionar sin la pieza: devuelve el valor o lanza
  * diciendo qué variables configurar. */
 export function requerida<K extends keyof EntornoServidor>(
