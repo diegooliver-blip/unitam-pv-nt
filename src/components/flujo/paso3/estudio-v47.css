@@ -467,3 +467,386 @@
 .estudio-editor.estudio-editor.estudio-editor[data-estudio="si"] > .estudio-ficha {
   display: none;
 }
+
+/* ── v51 · «TAMAÑO Y AJUSTES» UN SOLO VIDRIO (Diego, 2-dic: «cuando le doy click
+ * a MÁS OPCIONES el menú se desfasa todo… como que el menú blanco de versiones
+ * anteriores sigue ahí y sólo pusieron el menú negro sobre ese otro»).
+ * Medido antes (e2e v51): avisos crema (`--color-estimado-bg` de
+ * menu-de-tamano.css) y su letra café dentro del vidrio oscuro; «Cambiar o
+ * quitar» 3 px más ancho que su columna; «Más opciones» con la sangría y el
+ * tamaño de botón suelto de estudio-de-bordado.css; chips y precio sin
+ * repartirse en la columna. Aquí todo el panel lleva UNA receta: capas
+ * translúcidas de `--vidrio-menu-*`, letra clara, filas de ancho completo y
+ * «Más opciones» que se abre dentro de su columna con altura animada. */
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"] [data-testid="paso-4"] {
+  --v51-capa: var(--vidrio-menu-capa);
+  --v51-borde: var(--vidrio-menu-borde);
+  --v51-tinta: var(--vidrio-menu-tinta);
+  --v51-tinta-2: var(--vidrio-menu-tinta-2);
+  min-width: 0;
+  overflow-x: hidden;
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  :is(.menu-tam, .menu-tam__inspector, .menu-tam__inspector-izq, .menu-tam__inspector-der) {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+/* LA CAUSA DEL «SE DESFASA TODO»: estudio-de-bordado.css (§ dos columnas del
+ * 2026-10) dejaba la columna del tamaño en `grid-row: 3` y la derecha en
+ * `grid-row: 2 / span 2`. v47 volvió a hacer del inspector una cuadrícula y
+ * esas filas sobrevivieron: al abrir «Más opciones» crecía la fila 2 y empujaba
+ * el tamaño cientos de píxeles hacia abajo. Las dos columnas, en UNA fila. */
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .menu-tam__inspector {
+  grid-template-rows: auto;
+  grid-template-areas: none;
+  align-items: start;
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  :is(.menu-tam__inspector-izq, .menu-tam__inspector-der) {
+  grid-row: auto;
+}
+@media (min-width: 1200px) {
+  .estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+    [data-testid="paso-4"]
+    :is(.menu-tam__inspector-izq, .menu-tam__inspector-der) {
+    grid-row: 1;
+  }
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  :is(.menu-tam__num, .menu-tam__etiqueta, .menu-tam__libre-clase, .menu-tam__libre-campo) {
+  color: var(--v51-tinta-2);
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  :is(.menu-tam__monto, .menu-tam__medida) {
+  color: var(--v51-tinta);
+}
+
+/* Avisos: ámbar translúcido del vidrio, nunca la tarjeta crema del plano blanco. */
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  :is(.menu-tam__aviso, .menu-tam__libre-error) {
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid color-mix(in oklab, var(--vidrio-menu-aviso) 34%, transparent);
+  border-radius: var(--radius-control);
+  background: color-mix(in oklab, var(--vidrio-menu-aviso) 12%, transparent);
+  color: var(--vidrio-menu-aviso);
+  font-size: var(--font-size-sm);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .menu-tam__libre-error {
+  border-color: color-mix(in oklab, var(--vidrio-menu-peligro) 40%, transparent);
+  background: color-mix(in oklab, var(--vidrio-menu-peligro) 12%, transparent);
+  color: var(--vidrio-menu-peligro);
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .menu-tam__aviso
+  :is(summary, b, .menu-tam__num) {
+  color: inherit;
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  :is(.menu-tam__chip-fija, .menu-tam__precio) {
+  background: var(--v51-capa);
+  border: 1px solid var(--v51-borde);
+  color: var(--v51-tinta-2);
+}
+
+/* Las cabezas plegables («Cambiar o quitar», «Técnica», «Más opciones»): filas
+ * del ancho de su columna, la flecha adentro, 44 px de dedo, foco azure. */
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  :is(.menu-tam__plegable, .mas-opciones) {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--v51-capa);
+  box-shadow: inset 0 0 0 1px var(--v51-borde);
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  :is(.menu-tam__plegable, .mas-opciones)
+  > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border-radius: inherit;
+  color: var(--v51-tinta);
+  background: transparent;
+  transition: background-color var(--duration-instant) var(--ease-out-expo);
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  :is(.menu-tam__plegable, .mas-opciones)
+  > summary::after {
+  flex: none;
+  margin-left: auto;
+  border-color: var(--v51-tinta-2);
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  :is(.menu-tam__plegable, .mas-opciones)
+  > summary:hover {
+  background: var(--vidrio-menu-capa-activa);
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  :is(.menu-tam__plegable, .mas-opciones)
+  > summary:focus-visible {
+  outline: 2px solid var(--color-unitam-azure);
+  outline-offset: -2px;
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  :is(.menu-tam__plegable, .mas-opciones)
+  > summary
+  > * {
+  min-width: 0;
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .mas-opciones__resumen {
+  flex: 1 1 auto;
+  max-width: none;
+  color: var(--v51-tinta-2);
+  opacity: 1;
+}
+/* Lo de adentro: con sangría, en la columna, nunca más ancho que ella. */
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  :is(.menu-tam__plegable, .mas-opciones)
+  > :not(summary) {
+  margin: 0;
+  padding: 4px 12px 12px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .mas-opciones__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+/* Dentro de «Más opciones» la plegable anidada (Técnica) no dobla el vidrio. */
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .mas-opciones
+  .menu-tam__plegable {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--v51-borde);
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .mas-opciones
+  .menu-tam__plegable
+  > summary {
+  padding: 0 10px;
+}
+/* Abrir y cerrar con altura animada (el contenido del <details> crece de 0 a
+ * su alto); donde no hay soporte, abre de golpe. */
+@supports selector(::details-content) {
+  .estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+    [data-testid="paso-4"]
+    :is(.menu-tam__plegable, .mas-opciones) {
+    interpolate-size: allow-keywords;
+  }
+  .estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+    [data-testid="paso-4"]
+    :is(.menu-tam__plegable, .mas-opciones)::details-content {
+    block-size: 0;
+    overflow: clip;
+    opacity: 0;
+    transition:
+      block-size var(--duration-base) var(--ease-out-expo),
+      opacity var(--duration-base) var(--ease-out-expo),
+      content-visibility var(--duration-base) allow-discrete;
+  }
+  .estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+    [data-testid="paso-4"]
+    :is(.menu-tam__plegable, .mas-opciones)[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+}
+
+/* Técnica: chips que se reparten y bajan de renglón en el ancho de la columna. */
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .menu-tam__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .menu-tam__chip {
+  flex: 1 1 calc(50% - 6px);
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 10px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  line-height: 1.2;
+  border: 1px solid var(--v51-borde);
+  background: var(--v51-capa);
+  color: var(--v51-tinta-2);
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .menu-tam__chip[aria-pressed="true"] {
+  border-color: var(--color-unitam-azure);
+  background: var(--vidrio-menu-acento-capa);
+  color: var(--v51-tinta);
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .menu-tam__chip:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  :is(.menu-tam__chip, .menu-tam__mismo, .menu-tam__nota textarea):focus-visible {
+  outline: 2px solid var(--color-unitam-azure);
+  outline-offset: 2px;
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .menu-tam__precio {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 10px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-control);
+  overflow-wrap: anywhere;
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .menu-tam__mismo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 2px;
+  background: transparent;
+  color: var(--v51-tinta);
+  text-align: left;
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .menu-tam__mas-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  :is(.menu-tam__nota, .menu-tam__fast) {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  color: var(--v51-tinta);
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .menu-tam__fast {
+  flex-direction: row;
+  align-items: center;
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .menu-tam__nota
+  textarea {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  padding: 8px 10px;
+  border: 1px solid var(--vidrio-menu-filo);
+  border-radius: var(--radius-control);
+  background: var(--v51-capa);
+  color: var(--v51-tinta);
+  caret-color: var(--color-unitam-azure);
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .menu-tam__nota
+  textarea::placeholder {
+  color: var(--v51-tinta-2);
+  opacity: 0.7;
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .menu-tam__nota
+  small {
+  align-self: flex-end;
+}
+/* «Cambiar posición exacta» y las acciones del logotipo: dentro de la columna. */
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  :is(.estudio-cambiar-exacta, .estudio-subposicion, [data-testid="acciones-del-logotipo-tamano"]) {
+  max-width: 100%;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  [data-testid="acciones-del-logotipo-tamano"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+/* Medida fija (recodificación): el campo se lee como dato, no como un input roto. */
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .menu-tam__libre-campo
+  input:disabled {
+  border: 1px solid transparent;
+  background: var(--v51-capa);
+  font-size: var(--font-size-base);
+  cursor: default;
+}
+/* «cambiar posición exacta» es un enlace sobre el vidrio: letra clara siempre
+ * (en el teléfono heredaba la tinta oscura del plano blanco). */
+.estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .estudio-cambiar-exacta {
+  color: var(--v51-tinta);
+}
+@media (prefers-reduced-motion: reduce) {
+  .estudio-editor.estudio-editor.estudio-editor[data-estudio="si"]
+    [data-testid="paso-4"]
+    :is(.menu-tam__plegable, .mas-opciones)::details-content {
+    transition: none;
+  }
+}
