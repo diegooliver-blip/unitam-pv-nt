@@ -55,7 +55,11 @@
   --color-unitam-navy: #081d3e;
   --color-unitam-navy-ink: #050f22;
   --color-unitam-azure: #1979c3;
-  --font-family-display: "Playfair Display", Georgia, serif;
+  /* SIN PLAYFAIR (Diego, 2026-12-02: «elimina esa tipografía en toda la
+     plataforma… cámbiala por la de los botones»). Títulos y preguntas van en la
+     letra de los botones azules (Geist). El token se conserva para no tocar a
+     quien lo lee. */
+  --font-family-display: var(--font-family-base);
   /* Montserrat era la letra de cuerpo de unitam.com (2026-09-02), pero la
      plataforma nunca la cargó: la interfaz vive en Geist desde el rediseño y
      PRODUCT.md la fija como decisión de marca (D3, Diego, 2026-10-20). Este

@@ -3229,3 +3229,22 @@ NADA». Vio un logotipo de camisa sobre la bolsa del frente.
   unos segundos y dice en una línea lo que no tuvo posición equivalente («… no tiene Pecho izquierdo: ponlo a
   mano») sin bloquear. El interruptor de la revisión sigue igual. `lib/poner-en-las-otras.ts`,
   `paso3/PonerEnLasOtras.tsx`, eval `reglas-poner-en-todas`.
+
+## 2026-12-02 · v47 · Estudio limpio, sin Playfair e inicio con foto
+
+- **Sin Playfair en toda la plataforma.** Todo título, pregunta y nombre de prenda («Tamaño y ajustes», «CAMISA
+  CASUAL ML…») va en la letra de los botones azules (Geist). `--font-family-display` apunta a la base
+  (`packages/design-system/tokens.css`) y la serif ya no se descarga. Sustituye la «letra de marca» Playfair
+  (`font-marca`, D3 de PRODUCT.md y decisiones de octubre).
+- **Soltar en un punto verde vuelve a preguntar la posición exacta** (menú del punto donde cae el dedo).
+  Sustituye 2026-12-01 (noche) «al soltar se pone sola la principal»; «cambiar posición exacta» del panel se
+  queda para cambiarla después.
+- **Fuera «Poner en las otras N prendas» del estudio.** Sustituye la entrada del 2026-12-01 (noche); el copiado
+  sigue en el interruptor «Aplicar logotipo a todas las familias» de la revisión.
+- **Fuera la tira «PRENDA 1, 2, 3» con fotos del estudio**: un selector compacto «Prenda 1 de 3» (y la talla al
+  lado si hay varias). Las miniaturas de vistas de la izquierda (frente, espalda, mangas) se quedan. Sustituye
+  la tira del 2026-10-23/28.
+- **El estudio de bordado se siente como otra sala**: prenda más cerca, menos texto y botones, «Tamaño y ajustes»
+  bien dimensionado y usable, con más movimiento.
+- **Inicio («¿Ya es cliente o es la primera vez?») sin las 3 fotos de fondo azul**: media pantalla con una foto de
+  costurería en alta definición (de banco libre: Unsplash/Pixabay) como hero, con la esencia de UNITAM.
