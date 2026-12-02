@@ -1,4 +1,5 @@
 import { resaltarControl } from "@/lib/alarmas/ir";
+import { esRecargaDeLaPlataforma } from "@/lib/recarga-por-chunk";
 import { QueSigue } from "@/components/alertas/QueSigue";
 import { useEffect, useState } from "react";
 import { ArrowRight, TriangleAlert } from "lucide-react";
@@ -206,6 +207,8 @@ export function Paso3Bordado({
   useEffect(() => {
     if (!opciones.incluirLogo) return;
     const frenar = (ev: BeforeUnloadEvent) => {
+      /* La recarga por versión nueva ya guardó el borrador: sin caja. */
+      if (esRecargaDeLaPlataforma()) return;
       ev.preventDefault();
       ev.returnValue = "";
     };

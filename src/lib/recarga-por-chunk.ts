@@ -83,8 +83,20 @@ export function registrarVaciadoDelBorrador(f: Vaciado): () => void {
   };
 }
 
+/** ¿Es una recarga de la plataforma misma (versión nueva tras un deploy)?
+ *  La caja del navegador «¿Volver a cargar el sitio? Es posible que los cambios
+ *  no se guarden» (beforeunload del estudio, Paso3Bordado) NO debe salir en ese
+ *  caso: el borrador ya quedó guardado y la recarga regresa al mismo paso
+ *  (Diego, 2026-12-03: «me vuelve a decir lo de deseas volver a cargar el
+ *  sitio» al subir un logotipo). */
+let recargandoAProposito = false;
+export function esRecargaDeLaPlataforma(): boolean {
+  return recargandoAProposito;
+}
+
 /** Guarda el borrador pendiente (y sus imágenes) y recarga. */
 export async function recargarConBorradorGuardado(): Promise<void> {
+  recargandoAProposito = true;
   try {
     if (vaciado)
       await Promise.race([vaciado(), new Promise((r) => setTimeout(r, TOPE_DEL_VACIADO_MS))]);
