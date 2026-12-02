@@ -79,7 +79,10 @@ test("visor del bordado: abre a pantalla completa, acerca, mueve y cierra", asyn
   const escena = visor.locator(".visor-vistas__escena");
   const e = (await escena.boundingBox())!;
   await page.mouse.move(e.x + e.width / 2, e.y + e.height / 2);
+  /* Ctrl+rueda acerca; la rueda sola baja la página (DEFINIDO 2026-12-01). */
+  await page.keyboard.down("Control");
   await page.mouse.wheel(0, -200);
+  await page.keyboard.up("Control");
   await expect
     .poll(async () => Number(await visor.getAttribute("data-escala")))
     .toBeGreaterThan(escala);

@@ -85,6 +85,7 @@ test("v46: «Tamaño y ajustes» en esta pantalla", async ({ page }, info) => {
   await (await abrirTalla(page)).fill("25");
   await page.locator("button[data-bordar]").click();
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
+  if (DIR) await page.screenshot({ path: `${DIR}/${info.project.name}-paso1-tira.png` });
   const png = await artePng(page);
   await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', {
     name: "arte.png",
@@ -110,6 +111,70 @@ test("v46: «Tamaño y ajustes» en esta pantalla", async ({ page }, info) => {
     expect(m.panel.bottom - m.falta, "la hoja se alcanza entera").toBeLessThanOrEqual(
       m.barraTop + 2,
     );
+  /* SCROLL PROPIO (DEFINIDO 2026-12-01): en dos columnas el panel cabe ENTERO
+   * entre su tope y la barra, sin bajar la página; lo extra se desplaza dentro. */
+  if (m.barraTop && m.panel && m.innerW >= 1200) {
+    expect(m.panel.bottom, "el panel termina sobre la barra").toBeLessThanOrEqual(m.barraTop + 2);
+    if (m.panelScroll && m.panelScroll[0]! > m.panelScroll[1]! + 2)
+      expect(m.panelScroll[2], "lo extra se desplaza dentro").toMatch(/auto|scroll/);
+  }
+  /* «Atrás» no se encima con el «Zoom» de la prenda (hallazgo 14). */
+  const choque = await page.evaluate(() => {
+    const z = document
+      .querySelector('[data-testid="camara-de-la-prenda"]')
+      ?.getBoundingClientRect();
+    const bs = [...document.querySelectorAll<HTMLElement>(".estudio-acciones button")].filter(
+      (b) => b.offsetParent,
+    );
+    let max = 0;
+    for (const b of bs) {
+      const r = b.getBoundingClientRect();
+      if (!z) break;
+      const dx = Math.min(r.right, z.right) - Math.max(r.left, z.left);
+      const dy = Math.min(r.bottom, z.bottom) - Math.max(r.top, z.top);
+      if (dx > 0 && dy > 0) max = Math.max(max, Math.min(dx, dy));
+    }
+    return Math.round(max);
+  });
+  console.log(info.project.name, "CHOQUE zoom/atrás", choque);
+  expect(choque, "«Atrás» no tapa «Zoom»").toBeLessThanOrEqual(1);
+  /* RUEDA (DEFINIDO 2026-12-01): sola baja la página y no acerca; Ctrl+rueda acerca. */
+  if (!info.project.use.hasTouch) {
+    const sobre = await page.evaluate(() => {
+      const r = document.querySelector('[data-testid="camara-vista"]')!.getBoundingClientRect();
+      /* La tela, lejos del logotipo (pecho) y de las miniaturas de vistas. */
+      return { x: Math.round(r.left + r.width * 0.5), y: Math.round(r.top + r.height * 0.72) };
+    });
+    const pos = () =>
+      page.evaluate(() => {
+        let s: HTMLElement | null = document.querySelector(".estudio-editor");
+        while (s && !/(auto|scroll)/.test(getComputedStyle(s).overflowY)) s = s.parentElement;
+        return {
+          y: (s?.scrollTop ?? 0) + window.scrollY,
+          puede: s ? s.scrollHeight - s.clientHeight : 0,
+        };
+      });
+    await page.mouse.move(sobre.x, sobre.y);
+    const antes = await pos();
+    await page.mouse.wheel(0, 240);
+    await page.waitForTimeout(400);
+    const despues = await pos();
+    console.log(info.project.name, "RUEDA", JSON.stringify({ antes, despues }));
+    if (antes.puede > 4) expect(despues.y, "la rueda sola baja la página").toBeGreaterThan(antes.y);
+    await expect(page.getByTestId("camara-abrir"), "la rueda sola no acerca").toBeVisible();
+    await page.mouse.wheel(0, -240);
+    await page.waitForTimeout(300);
+    await page.keyboard.down("Control");
+    await page.mouse.wheel(0, -300);
+    await page.keyboard.up("Control");
+    await page.waitForTimeout(400);
+    await expect(page.getByTestId("camara-restablecer"), "Ctrl+rueda acerca").toBeVisible();
+    expect(
+      parseInt((await page.getByTestId("camara-restablecer").innerText()).replace(/\D/g, ""), 10),
+    ).toBeGreaterThan(100);
+    await page.getByTestId("camara-restablecer").click();
+    await page.waitForTimeout(300);
+  }
   await page.evaluate(() => {
     let s: HTMLElement | null = document.querySelector(".estudio-editor");
     while (s && !/(auto|scroll)/.test(getComputedStyle(s).overflowY)) s = s.parentElement;
