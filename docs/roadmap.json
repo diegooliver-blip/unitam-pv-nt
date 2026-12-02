@@ -912,6 +912,10 @@
     {
       "fecha": "2026-12-03T05:00:00-06:00",
       "texto": "v52 en producción (main f47c5c5d, deploy unitam-pv-app66xz9a; regreso: unitam-pv-rh5hn1rg8). «Tamaño y ajustes» con muchos logotipos: con 5 logos la lista de renglones de 64 px llenaba el panel y Alto/Ancho quedaban en y=707, bajo la barra; la bandeja de arriba desbordaba la página a lo ancho. Ahora fila de fichas deslizable, bandeja de miniaturas, Alto/Ancho en y=459 a 1536×730 (dentro del panel) y grandes también en iPad. e2e v52 (1536, 1080, 1920) en verde local y en producción; arrastre (v66, v98, v69) sin regresión."
+    },
+    {
+      "fecha": "2026-12-03T08:00:00-06:00",
+      "texto": "v53 en producción (main b38bfe2a, deploy unitam-pv-2lz4w7s16; regreso: unitam-pv-app66xz9a). La caja «¿Volver a cargar el sitio?» salía porque la recarga automática por versión nueva chocaba con el beforeunload del bordado; la recarga de la plataforma ya no la enseña (el borrador está guardado). Casillas de talla ~14 % más chicas sin desplazar; las 3 maneras de traer un logotipo como tarjetas. Pendiente en rama v53/texto-a-la-bandeja (9e67e97d, sin subir a producción): el texto nuevo va a la bandeja y se arrastra; en la filipina sólo cabe 1 texto donde antes cabían 2 (revisar si es regla correcta o regresión). Servidor 172.16.0.17:50797: Diego confirmó que el pedido sí se levantó."
     }
   ]
 }
