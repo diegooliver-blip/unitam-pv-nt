@@ -18,5 +18,6 @@ export default {
     trace: "off" as const,
     baseURL: process.env["REPRO_URL"] ?? "http://localhost:8110",
   },
-  projects: [vp("1536x730", 1536, 730), vp("390x844", 390, 844, true)],
+  /* Las tres pantallas medidas a mano (v46): la tarjeta entera sin desplazar. */
+  projects: [vp("1536x698", 1536, 698), vp("1366x650", 1366, 650), vp("390x844", 390, 844, true)],
 };

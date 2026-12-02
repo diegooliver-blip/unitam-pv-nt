@@ -3214,6 +3214,13 @@ NADA». Vio un logotipo de camisa sobre la bolsa del frente.
   bandeja «Siguiente» aparte ni botones duplicados («Sí, continuar al estudio» = «Siguiente: dónde va»), y
   «+ Agregar otro logotipo» en un solo lugar. Ningún contenido queda debajo de la barra. Ajusta 2026-11-14
   «Siguiente siempre a la vista» (sigue a la vista, ahora dentro de la barra) y los botones del 15/23/24-oct.
+- **La tarjeta cabe entera sin desplazar** (1536×698, 1366×650, 390×844): la pantalla se titula «Así quedó tu
+  logotipo» («Arreglo del logotipo» sólo tras [Corregir]); sin la franja «Arte del cliente» ni la tira de
+  posiciones encima; imagen con alto máximo relativo a la pantalla, hilos en una fila, cargo en una línea;
+  «Quitar este arte» pequeño dentro de la tarjeta y sigue preguntando antes de borrar.
+- **Logotipos en lote**: si llegan 2 o más a la vez (QR o varios archivos de esta tablet, hasta 8), se ven
+  todos en una rejilla con un solo [Usar todos] y [Corregir] por tarjeta; [Usar todos] lleva al estudio con
+  todos en la tira. Un [Corregir] de uno en espera lo marca y el lote se detiene en su tarjeta.
 - **«Poner en las otras N prendas» en el estudio.** En cuanto la prenda que se edita tiene un logotipo puesto y
   el pedido tiene otras prendas sin él, arriba del estudio (bajo la tira de prendas) sale la acción de un toque
   con las miniaturas de esas prendas. Es la MISMA escritura que el interruptor «Aplicar logotipo a todas las

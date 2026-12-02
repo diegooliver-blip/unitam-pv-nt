@@ -17,10 +17,16 @@ import { urlArteLogo, nombreDeLogo } from "@/lib/logos-norte-url";
  * cambió de cada uno está contado en la cabecera de su archivo. */
 import { DeDondeSale } from "@/components/erp/bordado/DeDondeSale";
 import {
+  activarLote,
+  alLlegarALaCola,
   cuantasEnLaCola,
   hayRelevoVivo,
+  loteActivo,
+  marcarParaRevisar,
   ponerEnLaCola,
+  seRevisa,
   tomarDeLaCola,
+  verLaCola,
   type LlegadaDelCelular,
 } from "@/lib/relevo-del-pedido";
 import { LlegaDelCelular } from "@/components/erp/bordado/LlegaDelCelular";
@@ -29,7 +35,7 @@ import { LlegaDelCelular } from "@/components/erp/bordado/LlegaDelCelular";
  * que confirmar para seguir; corregir es un enlace. */
 import { EstacionDeBordado } from "@/components/erp/bordado/portal/automatico/EstacionDeBordado";
 import { marca41 } from "@/lib/tiempos/reloj-4-1";
-import { TarjetaDelLogotipo } from "./TarjetaDelLogotipo";
+import { LoteDeLogotipos, TarjetaDelLogotipo } from "./TarjetaDelLogotipo";
 import {
   ResultadoDelLogotipo,
   type ImagenParaElNT,
@@ -106,6 +112,7 @@ export function Logo({
   onRetener,
   onAlTamano,
   onAvanceEnPantalla,
+  onTarjetaEnPantalla,
   saludados,
   mapaLeido,
   setMapaLeido,
@@ -232,6 +239,9 @@ export function Logo({
   /** Avisa si el resultado del logo o Hilos están a la vista: mientras lo
    *  están, el «Siguiente» de la barra del sub-paso se esconde. */
   onAvanceEnPantalla?: (hayBotonPropio: boolean) => void;
+  /** v46: avisa si la tarjeta «Así quedó» (o la rejilla del lote) está a la
+   *  vista: la pantalla se titula «Así quedó tu logotipo» y la tira se aparta. */
+  onTarjetaEnPantalla?: (aLaVista: boolean) => void;
 }) {
   /* La sucursal decide la tasa de IVA, y la tasa decide lo que se le dice al
    * cliente que cuesta la digitalización. 16 % nacional, 8 % en frontera. */
@@ -563,6 +573,9 @@ export function Logo({
   enRevision.current = delCelular;
   /* La cola vive fuera de React: esto repinta la cuenta al llegar otra. */
   const [, setEnCola] = useState(0);
+  /* Y también lo que entra sin pasar por el QR montado (varios archivos de
+   * esta tablet, o el QR que sigue vivo detrás de la tarjeta). */
+  useEffect(() => alLlegarALaCola(() => setEnCola((n) => n + 1)), []);
   /* LA SECCIÓN DE HILOS (pedido de Diego): se abre con «Continuar» del
    * resultado, encima y reteniendo la entrevista; su «Continuar» suelta. */
   const [seccionHilos, setSeccionHilos] = useState(false);
@@ -1320,6 +1333,58 @@ export function Logo({
     });
   };
   useEffect(() => () => hdAlSalir.current(), []);
+  /* v46 · LA TARJETA A LA VISTA (y con ella, el lote). */
+  const tarjetaLista = Boolean(
+    auto &&
+    recepcion &&
+    auto.alResultado &&
+    auto.resultado &&
+    el.logo &&
+    auto.resultado.estado !== "volver-a-tomar" &&
+    !auto.propuesta,
+  );
+  const avisarTarjeta = useRef(onTarjetaEnPantalla);
+  avisarTarjeta.current = onTarjetaEnPantalla;
+  useEffect(() => {
+    avisarTarjeta.current?.(tarjetaLista);
+  }, [tarjetaLista]);
+  useEffect(() => () => avisarTarjeta.current?.(false), []);
+  /** [Usar]: el logotipo queda en su cajón, listo para arrastrar. */
+  const usarEste = () => {
+    marca41("usar");
+    setRecepcion(false);
+    hilosDesdeArreglo.current = false;
+    soltar();
+  };
+  /** [Usar todos] / [Usar] dentro del lote: éste se usa y, si quedan en la
+   *  cola, el siguiente cajón lo toma y se usa solo; al vaciarse, al estudio. */
+  const seguirElLote = () => {
+    usarEste();
+    if (cuantasEnLaCola() > 0 && onAgregarOtro) {
+      activarLote(true);
+      onAgregarOtro();
+    } else {
+      activarLote(false);
+      onAlTamano?.();
+    }
+  };
+  /* EL LOTE SIGUE SOLO: la tarjeta de un logotipo que vino de la cola con
+   * [Usar todos] ya tocado se usa sin volver a preguntar, salvo el marcado con
+   * [Corregir], que se detiene en su tarjeta. Si no salió (otra foto), el lote
+   * se detiene ahí. */
+  useEffect(() => {
+    if (!loteActivo() || !auto?.alResultado) return;
+    if (!tarjetaLista) {
+      if (auto.resultado?.estado === "volver-a-tomar" || auto.propuesta) activarLote(false);
+      return;
+    }
+    if (seRevisa(auto.foto)) {
+      marcarParaRevisar(auto.foto, false);
+      return;
+    }
+    seguirElLote();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sólo cuando la tarjeta queda lista
+  }, [tarjetaLista, auto?.alResultado]);
   /** La vista del camino automático: la estación y, al terminar, el resultado. */
   const vistaAutomatica =
     auto && recepcion ? (
@@ -1331,34 +1396,66 @@ export function Logo({
         !auto.propuesta ? (
           /* UNA SOLA TARJETA POR LOGOTIPO (Diego, 2026-12-01 noche): [Usar]
            * va directo al estudio; [Corregir] abre el arreglo (recorte,
-           * fondo, hilos). Sustituye resultado → arreglo → estudio de hilos. */
-          <TarjetaDelLogotipo
-            imagen={
-              /* El arte del pedido (lo que se borda y viaja al NT), con «tal
-               * cual» ya aplicado; mientras no se escribe, el recorte. */
-              (el.arteDelCliente && el.logoNombre.startsWith("data:") ? el.logoNombre : null) ??
-              alNt.png ??
-              auto.resultado.recorte ??
-              auto.resultado.recortada ??
-              auto.foto
-            }
-            mapa={mapaLeido}
-            cargo={
-              el.arteDelCliente
-                ? `Digitalización ${formatoMXN(cargoDigitalizacionConIva(sucursalDelPedido))} con IVA`
-                : null
-            }
-            enCola={cuantasEnLaCola()}
-            onUsar={() => {
-              marca41("usar");
-              setRecepcion(false);
-              hilosDesdeArreglo.current = false;
-              soltar();
-              onAlTamano?.();
-            }}
-            onCorregir={() => setRecepcion(false)}
-            onAgregarOtro={onAgregarOtro}
-          />
+           * fondo, hilos). Sustituye resultado → arreglo → estudio de hilos.
+           * Con más en la cola (y sin lote en curso): la rejilla del lote. */
+          cuantasEnLaCola() > 0 && !loteActivo() && onAgregarOtro ? (
+            <LoteDeLogotipos
+              primero={
+                (el.arteDelCliente && el.logoNombre.startsWith("data:") ? el.logoNombre : null) ??
+                alNt.png ??
+                auto.resultado.recorte ??
+                auto.resultado.recortada ??
+                auto.foto
+              }
+              mapa={mapaLeido}
+              cargo={
+                el.arteDelCliente
+                  ? `Digitalización ${formatoMXN(cargoDigitalizacionConIva(sucursalDelPedido))} con IVA`
+                  : null
+              }
+              enEspera={verLaCola().map((x) => ({
+                dataUrl: x.dataUrl,
+                nombre: x.nombre,
+                revisar: seRevisa(x.dataUrl),
+              }))}
+              onUsarTodos={seguirElLote}
+              onCorregirPrimero={() => setRecepcion(false)}
+              onCorregirEnEspera={(d) => {
+                marcarParaRevisar(d, !seRevisa(d));
+                setEnCola((n) => n + 1);
+              }}
+            />
+          ) : (
+            <TarjetaDelLogotipo
+              imagen={
+                /* El arte del pedido (lo que se borda y viaja al NT), con «tal
+                 * cual» ya aplicado; mientras no se escribe, el recorte. */
+                (el.arteDelCliente && el.logoNombre.startsWith("data:") ? el.logoNombre : null) ??
+                alNt.png ??
+                auto.resultado.recorte ??
+                auto.resultado.recortada ??
+                auto.foto
+              }
+              mapa={mapaLeido}
+              cargo={
+                el.arteDelCliente
+                  ? `Digitalización ${formatoMXN(cargoDigitalizacionConIva(sucursalDelPedido))} con IVA`
+                  : null
+              }
+              enCola={cuantasEnLaCola()}
+              onUsar={() => {
+                if (loteActivo()) return seguirElLote();
+                usarEste();
+                onAlTamano?.();
+              }}
+              onCorregir={() => {
+                activarLote(false);
+                setRecepcion(false);
+              }}
+              onAgregarOtro={onAgregarOtro}
+              onQuitar={pedirQuitarArte}
+            />
+          )
         ) : auto.alResultado && auto.resultado ? (
           <ResultadoDelLogotipo
             {...auto.resultado}
@@ -1568,6 +1665,26 @@ export function Logo({
    * pesado tardan segundos en la tablet; mientras, la burbuja lo dice y no se
    * deja elegir otro. Si en `TOPE_DE_ARCHIVO_MS` no abrió, se dice por qué. */
   const [leyendoArchivo, setLeyendoArchivo] = useState(false);
+  /* VARIOS ARCHIVOS DE ESTA TABLET (v46, lote): el primero entra como uno
+   * solo; los demás (hasta 8 en total, como la página del celular) esperan en
+   * la cola del pedido y se ven en la rejilla del lote. */
+  async function variosDeLaTablet(fs: readonly File[]) {
+    const [primero, ...resto] = fs.slice(0, 8);
+    if (!primero) return;
+    const m = await import("@/lib/entrada-de-imagen");
+    const lector = Promise.all(
+      resto.map((f) =>
+        m
+          .normalizarImagen(f, undefined, m.LADO_DEL_RELEVO)
+          .then((n) => ({ dataUrl: n.dataUrl, nombre: f.name }))
+          .catch(() => null),
+      ),
+    ).then((xs) => {
+      for (const x of xs) if (x) ponerEnLaCola(x);
+    });
+    await Promise.all([lector, desdeArchivo(primero)]);
+  }
+
   async function desdeArchivo(f: File | undefined) {
     if (!f || leyendoArchivo) return;
     marca41("archivo");
@@ -1773,7 +1890,12 @@ export function Logo({
     return (
       <div>
         {dialogoQuitar}
-        <div className="pop-in flex items-center gap-2.5 rounded-xl border border-success bg-success/10 px-3 py-2.5">
+        {/* v46: con la tarjeta a la vista la franja no se pinta: «Quitar este
+         * arte» vive en la tarjeta (pequeño, y pregunta). */}
+        <div
+          hidden={tarjetaLista}
+          className="pop-in flex items-center gap-2.5 rounded-xl border border-success bg-success/10 px-3 py-2.5"
+        >
           {src ? (
             <img
               /* La miniatura es la imagen elegida, no siempre «dejamos». */
@@ -2015,6 +2137,10 @@ export function Logo({
         onDeLaTablet={(f) => {
           if (f) dejarElQr();
           void desdeArchivo(f);
+        }}
+        onVariosDeLaTablet={(fs) => {
+          dejarElQr();
+          void variosDeLaTablet(fs);
         }}
         noSePudoLeer={noSeLeyoArchivo}
         leyendoArchivo={leyendoArchivo}
