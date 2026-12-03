@@ -18,7 +18,7 @@ import {
  *    15 s del connectionTimeout por cada tap. Pasado el enfriamiento deja pasar
  *    UNA prueba (medio abierto); si contesta, se cierra.
  *  - `LimiteDePeticiones`: ventana fija por IP. La tablet hace ~20 GET al
- *    abrir una prenda; el tope (240/min por omisión) solo frena un bucle.
+ *    abrir una prenda; el tope (`topeDeGetPorMinuto`, 3000/min) solo frena un bucle.
  *
  * DEPURAR: GET /erp/health → `datos.circuito` y `datos.porSp`.
  */
@@ -190,11 +190,24 @@ export function ejecutorResiliente(
   };
 }
 
+/** EL TOPE DE GET POR MINUTO Y POR EQUIPO (V8, 2026-12-03). Eran 240 fijos y
+ *  una sola persona levantando un pedido los pasaba: cada pantalla del catálogo
+ *  pide ~40 artículos y cada búsqueda de logotipos 8 imágenes, todo por `/erp/`.
+ *  Pasado el tope TODO contestaba 429 el resto del minuto, también las
+ *  posiciones del estudio de bordado (la prenda sin puntos verdes). El tope
+ *  sólo existe para frenar un bucle: 3000 por omisión (50 por segundo) y
+ *  `ERP_BRIDGE_GET_POR_MINUTO` para cambiarlo sin recompilar (mínimo 240). */
+export const GET_POR_MINUTO_POR_OMISION = 3000;
+export function topeDeGetPorMinuto(env: Record<string, string | undefined> = process.env): number {
+  const n = Number((env["ERP_BRIDGE_GET_POR_MINUTO"] ?? "").trim());
+  return Number.isFinite(n) && n >= 240 ? Math.floor(n) : GET_POR_MINUTO_POR_OMISION;
+}
+
 /** Ventana fija por IP: `maximo` peticiones cada `ventanaMs`. */
 export class LimiteDePeticiones {
   private readonly cuentas = new Map<string, { desde: number; n: number }>();
   constructor(
-    private readonly maximo = 240,
+    private readonly maximo = topeDeGetPorMinuto(),
     private readonly ventanaMs = 60_000,
     private readonly reloj: () => number = Date.now,
   ) {}

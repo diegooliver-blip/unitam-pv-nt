@@ -57,7 +57,7 @@ import {
  * un tramo de subdominio sin puntos, para las vistas previas de Vercel, cuyo dominio
  * cambia en cada despliegue); preflight de
  * otro origen → 403. gzip si el cliente lo acepta. 429 si una IP pasa de
- * 240 GET/min. `?fresco=1` en articulo, productos y cliente salta la caché.
+ * `topeDeGetPorMinuto` GET/min (3000). `?fresco=1` en articulo, productos y cliente salta la caché.
  * Ver bridge/README.md.
  */
 
