@@ -148,7 +148,7 @@ Todo sale por `respuesta(esquema)` → Zod; lo que no cumple, 502 con el campo.
   se sirve el snapshot (o 503) al instante, con `X-Erp-Aviso`. Luego deja pasar una prueba.
 - **gzip** si el cliente manda `Accept-Encoding: gzip` (respuestas ≥ 1 KB).
 - **Seguridad**: llave en todo (ver «API v1»); solo GET salvo el flete; preflight de un origen fuera de `ERP_BRIDGE_ORIGENES` → 403;
-  429 si una IP pasa de 240 GET/min; el 404 no repite la ruta; los logs registran
+  429 si una IP pasa del tope de GET/min (3000; `ERP_BRIDGE_GET_POR_MINUTO`); el 404 no repite la ruta; los logs registran
   `/erp/cliente/:clave` y `/erp/articulo/:sku`, nunca la clave ni la búsqueda.
 
 Medición en vivo (camisa, `idTipoPrenda=13`, vista frente, 13 632 medidas, 33 tallas):

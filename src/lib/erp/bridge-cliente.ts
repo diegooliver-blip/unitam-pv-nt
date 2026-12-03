@@ -806,6 +806,9 @@ if (typeof window !== "undefined" && bridge.activo) {
   document.addEventListener("visibilitychange", alVolver);
 }
 
+/** Esperas entre reintentos de una consulta fallida (≈1 min en total). */
+export const REINTENTOS_DE_CONSULTA_MS: readonly number[] = [1500, 3000, 6000, 12000, 20000, 20000];
+
 function useConsulta<T>(
   llave: string | null,
   f: () => Promise<DelErp<T> | null>,
@@ -819,11 +822,23 @@ function useConsulta<T>(
   useEffect(() => {
     if (!llave || !bridge.activo) return;
     let vivo = true;
-    const id = setTimeout(() => {
-      void consultar(llave, f, volatil ? EDAD_MAXIMA_VOLATIL_MS : undefined).then(
-        (r) => vivo && setEstado({ llave, r }),
-      );
-    }, esperaMs);
+    let id: ReturnType<typeof setTimeout>;
+    /* UNA CONSULTA QUE FALLA SE VUELVE A PEDIR SOLA (V8, 2026-12-03). Antes un
+     * solo tropiezo (429, tiempo agotado, un corte de red de segundos) dejaba
+     * el dato en `null` hasta salir y volver a entrar a la pantalla: en el
+     * estudio de bordado eso eran las posiciones —los puntos verdes— perdidas.
+     * Ahora, mientras la pantalla siga abierta, se reintenta con espera
+     * creciente; la copia local se sigue enseñando entre intentos. */
+    const pedir = (intento: number) => {
+      void consultar(llave, f, volatil ? EDAD_MAXIMA_VOLATIL_MS : undefined).then((r) => {
+        if (!vivo) return;
+        setEstado({ llave, r });
+        const fallo = !r || r.copiaLocal;
+        if (fallo && intento < REINTENTOS_DE_CONSULTA_MS.length)
+          id = setTimeout(() => pedir(intento + 1), REINTENTOS_DE_CONSULTA_MS[intento]);
+      });
+    };
+    id = setTimeout(() => pedir(0), esperaMs);
     return () => {
       vivo = false;
       clearTimeout(id);

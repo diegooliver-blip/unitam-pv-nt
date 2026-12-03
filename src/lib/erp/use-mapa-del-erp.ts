@@ -135,7 +135,16 @@ export function useMapaDelErp(
           }
         : null;
     };
-    if (!conDatos.some((v) => v.datos.regiones.length > 0))
+    /* EL MAPA NUNCA SE QUEDA A MEDIAS (V8, 2026-12-03: «no salen los puntos
+     * verdes» en el servidor de IIS). Si la consulta de UNA vista no llegó
+     * —429 del bridge, tiempo agotado, la red de la sucursal— y las otras sí,
+     * las filas salían sólo de las vistas que contestaron: con el frente caído
+     * la prenda se quedaba SIN un solo punto verde y no había dónde soltar el
+     * bordado. Mientras falte la respuesta de alguna vista consultada se usa la
+     * copia completa (la misma de «sin ERP»); al llegar todas, el ERP vivo. */
+    const esperadas = Math.min(vistas.length, VISTAS_MAXIMAS);
+    const incompleto = respuestas.slice(0, esperadas).some(([v, r]) => !!v && !r);
+    if (incompleto || !conDatos.some((v) => v.datos.regiones.length > 0))
       return {
         filas: copia,
         origen: null,

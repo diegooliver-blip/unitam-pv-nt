@@ -5,7 +5,7 @@ import type { AddressInfo } from "node:net";
 import { crearServidor, ipDelCliente } from "../../bridge/servidor";
 import { crearServicio } from "../../bridge/servicio";
 import { EjecutorSimulado } from "../../bridge/simulado";
-import { LimiteDePeticiones } from "../../bridge/resiliencia";
+import { LimiteDePeticiones, topeDeGetPorMinuto } from "../../bridge/resiliencia";
 
 /* LA IP DEL LÍMITE DETRÁS DE IIS+ARR (v7, 2026-12-02). Toda tablet llegaba
  * como 127.0.0.1 y compartía un cubo de 240 GET/min → 429 con 2–3 tablets.
@@ -62,6 +62,20 @@ const a2 = await get("10.0.0.1");
 comprobar("dos tablets (XFF distintos) = cubos distintos", a1 !== 429 && b1 !== 429, `${a1}/${b1}`);
 comprobar("la misma tablet pasa su tope → 429", a2 === 429);
 comprobar("/erp/salud-escritura sin pool de escritura (simulado) → 503", a1 === 503, String(a1));
+
+/* V8 (2026-12-03): 240 GET/min los pasaba UNA persona levantando un pedido y el
+ * 429 dejaba la prenda sin puntos verdes. El tope por omisión es 3000 y se
+ * cambia con ERP_BRIDGE_GET_POR_MINUTO (nunca por debajo de 240). */
+comprobar("tope por omisión = 3000 GET/min", topeDeGetPorMinuto({}) === 3000);
+comprobar(
+  "ERP_BRIDGE_GET_POR_MINUTO lo cambia",
+  topeDeGetPorMinuto({ ERP_BRIDGE_GET_POR_MINUTO: "6000" }) === 6000,
+);
+comprobar(
+  "un valor roto o menor a 240 no baja el tope",
+  topeDeGetPorMinuto({ ERP_BRIDGE_GET_POR_MINUTO: "10" }) === 3000 &&
+    topeDeGetPorMinuto({ ERP_BRIDGE_GET_POR_MINUTO: "abc" }) === 3000,
+);
 servidor.closeAllConnections();
 await new Promise<void>((r) => servidor.close(() => r()));
 

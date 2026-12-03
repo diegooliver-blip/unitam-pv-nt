@@ -3316,3 +3316,11 @@ NADA». Vio un logotipo de camisa sobre la bolsa del frente.
   y una línea de ayuda; sustituyen los círculos grandes de v48.
 - **Un texto nuevo no pregunta posición**: va a la bandeja junto a los logotipos y se arrastra a la prenda; sobre un
   logotipo ofrece sólo las posiciones de texto que le corresponden (en curso al cerrar v53).
+
+## 2026-12-03 · V8 · Los puntos verdes nunca faltan en el servidor
+
+- **El estudio de bordado nunca se queda sin puntos verdes** (Diego, 3-dic: «no muestra los puntos verdes… ya no
+  me deja ni soltar el bordado»). Si el ERP no contesta las posiciones de alguna vista, la prenda enseña los puntos
+  de la copia completa y la consulta se vuelve a pedir sola; al llegar, pasa a los del ERP vivo.
+- **El bridge no corta a quien levanta un pedido**: el tope de consultas por equipo sube de 240 a 3000 por minuto
+  (`ERP_BRIDGE_GET_POR_MINUTO`).
