@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  UNITAM PV-NT en IIS: IIS es el PROXY INVERSO; la aplicacion corre en Node.
+  ESTE ARCHIVO LO GENERA instalar\instalar-todo.ps1 (desde instalar\web.config.plantilla)
+  con los puertos elegidos. Si lo editas a mano, el siguiente INSTALAR lo reemplaza.
+
+    /erp/...      ->  {{DESTINO_BRIDGE}}/erp/...   (bridge del ERP)
+    todo lo demas ->  http://127.0.0.1:{{PUERTO_WEB}}/...   (aplicacion web)
+
+  Solo afecta a ESTE sitio. Requiere URL Rewrite 2.1 y ARR 3.0 con el proxy encendido.
+  {UNENCODED_URL} lleva la ruta y la consulta tal cual llegaron.
+-->
+<configuration>
+  <system.webServer>
+    <rewrite>
+      <rules>
+        <rule name="UNITAM bridge del ERP" stopProcessing="true">
+          <match url="^erp/" />
+          <action type="Rewrite" url="{{DESTINO_BRIDGE}}{UNENCODED_URL}" appendQueryString="false" logRewrittenUrl="true" />
+        </rule>
+        <rule name="UNITAM aplicacion web" stopProcessing="true">
+          <match url=".*" />
+          <action type="Rewrite" url="http://127.0.0.1:{{PUERTO_WEB}}{UNENCODED_URL}" appendQueryString="false" />
+        </rule>
+      </rules>
+    </rewrite>
+    <security>
+      <requestFiltering allowDoubleEscaping="true">
+        <!-- Fotos de logotipos, PDF y el pedido con sus imagenes: hasta 100 MB. -->
+        <requestLimits maxAllowedContentLength="104857600" maxUrl="8192" maxQueryString="8192" />
+      </requestFiltering>
+    </security>
+    <!-- Los errores los contesta la aplicacion, no las paginas de IIS. -->
+    <httpErrors existingResponse="PassThrough" />
+    <!-- Node ya comprime; IIS no vuelve a comprimir lo que reenvia. -->
+    <urlCompression doStaticCompression="false" doDynamicCompression="false" />
+  </system.webServer>
+</configuration>

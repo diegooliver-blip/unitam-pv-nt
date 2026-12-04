@@ -181,7 +181,9 @@ export function crearRutaAlBridge(op: OpcionesDeRuta) {
      *  no se decide, la local si hay (lo de siempre en la PC del bridge) o la
      *  recordada. */
     baseParaImagen(): string | null {
-      const r = elegida ?? recordada() ?? (local ? "local" : puente ? "puente" : null);
+      /* Lo recordado sólo vale si el puente existe en ESTE paquete. */
+      const r =
+        elegida ?? (puente ? recordada() : null) ?? (local ? "local" : puente ? "puente" : null);
       return r ? baseDe(r) : null;
     },
     hayPuente: puente !== null,
@@ -189,6 +191,12 @@ export function crearRutaAlBridge(op: OpcionesDeRuta) {
 }
 
 export type RutaAlBridge = ReturnType<typeof crearRutaAlBridge>;
+
+/** ¿La base del bridge es del mismo sitio (relativa: «/.», «/», «./»)? */
+export function esBaseDelMismoSitio(base: string | undefined): boolean {
+  const b = (base ?? "").trim();
+  return b !== "" && !/^[a-z][a-z0-9+.-]*:\/\//i.test(b);
+}
 
 /** El puente se usa sólo en el navegador y sólo si hay bridge local configurado
  *  (modo `directo`). Con `VITE_ERP_PUENTE=0` se apaga (vuelve el comportamiento
@@ -198,6 +206,14 @@ export function basePuenteDelEntorno(
   hayLocal: boolean,
 ): string | null {
   if (!hayLocal) return null;
+  /* EN EL SERVIDOR DE UNITAM NO HAY PUENTE (V8, 2026-12-03). Si el bridge va por
+   * el MISMO sitio (`VITE_ERP_BRIDGE_URL="/."`, IIS lo reenvía), no existe «otra
+   * laptop»: el puente de Vercel ahí contesta 503 «sin túnel». Con puente, un
+   * solo ping de más de 2.5 s (la página cargando, el Wi-Fi) fijaba la tablet
+   * 12 h a esa ruta muerta: todo el ERP en 503, el estudio sin puntos verdes y
+   * los pedidos al buzón, aunque se recargara la página. Reproducido contra
+   * 172.16.0.17:50797. Una base relativa nunca lleva puente. */
+  if (esBaseDelMismoSitio(env["VITE_ERP_BRIDGE_URL"])) return null;
   const v = (env["VITE_ERP_PUENTE"] ?? "").trim().toLowerCase();
   if (v === "0" || v === "false" || v === "no") return null;
   return RUTA_DEL_PUENTE;

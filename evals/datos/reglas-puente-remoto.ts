@@ -11,7 +11,12 @@ import {
   urlDelTunelEnTexto,
   urlDeTunelValida,
 } from "@/lib/erp/puente-remoto";
-import { crearRutaAlBridge, ErrorDeRuta } from "@/lib/erp/ruta-al-bridge";
+import {
+  basePuenteDelEntorno,
+  crearRutaAlBridge,
+  ErrorDeRuta,
+  esBaseDelMismoSitio,
+} from "@/lib/erp/ruta-al-bridge";
 import { olvidarRegistroDelPuente, puertaDelPuente } from "@/server/erp/puente";
 
 let fallas = 0;
@@ -248,6 +253,48 @@ await (async () => {
   });
   await ruta5.pedir("/erp/health");
   ok(ruta5.vigente() === "local", "sin puente: igual que antes");
+
+  /* V8 (2026-12-03) · EN EL SERVIDOR DE UNITAM NO HAY PUENTE. Con el bridge por
+   * el mismo sitio (`/.`, IIS lo reenvía) un ping lento fijaba la tablet 12 h
+   * al puente, que ahí contesta 503: todo el ERP caído y el estudio sin puntos
+   * verdes aunque se recargara. Una base relativa nunca lleva puente. */
+  ok(
+    esBaseDelMismoSitio("/.") && esBaseDelMismoSitio("/") && esBaseDelMismoSitio("./"),
+    "base relativa = mismo sitio",
+  );
+  ok(
+    !esBaseDelMismoSitio("http://127.0.0.1:8787") && !esBaseDelMismoSitio(""),
+    "URL completa o vacía no lo es",
+  );
+  ok(
+    basePuenteDelEntorno({ VITE_ERP_BRIDGE_URL: "/." }, true) === null,
+    "bridge por el mismo sitio: sin puente",
+  );
+  ok(
+    basePuenteDelEntorno({ VITE_ERP_BRIDGE_URL: "http://127.0.0.1:8787" }, true) !== null,
+    "bridge en 127.0.0.1: con puente (como antes)",
+  );
+  /* Una tablet que YA quedó fijada al puente (V7) se cura sola con el paquete nuevo. */
+  const fijada = {
+    getItem: () => JSON.stringify({ ruta: "puente", al: Date.now() }),
+    setItem: () => {},
+  };
+  const pedidasV8: string[] = [];
+  const ruta6 = crearRutaAlBridge({
+    local: "/.",
+    puente: basePuenteDelEntorno({ VITE_ERP_BRIDGE_URL: "/." }, true),
+    fetch: (async (u: RequestInfo | URL) => {
+      pedidasV8.push(String(u));
+      return new Response("{}", { status: 200 });
+    }) as typeof fetch,
+    almacen: fijada,
+  });
+  await ruta6.pedir("/erp/posiciones");
+  ok(
+    ruta6.vigente() === "local" && pedidasV8.every((u) => !u.includes("/api/puente")),
+    "tablet fijada al puente: vuelve al bridge del sitio",
+  );
+  ok(ruta6.baseParaImagen() === "/.", "y sus imágenes también");
 })();
 
 if (fallas) {

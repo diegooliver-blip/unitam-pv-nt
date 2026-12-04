@@ -11,3 +11,9 @@
 *.pdf binary
 *.woff2 binary
 graphify-out/graph.json merge=graphify
+
+# Instalador de IIS: lo corre Windows (PowerShell 5.1 y cmd.exe), con CRLF.
+instalador-iis/**/*.ps1 text eol=crlf
+instalador-iis/**/*.cmd text eol=crlf
+instalador-iis/*.cmd text eol=crlf
+instalador-iis/**/*.plantilla text eol=crlf

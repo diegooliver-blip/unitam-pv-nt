@@ -1,4 +1,7 @@
 import {
+  CAIDA_LARGA_MS,
+  crearVigiaDeRegreso,
+  ErrorHttpDelBridge,
   consultarConCache,
   crearClienteDelBridge,
   EDAD_MAXIMA_VOLATIL_MS,
@@ -380,6 +383,39 @@ async function main() {
     },
   });
   comprobar("cierre: revalidarExistencias pide ?fresco=1", frescos > 0);
+
+  /* V8 (2026-12-03) · EL ERP VOLVIÓ: tras una caída larga se rearman las
+   * consultas fallidas; un tropiezo de segundos (un recurso que falla solo y la
+   * salud lo regresa a «vivo») no rearma nada, para no entrar en ciclo. */
+  {
+    let t = 0;
+    let regresos = 0;
+    const vigia = crearVigiaDeRegreso(
+      () => (regresos += 1),
+      () => t,
+    );
+    vigia("vivo");
+    vigia("caido");
+    t += 5_000;
+    vigia("vivo");
+    comprobar("regreso: un tropiezo de 5 s no rearma", regresos === 0);
+    vigia("caido");
+    t += 10_000;
+    vigia("copia");
+    t += CAIDA_LARGA_MS;
+    vigia("vivo");
+    comprobar("regreso: tras una caída larga se rearma una vez", regresos === 1);
+    vigia("vivo");
+    comprobar("regreso: seguir vivo no rearma otra vez", regresos === 1);
+    comprobar(
+      "un 404/400 del bridge es de la petición; 429/502/503 no",
+      new ErrorHttpDelBridge(404).esDeLaPeticion &&
+        new ErrorHttpDelBridge(400).esDeLaPeticion &&
+        !new ErrorHttpDelBridge(429).esDeLaPeticion &&
+        !new ErrorHttpDelBridge(502).esDeLaPeticion &&
+        !new ErrorHttpDelBridge(503).esDeLaPeticion,
+    );
+  }
 
   console.log(fallas === 0 ? "\nTodo en orden." : `\n${fallas} falla(s).`);
   process.exit(fallas === 0 ? 0 : 1);
