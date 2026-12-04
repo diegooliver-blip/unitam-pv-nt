@@ -247,7 +247,9 @@ export function crearApiV1(op: OpcionesApiV1) {
     return p;
   }
 
-  async function manejar(req: IncomingMessage): Promise<RespuestaV1> {
+  /** `quien`: a quién se le cuenta el límite además de la llave (la tablet,
+   *  para el alias sin llave que comparten todas). */
+  async function manejar(req: IncomingMessage, quien?: string): Promise<RespuestaV1> {
     const inicio = reloj();
     const url = new URL(req.url ?? "/", "http://bridge");
     const path = url.pathname.replace(/\/+$/, "").slice(PREFIJO_V1.length) || "/";
@@ -313,7 +315,7 @@ export function crearApiV1(op: OpcionesApiV1) {
     let limite = limites.get(llave.rpm);
     if (!limite)
       limites.set(llave.rpm, (limite = new LimiteDePeticiones(llave.rpm, 60_000, reloj)));
-    if (!limite.permitir(llave.id)) {
+    if (!limite.permitir(quien ? `${llave.id}|${quien}` : llave.id)) {
       encabezados["Retry-After"] = "60";
       return fallar(429, "demasiadas", "Demasiadas consultas con esta llave; espera un minuto");
     }

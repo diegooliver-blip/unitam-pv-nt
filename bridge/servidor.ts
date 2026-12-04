@@ -1,11 +1,11 @@
-import { createServer, type Server } from "node:http";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { ventasPorModelo, ventasResumen } from "./consultas-ventas";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { randomUUID } from "node:crypto";
 import { crearApiV1, PREFIJO_V1, type ApiV1 } from "./api-v1";
 import { extraerLlave, SCOPES, verificarLlave, type RegistroDeLlave } from "./llaves";
-import { FallosDeFlete, LimiteDePeticiones } from "./resiliencia";
+import { FallosDeFlete, LimiteDePeticiones, topeDeGetPorMinuto } from "./resiliencia";
 import { cargarEnvLocal, leerConfig, sanearMensaje, type ConfigBridge } from "./config";
 import { crearServicio, type Salida, type Servicio } from "./servicio";
 import { EjecutorSimulado } from "./simulado";
@@ -72,7 +72,11 @@ export const LLAVE_DEL_ALIAS: RegistroDeLlave = {
   creada: "2026-10-27",
   expira: "2099-12-31",
   revocada: false,
-  rpm: 600,
+  /* V8: el alias lo comparten TODAS las tablets (precios, existencias, modelos,
+   * hilos…). Con 600/min para todas juntas, tres mostradores lo agotaban y los
+   * precios caían a la copia. Ahora se cuenta por tablet (ver `apiLegado.manejar`)
+   * con el mismo tope que `/erp/*`. */
+  rpm: topeDeGetPorMinuto(),
 };
 
 /** Respuestas más chicas que esto no se comprimen (el gzip no paga). */
@@ -176,7 +180,7 @@ export function crearServidor(
         bitacora: op.bitacora,
       }))
     : null;
-  return createServer(async (req, res) => {
+  const atender = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     /* EL PUERTO DEL PUENTE REMOTO (2026-10-28, bridge/puente-remoto.ts): lo
      * que llega por el túnel exige la llave compartida en TODO, antes de
      * cualquier ruta (imagen, contorno, alias y /erp/* incluidos). */
@@ -311,7 +315,12 @@ export function crearServidor(
     }
     if (apiLegado && req.method === "GET" && /^\/erp\/v1(\/|\?|$)/.test(req.url ?? "")) {
       req.url = PREFIJO_V1 + (req.url ?? "").slice("/erp/v1".length);
-      const r = await apiLegado.manejar(req);
+      const r = await apiLegado.manejar(
+        req,
+        op.llaveDelPuente
+          ? `puente:${String(req.headers[CABECERA_CLIENTE_DEL_PUENTE] ?? "").slice(0, 64)}`
+          : ipDelCliente(req.socket.remoteAddress, req.headers["x-forwarded-for"]),
+      );
       for (const [k, v] of Object.entries(r.encabezados)) res.setHeader(k, v);
       if (r.status === 304) {
         res.writeHead(304).end();
@@ -648,10 +657,50 @@ export function crearServidor(
     // Log sin parámetros de búsqueda (pueden ser nombres de personas).
     console.log(`[bridge] GET ${rutaParaLog(ruta)} ${salida.status} ${Date.now() - inicio} ms`);
     enviar(salida);
+  };
+  /* NADA TUMBA AL BRIDGE (V8, 2026-12-03). El manejador es asíncrono: una URL
+   * torcida (`%FF` en la clave de una imagen hace lanzar a decodeURIComponent)
+   * o cualquier error fuera de un try era una promesa rechazada sin dueño, y
+   * Node termina el proceso con eso: todas las tablets sin ERP hasta que el
+   * supervisor lo relanza. Ahora esa petición recibe su 400/500 y las demás
+   * siguen. */
+  const servidor = createServer((req, res) => {
+    atender(req, res).catch((e: unknown) => {
+      const torcida =
+        e instanceof URIError || (e instanceof TypeError && /Invalid URL/i.test(e.message));
+      console.error(
+        `[bridge] petición sin atender (${torcida ? "URL torcida" : "error interno"}): ${sanearMensaje(e instanceof Error ? e.message : String(e), cfg.sql)}`,
+      );
+      try {
+        if (!res.headersSent)
+          res.writeHead(torcida ? 400 : 500, {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "no-store",
+          });
+        res.end(
+          JSON.stringify({ error: torcida ? "Petición no válida" : "Error interno del bridge" }),
+        );
+      } catch {
+        res.destroy();
+      }
+    });
   });
+  /* DETRÁS DE IIS (ARR reutiliza sus conexiones al bridge): Node cierra una
+   * conexión ociosa a los 5 s y, si ARR manda una petición justo entonces, IIS
+   * contesta 502 por una consulta que nunca llegó. Se sostienen más que el
+   * proxy (2 min) para que quien cierre sea siempre él. */
+  servidor.keepAliveTimeout = 125_000;
+  servidor.headersTimeout = 130_000;
+  return servidor;
 }
 
 async function main() {
+  /* Red de seguridad del proceso: se anota y se sigue atendiendo. */
+  process.on("unhandledRejection", (e) => {
+    console.error(
+      `[bridge] promesa rechazada sin atender: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`,
+    );
+  });
   cargarEnvLocal();
   const cfg = leerConfig();
   if (!cfg.simulado && !cfg.sql) {

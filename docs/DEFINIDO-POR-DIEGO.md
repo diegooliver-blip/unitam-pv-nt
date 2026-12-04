@@ -3324,3 +3324,25 @@ NADA». Vio un logotipo de camisa sobre la bolsa del frente.
   de la copia completa y la consulta se vuelve a pedir sola; al llegar, pasa a los del ERP vivo.
 - **El bridge no corta a quien levanta un pedido**: el tope de consultas por equipo sube de 240 a 3000 por minuto
   (`ERP_BRIDGE_GET_POR_MINUTO`).
+
+## 2026-12-03 (noche) · V8 CONGELADA · Nada rompe la plataforma detrás de IIS
+
+Diego, 3-dic noche: «necesito todo actualizado… TODO debe de quedar arreglado y atendido… ya no agregues ni
+quites ni nada, congela esta versión, pero DESPUÉS de que confirmes que no hay error alguno… que NADA rompa la
+plataforma».
+
+- **V8 queda congelada** en el tag `v8-congelada`. Lo que se entrega al servidor de UNITAM sale de ese tag; nada se
+  le agrega ni se le quita sin que Diego lo pida.
+- **En el servidor de UNITAM no hay «puente remoto»**: con el bridge por el mismo sitio (`VITE_ERP_BRIDGE_URL="/."`)
+  el navegador nunca cambia a `/api/puente`. (Un ping de más de 2.5 s fijaba la tablet 12 h a esa ruta, que ahí
+  contesta 503: ERP muerto aunque se recargara la página.)
+- **El bridge no se cae por una petición**: una URL torcida recibe 400 y el proceso sigue; sostiene sus conexiones
+  más tiempo que el proxy de IIS; el alias `/erp/v1` (precios, existencias) se cuenta por tablet; una sola llamada
+  al SQL en vuelo por consulta; una imagen que falla no se reintenta en 30 s.
+- **Cuando el ERP vuelve, la pantalla se recupera sola**: lo que falló se vuelve a pedir sin salir ni recargar.
+- **Copiar funciona por `http://`** (traspaso y plan del punto de venta).
+- **El error del runtime de WebGPU no llega a la consola de la tablet**: la precarga HD lo atrapa y la mejora sigue
+  por su cascada.
+- **Actualizar hereda la instalación anterior**: `INSTALAR.cmd` sin parámetros conserva puerto, sitio y puertos
+  internos (`config\instalacion.json`); lo que se pase por parámetro gana.
+- **Los scripts del instalador viven en el repo** (`instalador-iis/`): la carpeta del Escritorio se arma desde ahí.

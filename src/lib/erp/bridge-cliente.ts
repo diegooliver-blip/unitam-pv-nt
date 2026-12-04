@@ -199,6 +199,18 @@ export type DelErp<T> = {
 };
 
 /** Lo que la pastilla del pie necesita saber. */
+/** El bridge contestó con un código que no es 2xx. `esDeLaPeticion`: el dato
+ *  pedido no existe o el parámetro no vale; el bridge está vivo. */
+export class ErrorHttpDelBridge extends Error {
+  constructor(readonly status: number) {
+    super(`HTTP ${status}`);
+    this.name = "ErrorHttpDelBridge";
+  }
+  get esDeLaPeticion(): boolean {
+    return [400, 404, 410, 422].includes(this.status);
+  }
+}
+
 export type EstadoDelBridge =
   | { modo: "sin-erp" }
   | { modo: "sin-consultar" }
@@ -383,7 +395,7 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
       signal: corte.signal,
       headers: { accept: "application/json" },
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) throw new ErrorHttpDelBridge(res.status);
     return (await res.json()) as unknown;
   }
 
@@ -446,6 +458,9 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
       if (RECURSOS_OPCIONALES.has(recurso)) return null;
       const copia = leerCopia(ruta, forma);
       const motivo = err instanceof ErrorDeRuta ? err.motivo : undefined;
+      /* Un 4xx del bridge (400 parámetro, 404 no existe) lo contestó un bridge
+       * VIVO: el dato falta, pero no se pinta «ERP sin conexión» (V8). */
+      if (err instanceof ErrorHttpDelBridge && err.esDeLaPeticion) return copia;
       fijarEstado(
         copia
           ? { modo: "copia", al: copia.al, ...(motivo ? { motivo } : {}) }
@@ -806,6 +821,46 @@ if (typeof window !== "undefined" && bridge.activo) {
   document.addEventListener("visibilitychange", alVolver);
 }
 
+/* EL ERP VOLVIÓ: LO QUE FALLÓ SE VUELVE A PEDIR (V8). Los reintentos de una
+ * consulta duran ≈1 min; en una caída más larga la pantalla se quedaba con la
+ * copia hasta salir y volver a entrar. Cuando el bridge pasa de caído/copia a
+ * vivo tras `CAIDA_LARGA_MS` o más, sube esta época y los hooks cuya última
+ * respuesta fue una falla piden de nuevo. El umbral evita un ciclo: un recurso
+ * que falla solo (fuera de contrato) marca «caído» y la salud lo regresa a
+ * «vivo» en segundos; eso no es una caída y no rearma nada. */
+export const CAIDA_LARGA_MS = 20_000;
+let epocaDeRegreso = 0;
+const oyentesDeRegreso = new Set<() => void>();
+/** Para las pruebas: la regla pura de cuándo rearmar. */
+export function crearVigiaDeRegreso(alRegresar: () => void, reloj: () => number = Date.now) {
+  let caidoDesde: number | null = null;
+  return (modo: EstadoDelBridge["modo"]) => {
+    if (modo === "caido" || modo === "copia") caidoDesde ??= reloj();
+    else if (modo === "vivo") {
+      const desde = caidoDesde;
+      caidoDesde = null;
+      if (desde !== null && reloj() - desde >= CAIDA_LARGA_MS) alRegresar();
+    }
+  };
+}
+if (typeof window !== "undefined" && bridge.activo) {
+  const vigia = crearVigiaDeRegreso(() => {
+    epocaDeRegreso += 1;
+    oyentesDeRegreso.forEach((f) => f());
+  });
+  bridge.suscribir(() => vigia(bridge.estado().modo));
+}
+function useEpocaDeRegreso(activa: boolean): number {
+  return useSyncExternalStore(
+    (f) => {
+      oyentesDeRegreso.add(f);
+      return () => void oyentesDeRegreso.delete(f);
+    },
+    () => (activa ? epocaDeRegreso : 0),
+    () => 0,
+  );
+}
+
 /** Esperas entre reintentos de una consulta fallida (≈1 min en total). */
 export const REINTENTOS_DE_CONSULTA_MS: readonly number[] = [1500, 3000, 6000, 12000, 20000, 20000];
 
@@ -819,6 +874,7 @@ function useConsulta<T>(
   );
   const volatil = !!llave && esVolatil(llave);
   const epocaVista = useEpoca(volatil);
+  const regreso = useEpocaDeRegreso(!!llave);
   useEffect(() => {
     if (!llave || !bridge.activo) return;
     let vivo = true;
@@ -845,7 +901,7 @@ function useConsulta<T>(
     };
     // `f` cambia en cada render; la llave ya la identifica.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [llave, esperaMs, epocaVista]);
+  }, [llave, esperaMs, epocaVista, regreso]);
   const listo = estado.llave === llave;
   return {
     r: listo ? estado.r : null,

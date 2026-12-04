@@ -47,6 +47,17 @@ export function precargarHdLocal(): void {
         precarga = null;
       }
     };
+    /* Una falla DENTRO del runtime (WebGPU sin dispositivo real: «reading 'Xe'»
+     * de ort.webgpu en equipos con adaptador de software) no es de la página:
+     * la precarga es una comodidad. Se anota, se suelta el worker y la mejora
+     * HD sigue por su cascada (servidor / wasm). Sin esto salía como error sin
+     * atrapar en la consola de la tablet (V8, 2026-12-03). */
+    precarga.onerror = (e) => {
+      e.preventDefault();
+      console.warn("[hd-local] precarga:", e.message);
+      precarga?.terminate();
+      precarga = null;
+    };
     precarga.postMessage({ tipo: "precargar" } satisfies MensajeAlWorkerHd);
   } catch {
     precarga = null;
@@ -99,7 +110,10 @@ export async function mejorarLogotipoLocal(
       signal?.addEventListener("abort", () => falla(new DOMException("cancelado", "AbortError")), {
         once: true,
       });
-      w.onerror = (e) => falla(new ErrorHdLocal("worker", e.message));
+      w.onerror = (e) => {
+        e.preventDefault();
+        falla(new ErrorHdLocal("worker", e.message));
+      };
       w.onmessage = (e: MessageEvent<MensajeDelWorkerHd>) => {
         const m = e.data;
         if (m.tipo === "progreso") onProgreso?.(m);

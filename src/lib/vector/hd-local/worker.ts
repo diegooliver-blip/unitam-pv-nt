@@ -181,6 +181,15 @@ async function mejorar(m: Extract<MensajeAlWorkerHd, { tipo: "mejorar" }>) {
   }
 }
 
+/* El runtime de WebGPU a veces rechaza una promesa suya que nadie espera
+ * (adaptador de software, dispositivo perdido). Aquí no hay a quién avisar más
+ * que a la consola: quien pidió el trabajo recibe su «error» por el camino
+ * normal y la cascada sigue. */
+self.addEventListener("unhandledrejection", (e) => {
+  e.preventDefault();
+  console.warn("[hd-local] runtime:", e.reason instanceof Error ? e.reason.message : e.reason);
+});
+
 self.onmessage = (e: MessageEvent<MensajeAlWorkerHd>) => {
   if (e.data.tipo === "precargar") void precargar();
   else void mejorar(e.data);

@@ -1,0 +1,380 @@
+﻿# UNITAM PV-NT V8 - instalacion en IIS (Windows Server 2016+ o Windows 10/11 Pro, 64 bits).
+#
+# Correr COMO ADMINISTRADOR:
+#   powershell -ExecutionPolicy Bypass -File instalar\instalar-todo.ps1 [parametros]
+#
+# PARAMETROS (todos opcionales; entre corchetes, el valor por omision)
+#   -Ruta          Carpeta donde queda instalado                       [C:\UNITAM-PVNT]
+#   -NombreSitio   Nombre del sitio en IIS                              [UNITAM PV-NT]
+#   -NombrePool    Grupo de aplicaciones (application pool)             [UNITAM-PVNT]
+#   -Puerto        Puerto HTTP del sitio                                [80]
+#   -PuertoHttps   Puerto HTTPS del sitio (solo con -Thumbprint)        [443]
+#   -NombreHost    Nombre del enlace (host header), p. ej. pvnt.unitam.local    [ninguno]
+#   -Thumbprint    Huella del certificado (Equipo local > Personal) para HTTPS  [sin HTTPS]
+#   -PuertoWeb     Puerto INTERNO de la aplicacion Node (solo 127.0.0.1) [3000]
+#   -PuertoBridge  Puerto INTERNO del bridge del ERP (solo 127.0.0.1)    [8787]
+#   -SinBridge     El bridge vive en otra maquina; no se instala aqui
+#   -UrlBridge     Con -SinBridge: a donde reenviar /erp/, p. ej. http://10.0.0.5:8787
+#   -DetenerSitioPredeterminado  Apaga "Default Web Site" si choca con -Puerto
+#   -SinAjustarTimeoutArr        No sube el timeout global del proxy de ARR (ver LEEME)
+#   -SinFirewall                 No crea reglas de firewall
+#
+# Repetible: correrlo otra vez actualiza; nunca sobrescribe config\servidor.env ni
+# config\bridge.env (solo ajusta en ellos las lineas del puerto). Nunca detiene un
+# proceso que no sea el node.exe de esta instalacion, ni toca otros sitios de IIS.
+
+param(
+  [string]$Ruta = "C:\UNITAM-PVNT",
+  [string]$NombreSitio = "UNITAM PV-NT",
+  [string]$NombrePool = "UNITAM-PVNT",
+  [int]$Puerto = 80,
+  [int]$PuertoHttps = 443,
+  [string]$NombreHost = "",
+  [string]$Thumbprint = "",
+  [int]$PuertoWeb = 3000,
+  [int]$PuertoBridge = 8787,
+  [switch]$SinBridge,
+  [string]$UrlBridge = "",
+  [switch]$DetenerSitioPredeterminado,
+  [switch]$SinAjustarTimeoutArr,
+  [switch]$SinFirewall
+)
+
+$ErrorActionPreference = "Stop"
+$Paquete = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot "comun.ps1")
+$appcmd = Join-Path $env:windir "System32\inetsrv\appcmd.exe"
+$cambiosGlobales = New-Object System.Collections.ArrayList
+
+# V8: ACTUALIZAR HEREDA LA INSTALACION ANTERIOR. Sin esto, correr INSTALAR sin
+# parametros sobre una instalacion en el puerto 50797 la mudaba al 80 (las
+# tablets se quedaban sin sitio y la comprobacion decia que todo estaba bien).
+# Lo que se escriba en la linea de comandos sigue ganando.
+$jPrevia = Join-Path $Ruta "config\instalacion.json"
+if (Test-Path $jPrevia) {
+  try {
+    $pv = Get-Content $jPrevia -Raw | ConvertFrom-Json
+    foreach ($n in "NombreSitio", "NombrePool", "Puerto", "PuertoHttps", "NombreHost", "PuertoWeb", "PuertoBridge") {
+      $v = $pv.$n
+      if (-not $PSBoundParameters.ContainsKey($n) -and $null -ne $v -and "$v" -ne "") { Set-Variable -Name $n -Value $v }
+    }
+    if (-not $PSBoundParameters.ContainsKey("SinBridge") -and $pv.BridgeLocal -eq $false) {
+      $SinBridge = $true
+      if (-not $UrlBridge) { $UrlBridge = [string]$pv.UrlBridge }
+    }
+    Write-Host "Instalacion anterior encontrada: se conservan sitio '$NombreSitio', puerto $Puerto, web $PuertoWeb, bridge $PuertoBridge (lo que pases por parametro gana)." -ForegroundColor Cyan
+  } catch { Write-Host "   !!  No se pudo leer $jPrevia ($($_.Exception.Message)); se usan los parametros dados." -ForegroundColor Yellow }
+}
+
+function Paso($t) { Write-Host ""; Write-Host "== $t" -ForegroundColor Cyan }
+function Ok($t) { Write-Host "   OK  $t" -ForegroundColor Green }
+function Aviso($t) { Write-Host "   !!  $t" -ForegroundColor Yellow }
+
+# ── 0. Revisiones antes de tocar nada ───────────────────────────────────────
+$yo = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
+if (-not $yo.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+  throw "Hay que correr este script como Administrador."
+}
+if ($SinBridge -and -not $UrlBridge) { throw "Con -SinBridge hay que decir -UrlBridge (p. ej. http://10.0.0.5:8787)." }
+if ($PuertoWeb -eq $PuertoBridge) { throw "-PuertoWeb y -PuertoBridge no pueden ser iguales." }
+$RutaNode = Join-Path $Ruta "node\node.exe"
+foreach ($par in @(@($PuertoWeb, "-PuertoWeb"), @($PuertoBridge, "-PuertoBridge"))) {
+  if ($par[1] -eq "-PuertoBridge" -and $SinBridge) { continue }
+  $p = Proceso-EnPuerto $par[0]
+  if ($p -and -not ($p.Ruta -and (Ruta-Larga $p.Ruta) -ieq (Ruta-Larga $RutaNode))) {
+    throw "El puerto $($par[0]) ya lo usa $($p.Nombre) (pid $($p.Id)). Elige otro con $($par[1])."
+  }
+}
+Ok "Puertos internos libres: web $PuertoWeb$(if (-not $SinBridge) { ", bridge $PuertoBridge" })"
+# V8: lo que puede fallar del sitio se revisa AQUI, antes de detener nada. Antes
+# un choque de puerto o un certificado que no existe tronaba en el paso 5, con
+# la aplicacion ya detenida y los archivos a medio cambiar.
+if ($Thumbprint) {
+  $certPrevio = Get-ChildItem Cert:\LocalMachine\My | Where-Object { $_.Thumbprint -eq $Thumbprint.Replace(" ", "").ToUpper() }
+  if (-not $certPrevio) { throw "No hay certificado con huella $Thumbprint en Equipo local > Personal. No se toco nada." }
+}
+if (Test-Path $appcmd) {
+  try { Import-Module WebAdministration -ErrorAction Stop }
+  catch { throw "No se pudo cargar el modulo de IIS para PowerShell (WebAdministration): $($_.Exception.Message). No se toco nada." }
+  $choquePrevio = Get-Website | Where-Object { $_.Name -ne $NombreSitio } | Where-Object {
+    $_.Bindings.Collection | Where-Object {
+      ($_.protocol -eq "http" -and $_.bindingInformation -eq "*:${Puerto}:$NombreHost") -or
+      ($Thumbprint -and $_.protocol -eq "https" -and $_.bindingInformation -eq "*:${PuertoHttps}:$NombreHost")
+    }
+  }
+  foreach ($s in $choquePrevio) {
+    if (-not ($s.Name -eq "Default Web Site" -and $DetenerSitioPredeterminado)) {
+      throw "El sitio '$($s.Name)' ya usa ese enlace (puerto $Puerto / $PuertoHttps, host '$NombreHost'). Usa otro -Puerto o un -NombreHost. No se toco nada."
+    }
+  }
+  Ok "El enlace del sitio (puerto $Puerto) no choca con otro sitio de IIS"
+}
+
+# ── 1. IIS ──────────────────────────────────────────────────────────────────
+Paso "1. IIS"
+if (Test-Path $appcmd) {
+  Ok "IIS ya estaba instalado; no se cambia ninguna de sus caracteristicas"
+} else {
+  if (Get-Command Install-WindowsFeature -ErrorAction SilentlyContinue) {
+    Install-WindowsFeature Web-Server, Web-Common-Http, Web-Http-Logging, Web-Request-Monitor, Web-Filtering, Web-Mgmt-Console, Web-Scripting-Tools | Out-Null
+  } else {
+    Enable-WindowsOptionalFeature -Online -NoRestart -All -FeatureName "IIS-WebServerRole", "IIS-WebServer", `
+      "IIS-CommonHttpFeatures", "IIS-HttpErrors", "IIS-StaticContent", "IIS-DefaultDocument", "IIS-HttpLogging", `
+      "IIS-RequestMonitor", "IIS-RequestFiltering", "IIS-ManagementConsole", "IIS-ManagementScriptingTools" | Out-Null
+  }
+  if (-not (Test-Path $appcmd)) { throw "IIS no quedo instalado (no existe $appcmd)." }
+  [void]$cambiosGlobales.Add("Se activo IIS (no existia)")
+  Ok "IIS activado"
+}
+
+# ── 2. URL Rewrite y ARR (Node NO se instala: va privado en $Ruta\node) ─────
+Paso "2. URL Rewrite y ARR"
+function InstalarMsi($patron, $nombre) {
+  $msi = Get-ChildItem (Join-Path $Paquete "instaladores") -Filter $patron | Select-Object -First 1
+  if (-not $msi) { throw "Falta el instalador $patron en la carpeta instaladores." }
+  $bitacora = Join-Path $env:TEMP ("unitam-" + $msi.BaseName + ".log")
+  $p = Start-Process msiexec.exe -ArgumentList "/i `"$($msi.FullName)`" /qn /norestart /l*v `"$bitacora`"" -Wait -PassThru
+  if ($p.ExitCode -ne 0 -and $p.ExitCode -ne 3010) { throw "$nombre no se instalo (codigo $($p.ExitCode)). Bitacora: $bitacora" }
+  [void]$cambiosGlobales.Add("Se instalo $nombre (modulo de IIS para todo el servidor; inactivo en sitios sin reglas)")
+  Ok "$nombre instalado"
+}
+function ModuloGlobal($n) { return [bool]((& $appcmd list config -section:system.webServer/globalModules) -match "name=`"$n`"") }
+if (ModuloGlobal "RewriteModule") { Ok "URL Rewrite ya estaba instalado" } else { InstalarMsi "rewrite_amd64*.msi" "URL Rewrite 2.1" }
+if (ModuloGlobal "ApplicationRequestRouting") { Ok "ARR ya estaba instalado" } else { InstalarMsi "requestRouter_amd64*.msi" "Application Request Routing 3.0" }
+
+# ── 3. Archivos ─────────────────────────────────────────────────────────────
+Paso "3. Archivos en $Ruta"
+New-Item -ItemType Directory -Force $Ruta | Out-Null
+$mismaCarpeta = (Resolve-Path $Paquete).Path.TrimEnd("\") -ieq (Resolve-Path $Ruta).Path.TrimEnd("\")
+if (-not $mismaCarpeta) {
+  # Detener SOLO nuestros procesos para poder reemplazar archivos.
+  # V8: las tareas se PAUSAN mientras se copia (antes solo se detenian y la
+  # repeticion de cada 5 min podia relanzar el node viejo a media copia y trabar
+  # node.exe). Pase lo que pase en la copia, se vuelven a habilitar.
+  foreach ($t in "web", "bridge") {
+    Disable-ScheduledTask -TaskName "UNITAM PV-NT $t" -ErrorAction SilentlyContinue | Out-Null
+    Stop-ScheduledTask -TaskName "UNITAM PV-NT $t" -ErrorAction SilentlyContinue
+  }
+  try {
+    $previa = Leer-Instalacion $Ruta
+    foreach ($pp in @($previa.PuertoWeb, $previa.PuertoBridge, $PuertoWeb, $PuertoBridge) | Select-Object -Unique) {
+      $msg = Detener-NuestroEnPuerto $pp $Ruta
+      if ($msg -like "detenido*") { Ok $msg }
+    }
+    # Cualquier otro node.exe de ESTA instalacion (arrancando, o sin escuchar todavia).
+    if (Test-Path $RutaNode) {
+      $nuestroNode = Ruta-Larga $RutaNode
+      Get-CimInstance Win32_Process -Filter "Name='node.exe'" -ErrorAction SilentlyContinue |
+        Where-Object { $_.ExecutablePath -and ((Ruta-Larga $_.ExecutablePath) -ieq $nuestroNode) } |
+        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    }
+    Start-Sleep -Seconds 2
+    foreach ($d in "sitio", "bridge", "node", "instalar", "instaladores") {
+      # /R:5 /W:3: un archivo trabado se reintenta 15 s y luego FALLA con mensaje
+      # (por omision robocopy reintenta un millon de veces, sin decir nada).
+      $extra = @("/MIR", "/R:5", "/W:3", "/NFL", "/NDL", "/NJH", "/NJS", "/NP")
+      # sitio: no se borran los datos que la aplicacion guarda ahi ni el web.config vigente.
+      if ($d -eq "sitio") { $extra += @("/XD", ".datos-servidor", "/XF", "web.config") }
+      robocopy (Join-Path $Paquete $d) (Join-Path $Ruta $d) @extra | Out-Null
+      if ($LASTEXITCODE -ge 8) { throw "robocopy fallo copiando $d (codigo $LASTEXITCODE): algun archivo esta en uso. Cierra lo que tenga abierta la carpeta $Ruta y corre INSTALAR otra vez." }
+    }
+  } finally {
+    foreach ($t in "web", "bridge") { Enable-ScheduledTask -TaskName "UNITAM PV-NT $t" -ErrorAction SilentlyContinue | Out-Null }
+  }
+  New-Item -ItemType Directory -Force (Join-Path $Ruta "config") | Out-Null
+  Copy-Item (Join-Path $Paquete "config\*.ejemplo") (Join-Path $Ruta "config") -Force
+  # Archivos .env ya llenos que vengan en el paquete: solo si en el servidor no existen.
+  foreach ($e in "servidor.env", "bridge.env") {
+    $origen = Join-Path $Paquete "config\$e"
+    if ((Test-Path $origen) -and -not (Test-Path (Join-Path $Ruta "config\$e"))) { Copy-Item $origen (Join-Path $Ruta "config\$e") }
+  }
+  Copy-Item (Join-Path $Paquete "LEEME-INSTALACION.md") $Ruta -Force -ErrorAction SilentlyContinue
+  Copy-Item (Join-Path $Paquete "VERSION.txt") $Ruta -Force -ErrorAction SilentlyContinue
+  foreach ($c in "COMPROBAR.cmd", "DIAGNOSTICO.cmd") { Copy-Item (Join-Path $Paquete $c) $Ruta -Force -ErrorAction SilentlyContinue }
+}
+foreach ($par in @(@("servidor.env.ejemplo", "servidor.env"), @("bridge.env.ejemplo", "bridge.env"))) {
+  $destino = Join-Path $Ruta ("config\" + $par[1])
+  if (-not (Test-Path $destino)) {
+    Copy-Item (Join-Path $Ruta ("config\" + $par[0])) $destino
+    Aviso "Se creo config\$($par[1]) desde el ejemplo: LLENALO (ver LEEME)."
+  } else { Ok "config\$($par[1]) ya existe; solo se ajusta su puerto" }
+}
+Fijar-VariableEnv (Join-Path $Ruta "config\servidor.env") "PORT" "$PuertoWeb"
+Fijar-VariableEnv (Join-Path $Ruta "config\servidor.env") "HOST" "127.0.0.1"
+Fijar-VariableEnv (Join-Path $Ruta "config\bridge.env") "ERP_BRIDGE_PUERTO" "$PuertoBridge"
+Fijar-VariableEnv (Join-Path $Ruta "config\bridge.env") "ERP_BRIDGE_HOST" "127.0.0.1"
+# V7: lo que en IIS SIEMPRE debe valer asi (cada valor distinto ya tumbo algo en V4-V6).
+$benv = Join-Path $Ruta "config\bridge.env"
+Fijar-VariableEnv $benv "ERP_PUENTE_REMOTO" "0"            # el tunel Cloudflare no se usa en IIS
+Fijar-VariableEnv $benv "ERP_BRIDGE_LEGADO_SIN_LLAVE" "1"  # sin esto la tablet recibe 401 en /erp/*
+function ValorEnv($archivo, $nombre) {
+  $m = Select-String -Path $archivo -Pattern ("^\s*{0}\s*=(.*)$" -f $nombre) -ErrorAction SilentlyContinue | Select-Object -Last 1
+  if ($m) { return $m.Matches[0].Groups[1].Value.Trim() } else { return "" }
+}
+if ((ValorEnv $benv "ERP_BRIDGE_SIMULADO") -notin @("", "0")) { Aviso "bridge.env: ERP_BRIDGE_SIMULADO esta prendido -> el bridge da DATOS DE EJEMPLO, no los del ERP." }
+if ((ValorEnv $benv "ERP_LOGOTIPOS_SIMULAR") -notin @("", "0")) { Aviso "bridge.env: ERP_LOGOTIPOS_SIMULAR no es 0 -> los logotipos NO se dan de alta de verdad." }
+if ((ValorEnv $benv "ERP_ALTA_CLIENTE_REAL") -ne "1") { Aviso "bridge.env: ERP_ALTA_CLIENTE_REAL no es 1 -> los clientes nuevos no se dan de alta en el ERP." }
+if (ValorEnv $benv "BUZON_PV_LLAVE") { Aviso "bridge.env: BUZON_PV_LLAVE tiene valor -> este bridge recoge el buzon de Vercel. Solo UN bridge puede tenerla (si no, pedidos dobles)." }
+foreach ($v in "UNITAM_SQL_SERVER", "UNITAM_SQL_USER", "UNITAM_SQL_PASSWORD") {
+  if (-not (ValorEnv $benv $v) -and -not $SinBridge) { Aviso "bridge.env: $v esta VACIO -> el bridge no llega al ERP. Llenalo y corre comprobar.ps1 -Reiniciar bridge." }
+}
+New-Item -ItemType Directory -Force (Join-Path $Ruta "logs") | Out-Null
+
+# La configuracion de esta instalacion (la leen comprobar, desinstalar y el supervisor).
+$inst = [pscustomobject][ordered]@{
+  Ruta = $Ruta; NombreSitio = $NombreSitio; NombrePool = $NombrePool; Puerto = $Puerto; PuertoHttps = $PuertoHttps
+  NombreHost = $NombreHost; PuertoWeb = $PuertoWeb; PuertoBridge = $PuertoBridge; BridgeLocal = (-not $SinBridge)
+  UrlBridge = $(if ($SinBridge) { $UrlBridge.TrimEnd("/") } else { "http://127.0.0.1:$PuertoBridge" })
+  Https = [bool]$Thumbprint
+}
+Guardar-Instalacion $inst
+
+# web.config de ESTE sitio, con los puertos elegidos.
+$plantilla = Get-Content (Join-Path $Ruta "instalar\web.config.plantilla") -Raw
+$plantilla = $plantilla.Replace("{{PUERTO_WEB}}", "$PuertoWeb").Replace("{{DESTINO_BRIDGE}}", $inst.UrlBridge)
+[IO.File]::WriteAllText((Join-Path $Ruta "sitio\web.config"), $plantilla, (New-Object Text.UTF8Encoding($false)))
+
+# Credenciales: solo SYSTEM y Administradores (por SID: sirve en Windows en espanol).
+& icacls (Join-Path $Ruta "config") /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" | Out-Null
+& icacls (Join-Path $Ruta "sitio") /grant "*S-1-5-32-568:(OI)(CI)RX" | Out-Null
+Ok "Archivos listos; web.config generado (web $PuertoWeb, /erp/ -> $($inst.UrlBridge))"
+
+# ── 4. Proxy de ARR (unico ajuste global del servidor) ──────────────────────
+Paso "4. Proxy de ARR"
+$proxy = (& $appcmd list config -section:system.webServer/proxy) -join " "
+$encendido = $proxy -match 'enabled="true"'
+$timeout = if ($proxy -match 'timeout="([0-9:]+)"') { [TimeSpan]::Parse($Matches[1]) } else { [TimeSpan]::FromSeconds(30) }
+if ($encendido) { Ok "El proxy de ARR ya estaba encendido; no se cambia" }
+else {
+  & $appcmd set config -section:system.webServer/proxy /enabled:"True" /commit:apphost | Out-Null
+  [void]$cambiosGlobales.Add("Se encendio el proxy de ARR (estaba apagado)")
+  Ok "Proxy de ARR encendido"
+}
+$minimo = [TimeSpan]::FromMinutes(3)
+if ($timeout -ge $minimo) { Ok "Timeout del proxy: $timeout (alcanza)" }
+elseif ($SinAjustarTimeoutArr) { Aviso "Timeout del proxy $timeout < 3 min: la ficha de un articulo (hasta 45 s) podria cortarse con 502." }
+else {
+  & $appcmd set config -section:system.webServer/proxy /timeout:"00:03:00" /commit:apphost | Out-Null
+  [void]$cambiosGlobales.Add("Timeout del proxy de ARR: $timeout -> 00:03:00")
+  Ok "Timeout del proxy: $timeout -> 00:03:00"
+}
+
+# ── 5. Grupo de aplicaciones y sitio ────────────────────────────────────────
+Paso "5. Sitio '$NombreSitio'"
+Import-Module WebAdministration
+$choque = Get-Website | Where-Object { $_.Name -ne $NombreSitio } | Where-Object {
+  $_.Bindings.Collection | Where-Object {
+    ($_.protocol -eq "http" -and $_.bindingInformation -eq "*:${Puerto}:$NombreHost") -or
+    ($Thumbprint -and $_.protocol -eq "https" -and $_.bindingInformation -eq "*:${PuertoHttps}:$NombreHost")
+  }
+}
+foreach ($s in $choque) {
+  if ($s.Name -eq "Default Web Site" -and $DetenerSitioPredeterminado) {
+    Stop-Website -Name $s.Name; Set-ItemProperty "IIS:\Sites\$($s.Name)" -Name serverAutoStart -Value $false
+    [void]$cambiosGlobales.Add("Se detuvo 'Default Web Site' (por -DetenerSitioPredeterminado)")
+    Aviso "Se detuvo 'Default Web Site'."
+  } else {
+    throw "El sitio '$($s.Name)' ya usa ese enlace (puerto $Puerto / $PuertoHttps, host '$NombreHost'). Usa otro -Puerto o un -NombreHost."
+  }
+}
+if (-not (Test-Path "IIS:\AppPools\$NombrePool")) { New-WebAppPool -Name $NombrePool | Out-Null }
+Set-ItemProperty "IIS:\AppPools\$NombrePool" -Name managedRuntimeVersion -Value ""
+Set-ItemProperty "IIS:\AppPools\$NombrePool" -Name startMode -Value "AlwaysRunning"
+Set-ItemProperty "IIS:\AppPools\$NombrePool" -Name processModel.idleTimeout -Value ([TimeSpan]::Zero)
+# V7: IIS reciclaba el grupo cada 29 h por omision (corte a media venta). Apagado;
+# el reinicio controlado es la tarea diaria de las 4:00.
+Set-ItemProperty "IIS:\AppPools\$NombrePool" -Name recycling.periodicRestart.time -Value ([TimeSpan]::Zero)
+# Si el grupo truena 5 veces en 5 min IIS lo APAGA y deja 503 para siempre: aqui no.
+Set-ItemProperty "IIS:\AppPools\$NombrePool" -Name failure.rapidFailProtection -Value $false
+$fisica = Join-Path $Ruta "sitio"
+if (Test-Path "IIS:\Sites\$NombreSitio") {
+  Set-ItemProperty "IIS:\Sites\$NombreSitio" -Name physicalPath -Value $fisica
+  Set-ItemProperty "IIS:\Sites\$NombreSitio" -Name applicationPool -Value $NombrePool
+  # Enlace HTTP: el de esta instalacion (se reemplazan los http anteriores de ESTE sitio).
+  Get-WebBinding -Name $NombreSitio -Protocol http | ForEach-Object { $_ | Remove-WebBinding }
+  New-WebBinding -Name $NombreSitio -Protocol http -Port $Puerto -HostHeader $NombreHost
+} else {
+  New-Website -Name $NombreSitio -PhysicalPath $fisica -ApplicationPool $NombrePool -Port $Puerto -HostHeader $NombreHost | Out-Null
+}
+if ($Thumbprint) {
+  $cert = Get-ChildItem Cert:\LocalMachine\My | Where-Object { $_.Thumbprint -eq $Thumbprint.Replace(" ", "").ToUpper() }
+  if (-not $cert) { throw "No hay certificado con huella $Thumbprint en Equipo local > Personal." }
+  $ssl = if ($NombreHost) { 1 } else { 0 }   # 1 = SNI: no estorba a otros sitios https del mismo puerto
+  if (-not (Get-WebBinding -Name $NombreSitio -Protocol https -Port $PuertoHttps -HostHeader $NombreHost)) {
+    New-WebBinding -Name $NombreSitio -Protocol https -Port $PuertoHttps -HostHeader $NombreHost -SslFlags $ssl
+  }
+  (Get-WebBinding -Name $NombreSitio -Protocol https -Port $PuertoHttps -HostHeader $NombreHost).AddSslCertificate($cert.Thumbprint, "my")
+  Ok "HTTPS en el $PuertoHttps con $($cert.Subject)"
+} else {
+  Aviso "Sin HTTPS: la huella de evidencia de la firma y copiar al portapapeles NO funcionan por http (ver LEEME)."
+}
+Start-WebAppPool -Name $NombrePool -ErrorAction SilentlyContinue
+Start-Website -Name $NombreSitio -ErrorAction SilentlyContinue
+Ok "Sitio '$NombreSitio' en el puerto $Puerto$(if ($NombreHost) { " con host $NombreHost" })"
+
+# ── 6. Servicios de Node ────────────────────────────────────────────────────
+Paso "6. Servicios de Node"
+$supervisor = Join-Path $Ruta "instalar\servicio-node.ps1"
+$servicios = @("web") + $(if ($SinBridge) { @() } else { @("bridge") })
+if ($SinBridge) { Unregister-ScheduledTask -TaskName "UNITAM PV-NT bridge" -Confirm:$false -ErrorAction SilentlyContinue }
+foreach ($s in $servicios) {
+  $tarea = "UNITAM PV-NT $s"
+  $accion = New-ScheduledTaskAction -Execute "powershell.exe" `
+    -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$supervisor`" -Servicio $s"
+  $alArrancar = New-ScheduledTaskTrigger -AtStartup
+  # V7: duracion EXPLICITA (10 anos). Sin ella, en algunos Windows la repeticion
+  # dejaba de correr y el supervisor muerto ya no volvia hasta reiniciar el servidor.
+  $cada5 = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 5) `
+    -RepetitionDuration (New-TimeSpan -Days 3650)
+  $quien = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
+  $ajustes = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
+    -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -MultipleInstances IgnoreNew `
+    -Priority 4   # V8: prioridad normal (por omision las tareas corren en 7 = por debajo de lo normal)
+  Register-ScheduledTask -TaskName $tarea -Action $accion -Trigger @($alArrancar, $cada5) -Principal $quien `
+    -Settings $ajustes -Description "Mantiene vivo el proceso '$s' de UNITAM PV-NT ($supervisor)" -Force | Out-Null
+  Start-ScheduledTask -TaskName $tarea
+  Ok "Tarea '$tarea' registrada y arrancada"
+}
+# V7: reinicio controlado diario a las 4:00 (sin ventas): conexiones al SQL nuevas
+# cada dia, aunque la red haya parpadeado de noche.
+$diaria = "UNITAM PV-NT reinicio diario"
+$accion = New-ScheduledTaskAction -Execute "powershell.exe" `
+  -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$(Join-Path $Ruta 'instalar\comprobar.ps1')`" -Reiniciar todo -Bitacora"
+$a4 = New-ScheduledTaskTrigger -Daily -At "04:00"
+$quien = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
+$ajustes = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable `
+  -ExecutionTimeLimit (New-TimeSpan -Minutes 10) -MultipleInstances IgnoreNew
+Register-ScheduledTask -TaskName $diaria -Action $accion -Trigger $a4 -Principal $quien -Settings $ajustes `
+  -Description "Reinicio controlado diario de web y bridge de UNITAM PV-NT" -Force | Out-Null
+Ok "Tarea '$diaria' registrada (4:00 todos los dias)"
+
+# ── 7. Firewall ─────────────────────────────────────────────────────────────
+Paso "7. Firewall"
+if ($SinFirewall) { Ok "Sin cambios en el firewall (-SinFirewall)" }
+else {
+  $puertos = @($Puerto) + $(if ($Thumbprint) { @($PuertoHttps) } else { @() })
+  foreach ($p in $puertos) {
+    $regla = "UNITAM PV-NT TCP $p"
+    if (-not (Get-NetFirewallRule -DisplayName $regla -ErrorAction SilentlyContinue)) {
+      New-NetFirewallRule -DisplayName $regla -Direction Inbound -Protocol TCP -LocalPort $p -Action Allow | Out-Null
+    }
+    Ok "Entrada TCP $p permitida (regla '$regla')"
+  }
+  Ok "Los puertos internos $PuertoWeb y $PuertoBridge NO se abren: solo escuchan en 127.0.0.1"
+}
+
+# ── 8. Comprobar ────────────────────────────────────────────────────────────
+Paso "8. Comprobacion"
+# V8: se espera a que los dos procesos escuchen (hasta 90 s), no un tiempo fijo.
+$hasta = (Get-Date).AddSeconds(90)
+while ((Get-Date) -lt $hasta) {
+  if ((Es-Nuestro $PuertoWeb $Ruta) -and ($SinBridge -or (Es-Nuestro $PuertoBridge $Ruta))) { break }
+  Start-Sleep -Seconds 3
+}
+Start-Sleep -Seconds 6
+& (Join-Path $Ruta "instalar\comprobar.ps1")
+Write-Host ""
+Write-Host "Cambios fuera de la carpeta $Ruta y del sitio '$NombreSitio':" -ForegroundColor Cyan
+if ($cambiosGlobales.Count -eq 0) { Write-Host "   ninguno" } else { $cambiosGlobales | ForEach-Object { Write-Host "   - $_" } }
+Write-Host ""
+Write-Host "Si cambias config\servidor.env o config\bridge.env:  $Ruta\COMPROBAR.cmd -Reiniciar todo" -ForegroundColor Cyan

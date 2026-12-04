@@ -206,6 +206,19 @@ const opcionesDeNitro = enVercel
   ? { traceDeps: ["!onnxruntime-node", "!@huggingface/transformers"] }
   : {
       traceDeps: ["@huggingface/transformers"],
+      /* CACHÉ EXPLÍCITA DE FOTOS Y MODELOS EN EL SERVIDOR PROPIO (V8, 2026-12-03).
+       * En Vercel la pone `vercel.json`; detrás de IIS las 1 964 fotos de prendas
+       * y los modelos (25 MB) salían sin `Cache-Control` y el navegador decidía
+       * por su cuenta cuándo volver a preguntar: cada pregunta ocupa una de las 6
+       * conexiones que comparte con el ERP. Un día en caché y una semana
+       * sirviendo la copia mientras revalida. Los `/assets/*` (con hash) ya iban
+       * como inmutables. */
+      routeRules: Object.fromEntries(
+        ["/prendas/**", "/modelos/**", "/bordado/**", "/inicio/**"].map((r) => [
+          r,
+          { headers: { "cache-control": "public, max-age=86400, stale-while-revalidate=604800" } },
+        ]),
+      ),
       hooks: {
         compiled(n: { options: { output: { serverDir: string } } }) {
           const servidor = n.options.output.serverDir;

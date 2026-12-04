@@ -20,7 +20,7 @@ export const URL_LECTURA_POR_OMISION = "http://172.16.0.17/POS/logos/";
 const CLAVE = /^[A-Z0-9-]{2,15}$/;
 const SUCURSAL = /^[A-Z0-9]{1,15}$/;
 const TOPE_BYTES = 4 * 1024 * 1024;
-const TIEMPO_MS = 10_000;
+const TIEMPO_MS = 6_000;
 
 export const SQL_SUCURSAL_DEL_LOGO = `SELECT TOP 1 cve_sucursal FROM pvcatlogotipos WHERE cve_logo = @clave`;
 {
@@ -40,6 +40,38 @@ const TOPE_MEMORIA = 400;
 function recordar<T>(m: Map<string, T>, k: string, v: T) {
   if (m.size >= TOPE_MEMORIA) m.delete(m.keys().next().value as string);
   m.set(k, v);
+}
+
+/* UNA IMAGEN LENTA NO ESTORBA A LAS DEMÁS (V8, 2026-12-03). Por IIS las
+ * miniaturas y las consultas del ERP comparten las 6 conexiones del navegador.
+ * Antes, una imagen que el servidor de imágenes no entregaba ocupaba su
+ * conexión hasta 18 s y, como sólo se recordaban los 404, cada repintado la
+ * volvía a pedir: con seis miniaturas atoradas, las posiciones del estudio
+ * esperaban su turno hasta agotarse. Ahora: una sola descarga en vuelo por
+ * imagen, y la que falla por red o tiempo no se reintenta en `PAUSA_TRAS_FALLA_MS`. */
+export const PAUSA_TRAS_FALLA_MS = 30_000;
+const enVuelo = new Map<string, Promise<Imagen | null>>();
+const fallidas = new Map<string, number>();
+function unaALaVez(llave: string, traer: () => Promise<Imagen | null>): Promise<Imagen | null> {
+  const hasta = fallidas.get(llave);
+  if (hasta !== undefined) {
+    if (hasta > Date.now()) return Promise.resolve(null);
+    fallidas.delete(llave);
+  }
+  const ya = enVuelo.get(llave);
+  if (ya) return ya;
+  const p = traer().finally(() => enVuelo.delete(llave));
+  enVuelo.set(llave, p);
+  return p;
+}
+function anotarFalla(llave: string) {
+  if (fallidas.size >= TOPE_MEMORIA) fallidas.delete(fallidas.keys().next().value as string);
+  fallidas.set(llave, Date.now() + PAUSA_TRAS_FALLA_MS);
+}
+/** Sólo para pruebas. */
+export function olvidarFallasDeImagen(): void {
+  fallidas.clear();
+  enVuelo.clear();
 }
 
 async function sucursalDe(clave: string): Promise<string | null> {
@@ -78,6 +110,11 @@ export async function imagenDelLogotipo(
     (opciones.base ?? process.env["ERP_LOGOTIPOS_LECTURA_URL"] ?? "").trim() ||
     URL_LECTURA_POR_OMISION;
   const url = `${base.replace(/\/+$/, "")}/${encodeURIComponent(suc)}/${encodeURIComponent(clave)}.jpg`;
+  return unaALaVez(llave, () => descargar(llave, url, opciones.f));
+}
+
+async function descargar(llave: string, url: string, f?: typeof fetch): Promise<Imagen | null> {
+  const opciones = { f };
   const control = new AbortController();
   const reloj = setTimeout(() => control.abort(), TIEMPO_MS);
   try {
@@ -93,6 +130,7 @@ export async function imagenDelLogotipo(
     recordar(memoria, llave, img);
     return img;
   } catch {
+    anotarFalla(llave);
     return null;
   } finally {
     clearTimeout(reloj);
@@ -218,25 +256,7 @@ export async function imagenDePosicion(
     (opciones.base ?? process.env[variable] ?? "").trim() ||
     (tipo === "cinta" ? URL_CINTAS_POR_OMISION : URL_POSICIONES_POR_OMISION);
   const url = `${base.replace(/\/+$/, "")}/${encodeURIComponent(clave)}.jpg`;
-  const control = new AbortController();
-  const reloj = setTimeout(() => control.abort(), TIEMPO_MS);
-  try {
-    const r = await (opciones.f ?? fetch)(url, { signal: control.signal, redirect: "error" });
-    const mime = r.headers.get("content-type") ?? "";
-    if (!r.ok || !/^image\//i.test(mime)) {
-      if (r.status === 404) recordar(memoria, llave, null);
-      return null;
-    }
-    const bytes = Buffer.from(await r.arrayBuffer());
-    if (bytes.length === 0 || bytes.length > TOPE_BYTES) return null;
-    const img = { bytes, tipo: mime.split(";")[0]!.trim() };
-    recordar(memoria, llave, img);
-    return img;
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(reloj);
-  }
+  return unaALaVez(llave, () => descargar(llave, url, opciones.f));
 }
 
 /** `/erp/posiciones/0803O2/imagen` → posición; `/erp/cintas/AF/imagen` → cinta. */

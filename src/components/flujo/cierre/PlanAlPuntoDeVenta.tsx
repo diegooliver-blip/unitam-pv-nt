@@ -1,3 +1,4 @@
+import { copiarAlPortapapeles } from "@/lib/copiar-al-portapapeles";
 import { useImagenesDelPedido } from "./imagenes-del-pedido";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
@@ -249,12 +250,7 @@ export function PlanDelPedido() {
   const [copiado, setCopiado] = useState<"si" | "no" | null>(null);
 
   async function copiar() {
-    try {
-      await navigator.clipboard.writeText(json);
-      setCopiado("si");
-    } catch {
-      setCopiado("no");
-    }
+    setCopiado((await copiarAlPortapapeles(json)) ? "si" : "no");
   }
 
   return (

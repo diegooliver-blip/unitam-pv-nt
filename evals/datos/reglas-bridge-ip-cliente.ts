@@ -76,6 +76,30 @@ comprobar(
   topeDeGetPorMinuto({ ERP_BRIDGE_GET_POR_MINUTO: "10" }) === 3000 &&
     topeDeGetPorMinuto({ ERP_BRIDGE_GET_POR_MINUTO: "abc" }) === 3000,
 );
+/* V8 (2026-12-03) · NADA TUMBA AL BRIDGE: una URL torcida recibe su 400 y el
+ * proceso sigue atendiendo (antes era una promesa rechazada sin dueño). */
+const torcida = await fetch(base + "/erp/logotipos/%FF/imagen").then((r) => r.status);
+const despues = await fetch(base + "/erp/ping").then((r) => r.status);
+comprobar("URL torcida (%FF) → 400, no se cae", torcida === 400, String(torcida));
+comprobar("el bridge sigue vivo después", despues === 200, String(despues));
+comprobar(
+  "sostiene las conexiones más que el proxy de IIS (2 min)",
+  servidor.keepAliveTimeout >= 120_000 && servidor.headersTimeout > servidor.keepAliveTimeout,
+);
+/* El alias /erp/v1 (precios, existencias) se cuenta por tablet, no entre todas. */
+{
+  const v1 = (xff: string) =>
+    fetch(base + "/erp/v1/sucursales", { headers: { "X-Forwarded-For": xff } }).then(
+      (r) => r.status,
+    );
+  const t1 = await Promise.all(Array.from({ length: 5 }, () => v1("10.9.0.1")));
+  const t2 = await v1("10.9.0.2");
+  comprobar(
+    "alias /erp/v1: una tablet no agota a la otra",
+    !t1.includes(429) && t2 !== 429,
+    `${t1.join(",")}/${t2}`,
+  );
+}
 servidor.closeAllConnections();
 await new Promise<void>((r) => servidor.close(() => r()));
 

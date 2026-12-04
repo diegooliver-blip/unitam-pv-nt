@@ -454,6 +454,8 @@ export function crearServicio(op: Opciones) {
     }
   }
 
+  const enVuelo = new Map<string, Promise<unknown>>();
+
   async function servir<T extends z.ZodTypeAny>(
     clave: string,
     ttl: number,
@@ -468,7 +470,21 @@ export function crearServicio(op: Opciones) {
 
     const sobre = respuesta(esquema);
     try {
-      const datos = await obtener();
+      /* UNA SOLA LLAMADA EN VUELO POR CLAVE (V8). Si el ERP va lento, la tablet
+       * corta a su tiempo y reintenta; el bridge no se entera del corte y antes
+       * lanzaba OTRO procedimiento igual encima (hasta 4 por vista y tablet,
+       * justo cuando el SQL ya iba lento). Quien llega mientras hay una en
+       * camino espera esa misma respuesta. */
+      let vuelo = enVuelo.get(clave) as Promise<z.input<T>> | undefined;
+      if (!vuelo) {
+        vuelo = obtener();
+        enVuelo.set(clave, vuelo);
+        const soltar = () => {
+          if (enVuelo.get(clave) === vuelo) enVuelo.delete(clave);
+        };
+        vuelo.then(soltar, soltar);
+      }
+      const datos = await vuelo;
       const r = sobre.safeParse({ datos, origen, al: ahora().toISOString() });
       if (!r.success) throw new ErrorDeContrato(explicarZod(r.error));
       cache.set(clave, { vence: Date.now() + ttl, valor: r.data });

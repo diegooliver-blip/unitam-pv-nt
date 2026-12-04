@@ -1,3 +1,4 @@
+import { copiarAlPortapapeles } from "@/lib/copiar-al-portapapeles";
 import { useEffect, useState } from "react";
 import { Copy, Phone, RefreshCw, X, Zap } from "lucide-react";
 
@@ -289,13 +290,9 @@ function Existencia({ r }: { r: EntregaEnVivo }) {
 function Tienda({ t, destino }: { t: TiendaConExistencia; destino: string }) {
   const [copiado, setCopiado] = useState(false);
   const copiar = async () => {
-    try {
-      await navigator.clipboard.writeText(textoDelTraspaso(destino, t));
-      setCopiado(true);
-      window.setTimeout(() => setCopiado(false), 2_000);
-    } catch {
-      setCopiado(false);
-    }
+    const ok = await copiarAlPortapapeles(textoDelTraspaso(destino, t));
+    setCopiado(ok);
+    if (ok) window.setTimeout(() => setCopiado(false), 2_000);
   };
   return (
     <li data-testid="panel-entrega-tienda" className="rounded-md border border-border px-3 py-2">
