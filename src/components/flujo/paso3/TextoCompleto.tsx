@@ -351,7 +351,7 @@ export function TextoCompleto({
     ...revision.fallos.filter((f) => f.regla !== "P1").map((f) => f.mensaje),
     ...(sinNombre > 0
       ? [
-          `Faltan ${sinNombre} nombre(s): cada pieza lleva el suyo o se apaga «un nombre por pieza».`,
+          `Faltan ${sinNombre} texto(s): cada pieza lleva el suyo o se apaga «Texto distinto por prenda».`,
         ]
       : []),
   ];
@@ -389,6 +389,8 @@ export function TextoCompleto({
   };
 
   /* ── Nombre por pieza ─────────────────────────────────────────────────── */
+  /* Cada pieza nace VACÍA: una pieza sin llenar no viaja con el nombre de otra
+   * persona (c37); «Usar "…" en las vacías» las llena de un toque. */
   const filasPorPieza = () =>
     Object.entries(piezasPorTalla).flatMap(([talla, n]) =>
       Array.from({ length: n }, () => ({ talla, cantidad: 1, textos: [""] })),
@@ -445,24 +447,39 @@ export function TextoCompleto({
   const anchoDe = (talla: string | null) => (talla != null ? anchoPorTallaCm[talla] : null) ?? 13;
   const maxDisponible = Math.max(13, ...tallas.map((k) => anchoDe(k)));
 
-  /* ── Nombre por pieza (pvPedNomMod): vive DENTRO de «1 · Nombre» ────── */
+  /* ── Texto por prenda (pvPedNomMod): vive DENTRO de «1 · Nombre» ────────
+   * A LA VISTA, PLEGADO (Diego, 2026-12-04: «no me deja personalizar el texto
+   * POR PRENDA; necesito una función, oculta pero presente, para desplegar la
+   * lista con la cantidad de prendas escogidas y especificar qué va a decir el
+   * texto de cada una»). La función ya existía, pero dentro de «Más opciones»
+   * y nadie la encontraba. Ahora es un renglón propio bajo el texto: apagado
+   * ocupa una línea; encendido despliega una fila por pieza, por talla. */
   const interruptor = (
-    <label className="mt-1.5 flex min-h-9 flex-wrap items-center gap-2 text-[12px] font-semibold text-muted-foreground">
+    <label
+      className="tc-por-prenda mt-2 flex min-h-11 cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-dashed border-border px-3 py-1.5 text-[13px] font-semibold text-foreground"
+      data-encendido={porPieza ? "si" : "no"}
+    >
       <input
         type="checkbox"
         role="switch"
         checked={porPieza}
         onChange={alternarPorPieza}
         data-testid="nombre-por-pieza"
-        className="size-5 accent-[var(--primary)]"
+        className="size-5 shrink-0 accent-[var(--primary)]"
       />
-      Un nombre distinto por pieza · {totalPiezas} {totalPiezas === 1 ? "pieza" : "piezas"}
+      <span>
+        Texto distinto por prenda
+        <span className="font-normal text-muted-foreground">
+          {" "}
+          · {totalPiezas} {totalPiezas === 1 ? "pieza" : "piezas"}
+        </span>
+      </span>
       {porPieza && (
         <span
           className={`ml-auto tabular-nums ${sinNombre > 0 ? "text-warning-foreground" : "text-success"}`}
           data-testid="cuenta-nombres"
         >
-          {(t.nombresPorPieza?.length ?? 0) - sinNombre} de {totalPiezas} piezas con nombre
+          {(t.nombresPorPieza?.length ?? 0) - sinNombre} de {totalPiezas} con texto
         </span>
       )}
     </label>
@@ -471,8 +488,22 @@ export function TextoCompleto({
   const vista = t.piezaEnVista != null ? filasLista[t.piezaEnVista] : undefined;
   const listaPorPieza = (
     <div data-testid="lista-por-pieza">
-      <div className="mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-border">
+      {/* Hasta 10 piezas la lista se ve ENTERA (un solo deslizamiento: el del
+       * menú); con más, se desliza dentro de su caja para no empujar el hilo y
+       * la letra demasiado abajo. */}
+      <div
+        className={`tc-lista-por-pieza mt-1.5 rounded-xl border border-border ${
+          filasLista.length > 10 ? "tc-lista-larga overflow-y-auto" : "overflow-hidden"
+        }`}
+        data-filas={filasLista.length}
+      >
         <table className="w-full text-sm">
+          {/* Anchos fijos: el número y «Cabe ✓» no le roban sitio al texto. */}
+          <colgroup>
+            <col className="tc-col-numero" />
+            <col />
+            <col className="tc-col-cabe" />
+          </colgroup>
           <tbody>
             {filasLista.map((fila, k) => {
               const f = fuenteDeTexto(efectivo(0).tipoLetra);
@@ -504,13 +535,13 @@ export function TextoCompleto({
                     </tr>
                   )}
                   <tr className="border-b border-border last:border-0">
-                    <td className="w-8 px-2 text-xs font-bold text-muted-foreground tabular-nums">
+                    <td className="px-2 text-xs font-bold text-muted-foreground tabular-nums">
                       {k + 1}
                     </td>
                     <td className="py-1">
                       <input
                         value={nom}
-                        placeholder="Nombre de la pieza…"
+                        placeholder={`Texto de la pieza ${k + 1}…`}
                         data-testid={`nombre-pieza-${k + 1}`}
                         aria-label={`Nombre de la pieza ${k + 1}, talla ${fila.talla}`}
                         aria-current={enVista ? "true" : undefined}
@@ -537,7 +568,7 @@ export function TextoCompleto({
                         className={`h-10 w-full rounded-lg border bg-card px-2 outline-none focus:border-primary focus:ring-4 focus:ring-ring/20 ${enVista ? "border-primary" : "border-input"}`}
                       />
                     </td>
-                    <td className="w-36 px-2 text-[11px] font-semibold tabular-nums">
+                    <td className="tc-cabe px-2 text-[11px] font-semibold tabular-nums">
                       {nom.trim() === "" ? (
                         <span className="text-muted-foreground">Sin nombre</span>
                       ) : a == null ? (
@@ -713,7 +744,11 @@ export function TextoCompleto({
                 </header>
 
                 {i === 0 && porPieza ? (
-                  listaPorPieza
+                  <>
+                    {/* Encendido, el interruptor es la cabeza de la lista. */}
+                    {interruptor}
+                    {listaPorPieza}
+                  </>
                 ) : (
                   <input
                     value={linea}
@@ -733,6 +768,7 @@ export function TextoCompleto({
                     className="mt-1.5 h-12 w-full rounded-xl border border-input bg-card px-3 text-base font-semibold outline-none transition-[border-color,box-shadow] focus:border-primary focus:ring-4 focus:ring-ring/20"
                   />
                 )}
+                {i === 0 && !porPieza && interruptor}
 
                 {/* LO QUE SE VE = LO QUE SE BORDA (C2, 2026-11-14): si la letra no
                  * trae un carácter (acento, ñ), se avisa aquí y se dicen las letras
@@ -832,7 +868,6 @@ export function TextoCompleto({
                   className="mt-1.5"
                   resumen={fuente?.nombre ?? null}
                 >
-                  {i === 0 && interruptor}
                   {!(i === 0 && porPieza) && linea.trim() && (
                     <div
                       role="group"

@@ -3023,3 +3023,40 @@ body .prenda-libre[data-soltar-sobre="no-disponible"] .prenda-libre__punto {
     max-height: none;
   }
 }
+
+/* LA LISTA «TEXTO DISTINTO POR PRENDA» SE ADAPTA A LA VENTANA (Diego, 2026-12-04:
+ * «todo el tamaño de este menú, sea adaptable»). Su alto sale del alto de la
+ * pantalla (no de un número fijo). Hasta 10 piezas se ve entera; con más
+ * (`tc-lista-larga`) se desliza DENTRO de su caja —~6 filas en la laptop de
+ * 730 px, ~9 en 1080 px— sin empujar el hilo ni la letra fuera del menú. La columna «Cabe ✓» se encoge y
+ * en un menú angosto baja de renglón en vez de cortar el texto. */
+.texto-completo .tc-lista-por-pieza.tc-lista-larga {
+  max-height: clamp(220px, 46vh, 520px);
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.texto-completo .tc-lista-por-pieza table {
+  table-layout: fixed;
+}
+.texto-completo .tc-col-numero {
+  width: 2.25rem;
+}
+.texto-completo .tc-col-cabe {
+  width: 7.75rem;
+}
+.texto-completo .tc-cabe {
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+/* En un menú angosto (tablet vertical, panel del estudio) «Cabe ✓» baja a su
+ * propio renglón bajo el texto en vez de apretarlo. */
+@container (max-width: 380px) {
+  .texto-completo .tc-col-cabe {
+    width: 4.75rem;
+  }
+}
+.texto-completo .tc-por-prenda[data-encendido="si"] {
+  border-style: solid;
+  border-color: var(--primary);
+  background: color-mix(in oklab, var(--primary) 6%, transparent);
+}

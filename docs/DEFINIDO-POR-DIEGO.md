@@ -3346,3 +3346,32 @@ plataforma».
 - **Actualizar hereda la instalación anterior**: `INSTALAR.cmd` sin parámetros conserva puerto, sitio y puertos
   internos (`config\instalacion.json`); lo que se pase por parámetro gana.
 - **Los scripts del instalador viven en el repo** (`instalador-iis/`): la carpeta del Escritorio se arma desde ahí.
+
+## 2026-12-04 · V9 · Comentarios con la plataforma ya en el servidor
+
+Diego, 4-dic, con la V8 instalada y funcionando (arrastre y pedido al NT bien): «salieron comentarios que necesito
+que atiendas». Esto abre la V8 congelada sólo en estos puntos.
+
+- **El celular sólo elige la foto.** «La opción de "desea editar su imagen y que UNITAM la recorte" la quiero en la
+  pantalla de la colaboradora, no quiero que el cliente lo tenga que hacer desde su celular». La pregunta del
+  2026-11-06 sale ahora en la tablet al llegar la imagen («Que UNITAM la limpie y recorte» / «Usarla así, como la
+  subió»), sin opción marcada. Con [Usar todos] ya tocado, las demás del lote van por el camino automático.
+- **El QR funciona desde cualquier red.** «Necesito que sea ABIERTO, que cualquier persona desde cualquier red pueda
+  abrirlo». El código lleva al sitio público; el servidor de UNITAM recoge de ahí la imagen. El sitio del servidor
+  se compila SIEMPRE con `instalador-iis/compilar-sitio.mjs` (la V7 y la V8 salieron sin la dirección pública).
+- **Tachita en cada prenda de «Así van a quedar tus prendas»**: elimina la prenda completa del pedido (pregunta
+  antes).
+- **«ELIMINAR PRENDA» en cada ficha del resumen**, a la vista: quita la prenda y todo lo que se le personalizó
+  (pregunta antes).
+- **Quitar logotipos no saca del estudio de bordado**, aunque se quiten todos: se queda en «Posición».
+- **«Atrás» en el estudio regresa a «Así quedó tu logotipo»** (el paso donde se subió y recortó la imagen), no al
+  arreglo ni fuera del estudio; [Usar este logotipo] vuelve al estudio. «Eso YA forma parte del estudio de
+  bordado». El estudio entra de lado, como un paso más del mismo proceso.
+- **Tocar un punto verde pregunta la posición exacta, igual que soltar.** «Ambas funciones deberían de
+  preguntarme en qué posición exactamente quiero ponerlo».
+- **Texto distinto por prenda, a la vista.** Bajo el texto hay un renglón «Texto distinto por prenda · N piezas»:
+  plegado ocupa una línea; encendido despliega una fila por pieza (por talla). Cada fila nace vacía (una pieza
+  sin llenar no viaja con el nombre de otra persona) y «Usar "…" en las vacías» las llena de un toque. Hasta 10
+  piezas la lista se ve entera; con más, se desliza en su caja según el alto de la pantalla. El menú del estudio
+  conserva su fondo al deslizarlo (antes el texto quedaba claro sobre blanco). «Quiero que este menú JAMÁS me
+  falle».

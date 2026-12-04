@@ -626,17 +626,36 @@ comprobar(
     /tratamiento: tratamientoDelRelevo\(data\.tratamiento\)/.test(relay) &&
     /tratamiento: tratamientoDelRelevo\(guardado\.tratamiento\)/.test(relay),
 );
+/* LA PREGUNTA PASÓ A LA TABLET (Diego, 2026-12-04: «no quiero que el cliente lo
+ * tenga que hacer desde su celular, quiero que solo escoja la foto que va a
+ * subir y ya»). El celular ya no pregunta ni manda la elección; la contesta la
+ * colaboradora al llegar la imagen. El viaje de `tratamiento` se conserva (lo
+ * de arriba) para imágenes ya guardadas y celulares con la página anterior. */
 comprobar(
-  "el celular pregunta antes de subir y manda la respuesta",
-  /"eligiendo"/.test(celular) &&
-    /tratamiento: a\.tratamiento/.test(celular) &&
-    /Que UNITAM la limpie y recorte/.test(celular) &&
-    /Usarla así, como la subí/.test(celular),
+  "el celular sólo elige la foto: ni pregunta ni manda tratamiento",
+  !/"eligiendo"/.test(celular) &&
+    !/tratamiento/.test(celular) &&
+    !/Que UNITAM la limpie y recorte/.test(celular) &&
+    !/ventanita-de-tratamiento/.test(celular),
 );
-comprobar(
-  "ninguna opción va preseleccionada: el foco va a la ventanita, no a un botón",
-  !/autoFocus/.test(celular) && /tratamiento: null/.test(celular),
-);
+{
+  const tablet = readFileSync("src/components/flujo/paso3/ComoUsamosLaImagen.tsx", "utf8");
+  const logo = readFileSync("src/components/flujo/paso3/Logo.tsx", "utf8");
+  comprobar(
+    "la tablet pregunta con las dos opciones y ninguna va preseleccionada",
+    /Que UNITAM la limpie y recorte/.test(tablet) &&
+      /Usarla así, como la subió/.test(tablet) &&
+      /tratamiento-automatico/.test(tablet) &&
+      /tratamiento-tal-cual/.test(tablet) &&
+      !/autoFocus/.test(tablet),
+  );
+  comprobar(
+    "lo que llega del celular espera la respuesta antes de trabajarse",
+    /<ComoUsamosLaImagen/.test(logo) &&
+      /onAutomatico=\{\(\) => elegirTratamiento\(false\)\}/.test(logo) &&
+      /onTalCual=\{\(\) => elegirTratamiento\(true\)\}/.test(logo),
+  );
+}
 
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
 process.exit(fallas === 0 ? 0 : 1);

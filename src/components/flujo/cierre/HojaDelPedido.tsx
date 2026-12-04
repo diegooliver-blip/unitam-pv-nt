@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { ImageOff, Minus, Pencil, Plus, X } from "lucide-react";
+import { ImageOff, Minus, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { MiniDeTexto } from "@/components/flujo/cierre/MiniDePersonalizacion";
 import { EditorDePartida } from "@/components/EditorDePartida";
 import { ZoomAlCursor } from "@/components/ZoomAlCursor";
@@ -134,6 +135,8 @@ export function HojaDelPedido() {
   const abierta = partidas.find((x) => x.id === vistasDe) ?? null;
   const fotoAbierta = abierta ? fotoDe(abierta.modelo) : null;
   const editable = !folio;
+  /** La prenda que «Eliminar prenda» está por quitar (se pregunta antes). */
+  const [porEliminar, setPorEliminar] = useState<string | null>(null);
   /* La lista que comparten TODAS las prendas; "" si hay varias. */
   const listasUsadas = new Set(partidas.map((p) => p.lista));
   const listaComun = listasUsadas.size === 1 ? [...listasUsadas][0]! : "";
@@ -390,6 +393,18 @@ export function HojaDelPedido() {
                           onClick={() => setEstudioDe(v.partida.id)}
                         />
                         <EstadoDelLogotipo partida={v.partida} />
+                        {/* «ELIMINAR PRENDA» EN CADA FICHA (Diego, 2026-12-04): a la
+                         * vista, no dentro de «Editar esta prenda». Quita la prenda
+                         * y todo lo que se le personalizó; pregunta antes. */}
+                        <button
+                          type="button"
+                          className="hoja-eliminar-prenda press"
+                          data-testid="hoja-eliminar-prenda"
+                          onClick={() => setPorEliminar(v.partida.id)}
+                        >
+                          <Trash2 aria-hidden className="size-4" />
+                          Eliminar prenda
+                        </button>
                       </div>
                     )}
 
@@ -425,6 +440,31 @@ export function HojaDelPedido() {
           </ol>
         </section>
       ))}
+
+      {(() => {
+        const p = porEliminar ? partidas.find((x) => x.id === porEliminar) : undefined;
+        if (!p || !editable) return null;
+        const piezas = p.renglones.reduce((s, r) => s + r.cantidad, 0);
+        const bordados = p.renglones.reduce((s, r) => s + bordadosDeRenglon(r).length, 0);
+        return (
+          <ConfirmarAccion
+            titulo={`¿Eliminar ${p.descripcion} del pedido?`}
+            detalle={`Se quita la prenda completa (${piezas} ${piezas === 1 ? "pieza" : "piezas"})${
+              bordados > 0 ? " y todo lo que se le personalizó (logotipos y textos)" : ""
+            }. Las demás prendas se quedan igual.`}
+            seguro="Conservar la prenda"
+            destruir="Eliminar prenda"
+            testId="hoja-confirmar-eliminar-prenda"
+            seguroTestId="hoja-confirmar-eliminar-prenda-no"
+            destruirTestId="hoja-confirmar-eliminar-prenda-si"
+            onCancelar={() => setPorEliminar(null)}
+            onConfirmar={() => {
+              eliminarPartida(p.id);
+              setPorEliminar(null);
+            }}
+          />
+        );
+      })()}
 
       {/* ── RESUMEN DEL PEDIDO (la tabla final de la hoja) ─────── */}
       <section

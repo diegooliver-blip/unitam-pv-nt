@@ -36,6 +36,7 @@ import { LlegaDelCelular } from "@/components/erp/bordado/LlegaDelCelular";
 import { EstacionDeBordado } from "@/components/erp/bordado/portal/automatico/EstacionDeBordado";
 import { marca41 } from "@/lib/tiempos/reloj-4-1";
 import { LoteDeLogotipos, TarjetaDelLogotipo } from "./TarjetaDelLogotipo";
+import { ComoUsamosLaImagen } from "./ComoUsamosLaImagen";
 import {
   ResultadoDelLogotipo,
   type ImagenParaElNT,
@@ -113,6 +114,7 @@ export function Logo({
   onAlTamano,
   onAvanceEnPantalla,
   onTarjetaEnPantalla,
+  volverALaTarjeta = 0,
   saludados,
   mapaLeido,
   setMapaLeido,
@@ -246,6 +248,9 @@ export function Logo({
   /** v46: avisa si la tarjeta «Así quedó» (o la rejilla del lote) está a la
    *  vista: la pantalla se titula «Así quedó tu logotipo» y la tira se aparta. */
   onTarjetaEnPantalla?: (aLaVista: boolean) => void;
+  /** «Atrás» desde el estudio (Diego, 2026-12-04): un contador que, al subir,
+   *  abre el 4.1 en la tarjeta «Así quedó tu logotipo» y no en el arreglo. */
+  volverALaTarjeta?: number;
 }) {
   /* La sucursal decide la tasa de IVA, y la tasa decide lo que se le dice al
    * cliente que cuesta la digitalización. 16 % nacional, 8 % en frontera. */
@@ -1337,6 +1342,26 @@ export function Logo({
     });
   };
   useEffect(() => () => hdAlSalir.current(), []);
+  /* DE REGRESO DEL ESTUDIO, LA TARJETA (Diego, 2026-12-04). Con el arte del
+   * cliente ya subido, «Atrás» desde el estudio vuelve a «Así quedó tu
+   * logotipo» —lo que se vio al subirlo— con [Usar] para seguir y [Corregir]
+   * para abrir el arreglo. Se arma con lo que ya vive en el pedido (el arte,
+   * los hilos leídos): no vuelve a correr nada. */
+  const [deRegreso, setDeRegreso] = useState(
+    () => volverALaTarjeta > 0 && !!el.logo && !!el.arteDelCliente,
+  );
+  useEffect(() => {
+    if (volverALaTarjeta > 0 && el.logo && el.arteDelCliente) setDeRegreso(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sólo cuando se pide
+  }, [volverALaTarjeta]);
+  const tarjetaDeRegreso =
+    deRegreso &&
+    !!el.logo &&
+    !!el.arteDelCliente &&
+    el.logoNombre.startsWith("data:") &&
+    !(recepcion && auto) &&
+    !seccionHilos &&
+    !editando;
   /* v46 · LA TARJETA A LA VISTA (y con ella, el lote). */
   const tarjetaLista = Boolean(
     auto &&
@@ -1350,8 +1375,8 @@ export function Logo({
   const avisarTarjeta = useRef(onTarjetaEnPantalla);
   avisarTarjeta.current = onTarjetaEnPantalla;
   useEffect(() => {
-    avisarTarjeta.current?.(tarjetaLista);
-  }, [tarjetaLista]);
+    avisarTarjeta.current?.(tarjetaLista || tarjetaDeRegreso);
+  }, [tarjetaLista, tarjetaDeRegreso]);
   useEffect(() => () => avisarTarjeta.current?.(false), []);
   /** [Usar]: el logotipo queda en su cajón, listo para arrastrar. */
   const usarEste = () => {
@@ -1564,15 +1589,26 @@ export function Logo({
    * automático y su única pregunta es la tarjeta «Así quedó». Lo mismo con la
    * siguiente de la cola al «agregar otro». Es lo que hacía «Sí, continuar al
    * estudio», sin el toque. */
-  useEffect(() => {
+  /* LA PREGUNTA VIVE EN LA TABLET (Diego, 2026-12-04): «¿la limpia y recorta
+   * UNITAM o se usa así?» ya no la contesta el cliente en su celular; la imagen
+   * que llega espera aquí a que la colaboradora lo diga (`ComoUsamosLaImagen`)
+   * y entonces entra al camino automático. Con [Usar todos] ya tocado (lote),
+   * las siguientes no vuelven a preguntar: van por el camino automático. */
+  const elegirTratamiento = (comoLlego: boolean) => {
     if (!delCelular) return;
     const foto = delCelular;
-    fotoTalCual.current = talCual ? foto : null;
+    fotoTalCual.current = comoLlego ? foto : null;
     setTalCual(false);
     setDelCelular(null);
     setQr(false);
     setOtraForma(false);
+    retener();
     trabajarLaFoto(foto, "celular");
+  };
+  useEffect(() => {
+    if (!delCelular) return;
+    retener();
+    if (loteActivo()) elegirTratamiento(talCual);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- sólo al llegar una foto
   }, [delCelular]);
   const hayAlgoEncima = recepcion || seccionHilos || qr || !!delCelular;
@@ -1586,7 +1622,7 @@ export function Logo({
    * abiertos, ellos traen el suyo; la barra de arriba esconde el de ella. */
   const avisarAvance = useRef(onAvanceEnPantalla);
   avisarAvance.current = onAvanceEnPantalla;
-  const hayBotonPropio = recepcion || seccionHilos;
+  const hayBotonPropio = recepcion || seccionHilos || tarjetaDeRegreso;
   useEffect(() => {
     avisarAvance.current?.(hayBotonPropio);
   }, [hayBotonPropio]);
@@ -1810,6 +1846,27 @@ export function Logo({
         <div>
           {dialogoQuitar}
           {panelEditar}
+        </div>
+      );
+    if (enArreglo && tarjetaDeRegreso)
+      return (
+        <div data-testid="tarjeta-de-regreso">
+          {dialogoQuitar}
+          <TarjetaDelLogotipo
+            imagen={alNt.png ?? src}
+            mapa={mapaLeido}
+            cargo={`Digitalización ${formatoMXN(cargoDigitalizacionConIva(sucursalDelPedido))} con IVA`}
+            enCola={cuantasEnLaCola()}
+            onUsar={() => {
+              setDeRegreso(false);
+              soltar();
+              onAlTamano?.();
+            }}
+            onCorregir={() => setDeRegreso(false)}
+            onAgregarOtro={onAgregarOtro}
+            onAgregarTexto={onAgregarTexto}
+            onQuitar={pedirQuitarArte}
+          />
         </div>
       );
     if (enArreglo)
@@ -2112,7 +2169,21 @@ export function Logo({
    * «¿Así está bien?» del 2026-10-23 se fue. Lo que llega del celular entra
    * solo al camino automático (efecto de arriba); mientras ese efecto corre,
    * sólo el código escuchando. */
-  if (delCelular) return <>{escucha}</>;
+  if (delCelular)
+    return (
+      <>
+        {escucha}
+        {!loteActivo() && (
+          <ComoUsamosLaImagen
+            key={delCelular}
+            imagen={delCelular}
+            enCola={cuantasEnLaCola()}
+            onAutomatico={() => elegirTratamiento(false)}
+            onTalCual={() => elegirTratamiento(true)}
+          />
+        )}
+      </>
+    );
 
   /* Con el QR escuchando detrás, elegir otra forma lo apaga como lo hacía
    * «Otra manera» antes (suelta la reja); el código del pedido sigue vivo en

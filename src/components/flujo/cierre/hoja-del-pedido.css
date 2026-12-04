@@ -784,8 +784,38 @@
 /* El botón azul del carrito en cada ficha (Diego, 2026-10-23). */
 .hoja-personalizar {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-start;
+  gap: 8px 12px;
   margin-top: 12px;
+}
+/* «Eliminar prenda» (Diego, 2026-12-04): a la vista en cada ficha, al extremo
+ * opuesto del botón azul para que no se toque por error. */
+.hoja-eliminar-prenda {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 14px;
+  border: 1.5px solid var(--destructive);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--destructive);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.hoja-eliminar-prenda:hover {
+  background: var(--destructive);
+  color: var(--color-neutral-0);
+}
+@media print {
+  .hoja-eliminar-prenda {
+    display: none;
+  }
 }
 
 /* La ventana del estudio de una prenda: casi pantalla completa. */

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { pngDeLogo } from "./logo-de-prueba";
 import {
+  elegirAlSoltar,
   alCarrito,
   clienteNuevo,
   cruzarElMarcado,
@@ -86,6 +87,8 @@ test("tocar el logotipo 1 y Pecho izquierdo pone al 1, no al 2", async ({ page }
   await logos.nth(0).click();
   await expect(logos.nth(0)).toHaveAttribute("data-seleccionado", "si");
   await page.locator('[data-punto-parte="Pecho izquierdo"]').first().click();
+  /* Tocar pregunta la posición exacta, igual que soltar (Diego, 2026-12-04). */
+  await elegirAlSoltar(page, "Pecho izquierdo");
   await expect(logos).toHaveCount(2);
   await expect(logos.nth(0)).toContainText(/En Pecho izquierdo/);
   await expect(logos.nth(0)).toHaveAttribute("data-seleccionado", "si");
@@ -101,6 +104,8 @@ test("con el 2 en Pecho izquierdo, tocar el 1 lo toma y Pecho derecho es para el
   await logos.nth(1).click();
   await expect(logos.nth(1)).toHaveAttribute("data-seleccionado", "si");
   await page.locator('[data-punto-parte="Pecho izquierdo"]').first().click();
+  /* Tocar pregunta la posición exacta, igual que soltar (Diego, 2026-12-04). */
+  await elegirAlSoltar(page, "Pecho izquierdo");
   await expect(logos.nth(1)).toContainText(/En Pecho izquierdo/);
   await expect(logos.nth(0)).toContainText(/Sin posici/);
 
@@ -109,6 +114,7 @@ test("con el 2 en Pecho izquierdo, tocar el 1 lo toma y Pecho derecho es para el
   await expect(logos.nth(1)).not.toHaveAttribute("data-seleccionado", "si");
   await expect(logos.nth(0)).toContainText(/Sin posici/);
   await page.locator('[data-punto-parte="Pecho derecho"]').first().click();
+  await elegirAlSoltar(page, "Pecho derecho");
   await expect(logos).toHaveCount(2);
   await expect(logos.nth(0)).toContainText(/En Pecho derecho/);
   await expect(logos.nth(1)).toContainText(/En Pecho izquierdo/);

@@ -76,7 +76,7 @@ test("dos renglones con letras distintas, InitCap corregido, nombre por pieza y 
     .getByTestId("lista-de-nombres")
     .fill(Array.from({ length: n }, (_, k) => `PIEZA ${k + 1}`).join("\n"));
   await page.getByTestId("repartir-lista").click();
-  await expect(page.getByTestId("cuenta-nombres")).toHaveText(`${n} de ${n} piezas con nombre`);
+  await expect(page.getByTestId("cuenta-nombres")).toHaveText(`${n} de ${n} con texto`);
   await expect(page.getByTestId("texto-fallos")).toHaveAttribute("data-fallos", "0");
   await page.screenshot({ path: `${CAPTURAS}/02-completo.png` });
 

@@ -1,13 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { Check, ImageUp, Loader2, Sparkles, TriangleAlert } from "lucide-react";
+import { Check, ImageUp, Loader2, TriangleAlert } from "lucide-react";
 import { estadoDelRelevo, MAX_BYTES_DEL_RELEVO, publicarLogo } from "@/lib/relay-logo";
-import {
-  MAX_EN_COLA,
-  nuevoIdDeImagen,
-  tituloDeEnviados,
-  type TratamientoDelCliente,
-} from "@/lib/destino-de-subida";
+import { MAX_EN_COLA, nuevoIdDeImagen, tituloDeEnviados } from "@/lib/destino-de-subida";
 import { ACCEPT_DE_ARCHIVO } from "@/lib/formato-para-el-erp";
 import { MarcaUnitam } from "@/components/MarcaUnitam";
 import { SubirFotoDelPedido } from "@/components/flujo/pedido-desde-archivo/SubirFotoDelPedido";
@@ -87,13 +82,12 @@ type Servidor = "preguntando" | "vivo" | "no-responde";
  * Con UN solo archivo la pantalla es la de siempre: el botón grande dice
  * «Subiendo…», y al terminar sale la vista previa grande.
  *
- * ¿LA LIMPIAMOS O ASÍ? (Diego, 2026-11-06): ya preparada, y ANTES de subirla,
- * cada imagen se detiene en `eligiendo` y sale una ventanita con su miniatura:
- * «Que UNITAM la limpie y recorte» o «Usarla así, como la subí». Ninguna va
- * marcada: hasta que el cliente toca una, esa imagen no sube y la siguiente
- * espera. La respuesta viaja con la imagen (`tratamiento`); «Reintentar» no
- * vuelve a preguntar. */
-type EstadoDeArchivo = "en-espera" | "preparando" | "eligiendo" | "subiendo" | "enviado" | "error";
+ * EL CELULAR SÓLO ELIGE LA FOTO (Diego, 2026-12-04: «no quiero que el cliente
+ * lo tenga que hacer desde su celular, quiero que el cliente solo escoja la
+ * foto que va a subir y ya»). La pregunta «¿la limpia y recorta UNITAM o se
+ * usa así?» (2026-11-06) ya no sale aquí: la contesta la colaboradora en la
+ * tablet, al llegar la imagen (`ComoUsamosLaImagen`, paso3). */
+type EstadoDeArchivo = "en-espera" | "preparando" | "subiendo" | "enviado" | "error";
 
 type ArchivoDelCliente = {
   id: string;
@@ -102,14 +96,11 @@ type ArchivoDelCliente = {
   /** La imagen ya preparada: se guarda para que «Reintentar» no la rehaga. */
   dataUrl: string | null;
   error: string;
-  /** Lo que eligió el cliente en la ventanita; `null` = aún no responde. */
-  tratamiento: TratamientoDelCliente | null;
 };
 
 const ETIQUETA: Record<EstadoDeArchivo, string> = {
   "en-espera": "En espera",
   preparando: "Preparando…",
-  eligiendo: "Esperando tu respuesta",
   subiendo: "Subiendo…",
   enviado: "Enviado",
   error: "No se envió",
@@ -160,8 +151,6 @@ function Subir() {
    * anterior terminó. `vuelta` lo despierta al soltar el turno. */
   useEffect(() => {
     if (ocupado.current) return;
-    /* Con la ventanita abierta no avanza nadie: una pregunta a la vez. */
-    if (archivos.some((a) => a.estado === "eligiendo")) return;
     const siguiente = archivos.find((a) => a.estado === "en-espera");
     if (!siguiente) return;
     ocupado.current = true;
@@ -193,12 +182,6 @@ function Subir() {
         return;
       }
     }
-    /* LA PREGUNTA, con la imagen ya preparada para enseñarla. Al responder,
-     * vuelve a la cola con su respuesta y aquí sigue a subir. */
-    if (!a.tratamiento) {
-      actualizar(a.id, { estado: "eligiendo", dataUrl });
-      return;
-    }
     actualizar(a.id, { estado: "subiendo", dataUrl });
 
     /* DESPUÉS EL SERVIDOR, Y SU ERROR ES DEL SERVIDOR. */
@@ -216,7 +199,6 @@ function Subir() {
             nombre: a.file.name,
             id: a.id,
             lote: lote.current,
-            tratamiento: a.tratamiento,
           },
         }),
         new Promise<"tope">((resolver) => {
@@ -254,20 +236,14 @@ function Subir() {
         estado: "en-espera",
         dataUrl: null,
         error: "",
-        tratamiento: null,
       })),
     ]);
   }
 
   const enviados = archivos.filter((a) => a.estado === "enviado").length;
   const trabajando = archivos.some(
-    (a) =>
-      a.estado === "en-espera" ||
-      a.estado === "preparando" ||
-      a.estado === "eligiendo" ||
-      a.estado === "subiendo",
+    (a) => a.estado === "en-espera" || a.estado === "preparando" || a.estado === "subiendo",
   );
-  const preguntando = archivos.find((a) => a.estado === "eligiendo" && a.dataUrl) ?? null;
   const listo = enviados > 0 && !trabajando;
   const unico = archivos.length === 1 ? archivos[0]! : null;
   /* Con un archivo que va bien, la pantalla de siempre; el renglón aparece
@@ -437,21 +413,9 @@ function Subir() {
 
             <p className="subir__pie mt-5">
               Foto o archivo: JPG, PNG, HEIC, WEBP, PDF, SVG y más, hasta 25 MB cada uno y hasta{" "}
-              {MAX_EN_COLA} a la vez. El enlace vence en 10 minutos y solo funciona en esta
-              sucursal.
+              {MAX_EN_COLA} a la vez. El enlace vence en 10 minutos.
             </p>
           </>
-        )}
-
-        {preguntando && (
-          <VentanitaDeTratamiento
-            key={preguntando.id}
-            imagen={preguntando.dataUrl!}
-            nombre={preguntando.file.name}
-            onElegir={(tratamiento) =>
-              actualizar(preguntando.id, { tratamiento, estado: "en-espera" })
-            }
-          />
         )}
 
         <input
@@ -469,78 +433,5 @@ function Subir() {
         />
       </div>
     </main>
-  );
-}
-
-/** LA VENTANITA (Diego, 2026-11-06): pequeña, clara y para el pulgar. Las dos
- *  opciones pesan lo mismo y ninguna va marcada; no se cierra tocando fuera,
- *  porque cerrarla sin responder sería elegir en silencio. */
-function VentanitaDeTratamiento({
-  imagen,
-  nombre,
-  onElegir,
-}: {
-  imagen: string;
-  nombre: string;
-  onElegir: (t: TratamientoDelCliente) => void;
-}) {
-  /* El foco va a la ventanita, no a un botón: enfocar uno lo marcaría. */
-  const caja = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    caja.current?.focus({ preventScroll: true });
-  }, []);
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-foreground/40 p-3 sm:items-center"
-      data-testid="ventanita-de-tratamiento"
-    >
-      <div
-        ref={caja}
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="tratamiento-titulo"
-        className="subir__papel w-full max-w-sm bg-card p-4 text-center outline-none"
-      >
-        <img
-          src={imagen}
-          alt={`Tu imagen: ${nombre}`}
-          className="mx-auto max-h-36 w-auto max-w-full rounded-lg border border-border bg-background object-contain p-2"
-        />
-        <h2 id="tratamiento-titulo" className="subir__titulo mt-3 text-lg">
-          ¿Cómo usamos esta imagen?
-        </h2>
-        <div className="mt-4 grid gap-2.5">
-          <button
-            type="button"
-            data-testid="tratamiento-automatico"
-            className="touch flex min-h-14 w-full items-center gap-3 rounded-xl border-2 border-border bg-background px-4 text-left text-[15px] font-semibold text-foreground"
-            onClick={() => onElegir("automatico")}
-          >
-            <Sparkles className="size-5 shrink-0 text-primary" />
-            <span>
-              Que UNITAM la limpie y recorte
-              <span className="block text-xs font-normal text-muted-foreground">
-                Le quitamos el fondo y la dejamos lista para bordar.
-              </span>
-            </span>
-          </button>
-          <button
-            type="button"
-            data-testid="tratamiento-tal-cual"
-            className="touch flex min-h-14 w-full items-center gap-3 rounded-xl border-2 border-border bg-background px-4 text-left text-[15px] font-semibold text-foreground"
-            onClick={() => onElegir("tal-cual")}
-          >
-            <ImageUp className="size-5 shrink-0 text-primary" />
-            <span>
-              Usarla así, como la subí
-              <span className="block text-xs font-normal text-muted-foreground">
-                No le cambiamos nada.
-              </span>
-            </span>
-          </button>
-        </div>
-      </div>
-    </div>
   );
 }

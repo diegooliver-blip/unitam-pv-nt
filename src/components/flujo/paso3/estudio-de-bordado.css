@@ -499,10 +499,24 @@
 }
 
 /* ── MOVIMIENTO ───────────────────────────────────────────────────────── */
+/* EL ESTUDIO ENTRA DE LADO (Diego, 2026-12-04: «una animación de scroll hacia
+ * la derecha indicando que estamos pasando a un siguiente paso DEL MISMO
+ * PROCESO»). Antes subía desde abajo, como una pantalla aparte; ahora llega
+ * desde la derecha, igual que las preguntas del paso (`tela-entra-der`). */
 @keyframes estudio-abre {
   from {
     opacity: 0;
-    transform: translate3d(0, 18px, 0) scale(0.965);
+    transform: translate3d(9vw, 0, 0);
+  }
+}
+/* La misma entrada lateral para una tarjeta del paso (la pregunta de la imagen
+ * que llegó del celular). Sin transform al terminar. */
+.estudio-desliza {
+  animation: estudio-abre var(--duration-slower) var(--ease-out-expo) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .estudio-desliza {
+    animation: none;
   }
 }
 @keyframes estudio-prenda {
