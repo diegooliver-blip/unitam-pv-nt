@@ -116,7 +116,11 @@ export function AvisoDeRecodificacion({
 
   const misma = !cargando && e?.tipo === "misma-sucursal";
   useEffect(() => {
-    if (misma) onUsar(null);
+    /* De esta sucursal pasa solo, y entra con SU técnica (`tipo_Logo`) y SU
+     * medida del ERP (bitácora REV-6 y Prueba 6, 2026-12-04): PB326 entraba a
+     * 13 × 13 cm y PB544 cobraba un «cambio de técnica» que no existía. Sin
+     * ficha del ERP no se supone nada (entra como antes). */
+    if (misma) onUsar(null, ficha ? eleccionDelOriginal(ficha) : undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [misma]);
 

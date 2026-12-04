@@ -204,7 +204,8 @@ export function Texto({
                         : "text-muted-foreground"
                     }`}
                   >
-                    {rev.largo}/{tope ?? LARGO_MAX_TEXTO}
+                    {/* NV-11: sin «/50»; sólo la longitud de la letra (pvcatletras). */}
+                    {tope != null ? `${rev.largo}/${tope}` : rev.largo}
                   </span>
                 </p>
                 <div className="mt-1.5 flex gap-1.5">

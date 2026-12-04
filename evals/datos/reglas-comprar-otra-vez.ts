@@ -1,11 +1,16 @@
 import { irisDeCveColor } from "@/lib/catalogo-hilos";
 import { readFileSync } from "node:fs";
 import {
+  AVISO_PROPIEDAD_DEL_CLIENTE,
   comprarOtraVez,
+  esPropiedadDelCliente,
   modelosFueraDelCatalogo,
+  observacionesAlCopiar,
   renglonDelErp,
   tamanoDeClave,
 } from "@/lib/comprar-otra-vez";
+import { OBSERVACIONES_DEFAULT, type Partida } from "@/lib/calculo";
+import { conModeloNuevo, problemasDeLaPartida } from "@/lib/edicion-pedido";
 import { PRENDAS, precioPrenda } from "@/lib/catalogo-oficial";
 import { PedidoDelErp, type ArticuloDelErp, type TallaDelErp } from "@/lib/erp/contrato-bridge";
 import { precioOficialDe } from "@/lib/precio-de-partida";
@@ -624,6 +629,191 @@ console.log("\nEl detalle del bridge trae FAST y observaciones (2026-11-13, PB 1
     r2.status === 200 && d2 !== undefined && !("paquete" in d2),
   );
 }
+
+/* ── Bitácora de los ingenieros, 2026-12-04 (PB10451 de PRUEBAS: BLUSASPROPCLI
+ * ST, PAVSSP0B0642D 26 y CHAMARPROPCLI ST; formas leídas de pvpedmod e
+ * IV00101 en vivo) ── */
+console.log("\nNV-1 · Prendas propiedad del cliente");
+const pb10451: PedidoDelErp = {
+  ...sintetico,
+  folio: "000000000010451",
+  observaciones: null,
+  observacionesDeLogos: [],
+  partidas: [
+    { ...partidaDe("BLUSASPROPCLI", "ST", 1), clase: "PT_BLUSA" },
+    { ...partidaDe("PAVSSP0B0642D", "26", 1), clase: "PT_PANTALN" },
+    { ...partidaDe("CHAMARPROPCLI", "ST", 1), clase: "PT_CHAMARR" },
+  ],
+};
+comprobar(
+  "no se consultan en el ERP (sólo el pantalón, si el catálogo no lo tiene con esa talla)",
+  modelosFueraDelCatalogo(pb10451).every((m) => !m.includes("PROPCLI")),
+);
+const artPantalon = new Map<string, ArticuloDelErp | null>([
+  ["PAVSSP0B0642D", articulo("PAVSSP0B0642D", [tallaErp("26", { almacen: 3 })])],
+]);
+const copia10451 = comprarOtraVez(pb10451, "MENUDEO", artPantalon);
+const dePropiedad = copia10451.avisos.filter((a) => /propiedad del cliente/i.test(a.motivo));
+comprobar(
+  "un solo aviso: «Las prendas propiedad del cliente no se copian», sin renglón",
+  dePropiedad.length === 1 &&
+    dePropiedad[0]!.motivo === AVISO_PROPIEDAD_DEL_CLIENTE &&
+    dePropiedad[0]!.renglon === "" &&
+    dePropiedad[0]!.nivel === "fuera",
+);
+comprobar(
+  "sin los motivos falsos («la talla ST no existe en el ERP», «agotado», «no respondió»)",
+  !copia10451.avisos.some((a) => /talla ST|agotado|PROPCLI|no respondió/i.test(a.motivo)),
+);
+comprobar(
+  "las prendas propiedad del cliente no entran al carrito",
+  !copia10451.partidas.some((p) => esPropiedadDelCliente(p.modelo)),
+);
+
+console.log("\nNV-6 · La talla la valida el ERP, no el catálogo de la plataforma");
+const rPantalon = copia10451.partidas
+  .flatMap((p) => p.renglones)
+  .find((r) => r.sku === "PAVSSP0B0642D-26");
+/* El catálogo estático cambia (una tarjeta por artículo de 13): si ya trae el
+ * pantalón con la talla 26, entra por el catálogo; si no, por el ERP y marcado.
+ * En los dos casos entra y el cierre no lo frena. */
+const pantalonEnCatalogo = PRENDAS.some(
+  (p) => p.sku === "PAVSSP0B0642D" && p.cotizable && p.tallas.includes("26"),
+);
+comprobar(
+  `PAVSSP0B0642D talla 26 entra (${pantalonEnCatalogo ? "ya está en el catálogo con esa talla" : "con la marca del ERP"})`,
+  rPantalon?.cantidad === 1 && (pantalonEnCatalogo || rPantalon.tallaDelErp === true),
+);
+const comoPartida = (p: (typeof copia10451.partidas)[number]): Partida => ({
+  ...p,
+  id: "x",
+  grupo: "x",
+  express: false,
+});
+comprobar(
+  "…y el cierre no la frena con «La talla 26 no existe en este modelo»",
+  copia10451.partidas.every(
+    (p) => !problemasDeLaPartida(comoPartida(p)).some((x) => x.tipo === "talla"),
+  ),
+);
+/* Independiente de que el modelo esté o no en el catálogo estático: un modelo
+ * del catálogo con una talla que el catálogo no tiene. */
+const tallaRara = "ZZ9";
+const enCatalogo: PedidoDelErp = {
+  ...pb10451,
+  partidas: [{ ...partidaDe(prenda.sku, tallaRara, 2), clase: prenda.clase || "PT_CAMISA" }],
+};
+comprobar(
+  "modelo del catálogo con talla que el catálogo no tiene → también se pregunta al ERP",
+  modelosFueraDelCatalogo(enCatalogo).join() === prenda.sku,
+);
+const conErp = comprarOtraVez(
+  enCatalogo,
+  "MENUDEO",
+  new Map([[prenda.sku, articulo(prenda.sku, [tallaErp(tallaRara, { almacen: 9 })])]]),
+);
+const rRara = conErp.partidas[0]?.renglones[0];
+comprobar(
+  "…el ERP la confirma: entra con la marca, la ficha del catálogo y el aviso de la talla",
+  rRara?.talla === tallaRara &&
+    rRara.tallaDelErp === true &&
+    conErp.partidas[0]?.descripcion === prenda.descripcion &&
+    conErp.avisos.some(
+      (a) => a.nivel === "info" && a.motivo.includes(`talla ${tallaRara} no está`),
+    ),
+);
+comprobar(
+  "…con la marca no hay problema de talla; sin ella sí (la regla sigue viva)",
+  !problemasDeLaPartida(comoPartida(conErp.partidas[0]!)).some((x) => x.tipo === "talla") &&
+    problemasDeLaPartida(
+      comoPartida({
+        ...conErp.partidas[0]!,
+        renglones: conErp.partidas[0]!.renglones.map(({ tallaDelErp: _, ...r }) => r),
+      }),
+    ).some((x) => x.tipo === "talla"),
+);
+comprobar(
+  "…el ERP dice que esa talla no existe → no entra",
+  comprarOtraVez(
+    enCatalogo,
+    "MENUDEO",
+    new Map([[prenda.sku, articulo(prenda.sku, [tallaErp("OTRA", {})])]]),
+  ).partidas.length === 0,
+);
+const sinErp = comprarOtraVez(enCatalogo, "MENUDEO");
+comprobar(
+  "…sin respuesta del ERP no entra y no se afirma nada nuevo («ya no se ofrece»)",
+  sinErp.partidas.length === 0 && sinErp.avisos.some((a) => a.motivo.includes("ya no se ofrece")),
+);
+comprobar(
+  "cambiar de modelo quita la marca del ERP (era del SKU anterior)",
+  conModeloNuevo(
+    { ...comoPartida(conErp.partidas[0]!), renglones: [{ ...rRara!, talla }] },
+    prenda,
+  ).partida.renglones.every((r) => r.tallaDelErp === undefined),
+);
+
+console.log("\nNV-4 · Las observaciones se traen del ERP");
+const LEYENDA = OBSERVACIONES_DEFAULT;
+const conObs = comprarOtraVez(
+  {
+    ...conLogo,
+    observaciones: `${LEYENDA.replace(/\n/g, "\r\n")}\r\n\r\nENTREGAR EN RECEPCION`,
+    observacionesDeLogos: [
+      { logo: "LN04512", observaciones: "Pecho: arriba de la bolsa" },
+      { logo: "OTRO", observaciones: "no es de este pedido" },
+    ],
+  },
+  "MENUDEO",
+  articulos,
+);
+comprobar(
+  "las del pedido llegan en el resultado, con saltos LF",
+  conObs.observaciones === `${LEYENDA}\n\nENTREGAR EN RECEPCION`,
+);
+comprobar(
+  "ya no avisa que «no vienen en la consulta» ni pide escribirlas otra vez",
+  !conObs.avisos.some((a) => /no vienen|escríbelas otra vez/.test(a.motivo)),
+);
+comprobar(
+  "avisa que se copiaron, para revisarlas al cerrar",
+  conObs.avisos.some((a) => a.nivel === "info" && a.motivo.includes("se copiaron a este pedido")),
+);
+comprobar(
+  "la del logotipo copiado se enseña con su clave; la de otro logotipo no",
+  conObs.avisos.some(
+    (a) => a.renglon === "Logotipo LN04512" && a.motivo.includes("arriba de la bolsa"),
+  ) && !conObs.avisos.some((a) => a.motivo.includes("no es de este pedido")),
+);
+const sinLeer = comprarOtraVez(conLogo, "MENUDEO", articulos);
+comprobar(
+  "si el bridge no las leyó, el aviso queda sólo para lo que faltó (pedido y logotipos)",
+  sinLeer.observaciones === undefined &&
+    sinLeer.avisos.filter((a) => a.motivo.includes("no se pudieron leer del ERP")).length === 2,
+);
+const soloLeyenda = comprarOtraVez(
+  { ...conLogo, observaciones: LEYENDA, observacionesDeLogos: [] },
+  "MENUDEO",
+  articulos,
+);
+comprobar(
+  "sólo la leyenda del apartado o nada: ni se copia ni se avisa",
+  soloLeyenda.observaciones === undefined &&
+    !soloLeyenda.avisos.some((a) => /observaci/i.test(a.motivo)) &&
+    !copia10451.avisos.some((a) => /observaci/i.test(a.motivo)),
+);
+comprobar(
+  "pedido de hoy con la leyenda → quedan las de la compra",
+  observacionesAlCopiar(LEYENDA, `${LEYENDA}\n\nNOTA`) === `${LEYENDA}\n\nNOTA`,
+);
+comprobar(
+  "pedido de hoy con nota propia → se suman debajo, sin repetir la leyenda",
+  observacionesAlCopiar("URGE", `${LEYENDA}\r\n\r\nNOTA`) === "URGE\n\nNOTA",
+);
+comprobar(
+  "copiar dos veces no duplica",
+  observacionesAlCopiar("URGE\n\nNOTA", `${LEYENDA}\n\nNOTA`) === "URGE\n\nNOTA",
+);
 
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
 process.exit(fallas === 0 ? 0 : 1);

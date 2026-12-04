@@ -45,6 +45,19 @@
  *       (descontinuada) se mantienen: tope a la existencia y sin existencia no
  *       se captura. Esto sustituye el «Agotado»/«Sobre pedido» de R5/R10 en la
  *       pantalla; `topeDelNt` (re-validación al cierre) no cambia.
+ *  R13 · (bitácora de los ingenieros 4-dic-2026, REV-2: «igualar al ERP») La
+ *       vigente SIN existencia de una clase que el ERP NO valida se pide y se
+ *       LEVANTA: se surte de producción, igual que en el NT (R10). Ya no se
+ *       marca `soloCotizacion` ni frena «Levantar»; sólo avisa
+ *       (`AVISO_SE_SURTE_DE_PRODUCCION`). «Sólo cotización» (R12) queda para
+ *       las clases que el ERP sí valida contra existencia: `pvValidaExiClase`
+ *       = PT_CHAMARR, PT_GORRA, PT_CALZADO (SELECT en vivo 2026-12-04, 3 filas;
+ *       conocimiento/negocio/restricciones-tallas.md:12; UscSelectorProducto
+ *       .cs:394 `Clase == 1`), que llegan como `validaExistencia === true`
+ *       (spu_PedidoPartida_Sel RS2, bridge/adaptadores.ts). `pvLiberaExistencia`
+ *       sigue vacía (0 filas, mismo SELECT). Sin el dato (`null`, bridge sin
+ *       RS2) no se frena: no se afirma una validación que no se leyó. La
+ *       descontinuada no cambia (R2/R3/R11).
  *  R8 · «Actualizar precios» del NT vuelve a pedir los precios de la lista del
  *       pedido y reasigna (EditorPedido.cs:2500-2508 → CambioListaPrecio.cs
  *       :124-142; en consulta de pedido UscConsultaPedido.cs:629-667 graba
@@ -78,7 +91,8 @@ export interface EstadoDeCapturaDeTalla {
   almacen: number;
   /** tienda + almacén + traspasos (R11, ProductosPedido.cs:177). */
   existencia: number;
-  /** R12 · vigente sin existencia: se elige, pero el pedido va como cotización. */
+  /** R12/R13 · vigente sin existencia de una clase que el ERP valida contra
+   *  existencia (chamarra, gorra, calzado): se elige, pero va como cotización. */
   soloCotizacion: boolean;
   /** Tope de piezas que el NT deja capturar; `null` = sin tope del NT. */
   tope: number | null;
@@ -92,6 +106,31 @@ export interface EstadoDeCapturaDeTalla {
 
 const MSG_TIENDA = "La cantidad debe ser menor que lo disponible en tienda"; // UscSelectorProducto.cs:375
 const MSG_ALMACEN = "La cantidad debe ser menor o igual al inventario de almacén"; // :396
+/** CAT-01 (bitácora de ingenieros, 2026-12-04) · mensaje literal del ERP de
+ *  escritorio al pasar de la existencia en un descontinuado
+ *  (UscGridPedidosAdv.cs:495-498). Se enseña al topar la cantidad. */
+export const MSG_DESCONTINUADO =
+  "La cantidad debe ser menor a la existencia ya que el producto está descontinuado";
+
+/** La marca VISIBLE de una talla descontinuada (el ERP la pinta en rojo,
+ *  UscSelectorProducto). `null` = la talla no es descontinuada. */
+export function marcaDeDescontinuado(
+  e: Pick<EstadoDeCapturaDeTalla, "descontinuada" | "existencia"> | null | undefined,
+): string | null {
+  if (!e || !e.descontinuada) return null;
+  return e.existencia > 0
+    ? `Descontinuado · quedan ${e.existencia}`
+    : "Descontinuado · sin existencia";
+}
+
+/** ¿La cantidad pedida se pasó del tope de un descontinuado? Con eso la
+ *  pantalla explica por qué la topó, con el mensaje del ERP. */
+export function topadaPorDescontinuado(
+  e: Pick<EstadoDeCapturaDeTalla, "descontinuada" | "tope"> | null | undefined,
+  pedida: number,
+): boolean {
+  return Boolean(e && e.descontinuada && e.tope != null && pedida > e.tope);
+}
 
 export function estadoDeCapturaDeTalla(
   talla: string,
@@ -144,7 +183,7 @@ export function estadoDeCapturaDeTalla(
       ...base,
       habilitada: false,
       motivo: "descontinuada-sin-existencia",
-      leyenda: "Descontinuada, sin existencia",
+      leyenda: "Descontinuado · sin existencia",
       leyendaDelNt: false,
       tope: 0,
     };
@@ -162,7 +201,7 @@ export function estadoDeCapturaDeTalla(
       ...base,
       habilitada: true,
       motivo: "descontinuada-con-existencia",
-      leyenda: `Descontinuada · máx. ${tienda + almacen + traspasos}`,
+      leyenda: `Descontinuado · quedan ${tienda + almacen + traspasos}`,
       leyendaDelNt: false,
       tope: tienda + almacen + traspasos,
     };
@@ -176,11 +215,22 @@ export function estadoDeCapturaDeTalla(
       leyendaDelNt: false,
       tope: null,
     };
+  /* R13 · sin existencia: sólo la clase que el ERP valida (pvValidaExiClase)
+   * queda en cotización; el resto se levanta y se surte de producción. */
+  if (t.validaExistencia === true)
+    return {
+      ...base,
+      soloCotizacion: true,
+      habilitada: true,
+      motivo: "solo-cotizacion",
+      leyenda: "",
+      leyendaDelNt: false,
+      tope: null,
+    };
   return {
     ...base,
-    soloCotizacion: true,
     habilitada: true,
-    motivo: "solo-cotizacion",
+    motivo: "sobre-pedido",
     leyenda: "",
     leyendaDelNt: false,
     tope: null,
@@ -210,7 +260,10 @@ export const MAYOREO_FUENTE =
 export const CANTIDAD_MAXIMA_DEL_CAMPO = 999;
 
 export const AVISO_SOLO_COTIZACION =
-  "Esta talla no tiene existencia en tienda ni en almacén: se trabaja sólo como cotización.";
+  "Esta talla no tiene existencia en tienda ni en almacén y el ERP sólo la vende con existencia: se trabaja sólo como cotización.";
+/** R13 · vigente sin existencia que el ERP sí deja pedir: avisa, no frena. */
+export const AVISO_SE_SURTE_DE_PRODUCCION =
+  "Sin existencia en tienda ni en almacén: se surte de producción.";
 export const AVISO_MAYOREO = "Con esta cantidad ya es precio de mayoreo.";
 
 export interface AvisosDeTalla {
@@ -239,7 +292,9 @@ export function avisosDeTalla(
     excede:
       n > 0 && cantidad > n && !e.descontinuada
         ? `Sólo hay ${n} en existencia; lo demás se trabaja sobre pedido.`
-        : null,
+        : e.motivo === "sobre-pedido" && cantidad > 0
+          ? AVISO_SE_SURTE_DE_PRODUCCION
+          : null,
     cotizacion: e.soloCotizacion && cantidad > 0 ? AVISO_SOLO_COTIZACION : null,
     mayoreo: umbralMayoreo != null && cantidad >= umbralMayoreo ? AVISO_MAYOREO : null,
   };

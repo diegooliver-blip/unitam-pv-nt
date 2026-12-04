@@ -133,8 +133,10 @@ export function conModeloNuevo(p: Partida, nueva: Prenda): CambioDeModelo {
       if (r.cantidad > 0) tallasSinLugar.push({ talla: r.talla, cantidad: r.cantidad });
       continue;
     }
+    /* La marca del ERP era del SKU anterior: con otro modelo ya no vale. */
+    const { tallaDelErp: _delModeloAnterior, ...resto } = r;
     renglones.push({
-      ...r,
+      ...resto,
       sku: `${nueva.sku}-${r.talla}`,
       precio: precioOficialDe(nueva.sku, r.talla, p.lista),
       /* Otra prenda, otra existencia: lo que se sabía de la anterior no vale. */
@@ -203,10 +205,14 @@ export function problemasDeLaPartida(
       });
   }
 
+  /* NV-6 (bitácora 2026-12-04) · La talla que el ERP confirmó al copiar una
+   * compra (`tallaDelErp`, comprar-otra-vez.ts) vale aunque el catálogo de la
+   * plataforma no la tenga: PAVSSP0B0642D talla 26 está vigente en
+   * UNITA..IV00101 (ITEMTYPE 1) y frenaba el cierre de un pedido válido. */
   const tallas = tallasDelModelo(p.modelo);
   if (tallas.length > 0)
     for (const r of conPiezas)
-      if (!tallas.includes(r.talla))
+      if (!tallas.includes(r.talla) && !r.tallaDelErp)
         out.push({ tipo: "talla", motivo: `La talla ${r.talla} no existe en este modelo.` });
 
   for (const r of conPiezas) {

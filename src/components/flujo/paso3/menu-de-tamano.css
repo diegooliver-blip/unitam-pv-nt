@@ -77,17 +77,21 @@
 .menu-tam__fila-logo {
   flex: 1 1 40%;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Bitácora REV-7 (2026-12-04): la clave y la posición se leen COMPLETAS
+   * («PB326 · Manga izquierda», no «Manga izqui…»): parten renglón, no se cortan. */
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
   font-weight: 700;
 }
 .menu-tam__fila-pos {
   flex: 1 1 40%;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Bitácora REV-7 (2026-12-04): la clave y la posición se leen COMPLETAS
+   * («PB326 · Manga izquierda», no «Manga izqui…»): parten renglón, no se cortan. */
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
   color: var(--tela-texto-2);
 }
 

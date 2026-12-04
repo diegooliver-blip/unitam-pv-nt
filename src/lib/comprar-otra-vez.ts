@@ -1,4 +1,11 @@
-import { ELECCION_INICIAL, type Eleccion, type Partida, type RenglonTalla } from "@/lib/calculo";
+import {
+  ELECCION_INICIAL,
+  OBSERVACIONES_DEFAULT,
+  type Eleccion,
+  type Partida,
+  type RenglonTalla,
+} from "@/lib/calculo";
+import { MARCA_PROPUESTA_CLIENTE } from "@/lib/erp/restricciones-catalogo";
 import { PRENDAS, precioPrenda, type Prenda } from "@/lib/catalogo-oficial";
 import { FILAS } from "@/lib/variantes-matriz";
 import { posicionDeClave } from "@/lib/mapa-de-posiciones";
@@ -61,12 +68,56 @@ import type {
  * renglón entra en $0 y el cierre lo frena («Así saldría regalado»,
  * cierre.ts) con el aviso de por qué: precio del ERP pendiente de que el
  * servidor lo tenga.
+ *
+ * BITÁCORA DE LOS INGENIEROS (2026-12-04):
+ *  - NV-6 · LA TALLA LA VALIDA EL ERP. Si la talla no está en el catálogo de la
+ *    plataforma (con el modelo dentro o fuera de él), se pregunta al ERP
+ *    (`/erp/articulo`) y el renglón entra marcado `tallaDelErp`: el cierre ya
+ *    no lo frena con «La talla X no existe en este modelo» (edicion-pedido.ts).
+ *    Caso: PAVSSP0B0642D talla 26, vigente en UNITA..IV00101 (ITEMTYPE 1).
+ *  - NV-1 · PROPIEDAD DEL CLIENTE. Clave con `PROPCLI`, talla ST, ITEMTYPE 5
+ *    (15 artículos en IV00101): no maneja existencia ni se vende en la
+ *    plataforma. No se consulta ni se le inventa motivo: un solo aviso.
+ *  - NV-4 · LAS OBSERVACIONES SE TRAEN. `pvpedobserv.observaciones` pasa al
+ *    pedido de hoy y `pvlogoobserv.observaciones` se enseña con su logotipo;
+ *    el aviso de «escríbelas otra vez» queda sólo para lo que no se pudo leer.
  */
 
-/** `info` = se copió, pero hay algo que revisar; `fuera` (u omitido) = no se copió. */
+/** `info` = se copió, pero hay algo que revisar; `fuera` (u omitido) = no se copió.
+ *  `renglon` vacío = el aviso es del pedido entero (se pinta sólo el motivo). */
 export type AvisoDeCopia = { renglon: string; motivo: string; nivel?: "info" | "fuera" };
 export type PartidaNueva = Omit<Partida, "id" | "grupo" | "express">;
-export type ResultadoDeCopia = { partidas: PartidaNueva[]; avisos: AvisoDeCopia[] };
+export type ResultadoDeCopia = {
+  partidas: PartidaNueva[];
+  avisos: AvisoDeCopia[];
+  /** `pvpedobserv.observaciones` de la compra, con saltos LF. Ausente = no
+   *  trae más que la leyenda del apartado, o no se pudo leer. */
+  observaciones?: string;
+};
+
+/** Prenda propiedad del cliente: la clave lleva `PROPCLI` (EditorPedido.cs:
+ *  1059/1618, `SKU.Contains("PROPCLI")`; ImpresionPedidosRepository.cs:118-133). */
+export const esPropiedadDelCliente = (clave: string): boolean =>
+  clave.toUpperCase().includes(MARCA_PROPUESTA_CLIENTE);
+export const AVISO_PROPIEDAD_DEL_CLIENTE = "Las prendas propiedad del cliente no se copian";
+
+const aLf = (s: string): string => s.replace(/\r\n?/g, "\n").trim();
+
+/** Las observaciones del pedido de hoy después de copiar las de la compra.
+ *  Si hoy sólo está la leyenda del apartado, quedan las de la compra (que ya
+ *  la traen, `observacionesComoElNt`); si la colaboradora ya escribió algo, se
+ *  suman debajo sin repetir la leyenda ni lo que ya estaba. */
+export function observacionesAlCopiar(actuales: string, deLaCompra: string): string {
+  const viejas = aLf(deLaCompra);
+  const hoy = aLf(actuales);
+  if (viejas === "" || viejas === OBSERVACIONES_DEFAULT) return actuales;
+  if (hoy === "" || hoy === OBSERVACIONES_DEFAULT) return viejas;
+  const sinLeyenda = viejas.startsWith(OBSERVACIONES_DEFAULT)
+    ? viejas.slice(OBSERVACIONES_DEFAULT.length).trim()
+    : viejas;
+  if (sinLeyenda === "" || hoy.includes(sinLeyenda)) return actuales;
+  return `${hoy}\n\n${sinLeyenda}`;
+}
 const TAMANOS: Record<string, TamanoBordado> = {
   Chico: "chico",
   Mediano: "mediano",
@@ -94,14 +145,20 @@ function prendaDe(modelo: string): Prenda | undefined {
   return PRENDAS.find((p) => p.sku.trim().toUpperCase() === m);
 }
 
-/** Modelos de prenda del pedido que no están en el catálogo de la plataforma:
- *  los que hay que consultar en el ERP antes de copiar. */
+const tieneLaTalla = (prenda: Prenda, talla: string): boolean =>
+  prenda.tallas.some((x) => x.toUpperCase() === talla);
+
+/** Modelos de prenda del pedido que hay que consultar en el ERP antes de
+ *  copiar: los que no están en el catálogo de la plataforma y los que sí
+ *  están pero no con esa talla (NV-6: la talla la valida el ERP). Las prendas
+ *  propiedad del cliente no se consultan (NV-1). */
 export function modelosFueraDelCatalogo(pedido: PedidoDelErp): string[] {
   const out = new Set<string>();
   for (const p of pedido.partidas) {
-    if (!esPrenda(p.clase)) continue;
+    if (!esPrenda(p.clase) || esPropiedadDelCliente(p.clave)) continue;
     const modelo = p.clave.slice(0, 13).toUpperCase();
-    if (!prendaDe(modelo)) out.add(modelo);
+    const prenda = prendaDe(modelo);
+    if (!prenda || !tieneLaTalla(prenda, p.talla.trim().toUpperCase())) out.add(modelo);
   }
   return [...out];
 }
@@ -118,6 +175,8 @@ export function renglonDelErp(
   descripcionVieja: string,
   articulo: ArticuloDelErp | null | undefined,
   lista: Lista,
+  /** El modelo sí está en el catálogo y lo que falta ahí es la talla. */
+  enCatalogo = false,
 ): Resolucion {
   if (!articulo)
     return {
@@ -137,7 +196,11 @@ export function renglonDelErp(
         ? `${modelo} talla ${talla}: descontinuado en el ERP y sin existencia: el ERP no permite venderlo`
         : `${modelo} talla ${talla}: agotado en el ERP (tienda y almacén en 0): el ERP no permite capturarlo`,
     };
-  const avisos = [`${modelo} no está en el catálogo de la plataforma; se tomó del ERP`];
+  const avisos = [
+    enCatalogo
+      ? `${modelo} talla ${talla} no está en el catálogo de la plataforma; se tomó del ERP`
+      : `${modelo} no está en el catálogo de la plataforma; se tomó del ERP`,
+  ];
   const cantidad = tope == null ? cantidadPedida : Math.min(cantidadPedida, tope);
   if (cantidad < cantidadPedida)
     avisos.push(
@@ -394,43 +457,67 @@ export function comprarOtraVez(
   const lista = listaValida(listaDeHoy);
   const avisos: AvisoDeCopia[] = [];
   const porModelo = new Map<string, PartidaNueva[]>();
+  let hayPropiedadDelCliente = false;
   for (const p of pedido.partidas) {
     if (!esPrenda(p.clase)) continue; // servicios (digitalización, flete): los vuelve a calcular el pedido
     const modelo = p.clave.slice(0, 13).toUpperCase();
     const talla = p.talla.trim().toUpperCase();
     const etiqueta = `${p.descripcion || modelo} · ${talla}`;
+    /* NV-1 · Propiedad del cliente: ni se consulta ni se le busca existencia. */
+    if (esPropiedadDelCliente(p.clave)) {
+      hayPropiedadDelCliente = true;
+      continue;
+    }
     const prenda = prendaDe(modelo);
-    if (!prenda) {
+    /* NV-6 · La talla que el catálogo de la plataforma no tiene la decide el
+     * ERP, esté o no el modelo en el catálogo. Sin respuesta del ERP para un
+     * modelo del catálogo se queda el aviso de siempre (no se afirma nada). */
+    const tallaPorElErp =
+      !!prenda && prenda.cotizable && !tieneLaTalla(prenda, talla) && !!articulos.get(modelo);
+    if (!prenda || tallaPorElErp) {
       const pedida = Math.round(p.cantidad);
       if (pedida <= 0) continue;
       const r = renglonDelErp(
         modelo,
         talla,
         pedida,
-        p.descripcion.trim(),
+        (prenda?.descripcion ?? p.descripcion).trim(),
         articulos.get(modelo),
         lista,
+        !!prenda,
       );
       if (!r.ok) {
         avisos.push({ renglon: etiqueta, motivo: r.motivo, nivel: "fuera" });
         continue;
       }
       for (const m of r.avisos) avisos.push({ renglon: etiqueta, motivo: m, nivel: "info" });
-      const cabeza = {
-        modelo,
-        descripcion: r.descripcion,
-        color: "",
-        genero: "NA",
-        material: "",
-        mangaBase: mangaDeDescripcion(r.descripcion),
-        lista,
-      };
+      const cabeza = prenda
+        ? {
+            modelo: prenda.sku,
+            descripcion: prenda.descripcion,
+            color: prenda.color,
+            genero: prenda.genero || "NA",
+            material: prenda.material,
+            mangaBase: prenda.manga,
+            lista,
+          }
+        : {
+            modelo,
+            descripcion: r.descripcion,
+            color: "",
+            genero: "NA",
+            material: "",
+            mangaBase: mangaDeDescripcion(r.descripcion),
+            lista,
+          };
       for (const g of gruposDePiezas(p, r.cantidad, etiqueta, avisos))
         agregar(porModelo, cabeza, {
           sku: `${modelo}-${talla}`,
           talla,
           cantidad: g.cantidad,
           precio: r.precio,
+          /* El ERP confirmó este SKU (existe y se puede capturar). */
+          tallaDelErp: true,
           ...mangaDe(
             g.mangaCorta,
             { sku: modelo, clase: p.clase, descripcion: r.descripcion, manga: cabeza.mangaBase },
@@ -481,19 +568,65 @@ export function comprarOtraVez(
         elecciones: eleccionesDe(p, prenda.sku, etiqueta, avisos, g.texto, pedido),
       });
   }
-  /* Lo que la lectura del ERP no trae no se inventa: se dice. */
-  avisos.push({
-    renglon: `Compra ${pedido.serie}-${pedido.folio}`,
-    motivo:
-      "las observaciones del pedido y de cada logotipo no vienen en la consulta del ERP: si hacían falta, escríbelas otra vez",
-    nivel: "info",
-  });
+  if (hayPropiedadDelCliente)
+    avisos.push({ renglon: "", motivo: AVISO_PROPIEDAD_DEL_CLIENTE, nivel: "fuera" });
   const partidas = [...porModelo.values()].flat();
   for (const p of partidas)
     if (p.renglones.some((r) => Object.keys(r.elecciones).length > 0)) p.llevaBordado = true;
+  /* NV-4 · Las observaciones se traen del ERP (el bridge las lee desde el
+   * 2026-11-13: `pvpedobserv.observaciones` por sucursal+serie+folio y
+   * `pvlogoobserv.observaciones` por `cve_logotipo`; columnas confirmadas en
+   * INFORMATION_SCHEMA el 2026-12-04). `undefined` = no se pudo leer: sólo
+   * entonces se avisa, y sólo de lo que faltó. Lo que no se leyó no se inventa. */
+  const compra = `Compra ${pedido.serie}-${pedido.folio}`;
+  const delPedido = pedido.observaciones == null ? "" : aLf(pedido.observaciones);
+  const observaciones = delPedido !== "" && delPedido !== OBSERVACIONES_DEFAULT ? delPedido : null;
+  if (pedido.observaciones === undefined)
+    avisos.push({
+      renglon: compra,
+      motivo:
+        "las observaciones del pedido no se pudieron leer del ERP: si hacían falta, escríbelas otra vez",
+      nivel: "info",
+    });
+  else if (observaciones)
+    avisos.push({
+      renglon: compra,
+      motivo:
+        "sus observaciones se copiaron a este pedido: revísalas al cerrar, pueden traer notas que hoy ya no aplican",
+      nivel: "info",
+    });
+  const logosCopiados = new Set(
+    partidas.flatMap((p) =>
+      p.renglones.flatMap((r) =>
+        Object.values(r.elecciones)
+          .map((e) => e.logo.trim().toUpperCase())
+          .filter(Boolean),
+      ),
+    ),
+  );
+  if (logosCopiados.size > 0) {
+    if (pedido.observacionesDeLogos === undefined)
+      avisos.push({
+        renglon: compra,
+        motivo:
+          "las observaciones de sus logotipos no se pudieron leer del ERP: si hacían falta, escríbelas otra vez",
+        nivel: "info",
+      });
+    else
+      for (const o of pedido.observacionesDeLogos) {
+        const texto = aLf(o.observaciones);
+        if (texto === "" || !logosCopiados.has(o.logo.trim().toUpperCase())) continue;
+        avisos.push({
+          renglon: `Logotipo ${o.logo.trim()}`,
+          motivo: `su observación en el ERP sigue con el logotipo: «${texto}»`,
+          nivel: "info",
+        });
+      }
+  }
   const vistos = new Set<string>();
   return {
     partidas,
+    ...(observaciones ? { observaciones } : {}),
     avisos: avisos.filter((a) => {
       const k = `${a.renglon}|${a.motivo}`;
       return vistos.has(k) ? false : (vistos.add(k), true);

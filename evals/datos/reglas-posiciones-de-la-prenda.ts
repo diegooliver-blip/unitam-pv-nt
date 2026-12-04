@@ -81,10 +81,16 @@ comprobar("el origen es sin-datos", bata.origen === "sin-datos");
 comprobar("no se ofrece ninguna posicion", bata.posiciones.length === 0);
 comprobar("la medida queda SIN VERIFICAR", bata.medidaSinVerificar);
 comprobar("y hay aviso", bata.aviso !== null);
-comprobar("el aviso NOMBRA la prenda", bata.aviso!.includes(BATA), String(bata.aviso).slice(0, 80));
+/* Desde la bitácora PRE-01 (4-dic-2026) toda tarjeta trae la descripción del ERP,
+ * así que el aviso nombra la prenda por su descripción; sin ella, por su modelo. */
+comprobar(
+  "el aviso NOMBRA la prenda",
+  bata.aviso!.includes(bata.descripcion ?? BATA.slice(0, 10)),
+  String(bata.aviso).slice(0, 80),
+);
 comprobar(
   "dice que el catalogo del ERP no la cubre, con la cobertura real",
-  bata.aviso!.includes("no tiene posiciones") && bata.aviso!.includes("576 de 593"),
+  bata.aviso!.includes("no tiene posiciones") && bata.aviso!.includes("589 de 606"),
 );
 comprobar(
   "y manda a confirmar antes de cerrar",
@@ -131,12 +137,13 @@ console.log("\nLA COBERTURA REAL, declarada y sin redondear");
 const c = coberturaDePosiciones();
 /* 2026-10-10 · las fotos de Drive de mercadotecnia trajeron 81 modelos nuevos: cada
  * modelo fotografiado es tarjeta del catálogo (MODELOS_FOTOGRAFIADOS), de 512 a 593. */
-comprobar("593 prendas en el catalogo", c.prendasTotales === 593, String(c.prendasTotales));
+/* 606 desde la bitácora PRE-01 (4-dic-2026): una tarjeta por artículo de 13. */
+comprobar("606 prendas en el catalogo", c.prendasTotales === 606, String(c.prendasTotales));
 /* matriz-posiciones.json del volcado real (2026-10-02): 5 782 posiciones
  * (llave Id_PosicionPrenda) de 113 tipos de prenda. */
 comprobar(
-  "576 tienen posiciones del ERP",
-  c.prendasConPosiciones === 576,
+  "589 tienen posiciones del ERP",
+  c.prendasConPosiciones === 589,
   String(c.prendasConPosiciones),
 );
 /* 2026-11-18 · + 48 posiciones vivas del ERP (Estatus 1, 396 posición × talla,

@@ -430,8 +430,12 @@ export function crearServidor(
         return;
       }
     }
-    /* EL PEDIDO AL PUNTO DE VENTA: la única escritura (bridge/pedido-pv.ts). */
-    if (req.method === "POST" && (req.url ?? "").replace(/\/+$/, "") === "/erp/pedido-pv") {
+    /* EL PEDIDO AL PUNTO DE VENTA: la única escritura (bridge/pedido-pv.ts).
+     * `/erp/pedido-pv/revisar` (bitácora 4-dic-2026) es la MISMA revisión SIN
+     * escritura: sale por `envio.revisar`, que nunca ejecuta el SP. */
+    const rutaPv = (req.url ?? "").replace(/\/+$/, "");
+    const soloRevisar = rutaPv === "/erp/pedido-pv/revisar";
+    if (req.method === "POST" && (rutaPv === "/erp/pedido-pv" || soloRevisar)) {
       const envio = op.pedidoPv;
       if (!envio) {
         enviar({
@@ -471,9 +475,9 @@ export function crearServidor(
         } catch {
           /* null → 400 de forma */
         }
-        envio.manejar(crudo).then(
+        (soloRevisar ? envio.revisar(crudo) : envio.manejar(crudo)).then(
           (s) => {
-            console.log(`[bridge] POST /erp/pedido-pv ${s.status} ${Date.now() - inicioPv} ms`);
+            console.log(`[bridge] POST ${rutaPv} ${s.status} ${Date.now() - inicioPv} ms`);
             enviar({ status: s.status, cuerpo: s.cuerpo, aviso: null });
           },
           (e: unknown) => {

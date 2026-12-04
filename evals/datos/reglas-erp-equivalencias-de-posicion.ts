@@ -84,7 +84,8 @@ const logo = (anchoCm: number, altoCm: number): Eleccion => ({
   },
 });
 const gorras = PRENDAS.filter((p) => p.sku.toUpperCase().startsWith("GO"));
-comprobar("13 SKU de gorra en el catálogo", gorras.length === 13, String(gorras.length));
+/* 2026-12-04 · PRE-01: una tarjeta por artículo vigente de IV00101 (antes 13). */
+comprobar("27 SKU de gorra en el catálogo", gorras.length === 27, String(gorras.length));
 const clavesGorra = claves.get("PT_GORRA")!;
 const juegos: [string, Record<string, Eleccion>][] = [
   ["pecho izquierdo", { [filaCamisa("Pecho izquierdo")]: logo(7, 5) }],

@@ -39,7 +39,11 @@ const p = PRENDAS as readonly {
 console.log("\nEl catalogo vivo es el real, no el seed de PRUEBA 1");
 /* 2026-10-10 · las fotos de Drive de mercadotecnia trajeron 81 modelos nuevos: cada
  * modelo fotografiado es tarjeta del catálogo (MODELOS_FOTOGRAFIADOS), de 512 a 593. */
-comprobar("593 prendas", p.length === 593, String(p.length));
+/* 2026-12-04 · PRE-01: salen las 193 tarjetas de modelo sin color (10) y entran
+ * 200 artículos vigentes de IV00101 (una tarjeta por artículo): de 593 a 600.
+ * Ese mismo día entran 6 artículos de calzado que el exportador dejaba fuera
+ * (se cotizan en `MENUD CALZ`…, que el ERP renombra a MENUDEO…): 606. */
+comprobar("606 prendas", p.length === 606, String(p.length));
 comprobar(
   "y ninguna trae un SKU del seed viejo (BC-001, PANT-005…)",
   !p.some((x) => /^[A-Z]{2,4}-\d{3}$/.test(x.sku)),
@@ -73,7 +77,9 @@ console.log("\nLa foto que falta se declara como hueco, no se rellena");
 /* 251 de 593 no tienen foto: las fotos (Drive de mercadotecnia + acervo) cubren 342 modelos.
  * Lo que la regla exige no es tener la foto, es no fingirla. */
 const sinFoto = p.filter((x) => !x.foto);
-comprobar("251 modelos sin foto", sinFoto.length === 251, String(sinFoto.length));
+/* 2026-12-04 · PRE-01: 264 de 606 (los artículos nuevos entran sin foto; 6 son
+ * el calzado que volvió al catálogo). */
+comprobar("264 modelos sin foto", sinFoto.length === 264, String(sinFoto.length));
 comprobar(
   "y su campo queda VACIO, no con una imagen de relleno",
   sinFoto.every((x) => x.foto === ""),

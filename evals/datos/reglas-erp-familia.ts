@@ -1,4 +1,4 @@
-import { PRENDAS } from "@/lib/catalogo-oficial";
+import { articuloErp, PRENDAS } from "@/lib/catalogo-oficial";
 import {
   claseConocida,
   esEdicionMexico,
@@ -8,7 +8,14 @@ import {
   sePuedeCopiarElBordado,
   SKU_EDICION_MEXICO,
   TIPOS_PRENDA_RESTRINGIDOS,
+  aceptaElTipoDeLogotipo,
+  bloqueoPorTipoDeLogotipo,
+  tecnicaPermitidaEnLaPrenda,
+  tecnicasPermitidasEnLaPrenda,
+  tecnicasQueLaPartidaNoAcepta,
+  tipoDePrendaDelErp,
 } from "@/lib/erp/familia";
+import { TIPOS_PERSONALIZACION } from "@/lib/datos-reales";
 import { posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 
 /* Compatibilidad entre prendas para copiar un bordado.
@@ -112,13 +119,89 @@ comprobar("y no se confunde con otro", !esEdicionMexico(camisa.sku));
 }
 
 console.log("\nRechazo 3 · Id_TipoPrenda 98/99 solo admite tipo 7 · UscPersonalizacion.cs:845");
-comprobar("los tipos restringidos son 98 y 99", TIPOS_PRENDA_RESTRINGIDOS.join(",") === "98,99");
+/* spu_ValTipoLogoXTipoPrenda leído de la base viva el 2026-12-04 (Prueba 6 · BOR-01). */
+comprobar(
+  "los tipos Fortlauder son 98, 99, 102, 103 y 111",
+  TIPOS_PRENDA_RESTRINGIDOS.join(",") === "98,99,102,103,111",
+);
+{
+  const acepta = (idTipoPrenda: number | null, idTipoLogo: number, cveLogo = "", sku = "") =>
+    aceptaElTipoDeLogotipo({ idTipoPrenda, idTipoLogo, cveLogo, sku });
+  comprobar(
+    "Fortlauder prohíbe Bordado (1), con Aplicación (2), Gorra (5) y Pin (6)",
+    [98, 99, 102, 103, 111].every((t) => [1, 2, 5, 6].every((l) => !acepta(t, l, "PB544"))),
+  );
+  comprobar(
+    "Fortlauder permite Impreso (3), Parche (4), dry action (7) y Vinil (8)",
+    [98, 99, 102, 103, 111].every((t) => [3, 4, 7, 8].every((l) => acepta(t, l, "PB544"))),
+  );
+  comprobar(
+    "excepción del procedimiento: Bordado con clave «LG» pasa; tipo 2 con «LG» no",
+    acepta(98, 1, "LG006A") && !acepta(98, 2, "LG006A"),
+  );
+  comprobar("Rompevientos (34) prohíbe Impreso y nada más", !acepta(34, 3) && acepta(34, 1));
+  comprobar(
+    "los cuatro SKU JQHS… prohíben Impreso aunque su tipo no tenga regla",
+    !acepta(7, 3, "", "JQHSCFWS6301C34") && acepta(7, 1, "", "JQHSCFWS6301C34"),
+  );
+  comprobar(
+    "tipo 82 (Pescador) y tipo desconocido: sin restricción",
+    acepta(82, 1) && acepta(null, 3),
+  );
+  /* Casos de la bitácora, con el tipo de prenda del volcado del ERP. */
+  comprobar(
+    "el tipo sale del ERP: CACSMLID03 = 98, CHISR00G45 = 34, BLCSPMLB55 = 82, BLCSMLID03 = 102",
+    tipoDePrendaDelErp("CACSMLID0301C") === 98 &&
+      tipoDePrendaDelErp("CHISR00G45") === 34 &&
+      tipoDePrendaDelErp("BLCSPMLB55") === 82 &&
+      tipoDePrendaDelErp("BLCSMLID03") === 102 &&
+      tipoDePrendaDelErp("XXXXXXXXXX") === null,
+  );
+  comprobar(
+    "PB544 (Bordado) en la camisa Fort Lauder CACSMLID03: bloqueado con el mensaje del ERP",
+    (
+      bloqueoPorTipoDeLogotipo("CACSMLID03", "Bordado", "PB544", TIPOS_PERSONALIZACION) ?? ""
+    ).startsWith("El modelo no acepta este tipo de logotipo"),
+  );
+  comprobar(
+    "en Fort Lauder sólo se ofrecen Bordado dry action, Impreso, Parche y Vinil",
+    tecnicasPermitidasEnLaPrenda("CACSMLID03", TIPOS_PERSONALIZACION).join("|") ===
+      "Bordado dry action|Impreso|Parche|Vinil",
+  );
+  comprobar(
+    "la blusa Pescador BLCSPMLB55 (tipo 82) ofrece todas",
+    tecnicasPermitidasEnLaPrenda("BLCSPMLB55", TIPOS_PERSONALIZACION).length ===
+      TIPOS_PERSONALIZACION.length,
+  );
+  comprobar(
+    "el rompevientos CHISR00G45 no ofrece Impreso",
+    !tecnicaPermitidaEnLaPrenda("CHISR00G45", "Impreso") &&
+      tecnicaPermitidaEnLaPrenda("CHISR00G45", "Bordado"),
+  );
+  const eleccion = (tipo: string, logo: string, modo = "imagen") => ({
+    modo,
+    tipo,
+    logo,
+    arteDelCliente: false,
+  });
+  const partida = (elecciones: Record<string, ReturnType<typeof eleccion>>) => ({
+    renglones: [{ sku: "CACSMLID0301C", cantidad: 1, elecciones }],
+  });
+  const detiene = (e: ReturnType<typeof eleccion>) =>
+    tecnicasQueLaPartidaNoAcepta(partida({ a: e }), TIPOS_PERSONALIZACION).length;
+  comprobar(
+    "la partida Fort Lauder con PB544 Bordado detiene; con dry action o con un texto, no",
+    detiene(eleccion("Bordado", "PB544")) === 1 &&
+      detiene(eleccion("Bordado dry action", "PB544")) === 0 &&
+      detiene(eleccion("Bordado", "", "texto")) === 0,
+  );
+}
 {
   const destino = { ...de(camisa), idTipoPrenda: 98 };
   const malo = sePuedeCopiarElBordado(de(camisa), destino, [
     { clavePosicion: "080195", idTipoLogotipo: 1 },
   ]);
-  comprobar("un logotipo que no es del tipo 7 se rechaza", malo.rechazo === "solo-logotipo-tipo-7");
+  comprobar("un Bordado (tipo 1) se rechaza", malo.rechazo === "solo-logotipo-tipo-7");
   const bueno = sePuedeCopiarElBordado(de(camisa), { ...destino, sku: playera.sku }, [
     { clavePosicion: "080195", idTipoLogotipo: 7 },
   ]);
@@ -143,18 +226,47 @@ comprobar("los tipos restringidos son 98 y 99", TIPOS_PRENDA_RESTRINGIDOS.join("
 console.log("\nRechazo 4 · la posición sin medidas en ESE modelo · UscPersonalizacion.cs:699-707");
 /* Cifras del volcado real (2026-10-02): 498 con posiciones, 14 sin ellas —
  * 7 PT_CALZADO, 6 PT_HOSPITA (JQCS…) y 1 PT_BLUSA. Antes del volcado eran 494. */
+/* 2026-12-04 · bitácora de ingenieros, PRE-01: el catálogo pasó de 593 tarjetas
+ * (193 de modelo sin color) a 606, todas de artículo de 13. Las 17 sin
+ * posiciones son las mismas prendas: los 7 calzados son ahora sus 7 artículos
+ * (ZA00080EVA → ZA00080EVA01U…), y ninguna tarjeta nueva quedó sin catálogo de
+ * posiciones: las otras 589 lo resuelven por su modelo. */
 comprobar(
-  "17 de las 593 prendas no tienen posiciones cargadas (3 gorras nuevas de Drive, 2026-10-10)",
-  sinPosiciones.length === 17,
-  String(sinPosiciones.length),
+  "17 de las 606 prendas no tienen posiciones cargadas (3 gorras nuevas de Drive, 2026-10-10)",
+  PRENDAS.length === 606 && sinPosiciones.length === 17,
+  `${sinPosiciones.length} de ${PRENDAS.length}`,
 );
 comprobar(
-  "y son 7 calzados, 6 hospitalarias y 1 blusa",
-  ["PT_CALZADO:7", "PT_HOSPITA:6", "PT_BLUSA:1"].every(
+  "y son 7 calzados, 6 hospitalarias, 3 gorras y 1 blusa",
+  ["PT_CALZADO:7", "PT_HOSPITA:6", "PT_GORRA:3", "PT_BLUSA:1"].every(
     (x) =>
       sinPosiciones.filter((p) => p.clase === x.split(":")[0]).length === Number(x.split(":")[1]),
   ),
 );
+comprobar(
+  "las otras 589 tienen el catálogo de SU prenda, no uno prestado",
+  conPosiciones.length === PRENDAS.length - 17,
+  String(conPosiciones.length),
+);
+/* La clase de la tarjeta sale de la Lista OFICIAL (o de la familia del SKU);
+ * la de IV00101 (`ITMCLSCD`) tiene que decir lo mismo. La única que no: la bata
+ * BAISTCBA3021U, sin producto en la lista y de familia «BA» ambigua, que sigue
+ * en SIN_CLASE (el ERP la tiene como PT_BATA). Ya era así antes de PRE-01. */
+{
+  const distintas = PRENDAS.filter((p) => {
+    const a = articuloErp(p.sku);
+    return a !== null && a.clase !== p.clase;
+  });
+  comprobar(
+    "ninguna tarjeta contradice la clase de IV00101, salvo la bata SIN_CLASE",
+    distintas.length === 1 && distintas[0]!.sku === "BAISTCBA3021U",
+    distintas.map((p) => `${p.sku}:${p.clase}/${articuloErp(p.sku)?.clase}`).join(" "),
+  );
+  comprobar(
+    "y es la única sin clase de las 606",
+    PRENDAS.filter((p) => p.clase === "SIN_CLASE").length === 1,
+  );
+}
 comprobar(
   "hay dos playeras con 080195 cargada en XL, una sin ella en 4L",
   Boolean(playera && otraPlayera),

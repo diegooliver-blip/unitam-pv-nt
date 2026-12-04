@@ -73,6 +73,19 @@ ok(
   "56 elegida → aviso de sólo cotización",
 );
 ok(avisosDeTalla(t56, 2).excede === null, "56: no duplica el aviso de exceso");
+/* 4b · R13 (bitácora 4-dic-2026, REV-2): la misma talla de una clase que el ERP
+ * NO valida contra existencia se levanta y se surte de producción. */
+const t56libre = talla({ talla: "56", validaExistencia: false });
+ok(
+  t56libre.habilitada && !t56libre.soloCotizacion && t56libre.motivo === "sobre-pedido",
+  "56 de clase sin validación: se pide y se levanta (no es sólo cotización)",
+);
+ok(
+  avisosDeTalla(t56libre, 2).cotizacion === null &&
+    avisosDeTalla(t56libre, 2).excede ===
+      "Sin existencia en tienda ni en almacén: se surte de producción.",
+  "56 de clase sin validación elegida → «se surte de producción», sin frenar",
+);
 
 /* Reglas del ERP que se mantienen: descontinuada. */
 const desc = talla({ tipo: 2, descontinuada: true, tienda: 2, almacen: 1 });

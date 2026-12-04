@@ -1,7 +1,9 @@
 import { clavePosicion } from "@/lib/ajuste-logo";
 import { CLASE_PENDIENTE, NOMBRE_CLASE } from "@/lib/catalogo-oficial";
 import { SKU_EDICION_MEXICO } from "@/lib/personalizacion-partida";
-import { medidaEnTalla, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
+import { genericoDeSku, medidaEnTalla, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
+import { idTipoLogoDeTecnica, TIPO_LOGO } from "@/lib/erp/restricciones-posiciones";
+import { TIPO_DE_PRENDA_DE_SKU10 } from "@/lib/erp/tipo-de-prenda-por-sku.generado";
 
 /* ¿SE PUEDE COPIAR EL BORDADO DE ESTA PRENDA A LA OTRA? · la familia del ERP.
  *
@@ -47,8 +49,10 @@ import { medidaEnTalla, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-pren
  *
  *   UscPersonalizacion.cs:470-473 — el SKU `CACGPULD0301C` («edición México»)
  *     está excluido a mano de toda personalización.
- *   UscPersonalizacion.cs:845 y :481 — `ValidaTipoLogoXTipoPrenda`: un modelo
- *     con `Id_TipoPrenda` 98 o 99 solo admite logotipo de tipo 7.
+ *   UscPersonalizacion.cs:845 y :481 — `ValidaTipoLogoXTipoPrenda` →
+ *     `spu_ValTipoLogoXTipoPrenda` (base viva, 2026-12-04): ver
+ *     `aceptaElTipoDeLogotipo` abajo. Hasta el 2026-12-04 aquí se decía «98 o
+ *     99 solo admiten el tipo 7»: era una lectura corta del procedimiento.
  *   UscPersonalizacion.cs:699-707 (mensajes en :809, :827, :837) —
  *     `ValidaMedidaEstilo`: la posición del estilo tiene que tener medidas
  *     configuradas PARA ESE MODELO.
@@ -65,7 +69,8 @@ export type MotivoDeRechazo =
   | "otra-familia"
   /** El SKU excluido a mano de toda personalización. `UscPersonalizacion.cs:470-473`. */
   | "modelo-sin-personalizacion"
-  /** `Id_TipoPrenda` 98/99: solo logotipo tipo 7. `UscPersonalizacion.cs:845`. */
+  /** `spu_ValTipoLogoXTipoPrenda`: «El modelo no acepta este tipo de logotipo».
+   *  (El nombre es histórico: la regla real está en `aceptaElTipoDeLogotipo`.) */
   | "solo-logotipo-tipo-7"
   /** La posición no existe en el modelo o no tiene medidas ahí.
    *  `UscPersonalizacion.cs:699-707`. */
@@ -82,8 +87,8 @@ export type PrendaParaCopiar = {
   /** La talla de la partida. Sin ella no se puede revisar la medida de la
    *  posición, porque la medida es por talla. */
   talla?: string;
-  /** `Id_TipoPrenda` de `pvuTiposPrendaDetalle`. NO lo tenemos exportado del
-   *  ERP: `null` o ausente significa «no se preguntó», y así viaja. */
+  /** `Id_TipoPrenda` de `pvuTiposPrendaDetalle`. Si no viene, se busca por el
+   *  SKU padre en el volcado del ERP (`tipoDePrendaDelErp`). */
   idTipoPrenda?: number | null;
   /** Cómo llamarla en pantalla. Si falta se usa el SKU. */
   descripcion?: string;
@@ -97,6 +102,8 @@ export type BordadoACopiar = {
   descripcionPosicion?: string;
   /** `IdTipoLogotipo` del ERP. `null` = no se sabe. */
   idTipoLogotipo?: number | null;
+  /** `cve_logo`: el procedimiento exceptúa el Bordado cuya clave empieza con «LG». */
+  cveLogo?: string | null;
 };
 
 export type PosicionQueNoCabe = {
@@ -130,12 +137,115 @@ export type Copiado = {
  *  propio ERP en `PedidoItem.cs:618-624`: `.Trim().ToUpper()`. */
 export const normalizarClase = (clase: string): string => clase.trim().toUpperCase();
 
-/** Los `Id_TipoPrenda` que solo admiten un tipo de logotipo.
- *  `UscPersonalizacion.cs:845`. */
-export const TIPOS_PRENDA_RESTRINGIDOS: readonly number[] = [98, 99];
+/* ── `spu_ValTipoLogoXTipoPrenda` · QUÉ TÉCNICA ACEPTA CADA TIPO DE PRENDA ───
+ *
+ * Leído de la base viva con `OBJECT_DEFINITION` (2026-12-04; bitácora de
+ * ingenieros, Prueba 6 · BOR-01). Parámetros: `@pCveLogo`, `@pIdTipoPrenda`,
+ * `@pSKU10`. El tipo del logotipo es `pvuCatTipoLogotipo.Id_TipoLogo` de su
+ * `pvcatlogotipos.tipo_Logo` (1 Bordado, 2 Bordado con Aplicación, 3 Impreso,
+ * 4 Parche, 5 Gorra, 6 Pin, 7 Bordado dry action, 8 Vinil). Tres ramas, en
+ * este orden (`if … else if … else if`):
+ *
+ *   1. `@pIdTipoPrenda` 98, 99, 102, 103 o 111 (Pescador Fortlauder ML, MC,
+ *      Manga Larga, Manga Corta y King Ranch ML): tipos 1, 2, 5 y 6 → mensaje.
+ *      Excepción: tipo 1 con clave que empieza con «LG» pasa.
+ *   2. `@pIdTipoPrenda` 34 (Rompevientos): tipo 3 (Impreso) → mensaje.
+ *   3. SKU JQHSCFWS6301C, JQHSDFWS6301D, JQHSCJFS6301C o JQHSDJFS6301D: tipo 3
+ *      (Impreso) → mensaje.
+ *
+ * La rama del tipo 6 con SKU `PLCSCTPS64` está comentada en el procedimiento
+ * («se quita la validacion por peticion de Bordados(Ruperto)»): no existe.
+ * Mensaje literal: «El modelo no acepta este tipo de logotipo.» */
 
-/** El único tipo de logotipo que admiten esos dos. `UscPersonalizacion.cs:845`. */
-export const TIPO_LOGOTIPO_PERMITIDO_EN_RESTRINGIDOS = 7;
+/** Los `Id_TipoPrenda` Fortlauder: no aceptan Bordado, Bordado con Aplicación,
+ *  Gorra ni Pin. `spu_ValTipoLogoXTipoPrenda` (base viva 2026-12-04). */
+export const TIPOS_PRENDA_RESTRINGIDOS: readonly number[] = [98, 99, 102, 103, 111];
+export const TIPOS_LOGO_PROHIBIDOS_EN_RESTRINGIDOS: readonly number[] = [
+  TIPO_LOGO.bordado,
+  TIPO_LOGO.bordadoConAplicacion,
+  TIPO_LOGO.gorra,
+  TIPO_LOGO.pin,
+];
+/** Rompevientos: no acepta Impreso. */
+export const TIPO_PRENDA_ROMPEVIENTOS = 34;
+/** Los cuatro SKU que tampoco aceptan Impreso (se comparan sus primeros 13). */
+export const SKUS_SIN_IMPRESO: readonly string[] = [
+  "JQHSCFWS6301C",
+  "JQHSDFWS6301D",
+  "JQHSCJFS6301C",
+  "JQHSDJFS6301D",
+];
+/** El mensaje del procedimiento, tal cual (sin el punto final). */
+export const MENSAJE_TIPO_DE_LOGOTIPO = "El modelo no acepta este tipo de logotipo";
+
+/** `Id_TipoPrenda` del SKU según `pvuTiposPrendaDetalle` (SKU padre de 10,
+ *  volcado `tipo-de-prenda-por-sku.generado.ts`). `null` = el ERP no le tiene
+ *  tipo de prenda: no entra a las ramas 1 y 2. */
+export function tipoDePrendaDelErp(sku: string): number | null {
+  return TIPO_DE_PRENDA_DE_SKU10[genericoDeSku(sku.trim().toUpperCase())] ?? null;
+}
+
+/** `spu_ValTipoLogoXTipoPrenda`: `true` = NumMensaje 0 (lo acepta). */
+export function aceptaElTipoDeLogotipo(x: {
+  idTipoPrenda: number | null | undefined;
+  /** SKU de la partida (se comparan sus primeros 13). */
+  sku?: string | null | undefined;
+  idTipoLogo: number;
+  /** `cve_logo`; vacío en un logotipo nuevo. */
+  cveLogo?: string | null | undefined;
+}): boolean {
+  const prenda = x.idTipoPrenda ?? null;
+  if (prenda != null && TIPOS_PRENDA_RESTRINGIDOS.includes(prenda)) {
+    if (!TIPOS_LOGO_PROHIBIDOS_EN_RESTRINGIDOS.includes(x.idTipoLogo)) return true;
+    return (
+      x.idTipoLogo === TIPO_LOGO.bordado && (x.cveLogo ?? "").trim().toUpperCase().startsWith("LG")
+    );
+  }
+  if (prenda === TIPO_PRENDA_ROMPEVIENTOS) return x.idTipoLogo !== TIPO_LOGO.impreso;
+  if (SKUS_SIN_IMPRESO.includes((x.sku ?? "").trim().toUpperCase().slice(0, 13)))
+    return x.idTipoLogo !== TIPO_LOGO.impreso;
+  return true;
+}
+
+/** ¿Esta TÉCNICA del menú se puede poner en esta prenda? El tipo de prenda sale
+ *  del ERP por el SKU. `cveLogo` sólo si es un logotipo existente. */
+export function tecnicaPermitidaEnLaPrenda(
+  sku: string,
+  tecnica: string,
+  cveLogo?: string | null,
+): boolean {
+  return aceptaElTipoDeLogotipo({
+    idTipoPrenda: tipoDePrendaDelErp(sku),
+    sku,
+    idTipoLogo: idTipoLogoDeTecnica(tecnica),
+    cveLogo,
+  });
+}
+
+/** De una lista de técnicas, las que el ERP acepta en esa prenda (el estudio
+ *  sólo ofrece ésas). */
+export function tecnicasPermitidasEnLaPrenda<T extends string>(
+  sku: string,
+  tecnicas: readonly T[],
+): T[] {
+  return tecnicas.filter((t) => tecnicaPermitidaEnLaPrenda(sku, t));
+}
+
+/** El bloqueo en palabras de mostrador (o null si se acepta): el mensaje del
+ *  ERP más qué se intentó y qué sí se puede. */
+export function bloqueoPorTipoDeLogotipo(
+  sku: string,
+  tecnica: string,
+  cveLogo: string | null | undefined,
+  tecnicas: readonly string[],
+): string | null {
+  if (tecnicaPermitidaEnLaPrenda(sku, tecnica, cveLogo)) return null;
+  const si = tecnicasPermitidasEnLaPrenda(sku, tecnicas);
+  const clave = (cveLogo ?? "").trim();
+  const quien = clave ? `${clave} es ${tecnica}` : tecnica;
+  const acepta = si.length ? ` Esta prenda sólo acepta: ${si.join(", ")}.` : "";
+  return `${MENSAJE_TIPO_DE_LOGOTIPO} (${quien}).${acepta}`;
+}
 
 /** El SKU excluido a mano. Se reexporta del módulo que ya lo tenía leído para
  *  que no haya dos copias que se puedan desincronizar. */
@@ -177,17 +287,68 @@ const comoSeLlama = (p: PrendaParaCopiar): string =>
 export const esEdicionMexico = (sku: string): boolean =>
   sku.trim().toUpperCase().includes(SKU_EDICION_MEXICO);
 
-/** Qué bordados de la lista NO admite un modelo de `Id_TipoPrenda` 98/99.
- *  Un bordado sin `idTipoLogotipo` no se puede juzgar y se devuelve aparte. */
-export function bordadosFueraDeTipo(bordados: readonly BordadoACopiar[]): {
+/** Los logotipos de UNA partida cuya técnica el ERP no acepta en ese modelo
+ *  (un mensaje por caso distinto). Los textos no entran: su clave es
+ *  LG006A/LG007A y el procedimiento exceptúa las claves «LG». Lo leen el
+ *  estudio («Generar»), el menú de tamaño y el cierre («Levantar»). */
+export function tecnicasQueLaPartidaNoAcepta(
+  partida:
+    | {
+        renglones: readonly {
+          sku: string;
+          cantidad: number;
+          elecciones: Record<
+            string,
+            {
+              modo: string;
+              tipo: string;
+              logo: string;
+              arteDelCliente: boolean;
+              sinPosicion?: boolean | undefined;
+            }
+          >;
+        }[];
+      }
+    | undefined,
+  tecnicas: readonly string[],
+): string[] {
+  if (!partida) return [];
+  const out = new Set<string>();
+  for (const r of partida.renglones) {
+    if (r.cantidad <= 0) continue;
+    for (const e of Object.values(r.elecciones)) {
+      if (e.modo !== "imagen" || e.sinPosicion || (!e.logo && !e.arteDelCliente)) continue;
+      const b = bloqueoPorTipoDeLogotipo(r.sku, e.tipo, e.arteDelCliente ? null : e.logo, tecnicas);
+      if (b) out.add(b);
+    }
+  }
+  return [...out];
+}
+
+/** Qué bordados de la lista NO acepta la prenda destino
+ *  (`aceptaElTipoDeLogotipo`). Un bordado sin `idTipoLogotipo` no se puede
+ *  juzgar y se devuelve aparte. */
+export function bordadosFueraDeTipo(
+  bordados: readonly BordadoACopiar[],
+  destino: Pick<PrendaParaCopiar, "sku" | "idTipoPrenda">,
+): {
   rechazados: readonly BordadoACopiar[];
   sinTipoDeclarado: readonly BordadoACopiar[];
 } {
+  const idTipoPrenda = destino.idTipoPrenda ?? tipoDePrendaDelErp(destino.sku);
   const rechazados: BordadoACopiar[] = [];
   const sinTipoDeclarado: BordadoACopiar[] = [];
   for (const b of bordados) {
     if (b.idTipoLogotipo === null || b.idTipoLogotipo === undefined) sinTipoDeclarado.push(b);
-    else if (b.idTipoLogotipo !== TIPO_LOGOTIPO_PERMITIDO_EN_RESTRINGIDOS) rechazados.push(b);
+    else if (
+      !aceptaElTipoDeLogotipo({
+        idTipoPrenda,
+        sku: destino.sku,
+        idTipoLogo: b.idTipoLogotipo,
+        cveLogo: b.cveLogo,
+      })
+    )
+      rechazados.push(b);
   }
   return { rechazados, sinTipoDeclarado };
 }
@@ -315,22 +476,24 @@ export function sePuedeCopiarElBordado(
     };
   }
 
-  /* 3 · Id_TipoPrenda 98/99 → solo tipo 7. */
-  const restringido =
-    destino.idTipoPrenda !== null &&
-    destino.idTipoPrenda !== undefined &&
-    TIPOS_PRENDA_RESTRINGIDOS.includes(destino.idTipoPrenda);
-  if (restringido) {
-    const { rechazados, sinTipoDeclarado } = bordadosFueraDeTipo(bordados);
+  /* 3 · `spu_ValTipoLogoXTipoPrenda`: el tipo de logotipo que la prenda acepta. */
+  const tipoDestino = destino.idTipoPrenda ?? tipoDePrendaDelErp(destino.sku);
+  const conRegla =
+    (tipoDestino != null &&
+      (TIPOS_PRENDA_RESTRINGIDOS.includes(tipoDestino) ||
+        tipoDestino === TIPO_PRENDA_ROMPEVIENTOS)) ||
+    SKUS_SIN_IMPRESO.includes(destino.sku.trim().toUpperCase().slice(0, 13));
+  if (conRegla) {
+    const { rechazados, sinTipoDeclarado } = bordadosFueraDeTipo(bordados, destino);
     if (rechazados.length > 0) {
       return {
         ...SIN_RECHAZO,
         sePuede: false,
         rechazo: "solo-logotipo-tipo-7",
         motivo:
-          `${comoSeLlama(destino)} es de un tipo de prenda que solo admite un tipo de logotipo, ` +
-          `y ${rechazados.length === 1 ? "uno de los bordados no es" : `${rechazados.length} de los bordados no son`} de ese tipo.`,
-        queHacer: "Aplica en esta prenda solo el logotipo que sí admite, o captúralo a mano.",
+          `${MENSAJE_TIPO_DE_LOGOTIPO}: ${comoSeLlama(destino)} no admite ` +
+          `${rechazados.length === 1 ? "uno de los bordados" : `${rechazados.length} de los bordados`} por su técnica.`,
+        queHacer: "Aplica en esta prenda solo una técnica que sí admite, o captúralo a mano.",
         diferenciaSoloDeFormato,
       };
     }

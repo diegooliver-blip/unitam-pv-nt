@@ -24,6 +24,7 @@ import {
   ESPERA_TABLET_MS,
   MENSAJE_SIN_CONEXION,
   queHacerConElRechazo,
+  seArreglaReintentando,
   SONDEO_TABLET_MS,
   textoDelEstado,
 } from "@/lib/erp/pedido-pv/buzon";
@@ -175,8 +176,9 @@ export function EnvioAlPuntoDeVenta({
   altasNT: (AltaDeLogotipoNT | null | "catalogo")[];
   /** El folio real del punto de venta (serie + número) cuando el ERP contesta. */
   onFolio?: ((folio: string) => void) | undefined;
-  /** En qué va el envío: «Siguiente cliente» pregunta si aún no llegó. */
-  onFase?: ((fase: FaseDelEnvio) => void) | undefined;
+  /** En qué va el envío: «Siguiente cliente» pregunta si aún no llegó. Con un
+   *  fallo, el `tipo` del rechazo del punto de venta (sin él: red o tiempo). */
+  onFase?: ((fase: FaseDelEnvio, tipoDeRechazo?: string | null) => void) | undefined;
   /** La fecha para el cliente con su desglose (v44 · 8A): la MISMA que viaja
    *  como `fechaent`. El comprobante la enseña aunque esta caja vaya en silencio. */
   onEntrega?: ((entrega: EntregaDelPedido | null) => void) | undefined;
@@ -211,9 +213,14 @@ export function EnvioAlPuntoDeVenta({
     onEntrega?.(entregaDelPlan);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- cambia sólo cuando cambia la fecha
   }, [llaveEntrega, onEntrega]);
+  const tipoDeRechazo = estado.fase === "fallo" ? (estado.tipo ?? null) : null;
   useEffect(() => {
-    if (!saliendo) onFase?.(estado.fase);
-  }, [estado.fase, onFase, saliendo]);
+    if (!saliendo) onFase?.(estado.fase, tipoDeRechazo);
+  }, [estado.fase, tipoDeRechazo, onFase, saliendo]);
+  /* «REINTENTAR» SÓLO SI SIRVE (bitácora 4-dic-2026, CIE-02): con un rechazo
+   * de datos el mismo JSON choca igual; el botón contradecía al mensaje. Para
+   * la red, el SQL o el tiempo, se queda. */
+  const reintentarSirve = estado.fase !== "fallo" || seArreglaReintentando(estado.tipo);
   /* El sondeo del buzón se corta si la pantalla se va («Siguiente cliente»). */
   const montado = useRef(true);
   useEffect(() => {
@@ -502,7 +509,7 @@ export function EnvioAlPuntoDeVenta({
               ))}
             </ul>
           )}
-          {plazos.length > 1 && (
+          {plazos.length > 1 && reintentarSirve && (
             <fieldset className="mt-3">
               <legend className="text-xs font-semibold text-muted-foreground">
                 Plazo de entrega
@@ -526,20 +533,22 @@ export function EnvioAlPuntoDeVenta({
               </div>
             </fieldset>
           )}
-          <button
-            type="button"
-            data-testid="mandar-al-punto-de-venta"
-            onClick={() => void mandar()}
-            disabled={bloqueo != null}
-            className="cta-primario touch mt-3 inline-flex items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-50"
-          >
-            {estado.fase === "fallo" ? (
-              <RotateCw className="size-4" aria-hidden="true" />
-            ) : (
-              <Send className="size-4" aria-hidden="true" />
-            )}
-            {estado.fase === "fallo" ? "Reintentar" : "Mandar al punto de venta"}
-          </button>
+          {reintentarSirve && (
+            <button
+              type="button"
+              data-testid="mandar-al-punto-de-venta"
+              onClick={() => void mandar()}
+              disabled={bloqueo != null}
+              className="cta-primario touch mt-3 inline-flex items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-50"
+            >
+              {estado.fase === "fallo" ? (
+                <RotateCw className="size-4" aria-hidden="true" />
+              ) : (
+                <Send className="size-4" aria-hidden="true" />
+              )}
+              {estado.fase === "fallo" ? "Reintentar" : "Mandar al punto de venta"}
+            </button>
+          )}
         </>
       )}
     </section>

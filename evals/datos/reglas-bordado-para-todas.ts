@@ -437,14 +437,29 @@ console.log("\nEl vector del cierre se busca por el arte, no por el lugar");
 
 console.log("\nMisma familia no es mismo catálogo (2026-11-18)");
 {
-  /* La bata BACSCC0D0304D es PT_RESTAUR, como la filipina FICSCC0L2808U, pero su
+  /* La bata BACSCC0D0304D es PT_RESTAUR, como la filipina FICSCV0L2808C, pero su
    * catálogo del ERP no trae la 0803QQ (pecho izquierdo de la filipina): antes la
    * recibía tal cual («del-origen») y no se dibujaba ni la aceptaba el NT. Ahora
-   * se traduce a una posición de SU catálogo. */
-  const fili = PRENDAS.find((p) => p.sku === "FICSCC0L2808U");
+   * se traduce a una posición de SU catálogo.
+   *
+   * 2026-12-04 · bitácora de ingenieros, PRE-01: el origen era la filipina
+   * FICSCC0L2808U. Su descripción ya sale de IV00101 («FILIPINA BASICA UNISEX ML
+   * CUELLO CRUZADO…») y ese ML la pasa a la familia de manga larga: dejó de ser
+   * hermana de la bata, que no declara manga. El caso se prueba con la
+   * FICSCV0L2808C, que sí comparte familia con la bata y sí trae la 0803QQ. */
+  const filiML = PRENDAS.find((p) => p.sku === "FICSCC0L2808U");
+  const fili = PRENDAS.find((p) => p.sku === "FICSCV0L2808C");
   const bataR = PRENDAS.find((p) => p.sku === "BACSCC0D0304D");
-  if (!fili || !bataR) comprobar("existen FICSCC0L2808U y BACSCC0D0304D", false);
+  if (!fili || !bataR || !filiML)
+    comprobar("existen FICSCV0L2808C, FICSCC0L2808U y BACSCC0D0304D", false);
   else {
+    comprobar(
+      "la filipina ML del ERP es de manga larga: otra familia que la bata",
+      familiaDeBordado(partida(filiML)).manga === "Larga" &&
+        familiaDeBordado(partida(filiML)).clave !== familiaDeBordado(partida(bataR)).clave,
+      familiaDeBordado(partida(filiML)).clave,
+    );
+    comprobar("el origen trae la 0803QQ en su catálogo", delCatalogo(fili.sku, "0803QQ"));
     const o = partida(fili, { "0803QQ": { ...logo } });
     const h = marcarBordadoEn(partida(bataR), true);
     comprobar(

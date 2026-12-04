@@ -75,7 +75,23 @@ export type ExtrasPedidoPv = {
    *  Con fecha (ERP en vivo o rayito capturado a mano) MANDA sobre el plazo:
    *  la fecha del panel, la del comprobante y `fechaent` son la misma. */
   entregaEnVivo?: EntregaEnVivo | null;
+  /** El equipo que genera el pedido (pvpedidos.EquipoGen, SP v4.7). Lo pone
+   *  quien llama: `armar.ts` es puro y no sabe en qué equipo corre. */
+  equipoGen?: string | null;
 };
+
+/** pvpedidos.Id_Prospecto de un pedido de la plataforma: 0, sin prospecto, lo
+ *  mismo que manda el ERP de escritorio (spu_Pedidos_Ins_Upd :985). La
+ *  plataforma no maneja prospectos. Bitácora del 3-dic-2026, Prueba 1 · CIE-01. */
+export const ID_PROSPECTO_DEL_PEDIDO = 0 as const;
+
+/** pvpedidos.EquipoGen es varchar(25) (INFORMATION_SCHEMA, 4-dic-2026). */
+export const LARGO_EQUIPO_GEN = 25;
+
+/** El nombre del equipo como cabe en pvpedidos.EquipoGen: sin espacios a los
+ *  lados y a 25 caracteres. Sin nombre viaja "" (no se inventa uno). Puro. */
+export const equipoGenDelPedido = (nombre: string | null | undefined): string =>
+  (nombre ?? "").trim().slice(0, LARGO_EQUIPO_GEN);
 
 /** Hora de Tampico (UTC-6 todo el año desde 2022: México quitó el horario de verano). */
 const DESFASE_MX_MS = -6 * 3600 * 1000;
@@ -433,6 +449,8 @@ export function armarPedidoPv(
       cve_entrega: plazoValido ? cveEntrega : null,
       super_fast: superFastDelPedido(sol.partidas),
       id_origen: ID_ORIGEN_PLATAFORMA,
+      id_prospecto: ID_PROSPECTO_DEL_PEDIDO,
+      equipo_gen: equipoGenDelPedido(extras.equipoGen),
     },
     PedidoPartidas: json.pvpedmod.map((x) => {
       const total = x.preciou == null ? null : r2(x.cantidad * x.preciou);

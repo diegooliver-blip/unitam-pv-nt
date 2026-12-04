@@ -108,6 +108,7 @@ import {
   medidaEnTexto,
   numeroDeLaTarjeta,
 } from "@/lib/erp/recodificacion-por-cambio";
+import { bloqueoPorTipoDeLogotipo, tecnicasPermitidasEnLaPrenda } from "@/lib/erp/familia";
 import "./menu-de-tamano.css";
 import { AvisoDeAjuste } from "./AvisoDeAjuste";
 import { MasOpciones } from "./MasOpciones";
@@ -526,8 +527,27 @@ export function MenuDeTamano({
       </div>
     );
 
-  const precio = precioPorPieza(el.tipo, el.tamano, lista);
+  /* UN SOLO PRECIO EN EL PANEL (Prueba 5 · BOR-03, 2026-12-04): la etiqueta de
+   * «Más opciones» decía «Impreso chico $24.14» (la tarjeta, `el.tamano`) junto
+   * a «Grande $37.93» (lo que se cobra). Las dos leen `escalonCobrado`. */
+  const cobrado = escalonCobrado(el);
+  const precio = precioPorPieza(el.tipo, cobrado, lista);
   const tam = NOMBRE_TAMANO[el.tamano];
+  /* Prueba 6 · BOR-01 (2026-12-04) · `spu_ValTipoLogoXTipoPrenda`: sólo se
+   * ofrecen las técnicas que el ERP acepta en este modelo; si el logotipo ya
+   * trae una prohibida (PB544 Bordado en Fort Lauder), se dice con el mensaje
+   * del ERP y «Generar» y «Levantar» se detienen (`erp/familia.ts`). */
+  const skuDeLaFila = fila.skus[0] ?? "";
+  const tecnicasDeLaPrenda = tecnicasPermitidasEnLaPrenda(skuDeLaFila, TIPOS_LOGO);
+  const tecnicaProhibida =
+    el.modo === "texto"
+      ? null
+      : bloqueoPorTipoDeLogotipo(
+          skuDeLaFila,
+          el.tipo,
+          el.arteDelCliente ? null : el.logo,
+          TIPOS_LOGO,
+        );
 
   return (
     <div className="menu-tam" data-testid="panel-del-tamano">
@@ -937,6 +957,11 @@ export function MenuDeTamano({
                   </div>
                 );
               })()}
+              {tecnicaProhibida && (
+                <p className="menu-tam__libre-error" role="alert" data-testid="tecnica-no-aceptada">
+                  {tecnicaProhibida} Cambia la técnica en «Más opciones» o elige otro logotipo.
+                </p>
+              )}
               {tamanosNoOfrecidos(el.tipo).length > 0 && (
                 <p className="menu-tam__aviso">
                   {el.tipo} también existe en <b>{tamanosNoOfrecidos(el.tipo).join(" y ")}</b>, que
@@ -1018,8 +1043,8 @@ export function MenuDeTamano({
                     <span className="menu-tam__etiqueta">Técnica</span>
                     <span className="menu-tam__medida">{el.tipo}</span>
                   </summary>
-                  <div className="menu-tam__chips">
-                    {TIPOS_LOGO.map((t) => (
+                  <div className="menu-tam__chips" data-testid="tecnicas-de-la-prenda">
+                    {tecnicasDeLaPrenda.map((t) => (
                       <button
                         key={t}
                         type="button"
@@ -1034,11 +1059,18 @@ export function MenuDeTamano({
                     ))}
                   </div>
                 </details>
+                {tecnicasDeLaPrenda.length < TIPOS_LOGO.length && (
+                  <p className="menu-tam__aviso" data-testid="tecnicas-no-aceptadas">
+                    Este modelo no acepta{" "}
+                    {TIPOS_LOGO.filter((t) => !tecnicasDeLaPrenda.includes(t)).join(", ")} (regla
+                    del ERP).
+                  </p>
+                )}
                 <p className="menu-tam__precio" data-testid="precio-de-la-posicion">
                   <span>
-                    {pos?.nombre ?? fila.clave} · {el.tipo} {tam.toLowerCase()}
+                    {pos?.nombre ?? fila.clave} · {el.tipo} {NOMBRE_TAMANO[cobrado].toLowerCase()}
                   </span>
-                  <span key={`${el.tipo}:${el.tamano}`} className="menu-tam__num menu-tam__monto">
+                  <span key={`${el.tipo}:${cobrado}`} className="menu-tam__num menu-tam__monto">
                     {precio.sinPrecio ? "sin precio" : `${precio.texto} por pieza`}
                   </span>
                 </p>

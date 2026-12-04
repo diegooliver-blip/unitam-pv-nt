@@ -9,6 +9,8 @@ import {
   requiereRecodificacion,
   solicitudDeRecodificacion,
   SUCURSAL_DEL_INDICE,
+  bloqueoAlRecodificarAqui,
+  tecnicaDelErp,
 } from "@/lib/erp/recodificacion";
 import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
 
@@ -102,9 +104,54 @@ const ev = (f: Partial<FichaDelLogotipo>, pide = "PRUEBAS") =>
   evaluarRecodificacion({ ...base, ...f }, pide, precio);
 const misma = ev({}, "NORTE");
 comprobar("misma sucursal: sin cargo", misma.tipo === "misma-sucursal" && misma.cargo === null);
+/* Bitácora REV-3 (2026-12-04): B4 (`AccionesLogotipos.cs:2486-2490`) es de
+ * RECODIFICAR (acción 3), no de usar el logotipo en un pedido. Caso real: PB10
+ * de PRUEBAS, `FechaImagen` nula, estatus S, con su imagen a la vista. */
+const pb10 = ev(
+  { cveLogo: "PB10", cveSucursal: "PRUEBAS", estatus: "Solicitado", tieneImagen: false },
+  "PRUEBAS",
+);
 comprobar(
-  "misma sucursal sin imagen: bloqueado (B4)",
-  ev({ tieneImagen: false }, "NORTE").tipo === "bloqueado",
+  "REV-3 · PB10 de la misma sucursal sin FechaImagen: se usa, no se bloquea",
+  pb10.tipo === "misma-sucursal" && pb10.claveAUsar === "PB10",
+  pb10.motivo,
+);
+comprobar(
+  "B4 sigue escrita, sólo para recodificar aquí",
+  bloqueoAlRecodificarAqui({ cveSucursal: "PRUEBAS", tieneImagen: false }, "pruebas") !== null &&
+    bloqueoAlRecodificarAqui({ cveSucursal: "PRUEBAS", tieneImagen: true }, "PRUEBAS") === null &&
+    bloqueoAlRecodificarAqui({ cveSucursal: "NORTE", tieneImagen: false }, "PRUEBAS") === null,
+);
+/* Prueba 6 y REV-6 (2026-12-04): el logotipo existente entra con su técnica
+ * (`tipo_Logo`) y su medida del ERP. PB326 de PRUEBAS = 8.0 × 4.5, Bordado, Chico, LG001A. */
+const pb326 = eleccionDelOriginal({
+  ...base,
+  cveLogo: "PB326",
+  cveSucursal: "PRUEBAS",
+  tipoLogo: "Bordado",
+  anchoCm: 8,
+  altoCm: 4.5,
+  tamano: "Chico",
+  cveTamano: "LG001A",
+});
+comprobar(
+  "REV-6 · PB326 entra a 8 × 4.5 cm, Chico, Bordado, con la medida marcada como del ERP",
+  pb326.tipo === "Bordado" &&
+    pb326.tamano === "chico" &&
+    pb326.arte?.anchoCm === 8 &&
+    pb326.arte?.altoCm === 4.5 &&
+    pb326.arte?.medidaDelErp?.anchoCm === 8 &&
+    pb326.arte?.medidaDelErp?.altoCm === 4.5,
+);
+comprobar(
+  "tipo_Logo → técnica de la plataforma; lo que no es un tipo del catálogo no se supone",
+  tecnicaDelErp("Bordado") === "Bordado" &&
+    tecnicaDelErp("bordado con aplicacion") === "Bordado con Aplicación" &&
+    tecnicaDelErp(" Bordado dry action ") === "Bordado dry action" &&
+    tecnicaDelErp("Impreso") === "Impreso" &&
+    tecnicaDelErp("Bordado Chico") === null &&
+    tecnicaDelErp(".") === null &&
+    tecnicaDelErp(null) === null,
 );
 const r17 = ev({});
 comprobar(

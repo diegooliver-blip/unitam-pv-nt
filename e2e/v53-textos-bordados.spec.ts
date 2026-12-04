@@ -44,7 +44,8 @@ test("dos renglones con letras distintas, InitCap corregido, nombre por pieza y 
   /* Renglón 1: Nombre, letra por omisión del ERP (14, 7 mm). */
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
   await page.getByTestId("hilo-renglon-1").getByRole("radio").nth(1).click();
-  await expect(page.getByTestId("contador-1")).toHaveText("6/50");
+  /* Bitácora NV-11 (4-dic): el contador «/50» se quitó; el 50 sólo avisa al pasarse. */
+  await expect(page.getByTestId("contador-1")).toHaveCount(0);
   await expect(page.getByTestId("medida-1")).toContainText("Cabe ✓");
 
   /* Renglón 2 en cursiva: sólo admite mayúscula inicial → se corrige de un toque. */

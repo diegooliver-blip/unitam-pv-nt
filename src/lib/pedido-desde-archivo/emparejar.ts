@@ -58,9 +58,18 @@ export const TALLAS_NUMERICAS: ReadonlySet<string> = new Set(
   ofrecidas.flatMap((p) => tallasQueSeOfrecen(p)).filter((t) => /^\d+$/.test(t)),
 );
 
+/** Los códigos de talla no numéricos que de verdad existen en el catálogo. */
+export const TALLAS_DE_CODIGO: ReadonlySet<string> = new Set(
+  ofrecidas.flatMap((p) => tallasQueSeOfrecen(p)).filter((t) => !/^\d+$/.test(t)),
+);
+
 /** Palabra de mostrador → código de talla del ERP. */
 const PALABRA_A_TALLA: ReadonlyArray<[RegExp, string]> = [
   [/^(EXTRA ?CHIC[AO]|XCH|XS)$/, "XS"],
+  /* 5L y 6L: tallas extendidas reales de IV00101 (blusas, batas y juegos de
+   * camarista), en el catálogo desde que la corrida sale del ERP (2026-12-04). */
+  [/^(6L|6XL|6XG)$/, "6L"],
+  [/^(5L|5XL|5XG|XXXXXL)$/, "5L"],
   [/^(4L|4XL|4XG|XXXXL)$/, "4L"],
   [/^(3L|3XL|3XG|XXXL|XXXG|TRIPLE EXTRA GRANDE)$/, "3L"],
   [/^(2L|2XL|XXL|XXG|2XG|EEG|2EG|DOBLE EXTRA GRANDE)$/, "2L"],
@@ -81,6 +90,9 @@ export function normalizarTalla(texto: string | null | undefined): string | null
     .replace(/\.$/, "");
   if (/^\d+$/.test(t)) return TALLAS_NUMERICAS.has(String(Number(t))) ? String(Number(t)) : null;
   for (const [re, codigo] of PALABRA_A_TALLA) if (re.test(t)) return codigo;
+  /* El código del ERP escrito tal cual (A1, N4… de PLCSCR0A3747U): si el
+   * catálogo lo ofrece, es talla. No se le inventa palabra de mostrador. */
+  if (TALLAS_DE_CODIGO.has(t)) return t;
   return null;
 }
 
@@ -278,7 +290,7 @@ export function skuEnTexto(texto: string): string | null {
 /* Las palabras de talla de dos palabras van primero para que «EXTRA GRANDE»
  * no se lea como «GRANDE». */
 const TALLA_EN_TEXTO =
-  /\b(?:TALLA\s+)?(EXTRA ?GRANDE|EXTRA ?CHIC[AO]|DOBLE EXTRA GRANDE|TALLA UNICA|UNITALLA|XXXXL|XXXL|XXL|XXG|XXXG|[234]XL|[234]XG|[234]L|0[SML]|XL|XG|EG|EEG|XS|XCH|CH|GRANDE|MEDIAN[AO]|CHIC[AO]|GDE|MED)\b/;
+  /\b(?:TALLA\s+)?(EXTRA ?GRANDE|EXTRA ?CHIC[AO]|DOBLE EXTRA GRANDE|TALLA UNICA|UNITALLA|XXXXL|XXXL|XXL|XXG|XXXG|[2-6]XL|[2-6]XG|[2-6]L|0[SML]|XL|XG|EG|EEG|XS|XCH|CH|GRANDE|MEDIAN[AO]|CHIC[AO]|GDE|MED)\b/;
 const TALLA_LETRA_SUELTA = /(?:^|\s)(?:TALLA\s+)?([SMGL])(?=\s|$)/;
 
 /** Lee un renglón libre («5 camisas blancas talla G», «BLUSA BLANCA MEDIANA

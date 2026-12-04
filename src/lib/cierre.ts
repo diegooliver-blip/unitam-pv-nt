@@ -1,4 +1,5 @@
 import { faltasDeSuelta, type DigitalizacionSuelta } from "@/lib/digitalizacion-suelta";
+import { detallesEnClaro, seArreglaReintentando } from "@/lib/erp/pedido-pv/buzon";
 import type { Encabezado, Entrega, Partida, Totales } from "@/lib/calculo";
 import { partidasConBordado, serviciosDe } from "@/lib/calculo";
 import { faltanDigitalizaciones, motivoDigitalizacion } from "@/lib/digitalizacion";
@@ -21,6 +22,8 @@ import { bordadosImposibles, falta3D, motivo3D } from "@/lib/limites-logo";
 import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
 import { bordadosDeRenglon } from "@/lib/calculo";
 import { logosSinPosicion, motivoSinPosicion } from "@/lib/logo-sin-posicion";
+import { tecnicasQueLaPartidaNoAcepta } from "@/lib/erp/familia";
+import { TIPOS_PERSONALIZACION } from "@/lib/datos-reales";
 import { logosEncimados, motivoEncimados } from "@/lib/logos-encimados";
 import {
   AVISO_NO_CONTINUA,
@@ -426,7 +429,7 @@ export function avance(puntos: PuntoDeCierre[]): number {
 /** El texto único de «falta quién atiende»: lo usan el checklist, el bloqueo
  *  del botón y el punto ámbar de la etiqueta CLIENTE. */
 export const MOTIVO_SOLO_COTIZACION =
-  "Hay tallas sin existencia en tienda ni en almacén: este pedido se guarda como cotización.";
+  "Hay tallas sin existencia de una prenda que el ERP sólo vende con existencia (chamarras, gorras y calzado): este pedido se guarda como cotización.";
 
 /** Las tallas marcadas `soloCotizacion` (R12 de estado-de-talla.ts), como
  *  «Descripción talla» para la línea discreta del cierre. */
@@ -546,6 +549,10 @@ export function bloqueosConPaso(c: ContextoDeLevantar): BloqueoConPaso[] {
    * avisaba; desde el 2026-11-24 (Diego, orden 11) vuelve a frenar «Levantar». */
   for (const f of medidasFueraDelBastidor(c.partidas))
     falta("pedido", f.que ?? TITULO_FUERA_DEL_BASTIDOR);
+  /* Prueba 6 · BOR-01 (2026-12-04) · `spu_ValTipoLogoXTipoPrenda`: el ERP no
+   * guarda el pedido si el modelo no acepta la técnica del logotipo. */
+  for (const p of c.partidas)
+    for (const m of tecnicasQueLaPartidaNoAcepta(p, TIPOS_PERSONALIZACION)) falta("pedido", m);
 
   /* D5 (Diego, 2026-10-14) · «CONFIRMAR TELA DE MUESTRA» frena «Levantar el
    * pedido», no sólo la campana: se resuelve en 5 · Pedido, «Telas de muestra». */
@@ -558,8 +565,10 @@ export function bloqueosConPaso(c: ContextoDeLevantar): BloqueoConPaso[] {
   if (faltaExistencia(c.partidas, sucursalEsLibre(c.encabezado.sucursal)).length > 0)
     falta("pedido", "Hay piezas sin existencia confirmada.");
 
-  /* R12 de estado-de-talla.ts (Diego 2026-10-06) · una talla sin existencia en
-   * tienda ni en almacén se trabaja sólo como cotización. */
+  /* R12/R13 de estado-de-talla.ts · sólo las clases que el ERP valida contra
+   * existencia (pvValidaExiClase: chamarras, gorras, calzado) quedan como
+   * cotización sin existencia; toda otra vigente se levanta y se surte de
+   * producción (bitácora 4-dic-2026, REV-2). */
   if (tallasSoloCotizacion(c.partidas).length > 0) falta("pedido", MOTIVO_SOLO_COTIZACION);
 
   /* Si no es entrega local, el domicilio va completo o el pedido no sale. */
@@ -655,4 +664,135 @@ export function bloqueosParaLevantar(c: ContextoDeLevantar): string[] {
 /** Atajo legible para el `disabled` del botón. */
 export function sePuedeLevantar(c: ContextoDeLevantar): boolean {
   return bloqueosParaLevantar(c).length === 0;
+}
+
+/* ── LA REVISIÓN DEL ERP ANTES DE COBRAR (bitácora 4-dic-2026, CIE-02) ───────
+ * El bridge revisaba montos, listas y posiciones sólo cuando el pedido ya
+ * estaba cobrado y firmado. Ahora la MISMA revisión corre sin escritura
+ * (`POST /erp/pedido-pv/revisar`, `bridge/pedido-pv.ts: revisar`) al llegar
+ * al cierre. Un rechazo CIERTO (de los que reintentar no arregla:
+ * `seArreglaReintentando` de `pedido-pv/buzon.ts`) frena «Levantar» y la
+ * firma; un bridge que no contesta NO frena: se dice y se sigue (Diego,
+ * 2026-10-26: los pendientes informativos no bloquean). */
+export type RevisionDelErp =
+  | { estado: "revisando" }
+  | { estado: "aprobado" }
+  | { estado: "rechazado"; tipo: string; mensaje: string; detalles: string[] }
+  | { estado: "sin-respuesta"; motivo: string };
+
+export const MOTIVO_REVISANDO_ERP = "Revisando el pedido con el ERP…";
+export const MOTIVO_RECHAZO_DEL_ERP =
+  "El ERP no aceptaría este pedido: corrígelo en el carrito antes de cobrar.";
+export const MOTIVO_SIN_REVISION_DEL_ERP =
+  "No se pudo revisar el pedido con el ERP antes de cobrar; el ERP lo revisará al mandarlo.";
+
+/** Lo que contestó `/erp/pedido-pv/revisar` (o null si no hubo respuesta
+ *  legible), vuelto estado. Sólo es «rechazado» lo que el ERP rechazaría igual
+ *  cada vez; una falla de SQL, un 503 o un bridge sin la ruta son «sin
+ *  respuesta». */
+export function leerRevisionDelErp(status: number | null, cuerpo: unknown): RevisionDelErp {
+  const c = (cuerpo ?? null) as {
+    ok?: unknown;
+    error?: { tipo?: unknown; mensaje?: unknown; detalles?: unknown };
+  } | null;
+  if (c?.ok === true) return { estado: "aprobado" };
+  const tipo = typeof c?.error?.tipo === "string" ? c.error.tipo : null;
+  const mensaje = typeof c?.error?.mensaje === "string" ? c.error.mensaje.trim() : "";
+  if (c?.ok === false && tipo && mensaje && !seArreglaReintentando(tipo))
+    return { estado: "rechazado", tipo, mensaje, detalles: detallesEnClaro(c.error?.detalles) };
+  return {
+    estado: "sin-respuesta",
+    motivo: mensaje || (status == null ? "sin conexión con el enlace del ERP" : `HTTP ${status}`),
+  };
+}
+
+/** ¿La revisión frena el cierre? Rechazado, sí. Un rechazo de FORMA sólo si a
+ *  la captura ya no le falta nada (`faltaCaptura`): con el cliente o el pedido
+ *  a medias el JSON sale incompleto y eso ya lo dice su propio motivo.
+ *  Revisando frena sólo ese instante, para que no se cobre antes de saber. */
+export function bloqueoPorRevisionDelErp(
+  r: RevisionDelErp,
+  faltaCaptura: boolean,
+): BloqueoConPaso | null {
+  if (r.estado === "revisando")
+    return faltaCaptura ? null : { paso: "pedido", que: MOTIVO_REVISANDO_ERP };
+  if (r.estado !== "rechazado") return null;
+  if (r.tipo === "validacion" && faltaCaptura) return null;
+  return { paso: "pedido", que: MOTIVO_RECHAZO_DEL_ERP };
+}
+
+/* ── LO QUE DICE EL COMPROBANTE SEGÚN EL ENVÍO (CIE-02) ──────────────────────
+ * «Pedido levantado», la palomita y el festejo sólo con folio del ERP. Mientras
+ * viaja o está en cola no se afirma que ya se levantó; si el ERP lo rechazó se
+ * dice «Pedido NO registrado» y se ofrece corregirlo. */
+export type ComprobanteSegunEnvio = {
+  tono: "exito" | "espera" | "fallo";
+  titulo: string;
+  detalle: string;
+  /** Lo que va en el lugar del folio mientras no hay folio PB. */
+  sinFolio: string;
+  estatus: string | null;
+  /** «Corregir pedido»: el punto de venta contestó que NO lo registró. */
+  corregir: boolean;
+};
+export function comprobanteSegunEnvio(
+  fase: "esperando" | "mandando" | "en-cola" | "listo" | "fallo",
+  tipoDeRechazo?: string | null,
+): ComprobanteSegunEnvio {
+  if (fase === "listo")
+    return {
+      tono: "exito",
+      titulo: "Pedido levantado",
+      detalle: "Dale al cliente el folio del pedido para su seguimiento y despáchalo.",
+      sinFolio: "Asignando folio…",
+      estatus: null,
+      corregir: false,
+    };
+  if (fase === "en-cola")
+    return {
+      tono: "espera",
+      titulo: "Pedido en cola para el punto de venta",
+      detalle:
+        "Todavía no tiene folio: se enviará solo en cuanto el enlace con el ERP esté encendido. Espera el folio antes de despachar al cliente.",
+      sinFolio: "En cola · sin folio",
+      estatus: "En cola",
+      corregir: false,
+    };
+  if (fase !== "fallo")
+    return {
+      tono: "espera",
+      titulo: "Mandando el pedido al punto de venta…",
+      detalle: "Espera el folio del punto de venta antes de despachar al cliente.",
+      sinFolio: "Asignando folio…",
+      estatus: "Enviándose",
+      corregir: false,
+    };
+  if (tipoDeRechazo === "dudoso")
+    return {
+      tono: "fallo",
+      titulo: "No sabemos si el pedido quedó en el punto de venta",
+      detalle:
+        "Búscalo en el punto de venta antes de volver a mandarlo; si no aparece, avisa a Sistemas.",
+      sinFolio: "Sin folio confirmado",
+      estatus: "Por confirmar",
+      corregir: false,
+    };
+  if (tipoDeRechazo)
+    return {
+      tono: "fallo",
+      titulo: "Pedido NO registrado en el punto de venta",
+      detalle:
+        "El ERP no lo aceptó y no tiene folio. Toca «Corregir pedido» para regresar al carrito con todo lo capturado; no despaches al cliente con este pedido.",
+      sinFolio: "Sin folio",
+      estatus: "No registrado",
+      corregir: true,
+    };
+  return {
+    tono: "fallo",
+    titulo: "El pedido todavía no llega al punto de venta",
+    detalle: "No tiene folio. Toca «Reintentar»: no se duplica el pedido.",
+    sinFolio: "Sin folio",
+    estatus: "Sin enviar",
+    corregir: false,
+  };
 }

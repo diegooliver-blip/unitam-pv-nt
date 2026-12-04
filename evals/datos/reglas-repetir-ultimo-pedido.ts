@@ -7,6 +7,7 @@ import {
   mensajeDeFalla,
   resumenDeCopia,
   textoDeFranja,
+  textoDeLoQueEntra,
   ultimaCompraVigente,
 } from "@/lib/repetir-ultimo-pedido";
 import { crearClienteApi } from "@/server/erp/cliente-api.server";
@@ -95,6 +96,11 @@ comprobar(
   textoDeFranja("PB130", 3) === "Copiado de PB130 · 3 cosas por revisar",
 );
 comprobar("franja con uno", textoDeFranja("PB130", 1) === "Copiado de PB130 · 1 cosa por revisar");
+/* NV-2 (bitácora 2026-12-04): «Entran 1 prenda (1 pieza)» no repite. */
+comprobar("una prenda, una pieza: una sola forma", textoDeLoQueEntra(1, 1) === "Entra 1 prenda");
+comprobar("tres y tres: sin paréntesis", textoDeLoQueEntra(3, 3) === "Entran 3 prendas");
+comprobar("una prenda, cinco piezas", textoDeLoQueEntra(1, 5) === "Entra 1 prenda (5 piezas)");
+comprobar("dos prendas, cinco piezas", textoDeLoQueEntra(2, 5) === "Entran 2 prendas (5 piezas)");
 
 /* 5 · Código: un solo vuelo, la franja en Armar, generado nunca true. */
 const ui = readFileSync("src/components/flujo/ComprasAnteriores.tsx", "utf8");

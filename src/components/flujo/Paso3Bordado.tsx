@@ -17,6 +17,8 @@ import {
   COLOCAR_LOS_QUE_ESPERAN,
   Editor,
   motivoParaRevisar,
+  nombreDelBotonGenerar,
+  tecnicasQueLaPrendaNoAcepta,
   todoGenerado,
   TiraDeSubpasos,
   type SubpasoDelEstudio,
@@ -274,7 +276,12 @@ export function Paso3Bordado({
   /* v44 · P7: un detalle REAL de la prenda que impide bordar ahí (la zona de
    * avisos del estudio dice cuál y ofrece alternativas). */
   const impidePrenda = partida
-    ? bordadosDe(partida).flatMap((e) => (e.avisoQueImpide ? [e.avisoQueImpide] : []))
+    ? [
+        ...bordadosDe(partida).flatMap((e) => (e.avisoQueImpide ? [e.avisoQueImpide] : [])),
+        /* Prueba 6 · BOR-01 (2026-12-04): técnica que el modelo no acepta
+         * (`spu_ValTipoLogoXTipoPrenda`); el menú de tamaño dice cuál. */
+        ...tecnicasQueLaPrendaNoAcepta(partida),
+      ]
     : [];
   /* GENERAR VIVE EN TODO EL ESTUDIO (2026-10-20): en «Posición» y en «Tamaño y
    * ajustes». Un logotipo que todavía espera su posición no se genera: el
@@ -568,7 +575,9 @@ export function Paso3Bordado({
                       data-avanza="si"
                       className="tela-boton-hilo estudio-generar"
                     >
-                      Generar mi bordado personalizado
+                      {/* «Generar mi bordado personalizado»; con sólo impreso, vinil o
+                       *  parche dice «diseño» (Prueba 5 · BOR-03, 2026-12-04). */}
+                      {nombreDelBotonGenerar(partida)}
                     </button>
                   )}
                 </div>

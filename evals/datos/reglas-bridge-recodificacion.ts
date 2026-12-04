@@ -73,6 +73,52 @@ comprobar(
   f.fechaOriginal === "2015-02-02",
 );
 comprobar("imagen y lista negra", f.tieneImagen && !f.enListaNegra);
+/* REV-6 (2026-12-04): la medida sale, en orden, de pvlogoobserv2.AnchoX/AltoY,
+ * de X/Y en pvlogoobserv2.observaciones y de pvcatlogotipos.ancho/alto. */
+comprobar(
+  "la consulta lee AnchoX, AltoY y observaciones de pvlogoobserv2",
+  SQL_FICHA_RECOD.includes("o.AnchoX FROM pvlogoobserv2") &&
+    SQL_FICHA_RECOD.includes("o.AltoY FROM pvlogoobserv2") &&
+    SQL_FICHA_RECOD.includes("o.observaciones AS varchar(2000)) FROM pvlogoobserv2"),
+);
+comprobar(
+  "sin renglón en pvlogoobserv2 (como PB326): la medida es la de pvcatlogotipos",
+  f.anchoCm === 24.3 && f.altoCm === 15 && f.origenDeLaMedida === "catalogo",
+);
+{
+  const con = async (extra: FilaSql) => {
+    configurarConsultorLogotipos(async () => [{ ...fila, ...extra }]);
+    return fichaDeRecodificacion("PB544", "PRUEBAS");
+  };
+  /* PB544 de PRUEBAS (base viva): ancho «7», alto «A PROPORCION», AnchoX 7, AltoY 8.8. */
+  const pb544 = await con({ ancho: "7", alto: "A PROPORCION", AnchoX: 7, AltoY: 8.8 });
+  comprobar(
+    "PB544: manda AnchoX/AltoY (7 × 8.8) sobre «A PROPORCION»",
+    pb544.anchoCm === 7 && pb544.altoCm === 8.8 && pb544.origenDeLaMedida === "observ2-xy",
+  );
+  const delTexto = await con({
+    ancho: "8",
+    alto: "PROPORCION",
+    AnchoX: 0,
+    AltoY: 0,
+    observaciones: "SL2648\r\n1. GRIS 1156\r\nX: 10\r\nY: 5.7\r\nP: 4793\r\nR: 3",
+  });
+  comprobar(
+    "AnchoX en 0: X e Y del texto de observaciones (10 × 5.7)",
+    delTexto.anchoCm === 10 &&
+      delTexto.altoCm === 5.7 &&
+      delTexto.origenDeLaMedida === "observ2-texto",
+  );
+  const nada = await con({ ancho: "8", alto: "A PROPORCION", AnchoX: null, AltoY: null });
+  comprobar(
+    "sin medida completa en ninguna de las tres: null, no se supone",
+    nada.anchoCm === null && nada.altoCm === null && nada.origenDeLaMedida === null,
+  );
+  configurarConsultorLogotipos(async (c) => {
+    vistos = c.parametros.map((p) => `${p.nombre}=${p.valor}`);
+    return c.parametros[0]?.valor === "NOEXISTE" ? [] : [fila];
+  });
+}
 // PB 10609 (2026-10-27): medida y escalón del original, de pvcatlogotipos.
 comprobar(
   "la consulta lee ancho, alto, tamano y cve_tamano del original",

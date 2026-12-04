@@ -197,6 +197,9 @@ export const JsonPedidoPvZ = z.object({
     super_fast: z.enum(["S", "N"]).optional(),
     /* SP v4.6 → pvpedidos.Id_Origen; 6 = «PvIA» (pv_cat_origenes). */
     id_origen: z.literal(6).optional(),
+    /* v4.7 del SP (bitácora CIE-01): Id_Prospecto = 0 y EquipoGen (varchar 25). */
+    id_prospecto: z.literal(0).optional(),
+    equipo_gen: z.string().max(25).optional(),
   }),
   PedidoPartidas: z.array(PartidaZ).min(1),
   Pedlogos: z.array(PedlogoZ),
@@ -256,6 +259,11 @@ export type RespuestaPedidoPv =
       };
     };
 export type SalidaPedidoPv = { status: number; cuerpo: RespuestaPedidoPv };
+/** `POST /erp/pedido-pv/revisar`: pasó la revisión, o el MISMO rechazo que daría el envío. */
+export type SalidaRevisionPv = {
+  status: number;
+  cuerpo: { ok: true; revisado: true } | Extract<RespuestaPedidoPv, { ok: false }>;
+};
 
 const falla = (
   status: number,
@@ -642,7 +650,17 @@ export interface OpcionesEnvio {
 
 export interface EnvioPedidoPv {
   manejar(crudo: unknown): Promise<SalidaPedidoPv>;
+  /** LA REVISIÓN SIN ESCRITURA (bitácora 4-dic-2026, CIE-02): lo mismo que
+   *  `manejar` revisa antes del EXEC (forma, sucursal, listas del cliente,
+   *  montos contra IV00108 y posiciones), para saberlo ANTES de cobrar y firmar.
+   *  Sólo lecturas: no llama `acceso.ejecutar`, no da de alta al cliente, no
+   *  sube imágenes, no anota en pedidos-pv.jsonl y no toca la idempotencia. */
+  revisar(crudo: unknown): Promise<SalidaRevisionPv>;
 }
+
+/** El cuerpo de la revisión: el JSON del pedido, sin llave ni imágenes (lo
+ *  demás que llegue se descarta). */
+export const CuerpoRevisionPvZ = z.object({ json: JsonPedidoPvZ });
 
 export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
   const registro = op.registro === undefined ? rutaRegistroPedidosPv() : op.registro;
@@ -687,8 +705,10 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
     }
   };
 
-  async function enviar(c: CuerpoPedidoPv): Promise<SalidaPedidoPv> {
-    const j = c.json;
+  /* LO QUE SE REVISA ANTES DE ESCRIBIR, y nada más: sólo lecturas del acceso
+   * (`clasificacion`, `precios`, `recargosFast`, `posicionesInvalidas`). La
+   * comparten el envío y `revisar`; null = el pedido pasa. */
+  async function revisarSinEscribir(j: JsonPedidoPv): Promise<SalidaPedidoPv | null> {
     const suc = validarSucursal(j);
     if (suc) return suc;
 
@@ -728,6 +748,13 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
           malas,
         );
     }
+    return null;
+  }
+
+  async function enviar(c: CuerpoPedidoPv): Promise<SalidaPedidoPv> {
+    const j = c.json;
+    const rechazo = await revisarSinEscribir(j);
+    if (rechazo) return rechazo;
 
     /* Cliente nuevo: primero el alta en el NT (spu_GuardaCliente), con la
      * misma llave; el pedido cuelga de la clave que quedó. */
@@ -878,6 +905,19 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
       const p = enviar(c).finally(() => enVuelo.delete(c.idempotencia));
       enVuelo.set(c.idempotencia, p);
       return p;
+    },
+    async revisar(crudo) {
+      const p = CuerpoRevisionPvZ.safeParse(crudo);
+      if (!p.success)
+        return falla(
+          400,
+          "validacion",
+          "El pedido no tiene la forma que espera el punto de venta.",
+          p.error.issues.slice(0, 12).map((i) => `${i.path.join(".")}: ${i.message}`),
+        ) as SalidaRevisionPv;
+      const rechazo = await revisarSinEscribir(p.data.json);
+      if (rechazo) return rechazo as SalidaRevisionPv;
+      return { status: 200, cuerpo: { ok: true, revisado: true } };
     },
   };
 }

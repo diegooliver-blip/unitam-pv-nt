@@ -62,7 +62,8 @@ import {
 import { ajustarALaMaxima, AVISO_FIJO_REBASA } from "@/lib/ajuste-a-la-maxima";
 import { notificar } from "@/lib/notificaciones";
 import { avisoFueraDeLimite, revisarMedidaLibre, veredictoDelBastidor } from "@/lib/medida-libre";
-import { edicionDelLogo } from "@/lib/erp/recodificacion-por-cambio";
+import { conLaMedidaDelErp, edicionDelLogo } from "@/lib/erp/recodificacion-por-cambio";
+import { tecnicasQueLaPartidaNoAcepta } from "@/lib/erp/familia";
 import { useLogotiposDelCliente } from "@/lib/erp/bridge-cliente";
 import { usePosicionesDelCliente } from "./usePosicionesDelCliente";
 import { rankingDePosiciones } from "@/lib/posiciones-mas-usadas";
@@ -486,8 +487,28 @@ export function bloqueosParaGenerar(partida: Partida | undefined): string[] {
       ...b.flatMap((e) => (e.modo === "texto" ? (e.texto.fallosDelErp ?? []) : [])),
       /* v44 · P7: un detalle REAL de la prenda que no se puede bordar. */
       ...b.flatMap((e) => (e.avisoQueImpide ? [e.avisoQueImpide] : [])),
+      /* Prueba 6 · BOR-01 (2026-12-04): `spu_ValTipoLogoXTipoPrenda`. */
+      ...tecnicasQueLaPrendaNoAcepta(partida),
     ]),
   ];
+}
+
+/** Los logotipos de la prenda cuya técnica el ERP no acepta en ese modelo
+ *  (`spu_ValTipoLogoXTipoPrenda`, `erp/familia.ts`): «El modelo no acepta este
+ *  tipo de logotipo». Los textos no entran (su clave es LG006A/LG007A). */
+export function tecnicasQueLaPrendaNoAcepta(partida: Partida | undefined): string[] {
+  return tecnicasQueLaPartidaNoAcepta(partida, TIPOS_LOGO);
+}
+
+/** El nombre del botón de generar según lo que lleva la prenda (Prueba 5 ·
+ *  BOR-03, 2026-12-04): «bordado» sólo si algo es bordado o texto; si todo es
+ *  impreso, vinil o parche dice «diseño». */
+export const BOTON_GENERAR_DISENO = "Generar mi diseño personalizado";
+export function nombreDelBotonGenerar(partida: Partida | undefined): string {
+  const b = partida ? bordadosDe(partida).filter((e) => !e.sinPosicion) : [];
+  if (b.length === 0) return BOTON_GENERAR_FLUJO;
+  const hayBordado = b.some((e) => e.modo === "texto" || /bordado|gorra/i.test(e.tipo));
+  return hayBordado ? BOTON_GENERAR_FLUJO : BOTON_GENERAR_DISENO;
 }
 
 /** ¿Todo el bordado de la prenda ya está generado? */
@@ -1942,6 +1963,26 @@ export function Editor({
       const medidaDe = (t: string) => delErp.medidaEnTalla(p.clave, t);
       const aj = ajustarALaMaxima(logo, tallasDeLaPartida.map(medidaDe));
       if (!aj) continue;
+      /* LA MEDIDA REGISTRADA EN EL ERP NO SE ENCOGE SOLA (bitácora REV-7,
+       * 2026-12-04; `ValidaMedidaPosicionTalla`, UscPedidosEdit.cs:2793 y
+       * :1654-1657): un logotipo existente mide lo que mide (PB326 = 8 × 4.5).
+       * Si rebasa la posición en alguna talla CON medida, se queda en rojo con
+       * la talla y por cuánto, y no deja generar ni levantar. Tallas sin medida
+       * siguen permitidas con aviso (BOR-02). */
+      if (conLaMedidaDelErp(e.arte)) {
+        const bastidor = veredictoDelBastidor(
+          logo,
+          e.tipo,
+          tallasDeLaPartida,
+          medidaDe,
+          "local",
+          p.nombre,
+        );
+        const aviso = avisoFueraDeLimite(bastidor);
+        if (aviso && e.medidaFueraDeLimite !== aviso)
+          setEleccion(partida.id, renglon.sku, p.clave, { bastidor, medidaFueraDeLimite: aviso });
+        continue;
+      }
       if (!edicionDelLogo(e).tamano) {
         setAjustesSolos((m) => ({ ...m, [p.clave]: AVISO_FIJO_REBASA }));
         continue;

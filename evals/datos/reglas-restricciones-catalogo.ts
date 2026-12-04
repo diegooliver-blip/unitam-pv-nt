@@ -46,8 +46,8 @@ comprobar(
 comprobar("«Todos» deja pasar todo", pasaGenero({ sku: "X", genero: "" }, "Todos"));
 const conGenero = PRENDAS.filter((p) => generoDe(p) != null).length;
 comprobar(
-  "curadas con género leído (las de 10 sin campo quedan fuera de un filtro de género)",
-  conGenero === 485, // 404 + los 81 modelos nuevos de Drive (2026-10-10)
+  "todas las curadas llevan género leído de su clave (PRE-01, 2026-12-04: ya no hay tarjetas de 10)",
+  conGenero === PRENDAS.length && PRENDAS.every((p) => p.sku.length >= 13),
   `${conGenero}/${PRENDAS.length}`,
 );
 

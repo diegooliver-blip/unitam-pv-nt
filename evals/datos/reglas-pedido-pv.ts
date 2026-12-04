@@ -14,6 +14,7 @@ import type { EntradaDelAlta } from "@/lib/alta-nt/armar";
 import {
   armarPedidoPv,
   cortesDelSp,
+  equipoGenDelPedido,
   fechaDiasHabiles,
   observacionesComoElNt,
 } from "@/lib/erp/pedido-pv/armar";
@@ -223,8 +224,33 @@ console.log("\n— 1. Logo existente, con existencias de ALM PT —");
   comprobar(
     "pedidoEnc con las llaves del ejemplo, en su orden",
     Object.keys(r.json.pedidoEnc).join(",") ===
-      "mc,plazo,subtotal,iva,total,id_direccion,cve_lp,cve_iva,monto_apartado,fechaent,cve_entrega,super_fast,id_origen",
+      "mc,plazo,subtotal,iva,total,id_direccion,cve_lp,cve_iva,monto_apartado,fechaent,cve_entrega,super_fast,id_origen,id_prospecto,equipo_gen",
   );
+  comprobar(
+    "pedidoEnc.id_prospecto = 0, como el escritorio (spu_Pedidos_Ins_Upd :985), nunca null",
+    r.json.pedidoEnc.id_prospecto === 0,
+  );
+  comprobar(
+    "pedidoEnc.equipo_gen: sin equipo viaja vacío, no inventado",
+    r.json.pedidoEnc.equipo_gen === "",
+  );
+  {
+    const conEquipo = armarPedidoPv(
+      { registro: reg, claves: { [llave]: "LN0042" } },
+      { existencias, equipoGen: "  servidor-de-mostrador-con-nombre-largo.unitam.local " },
+    );
+    comprobar(
+      "pedidoEnc.equipo_gen: el equipo que da quien llama, recortado a los 25 de pvpedidos.EquipoGen",
+      conEquipo.json.pedidoEnc.equipo_gen === "servidor-de-mostrador-con" &&
+        equipoGenDelPedido(null) === "" &&
+        JsonPedidoPvZ.safeParse(conEquipo.json).success,
+    );
+    const sp = aLlavesDelSp(conEquipo.json)["pedidoEnc"] as Record<string, unknown>;
+    comprobar(
+      "al SP viajan como idProspecto y equipoGen (v4.7); la v4.6 los ignora",
+      sp["idProspecto"] === 0 && sp["equipoGen"] === "servidor-de-mostrador-con",
+    );
+  }
   comprobar(
     "pedidoEnc.id_origen = 6 («PvIA» en pv_cat_origenes): el ERP sabe que vino de la plataforma",
     r.json.pedidoEnc.id_origen === 6,

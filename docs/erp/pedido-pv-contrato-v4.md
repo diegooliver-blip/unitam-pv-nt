@@ -162,3 +162,34 @@ nombre en varias tallas o partidas viaja **una vez**.
 Probado: **PB 10582** — `pvpednombre` 1 fila (`0001` «DIEGO RUIZ», color 17, letra 14); `pvpednommod`
 2 filas (`0001` · kit `001` · CACSMLPK1679C · tallas 42 y 44 · 5 piezas cada una · mc N · paquete N),
 igual en forma que N- 110606 NORTE. Antes (PB 10581) iban dos `pvpednombre` repetidos y 0 `pvpednommod`.
+
+## v4.7 (4-dic) · surtido como el ERP de escritorio, prospecto, equipo y peso
+
+SP: `docs/erp/Usp_InsPedidoPv.v4.7.sql` (**pendiente de instalar**: `docs/erp/INSTALAR-Usp_InsPedidoPv-v4.7.md`).
+Respaldo del v4.6 vivo: `docs/erp/Usp_InsPedidoPv.respaldo-v4.6-2026-12-04.sql`. Origen: bitácora de pruebas
+de Sistemas del 3-dic-2026, Prueba 1 · CIE-01 y Prueba 3 · CAT-01 («Al guardar»).
+
+| Llave | Tipo | Columna | Si no viene |
+|---|---|---|---|
+| `pedidoEnc.idProspecto` | entero (la plataforma manda `0`) | `pvpedidos.Id_Prospecto` | `0` (antes NULL) |
+| `pedidoEnc.equipoGen` | string ≤25 (se recorta a 25) | `pvpedidos.EquipoGen` | `''` (antes NULL) |
+| `pedidoObserv.pesoCalculado` | number | `pvpedobserv.PesoCalculado` | lo calcula el SP (antes `0`) |
+
+Sin llaves nuevas en `pedidoPartidas`; cambia lo que el SP escribe en `pvpedmod`
+(líneas de la definición viva de `spu_Pedidos_Ins_Upd`, 4-dic-2026):
+
+- `xsurtir` = `cantidad − csurtida` (:1216); en un alta `csurtida` es 0, así que `xsurtir = cantidad`. Antes 0 fijo.
+- `cant_almpt` / `cant_plan` / `cant_aprod`: lo pedido a almacén (`cantAlmpt`) se reparte como el ciclo
+  :1137-1199: primero lo disponible en ALM PT (`IV00102` existencia − apartado, :523-534), luego lo planeado
+  (órdenes de producción para STOCK, :537-554) y el resto a producción. Antes `cant_almpt` era `cantAlmpt` tal
+  cual y los otros dos 0. `cant_tienda` no cambia. Siempre `cant_almpt + cant_plan + cant_aprod = cantAlmpt`.
+- **Descontinuado** (:583-599): si un artículo con `IV00101.ITEMTYPE = 2` pide a almacén más de lo disponible en
+  ALM PT, el SP rechaza el pedido completo, antes de apartar folio, con el mensaje del escritorio:
+  `Algunas partidas no se pueden surtir debido a que el producto está descontinuado.<SKU>`.
+- `PesoCalculado`: si `pesoCalculado` no viene o viene 0, Σ `IV00101.ITEMSHWT` / 1000 × piezas de almacén
+  (el escritorio con Entrega Local, `PedidoItem.cs:396`). Con paquetería 1, 4 o 5 el escritorio aplica factores
+  que el SP no replica: queda 0.
+
+La plataforma manda `idProspecto: 0` siempre y `equipoGen` = el servidor que atiende a la tablet (el navegador
+no conoce el nombre de su equipo; el escritorio guarda `HOST_NAME()`, :984). La v4.6 instalada acepta el mismo
+JSON: lee `pedidoEnc` con `JSON_VALUE` llave por llave y no ve las dos llaves nuevas.

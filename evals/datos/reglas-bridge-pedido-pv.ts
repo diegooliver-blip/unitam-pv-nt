@@ -193,6 +193,88 @@ comprobar(
   c.cuerpo.ok && c.cuerpo.repetido && ejecuciones === 1,
 );
 
+/* LA REVISIÓN SIN ESCRITURA (bitácora 4-dic-2026, CIE-02): `revisar` corre lo
+ * mismo que el envío revisa y NUNCA llega a `acceso.ejecutar`. */
+{
+  const antes = ejecuciones;
+  const bien = await envio.revisar({ json: base() });
+  comprobar(
+    "revisar: pedido correcto → 200 revisado, sin folio y sin EXEC",
+    bien.status === 200 &&
+      bien.cuerpo.ok &&
+      bien.cuerpo.revisado === true &&
+      !("folio" in bien.cuerpo) &&
+      ejecuciones === antes,
+    JSON.stringify(bien.cuerpo),
+  );
+  const malo = base();
+  malo.PedidoPartidas[0]!.cve_lp = "MAYOREO";
+  const rechazo = await envio.revisar({ json: malo });
+  const elEnvio = await envio.manejar({
+    idempotencia: "prueba-revisar-1",
+    json: malo,
+    imagenes: [],
+  });
+  comprobar(
+    "revisar: sin precio en la lista → el MISMO 422 «montos» y causas que el envío, sin EXEC",
+    rechazo.status === 422 &&
+      !rechazo.cuerpo.ok &&
+      rechazo.cuerpo.error.tipo === "montos" &&
+      (rechazo.cuerpo.error.detalles ?? []).some((d) => d.includes("no tiene precio")) &&
+      JSON.stringify(rechazo.cuerpo) === JSON.stringify(elEnvio.cuerpo) &&
+      ejecuciones === antes,
+    JSON.stringify(rechazo.cuerpo),
+  );
+  const deForma = await envio.revisar({ json: { ...base(), PedidoPartidas: [] } });
+  comprobar(
+    "revisar: forma rota → 400 «validacion», sin EXEC",
+    deForma.status === 400 &&
+      !deForma.cuerpo.ok &&
+      deForma.cuerpo.error.tipo === "validacion" &&
+      ejecuciones === antes,
+  );
+  const otraSuc = base();
+  otraSuc.general.cve_sucursal = "NORTE";
+  const rSuc = await envio.revisar({ json: otraSuc });
+  comprobar("revisar: otra sucursal → 403, sin EXEC", rSuc.status === 403 && ejecuciones === antes);
+  /* Con un acceso cuyo `ejecutar` revienta: la revisión ni se entera. */
+  let tocado = false;
+  const soloLectura = crearEnvioPedidoPv({
+    acceso: {
+      precios: async () => PRECIOS,
+      ejecutar: async () => {
+        tocado = true;
+        throw new Error("la revisión no debe ejecutar el SP");
+      },
+    },
+    imagen: () => {
+      tocado = true;
+      throw new Error("la revisión no debe tocar imágenes");
+    },
+    registro: null,
+  });
+  const r = await soloLectura.revisar({
+    json: base(),
+    idempotencia: "prueba-revisar-2",
+    imagenes: [{ ref_logo: "N1", jpg: JPG }],
+    clienteNuevo: { cualquier: "cosa" },
+  });
+  comprobar(
+    "revisar: ni SP, ni imágenes, ni alta de cliente aunque el cuerpo los traiga",
+    r.status === 200 && r.cuerpo.ok && !tocado,
+  );
+  const luego = await soloLectura.manejar({
+    idempotencia: "prueba-revisar-2",
+    json: base(),
+    imagenes: [],
+  });
+  comprobar(
+    "revisar no gasta la idempotencia: el envío posterior sí intenta el EXEC",
+    tocado && !luego.cuerpo.ok,
+    JSON.stringify(luego.cuerpo),
+  );
+}
+
 const sinImg = await envio.manejar({ ...cuerpo, idempotencia: "prueba-0002", imagenes: [] });
 comprobar(
   "sin JPG: tieneImagen 0 e imagen «sin-imagen»",

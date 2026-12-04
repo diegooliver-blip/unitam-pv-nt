@@ -9,6 +9,7 @@ import {
 import {
   comprarOtraVez,
   modelosFueraDelCatalogo,
+  observacionesAlCopiar,
   type AvisoDeCopia,
   type PartidaNueva,
 } from "@/lib/comprar-otra-vez";
@@ -21,6 +22,7 @@ import {
   mensajeDeFalla,
   resumenDeCopia,
   textoDeFranja,
+  textoDeLoQueEntra,
   ultimaCompraVigente,
 } from "@/lib/repetir-ultimo-pedido";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
@@ -65,13 +67,23 @@ type Propuesta = {
   compra: CompraACopiar;
   partidas: PartidaNueva[];
   avisos: AvisoDeCopia[];
+  /** Las observaciones de la compra (`pvpedobserv`), si las trae. */
+  observaciones?: string;
 };
 type Falla = { compra: CompraACopiar; texto: string; avisos?: AvisoDeCopia[] };
 
 /** Leer una compra, preguntar y copiarla. Lo comparten la tarjeta del
  *  cliente (paso 1) y el catálogo (paso 2). */
 export function useRepetirCompra() {
-  const { encabezado, partidas, agregarPartidas, copiaDeCompra, registrarCopia } = usePedido();
+  const {
+    encabezado,
+    partidas,
+    agregarPartidas,
+    copiaDeCompra,
+    registrarCopia,
+    observaciones,
+    setObservaciones,
+  } = usePedido();
   const [leyendo, setLeyendo] = useState<string | null>(null);
   /* El estado tarda un render: el ref corta el segundo toque en el mismo. */
   const enVuelo = useRef(false);
@@ -129,7 +141,20 @@ export function useRepetirCompra() {
     const folio = folioVisible(compra);
     const antes = reemplazar ? partidas : null;
     const ids = agregarPartidas(nuevas, `Repetir ${folio}`, { reemplazar });
-    registrarCopia({ folio, llave: `${compra.serie}${compra.folio}`, ids, antes, avisos });
+    /* NV-4 · Las observaciones de la compra pasan al pedido de hoy (se ven y
+     * se editan en el cierre); «Deshacer» devuelve las que había. */
+    const puestas = propuesta.observaciones
+      ? observacionesAlCopiar(observaciones, propuesta.observaciones)
+      : observaciones;
+    if (puestas !== observaciones) setObservaciones(puestas);
+    registrarCopia({
+      folio,
+      llave: `${compra.serie}${compra.folio}`,
+      ids,
+      antes,
+      avisos,
+      ...(puestas !== observaciones ? { observaciones: { antes: observaciones, puestas } } : {}),
+    });
     setPropuesta(null);
   };
 
@@ -162,9 +187,9 @@ export function useRepetirCompra() {
         onConfirmar={() => copiar(lleno)}
         detalle={
           <>
-            <p>
-              Entran {plural(res.entran, "prenda", "prendas")} ({plural(piezas, "pieza", "piezas")})
-              con precios de hoy. Los bordados hay que volver a generarlos y firmarlos.
+            <p data-testid="repetir-entran">
+              {textoDeLoQueEntra(res.entran, piezas)} con precios de hoy. Los bordados hay que
+              volver a generarlos y firmarlos.
             </p>
             <ListaDeAvisos titulo="No entran:" lista={res.noEntran} />
             {res.revisar.length > 0 && (
@@ -202,8 +227,8 @@ function ListaDeAvisos({ titulo, lista }: { titulo: string; lista: readonly Avis
       <p className="font-semibold text-[var(--tela-tinta)]">{titulo}</p>
       <ul className="list-disc pl-5">
         {lista.map((a, i) => (
-          <li key={i}>
-            {a.renglon}: {a.motivo}
+          <li key={i} className="whitespace-pre-line">
+            {a.renglon ? `${a.renglon}: ${a.motivo}` : a.motivo}
           </li>
         ))}
       </ul>

@@ -40,6 +40,22 @@ export function motivoFueraDelCatalogo(
   return null;
 }
 
+/* ── La clave que se vende es la del ARTÍCULO (PRE-01, 2026-12-04) ──────────
+ * En UNITAM cada color es un artículo: modelo (10) + color (3) = 13 caracteres,
+ * y el SKU que viaja al ERP es artículo + talla = 15. El ERP de escritorio exige
+ * el SKU completo y lo rechaza al guardar (`spu_Pedidos_Ins_Upd.sql:257-284`);
+ * `pedido-pv/partidas.ts` marca «falta» una clave que no sea 13 + talla. Un
+ * renglón con clave de modelo (10) recibía folio en la plataforma y no llegaba
+ * al NT. Vale para TODA tarjeta: curada o del ERP vivo. */
+export const LARGO_CLAVE_DE_ARTICULO = 13;
+
+/** ¿Por qué esta clave no se puede vender? `null` = es clave de artículo. */
+export function motivoClaveIncompleta(clave: string): string | null {
+  const c = clave.trim().toUpperCase();
+  if (c.length >= LARGO_CLAVE_DE_ARTICULO) return null;
+  return `La clave ${c || "(vacía)"} es de modelo, sin color (${c.length} caracteres): el ERP vende por artículo, modelo + color = ${LARGO_CLAVE_DE_ARTICULO} caracteres. Quita ese renglón y elige la prenda con su color.`;
+}
+
 /* ── Género ──────────────────────────────────────────────────────────────── */
 
 export const GENEROS = ["Dama", "Caballero", "Unisex"] as const;
