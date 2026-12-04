@@ -154,6 +154,29 @@ $sw = [Diagnostics.Stopwatch]::StartNew(); $c = Pedir-PorIIS $inst.Puerto $inst.
 if ($c -eq 200 -and $sw.ElapsedMilliseconds -lt 2000) { Ok "IIS -> bridge contesta en $($sw.ElapsedMilliseconds) ms" }
 elseif ($c -eq 200) { Write-Host "  !!     IIS -> bridge contesta LENTO ($($sw.ElapsedMilliseconds) ms): revisa la carga del servidor" -ForegroundColor Yellow }
 
+# V9: EL QR DESDE CUALQUIER RED. El codigo QR lleva al sitio publico (el celular
+# sube ahi con datos moviles o cualquier wifi) y ESTE servidor recoge la imagen
+# de ese sitio. Para eso el servidor necesita SALIDA a internet por HTTPS (443)
+# hacia esa direccion; no hace falta abrir nada HACIA el servidor.
+$qrPublico = $null
+if (Test-Path $ver) {
+  $lin = Select-String -Path $ver -Pattern '^qr-publico=(https://\S+)' | Select-Object -First 1
+  if ($lin) { $qrPublico = $lin.Matches[0].Groups[1].Value.TrimEnd('/') }
+}
+if (-not $qrPublico) { Falla "Esta version no trae la direccion publica del QR (VERSION.txt sin 'qr-publico=')" "el QR solo funcionaria dentro de la red de UNITAM: pedir la carpeta compilada con instalador-iis/compilar-sitio.mjs" }
+else {
+  try {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    $rq = Invoke-WebRequest -UseBasicParsing -TimeoutSec 15 -Uri "$qrPublico/api/relevo-logo?sesion=comprobacion0000000000"
+    $sw.Stop()
+    if ($rq.StatusCode -eq 200) { Ok "QR desde cualquier red: este servidor alcanza $qrPublico ($($sw.ElapsedMilliseconds) ms)" }
+    else { Falla "El sitio publico del QR contesto $($rq.StatusCode)" "revisar $qrPublico/api/relevo-logo" }
+  } catch {
+    Falla "Este servidor NO alcanza $qrPublico : lo que suba el celular no llegaria a la tablet" "abrir la SALIDA HTTPS (puerto 443) de este servidor hacia $qrPublico (firewall o proxy). Detalle: $($_.Exception.Message)"
+  }
+}
+
 # V8: lo que pide el estudio de bordado para pintar los puntos verdes, por IIS.
 # Solo con SQL: sin el, la falla ya se dijo arriba y estas tres no agregan nada.
 if (-not $conSql) { Write-Host "  ?      sin SQL: no se prueban las posiciones del estudio de bordado" -ForegroundColor Yellow }

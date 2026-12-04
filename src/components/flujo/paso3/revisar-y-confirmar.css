@@ -49,7 +49,34 @@
   margin-top: 14px;
 }
 
+/* La tachita de la prenda (Diego, 2026-12-04): en la esquina de su foto, fuera
+ * del botón de las 4 vistas. 44 px de área de toque. */
+.revision-bordado__eliminar {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid var(--tela-borde);
+  background: color-mix(in oklab, var(--color-neutral-0) 92%, transparent);
+  color: var(--destructive);
+  box-shadow: var(--tela-sombra-2);
+}
+.revision-bordado__eliminar:hover {
+  background: var(--destructive);
+  color: var(--color-neutral-0);
+}
+.revision-bordado__eliminar:focus-visible {
+  outline: 3px solid var(--tela-azure);
+  outline-offset: 2px;
+}
+
 .revision-bordado__prenda {
+  position: relative;
   min-width: 0;
   animation: revision-entra var(--duration-slow) var(--tela-ease) both;
   animation-delay: calc(var(--i, 0) * var(--duration-instant) * 0.7);

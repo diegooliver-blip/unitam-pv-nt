@@ -122,6 +122,14 @@ export function Paso3Bordado({
    * empieza sin posiciones. Si ya llevaba logotipos puestos, se pregunta:
    * reiniciar o conservar (nada se borra en silencio). */
   const [porCambiar, setPorCambiar] = useState<Partida | null>(null);
+  /* SIN PRENDAS NO HAY ESTUDIO (2026-12-04): si en «Revisar y confirmar» se
+   * eliminó la última prenda del pedido, se regresa a elegir prendas en vez de
+   * dejar la pantalla en blanco. */
+  const sinPrendas = partidas.length === 0;
+  useEffect(() => {
+    if (sinPrendas) onAtras();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sólo al quedarse sin prendas
+  }, [sinPrendas]);
   function reiniciarAsignacion(p: Partida) {
     /* Un logotipo que también vive en otra prenda sigue en el banco: aquí sólo
      * se suelta. El que sólo vive aquí se estaciona «sin posición» para que no

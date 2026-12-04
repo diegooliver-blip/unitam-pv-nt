@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, ArrowRight, X } from "lucide-react";
+import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { fotoDe } from "@/lib/fotos";
 import { vistaDeLaPosicion } from "@/lib/mapa-de-posiciones";
 import { posicionesParaDibujar } from "@/lib/calibracion-de-dibujo";
@@ -134,7 +135,13 @@ export function Modelado({
    *  prenda», 2026-11-13): sólo esa partida, no el pedido entero. */
   soloPartida?: string;
 }) {
-  const { partidas: todas } = usePedido();
+  const { partidas: todas, eliminarPartida } = usePedido();
+  /* LA TACHITA DE CADA PRENDA (Diego, 2026-12-04: «arriba en la esquinita, una
+   * tachita, por si quiero eliminar esa prenda del pedido»). Quita la prenda
+   * ENTERA —sus tallas y todo lo que se le personalizó—, así que pregunta
+   * antes, diciendo qué se va. Con varios colores en la misma tarjeta, quita
+   * el color que se está viendo. */
+  const [porEliminar, setPorEliminar] = useState<Partida | null>(null);
   const partidas = useMemo(
     () => (soloPartida ? todas.filter((p) => p.id === soloPartida) : todas),
     [todas, soloPartida],
@@ -153,6 +160,13 @@ export function Modelado({
     vista: string;
     cursor?: { x: number; y: number } | undefined;
   } | null>(null);
+  /* Sin ninguna prenda bordada que revisar (se eliminó la última), esta
+   * pantalla no tiene qué enseñar: se regresa al estudio. */
+  const sinPrendas = grupos.length === 0;
+  useEffect(() => {
+    if (sinPrendas && !soloPartida) onVolver();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sólo al quedarse sin prendas
+  }, [sinPrendas]);
   const columnas = columnasDe(grupos.length);
   const filas = Math.max(1, Math.ceil(grupos.length / columnas));
 
@@ -189,6 +203,18 @@ export function Modelado({
               data-testid="render-de-prenda"
               data-partida={g.partidas.map((x) => x.id).join(" ")}
             >
+              {!soloPartida && (
+                <button
+                  type="button"
+                  className="revision-bordado__eliminar press"
+                  data-testid="eliminar-prenda-de-la-revision"
+                  aria-label={`Eliminar ${p.descripcion} del pedido`}
+                  title="Eliminar esta prenda del pedido"
+                  onClick={() => setPorEliminar(p)}
+                >
+                  <X className="size-4" strokeWidth={2.75} aria-hidden />
+                </button>
+              )}
               <button
                 type="button"
                 /* Con clic de ratón la lupa sale ya en el cursor (ver `VisorDeVistas`);
@@ -287,6 +313,23 @@ export function Modelado({
           <ArrowRight className="flecha size-5" strokeWidth={2.5} />
         </button>
       </div>
+
+      {porEliminar && (
+        <ConfirmarAccion
+          titulo={`¿Eliminar ${porEliminar.descripcion} del pedido?`}
+          detalle={`Se quita la prenda completa${porEliminar.color ? ` (${porEliminar.color})` : ""}: ${tallasEnTexto([porEliminar]) || "sin tallas"} y todo lo que se le personalizó (logotipos y textos). Las demás prendas se quedan igual.`}
+          seguro="Conservar la prenda"
+          destruir="Eliminar prenda"
+          testId="confirmar-eliminar-prenda"
+          seguroTestId="confirmar-eliminar-prenda-no"
+          destruirTestId="confirmar-eliminar-prenda-si"
+          onCancelar={() => setPorEliminar(null)}
+          onConfirmar={() => {
+            eliminarPartida(porEliminar.id);
+            setPorEliminar(null);
+          }}
+        />
+      )}
 
       {visor && (
         <VisorDeVistas

@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
-  abrirLetraDelRenglon,
   alCarrito,
   claveDelTextoSiFalta,
   clienteNuevo,
@@ -37,9 +36,8 @@ test("un nombre por pieza: lista por talla, la prenda enseña la pieza enfocada"
   await ventana.getByLabel("Texto que va bordado").fill("JUAN PÉREZ");
   await letraYColorDelTexto(page);
 
-  /* El interruptor vive en «Más opciones» del renglón 1 (v44 · P6, estudio
-   * limpio: lo ocasional a un toque). */
-  await abrirLetraDelRenglon(page, 1);
+  /* El interruptor está A LA VISTA bajo el texto (Diego, 2026-12-04: «Texto
+   * distinto por prenda»); ya no hay que abrir «Más opciones». */
   /* Apagado por omisión, dentro del renglón 1, sin lista. */
   const interruptor = ventana.getByTestId("renglon-1").getByTestId("nombre-por-pieza");
   await expect(interruptor).not.toBeChecked();
@@ -51,7 +49,7 @@ test("un nombre por pieza: lista por talla, la prenda enseña la pieza enfocada"
   await expect(ventana.locator('[data-testid^="talla-por-pieza-"]').first()).toContainText(
     "3 piezas",
   );
-  await expect(ventana.getByTestId("cuenta-nombres")).toHaveText("0 de 3 piezas con nombre");
+  await expect(ventana.getByTestId("cuenta-nombres")).toHaveText("0 de 3 con texto");
 
   /* Enter pasa a la pieza siguiente. */
   await filas.nth(0).fill("ANA");
@@ -62,9 +60,9 @@ test("un nombre por pieza: lista por talla, la prenda enseña la pieza enfocada"
   await expect(ventana.getByTestId("pieza-en-vista")).toContainText("LUIS");
 
   /* La vacía no viaja con el nombre de otra persona: se llena a propósito. */
-  await expect(ventana.getByTestId("cuenta-nombres")).toHaveText("2 de 3 piezas con nombre");
+  await expect(ventana.getByTestId("cuenta-nombres")).toHaveText("2 de 3 con texto");
   await filas.nth(2).fill("MARÍA");
-  await expect(ventana.getByTestId("cuenta-nombres")).toHaveText("3 de 3 piezas con nombre");
+  await expect(ventana.getByTestId("cuenta-nombres")).toHaveText("3 de 3 con texto");
   await page.screenshot({ path: info.outputPath("c37-lista-por-pieza.png") });
 
   /* Apagar regresa a un solo texto para todas. */

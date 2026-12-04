@@ -21,9 +21,15 @@ Hasta la V7 estos archivos vivían sólo en la carpeta del Escritorio; desde la 
 En **PowerShell**, desde la raíz del repo:
 
 ```powershell
-$env:VITE_ERP_BRIDGE_URL="/."; $env:VITE_ERP_MODO="directo"; $env:VITE_ERP_PUENTE="0"; npm run build
+node instalador-iis/compilar-sitio.mjs
 npx esbuild bridge/servidor.ts --bundle --platform=node --format=esm --target=node22 --outfile=bridge.mjs --tsconfig=bridge/tsconfig.json --banner:js="import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);"
 ```
+
+`compilar-sitio.mjs` fija las cuatro variables `VITE_*` (bridge por el mismo sitio, modo directo, sin puente y
+**`VITE_URL_PUBLICA`**, la dirección pública del QR), compila y **abre el paquete para comprobar que las lleva**.
+No compilar el sitio de IIS con `npm run build` a mano: la V7 y la V8 salieron así sin la dirección pública y el
+QR sólo funcionaba dentro del wifi de UNITAM (4-dic-2026). `VERSION.txt` lleva la línea
+`qr-publico=https://…`, que `COMPROBAR.cmd` usa para revisar que el servidor alcanza ese sitio.
 
 La carpeta lleva: `sitio\` (`.output\server`, `.output\public`, `.output\nitro.json` y
 `sitio\sostener-conexiones.mjs`), `bridge\dist\bridge.mjs`, `node\` (Node portable, el mismo de la versión

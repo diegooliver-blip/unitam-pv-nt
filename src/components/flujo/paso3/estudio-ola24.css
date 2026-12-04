@@ -939,7 +939,14 @@
  * que por especificidad le ganarían a la receta. La prenda no cambia. */
 .estudio-editor.estudio-editor[data-estudio="si"] [data-testid="paso-4"].vidrio-menu {
   position: relative;
-  background: transparent;
+  /* OPACO, NO TRANSPARENTE (2026-12-04). El gris del menú vivía sólo en el
+   * `::before` (absoluto, del alto de la caja): al DESLIZAR el menú —el de
+   * textos mide más que la caja— el `::before` se iba con el contenido y lo de
+   * abajo quedaba en letra clara sobre el blanco de la página, ilegible. El
+   * fondo sólido es del propio menú y no se desliza. (`!important`: el plano
+   * blanco de §3 —`> [data-testid="paso-4"]`, más específico— le ganaba; por
+   * eso el `transparent` de antes tampoco se aplicaba y el fondo era blanco.) */
+  background: var(--vidrio-menu-solido) !important;
   border-color: var(--vidrio-menu-filo);
   box-shadow:
     inset 0 1px 0 var(--vidrio-menu-luz),

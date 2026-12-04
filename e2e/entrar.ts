@@ -505,6 +505,23 @@ export async function tocarPunto(page: Page, parte?: string): Promise<void> {
   }
   await expect(punto.first()).toBeVisible({ timeout: 15_000 });
   await punto.first().click();
+  /* TOCAR PREGUNTA IGUAL QUE SOLTAR (Diego, 2026-12-04): si la zona tiene
+   * varias posiciones de logotipo sale «¿En cuál posición exacta?»; se elige
+   * la primera (la más usada), que es donde caía antes el toque. */
+  const menu = page.getByTestId("menu-del-punto");
+  if (
+    await menu
+      .waitFor({ state: "visible", timeout: 1200 })
+      .then(() => true)
+      .catch(() => false)
+  ) {
+    const r = menu.locator(
+      '[data-testid="menu-del-punto-renglon"]:enabled, [data-testid="menu-del-punto-texto"]:enabled',
+    );
+    if (await r.count()) await r.first().click();
+    else await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+  }
 }
 
 /** Abre el menú del punto (clic derecho) y elige el renglón de `clave` (o el

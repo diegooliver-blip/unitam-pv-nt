@@ -64,11 +64,20 @@ for (const [sku, prenda, zona, esperada] of ESPERADAS) {
   );
 }
 
-/* (b) El Editor: soltar ya no pregunta; el enlace abre el mismo menú. */
+/* (b) El Editor: SOLTAR PREGUNTA (Diego, 2026-12-02: vuelve la regla del 25-nov
+ * y sustituye «soltar pone sola la principal» del 1-dic) y TOCAR un punto verde
+ * pregunta igual (Diego, 2026-12-04). Esta regla decía lo contrario desde el
+ * 1-dic y quedó en rojo cuando Diego regresó la pregunta. */
 const editor = readFileSync("src/components/flujo/paso3/Editor.tsx", "utf8");
 comprobar(
-  "soltar ya no abre «¿En cuál posición exacta?» (sin preguntarAlSoltar)",
-  !/preguntarAlSoltar\(/.test(editor),
+  "soltar abre «¿En cuál posición exacta?» (preguntarAlSoltar)",
+  /if \(g && preguntarAlSoltar\(parte, al\)\) return;/.test(editor),
+);
+comprobar(
+  "tocar un punto verde pregunta igual que soltar",
+  /if \(preguntarAlSoltar\(p\.parte, al\)\) return;\s+return ponerEnParte\(p\.parte\);/.test(
+    editor,
+  ),
 );
 comprobar(
   "el panel ofrece «cambiar posición exacta»",

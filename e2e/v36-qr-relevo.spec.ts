@@ -111,18 +111,9 @@ test.describe("El relevo del logotipo no le habla al cliente del servidor", () =
       buffer: PNG_1x1,
     });
 
-    /* 2026-11-06 · Antes de subir se pregunta cómo usarla; ninguna opción va
-     * marcada y sin respuesta no sube nada. */
-    const ventanita = page.getByRole("dialog", { name: /cómo usamos esta imagen/i });
-    await expect(ventanita).toBeVisible();
-    await expect(ventanita.getByRole("img")).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: /enviamos tu logotipo a la tablet/i }),
-    ).toHaveCount(0);
-    await expect(ventanita.getByRole("button", { name: /limpie y recorte/i })).not.toBeFocused();
-    await expect(ventanita.getByRole("button", { name: /como la subí/i })).not.toBeFocused();
-    await ventanita.getByRole("button", { name: /como la subí/i }).click();
-    await expect(ventanita).toBeHidden();
+    /* 2026-12-04 · El celular sólo elige la foto: la pregunta «¿cómo usamos
+     * esta imagen?» (2026-11-06) pasó a la tablet. Aquí sube sin preguntar. */
+    await expect(page.getByRole("dialog", { name: /cómo usamos esta imagen/i })).toHaveCount(0);
 
     /* Que llegue aquí demuestra que las funciones de servidor arrancan y que
      * `publicarLogo` validó formato y tamaño y guardó el arte. */
@@ -135,29 +126,19 @@ test.describe("El relevo del logotipo no le habla al cliente del servidor", () =
   });
 });
 
-test.describe("¿La limpiamos o así? (Diego, 2026-11-06)", () => {
+test.describe("El celular sólo elige la foto (Diego, 2026-12-04)", () => {
   test.use({ viewport: { width: 360, height: 740 } });
 
-  test("cada imagen pregunta, una por una, a ancho de celular", async ({ page }) => {
+  test("varias imágenes suben sin preguntar nada, a ancho de celular", async ({ page }) => {
     await page.goto(`/subir/${SESION}b`);
     await page.locator("input[type=file]").setInputFiles([
       { name: "uno.png", mimeType: "image/png", buffer: PNG_1x1 },
       { name: "dos.png", mimeType: "image/png", buffer: PNG_1x1 },
     ]);
-    const ventanita = page.getByRole("dialog", { name: /cómo usamos esta imagen/i });
-    await expect(ventanita.getByRole("img", { name: /uno\.png/ })).toBeVisible();
-    /* Cabe en 360 px: ningún botón se sale de la pantalla. */
-    for (const nombre of [/limpie y recorte/i, /como la subí/i]) {
-      const caja = (await ventanita.getByRole("button", { name: nombre }).boundingBox())!;
-      expect(caja.x).toBeGreaterThanOrEqual(0);
-      expect(caja.x + caja.width).toBeLessThanOrEqual(360);
-      expect(caja.height).toBeGreaterThanOrEqual(44);
-    }
-    await ventanita.getByRole("button", { name: /limpie y recorte/i }).click();
-    await expect(ventanita.getByRole("img", { name: /dos\.png/ })).toBeVisible();
-    await ventanita.getByRole("button", { name: /como la subí/i }).click();
     await expect(
       page.getByRole("heading", { name: /enviamos 2 logotipos a la tablet/i }),
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole("dialog", { name: /cómo usamos esta imagen/i })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /limpie y recorte/i })).toHaveCount(0);
   });
 });

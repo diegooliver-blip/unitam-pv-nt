@@ -1197,6 +1197,7 @@ export function Editor({
   /* 2026-10-15: el «Siguiente» del logotipo ya no va al tamaño sino a «Dónde
    * va» (4.2); el tamaño (4.3) se abre desde ahí. Se conserva el nombre. */
   const irAlTamano = () => {
+    setRegresoALaTarjeta(0);
     setAjustesCerrados(false);
     setReteniendo(false);
     setLogoConBotonPropio(false);
@@ -1665,6 +1666,60 @@ export function Editor({
     setPasoPrevio(paso);
   }
 
+  /* DEL ESTUDIO SE REGRESA A LA TARJETA DEL LOGOTIPO (Diego, 2026-12-04: «le
+   * doy para atrás y me SACA del estudio; quisiera regresar al paso donde subí
+   * la imagen y me la recortó, eso YA forma parte del estudio»). «Atrás» caía
+   * en «Arreglo del logotipo» (la pantalla de corregir), que se leía como otra
+   * cosa. Ahora vuelve a «Así quedó tu logotipo» —la tarjeta con [Usar] y
+   * [Corregir] que se vio al subirlo— y entra de lado. Si la posición enfocada
+   * no lleva un arte subido, se enfoca la primera que sí; sin ninguno, el 4.1
+   * de siempre. `Logo` lee el contador (`volverALaTarjeta`). */
+  const [regresoALaTarjeta, setRegresoALaTarjeta] = useState(0);
+  const volverAlLogotipo = () => {
+    const conArte = (c: string) => {
+      const e = renglon?.elecciones[c];
+      return !!e && e.modo === "imagen" && !!e.logo && !!e.arteDelCliente;
+    };
+    const destino = conArte(enfocada)
+      ? enfocada
+      : (Object.keys(renglon?.elecciones ?? {}).find(conArte) ?? enfocada);
+    if (destino !== enfocada) setEnfocada(destino);
+    setVistoAntes((v) => ({ ...v, bajo: false }));
+    setRegresoALaTarjeta((n) => n + 1);
+    setReteniendo(false);
+    setAMano(null);
+    setAlTamano((m) => ({ ...m, [destino]: false }));
+    setSeccion("que");
+  };
+  /* QUITAR NO SACA DEL ESTUDIO (Diego, 2026-12-04: «cuando elimino todos los
+   * logotipos me SACA automáticamente, eso no debería de pasar»). Al quitar un
+   * bordado el enfoque pasa a una posición sin tamaño contestado (o al cajón
+   * vacío) y la entrevista regresaba sola a «1 Logotipo». Si el estudio estaba
+   * abierto y lo que cambió fue que hay MENOS bordados, se queda en el estudio,
+   * en «Posición», con la prenda y sus puntos. Volver a Logotipo sigue siendo
+   * «Atrás» o la tira de pasos (ésos no quitan nada). */
+  const cuantosBordados = renglon
+    ? Object.values(renglon.elecciones).filter((e) => conContenido(e)).length
+    : 0;
+  /* `bajo`: acaba de quitarse algo. Dura lo que tarda el estudio en asentarse:
+   * al quitar el ÚLTIMO, primero se queda sin posición enfocada y un render
+   * después nace el cajón vacío, que es el que abría «1 Logotipo» (por eso no
+   * basta comparar contra el render anterior). Una navegación pedida («Atrás»,
+   * «Editar», la tira) la apaga; si no, se apaga sola en medio segundo. */
+  const [vistoAntes, setVistoAntes] = useState({ subpaso, n: cuantosBordados, bajo: false });
+  if (vistoAntes.subpaso !== subpaso || vistoAntes.n !== cuantosBordados) {
+    const bajo =
+      cuantosBordados < vistoAntes.n || (vistoAntes.bajo && cuantosBordados === vistoAntes.n);
+    setVistoAntes({ subpaso, n: cuantosBordados, bajo });
+    if (vistoAntes.subpaso !== "logotipo" && subpaso === "logotipo" && bajo && ventanaLogo === null)
+      setSeccion("donde");
+  }
+  useEffect(() => {
+    if (!vistoAntes.bajo) return;
+    const t = window.setTimeout(() => setVistoAntes((v) => ({ ...v, bajo: false })), 500);
+    return () => window.clearTimeout(t);
+  }, [vistoAntes.bajo, vistoAntes.n]);
+
   /* LA FLECHA RETROCEDE EN LA ENTREVISTA. Estando en el tamaño, atrás abre
    * «qué va»; desde «qué va», vuelve a «¿Dónde va?». Desde ahí ya no hay nada
    * que abrir aquí y manda el bloque de arriba, que lleva al catálogo.
@@ -1681,9 +1736,7 @@ export function Editor({
      * así que «Atrás» desde cualquiera de sus pestañas regresa a 4.1 Logotipo. */
     volver: () => {
       if (ventanaLogo) return cerrarVentanaLogo();
-      setAMano(null);
-      setAlTamano((m) => ({ ...m, [enfocada]: false }));
-      setSeccion("que");
+      volverAlLogotipo();
     },
   });
   /* LO ELEGIDO SE PLIEGA (Diego, 2026-12-02: «lo que ya se escogió va
@@ -3359,6 +3412,10 @@ export function Editor({
     .sort((a, b) => Number(a.ocupada) - Number(b.ocupada));
   /** Enfoca una posición y abre su `Logo` («Logotipo» del estudio). */
   const abrirLogotipoEn = (clave: string) => {
+    /* «Editar», «Reemplazar», «Agregar otro»: abren el 4.1 de siempre, no la
+     * tarjeta del regreso. */
+    setRegresoALaTarjeta(0);
+    setVistoAntes((v) => ({ ...v, bajo: false }));
     setReteniendo(false);
     setEnfocada(clave);
     setSeccion("que");
@@ -4535,9 +4592,7 @@ export function Editor({
               if (id === "logotipo") {
                 /* Lo mismo que el «Atrás» del estudio: vuelve a 4.1 sin borrar. */
                 if (ventanaLogo) cerrarVentanaLogo();
-                setAMano(null);
-                setAlTamano((m) => ({ ...m, [enfocada]: false }));
-                setSeccion("que");
+                volverAlLogotipo();
               } else if (id === "estudio") irAlTamano();
               else onRevisar?.();
             }}
@@ -5137,6 +5192,7 @@ export function Editor({
                           onAlTamano={alTerminarElLogo}
                           onAvanceEnPantalla={setLogoConBotonPropio}
                           onTarjetaEnPantalla={setTarjetaDelLogo}
+                          volverALaTarjeta={ventanaLogo ? 0 : regresoALaTarjeta}
                           saludados={saludados}
                           /* La elección es la fuente; el registro de la pantalla, respaldo. */
                           mapaLeido={el.mapaHilos ?? mapas[enfocada] ?? null}
@@ -6402,7 +6458,7 @@ export function Editor({
                           presionPunto.current = null;
                         }}
                         aria-haspopup="menu"
-                        onClick={() => {
+                        onClick={(ev) => {
                           if (presionPunto.current?.hecho) {
                             presionPunto.current = null;
                             return;
@@ -6410,7 +6466,35 @@ export function Editor({
                           /* En el estudio la prenda es el mapa: con un logotipo a la
                            * mano, tocar un punto libre lo pone ahí también desde
                            * «Tamaño y ajustes» (activar lo enfoca con su tamaño). */
-                          if (seccion === "donde" || logoActivo) return ponerEnParte(p.parte);
+                          if (seccion === "donde" || logoActivo) {
+                            /* TOCAR PREGUNTA IGUAL QUE SOLTAR (Diego, 2026-12-04: «cuando
+                             * le doy CLICK a un punto verde no me pregunta en qué
+                             * posición exactamente, como pasa cuando lo arrastro; ambas
+                             * deberían preguntarme»). El mismo menú «¿En cuál posición
+                             * exacta?», abierto donde se tocó (con teclado, en el punto). */
+                            const caja = ev.currentTarget.getBoundingClientRect();
+                            const al =
+                              ev.detail > 0
+                                ? { x: ev.clientX, y: ev.clientY }
+                                : { x: caja.left + caja.width / 2, y: caja.top + caja.height / 2 };
+                            if (logoActivo?.e?.modo === "texto") {
+                              const [zona, exacta] = p.parte.split("#") as [
+                                string,
+                                string | undefined,
+                              ];
+                              setZonasPara(null);
+                              colocarTextoEnZona(
+                                zona,
+                                logoActivo.e,
+                                logoActivo.posiciones[0]?.clave ?? null,
+                                exacta,
+                                al,
+                              );
+                              return;
+                            }
+                            if (preguntarAlSoltar(p.parte, al)) return;
+                            return ponerEnParte(p.parte);
+                          }
                           setAMano(null);
                           setSeccion("donde");
                         }}
