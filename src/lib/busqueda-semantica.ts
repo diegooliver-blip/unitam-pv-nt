@@ -1,4 +1,4 @@
-import { NOMBRE_CLASE, type Prenda } from "@/lib/catalogo-oficial";
+import { articuloErp, NOMBRE_CLASE, type Prenda } from "@/lib/catalogo-oficial";
 import { paraComparar } from "@/lib/busqueda-rapida";
 
 /* BÚSQUEDA QUE ENTIENDE CÓMO SE HABLA EN MOSTRADOR (v45, Diego 2026-11-30:
@@ -31,9 +31,32 @@ export type PrendaBuscable = Pick<
  * Copiada sin cambios de `Paso2Prendas.tsx` (hasta v44) para que la medición
  * «antes» sea exactamente lo que había y la pantalla la siga usando. `t` ya
  * viene con `paraComparar`. */
+/** El material de la tarjeta SIN la tela del ERP. La tela de IV00101 se enseña,
+ *  pero no se busca: el ERP llama «POLO COLORES 100% ALGODÓN» a la tela de las
+ *  camisas y blusas Oxford, y con ella «polo» traía 19 camisas antes que las
+ *  playeras polo (medido el 4-dic-2026 con el catálogo de una tarjeta por artículo). */
+function materialBuscable(p: PrendaBuscable): string {
+  const tela = articuloErp(p.sku)?.tela ?? "";
+  return tela && p.material === tela ? "" : p.material;
+}
+
 export function coincideTexto(m: PrendaBuscable, t: string, extra = ""): boolean {
   if (!t) return true;
-  const campos = [m.sku, m.descripcion, m.color, m.material, m.manga, extra].map(paraComparar);
+  /* REV-4 (bitácora de ingenieros, 2026-12-04): «blusa casual poly rosa» no
+   * encontraba BLCSMLPK1687D porque la tarjeta guardaba la descripción sin el
+   * color. Entra a lo buscable la descripción COMPLETA del artículo en el ERP
+   * (IV00101.ITEMDESC, que trae el color) y su color (sol_gck00160). */
+  const erp = articuloErp(m.sku);
+  const campos = [
+    m.sku,
+    m.descripcion,
+    m.color,
+    materialBuscable(m),
+    m.manga,
+    erp?.descripcion ?? "",
+    erp?.color ?? "",
+    extra,
+  ].map(paraComparar);
   /* PALABRA POR PALABRA (entrenamiento de pedidos, 2026-10-27): «polo vino»
    * no encontraba nada porque el ERP escribe «…CAB-VINO-CH»; cada palabra
    * basta con que esté en algún campo. La frase completa sigue primero. */
@@ -107,7 +130,7 @@ export function textoDeLaPrenda(p: PrendaBuscable): string {
     familia && familia !== NOMBRE_CLASE["SIN_CLASE"] ? familia : "",
     p.genero && p.genero !== "NA" ? p.genero : "",
     p.color,
-    p.material ? desplegarAbreviaturas(p.material) : "",
+    materialBuscable(p) ? desplegarAbreviaturas(materialBuscable(p)) : "",
     p.manga ? `manga ${p.manga}` : "",
   ];
   return partes.filter(Boolean).join(" · ").replace(/\s+/g, " ").trim();

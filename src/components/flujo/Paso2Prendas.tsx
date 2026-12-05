@@ -22,6 +22,7 @@ import {
   PRENDAS,
   seOfrece,
   rangoPrenda,
+  tallaDescontinuadaEnCopia,
   tallaSeOfrece,
   type Lista,
   type Prenda,
@@ -66,9 +67,20 @@ import {
   usePreciosDelModelo,
   useProductosDelErp,
 } from "@/lib/erp/bridge-cliente";
-import { avisosDeTalla, estadoDeCapturaDeTalla, topar } from "@/lib/erp/estado-de-talla";
+import {
+  avisosDeTalla,
+  estadoDeCapturaDeTalla,
+  marcaDeDescontinuado,
+  MSG_DESCONTINUADO,
+  topadaPorDescontinuado,
+  topar,
+} from "@/lib/erp/estado-de-talla";
 import { estadoDeTalla, type EstadoDeTalla } from "@/lib/erp/contrato-bridge";
-import { catalogoVivo } from "@/lib/erp/catalogo-vivo";
+import {
+  AVISO_CATALOGO_SIN_VERIFICAR,
+  catalogoVerificado,
+  catalogoVivo,
+} from "@/lib/erp/catalogo-vivo";
 import { compararPrendas } from "@/lib/vitrinas-del-catalogo";
 import { nombresVivos } from "@/lib/erp/familias-del-erp";
 import { chipsDeRestriccion } from "@/lib/erp/restricciones-catalogo";
@@ -654,36 +666,80 @@ export function Paso2Prendas({
          * el mismo de `NOMBRE_CLASE` que lleva cada
          * tarjeta. Tira con scroll táctil, imán por chip, desvanecido en los
          * bordes y una invitación a deslizar una vez por sesión (`useCarretes`). */}
-        <div
-          ref={carretesRef}
-          role="group"
-          aria-label="Categorías"
-          className="prendas-carretes"
-          data-testid="prendas-carretes"
-        >
-          {[
-            { clase: "Todas", nombre: "Todas", n: totalDeTodas },
-            ...(esperandoCatalogo ? [] : clases),
-          ].map((c, i) => (
-            <button
-              key={c.clase}
-              type="button"
-              aria-pressed={clase === c.clase}
-              /* Sin resultados con esta búsqueda: tono bajo, sin quitarlo ni
-               * moverlo (v44 S-H5). */
-              aria-disabled={conTexto && c.n === 0 && clase !== c.clase ? true : undefined}
-              onClick={(ev) => {
-                setClase(c.clase);
-                centrarChip(ev.currentTarget);
-              }}
-              style={{ "--i": i } as React.CSSProperties}
-              className="tela-chip prendas-carrete mov-toque"
-            >
-              {c.nombre}
-              <span className="chip-conteo">{esperandoCatalogo ? "…" : c.n}</span>
-            </button>
-          ))}
+        {/* NV-5 (bitácora de ingenieros, 2026-12-04): la barra se cortaba a la
+         * derecha y no había cómo moverse sin ponerse justo en la orilla. Una
+         * flecha de 44 px a cada lado, sólo cuando hay familias escondidas de
+         * ese lado (`data-izq` / `data-der` de `useCarretes`). */}
+        <div className="prendas-carretes-marco" data-testid="prendas-carretes-marco">
+          <button
+            type="button"
+            data-lado="izq"
+            data-testid="familias-anterior"
+            aria-label="Familias anteriores"
+            className="prendas-carretes-flecha mov-toque"
+            onClick={() => {
+              const el = carretesRef.current;
+              el?.scrollBy({ left: -Math.max(160, el.clientWidth * 0.7), behavior: "smooth" });
+            }}
+          >
+            <ChevronLeft className="size-5" aria-hidden />
+          </button>
+          <div
+            ref={carretesRef}
+            role="group"
+            aria-label="Categorías"
+            className="prendas-carretes"
+            data-testid="prendas-carretes"
+          >
+            {[
+              { clase: "Todas", nombre: "Todas", n: totalDeTodas },
+              ...(esperandoCatalogo ? [] : clases),
+            ].map((c, i) => (
+              <button
+                key={c.clase}
+                type="button"
+                aria-pressed={clase === c.clase}
+                /* Sin resultados con esta búsqueda: tono bajo, sin quitarlo ni
+                 * moverlo (v44 S-H5). */
+                aria-disabled={conTexto && c.n === 0 && clase !== c.clase ? true : undefined}
+                onClick={(ev) => {
+                  setClase(c.clase);
+                  centrarChip(ev.currentTarget);
+                }}
+                style={{ "--i": i } as React.CSSProperties}
+                className="tela-chip prendas-carrete mov-toque"
+              >
+                {c.nombre}
+                <span className="chip-conteo">{esperandoCatalogo ? "…" : c.n}</span>
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            data-lado="der"
+            data-testid="familias-siguiente"
+            aria-label="Más familias"
+            className="prendas-carretes-flecha mov-toque"
+            onClick={() => {
+              const el = carretesRef.current;
+              el?.scrollBy({ left: Math.max(160, el.clientWidth * 0.7), behavior: "smooth" });
+            }}
+          >
+            <ChevronRight className="size-5" aria-hidden />
+          </button>
         </div>
+        {/* CAT-01 (bitácora de ingenieros, 2026-12-04): sin respuesta del ERP el
+         * catálogo sale de la copia y no se puede filtrar lo descontinuado de
+         * hoy. Se dice a la vista; antes se ofrecía todo sin aviso. */}
+        {!esperandoCatalogo && !catalogoVerificado(productosErp) && (
+          <p
+            role="status"
+            data-testid="catalogo-sin-verificar"
+            className="prendas-aviso mt-1 font-semibold text-destructive"
+          >
+            {AVISO_CATALOGO_SIN_VERIFICAR}
+          </p>
+        )}
       </div>
       <div ref={rejillaRef} className="mt-1 min-w-0">
         {/* ESTADO VACÍO: Paso1 y Paso3 ya dicen "sin resultados" cuando la
@@ -904,6 +960,14 @@ function FichaPrenda({
             habilitada: captura ? captura.habilitada : true,
             leyenda: captura ? captura.leyenda : LEYENDA_TALLA[estado],
             motivo: captura?.motivo ?? null,
+            /* CAT-01 · la marca VISIBLE de descontinuado. Con ERP vivo, la del
+             * ERP con su existencia; sin ERP, lo que dice la copia de IV00101,
+             * declarada sin verificar. `null` = no es descontinuada. */
+            descontinuado: captura
+              ? marcaDeDescontinuado(captura)
+              : tallaDescontinuadaEnCopia(prenda.sku, talla)
+                ? "Descontinuado · sin verificar con el ERP"
+                : null,
             /* R12 · avisos de existencia (Diego 2026-10-06); sin ERP, null. */
             captura,
             soloCotizacion: captura?.soloCotizacion ?? false,
@@ -934,7 +998,17 @@ function FichaPrenda({
 
   /* El tope del NT muerde AQUÍ, al escribir: nunca un error al final. */
   const topeDe = (sku: string) => skus.find((s) => s.sku === sku)?.tope ?? null;
-  const set = (sku: string, v: number) => setCant((c) => ({ ...c, [sku]: topar(v, topeDe(sku)) }));
+  /* CAT-01 (2026-12-04): al topar un descontinuado se EXPLICA por qué, con el
+   * mensaje del ERP de escritorio (UscGridPedidosAdv.cs:495-498). Antes la
+   * cantidad se quedaba en el tope sin decir nada. */
+  const [topeExplicado, setTopeExplicado] = useState<{ talla: string; tope: number } | null>(null);
+  const set = (sku: string, v: number) => {
+    const s = skus.find((x) => x.sku === sku);
+    setTopeExplicado(
+      s && topadaPorDescontinuado(s.captura, v) ? { talla: s.talla, tope: s.tope ?? 0 } : null,
+    );
+    setCant((c) => ({ ...c, [sku]: topar(v, topeDe(sku)) }));
+  };
 
   /* EL MULTIPLICADOR DEL BUSCADOR. Es lo único que queda de aquellas burbujas:
    * cuando se tecleó "12*polo" hay doce piezas esperando talla, y la primera
@@ -1155,7 +1229,12 @@ function FichaPrenda({
               )}
 
               {skus.length > 0 && (
-                <div className="mt-2 flex min-h-8 items-center gap-2">
+                /* SUC-1 (bitácora de ingenieros, 2026-12-04): el encabezado de
+                 * la captura queda fijo al desplazarse la columna. */
+                <div
+                  data-testid="encabezado-de-tallas"
+                  className="prendas-tallas__encabezado mt-2 flex min-h-8 items-center gap-2"
+                >
                   <p className="text-sm font-semibold">¿Qué tallas y cuántas?</p>
                   {/* v51: la pista vive sólo mientras no hay nada capturado. */}
                   {piezas === 0 && (
@@ -1207,6 +1286,7 @@ function FichaPrenda({
                         key={s.sku}
                         className={`prendas-celda ${apagada ? "opacity-50" : ""}`}
                         data-con-piezas={n > 0 ? "" : undefined}
+                        data-descontinuada={s.descontinuado ? "" : undefined}
                       >
                         {/* v51: un latido al cambiar la cantidad (se remonta con n). */}
                         {n > 0 && <span key={n} aria-hidden className="prendas-celda__latido" />}
@@ -1218,7 +1298,7 @@ function FichaPrenda({
                           data-solo-cotizacion={s.soloCotizacion ? "" : undefined}
                           aria-pressed={n > 0}
                           disabled={agotada}
-                          aria-label={`Talla ${s.talla}${extra ? ` ${extra}` : ""}${agotada ? ", no disponible" : s.soloCotizacion ? ", sólo cotización" : ""}${pocas ? `, ${pocas}` : ""}${n > 0 ? `, ${n} piezas` : ""}`}
+                          aria-label={`Talla ${s.talla}${extra ? ` ${extra}` : ""}${s.descontinuado ? `, ${s.descontinuado}` : ""}${agotada ? ", no disponible" : s.soloCotizacion ? ", sólo cotización" : ""}${pocas && !s.descontinuado ? `, ${pocas}` : ""}${n > 0 ? `, ${n} piezas` : ""}`}
                           title={
                             agotada ? s.leyenda || undefined : ETIQUETA.get(s.talla) || undefined
                           }
@@ -1236,12 +1316,23 @@ function FichaPrenda({
                               {extra}
                             </span>
                           )}
-                          {pocas && (
+                          {/* La descontinuada ya dice cuántas quedan en su marca. */}
+                          {pocas && !s.descontinuado && (
                             <span data-testid="quedan-en-stock" className="prendas-talla__pocas">
                               {pocas.replace(" en stock", "")}
                             </span>
                           )}
                         </button>
+                        {/* CAT-01: la marca a la vista, en rojo como el ERP; no
+                         * depende del tooltip ni de que la talla esté agotada. */}
+                        {s.descontinuado && (
+                          <span
+                            data-testid="talla-descontinuada"
+                            className="prendas-celda__descontinuada"
+                          >
+                            {s.descontinuado}
+                          </span>
+                        )}
                         <div className="prendas-celda__paso">
                           <button
                             type="button"
@@ -1291,6 +1382,15 @@ function FichaPrenda({
                     );
                   })}
                 </div>
+              )}
+              {topeExplicado && (
+                <p
+                  role="alert"
+                  data-testid="aviso-descontinuado"
+                  className="mt-2 text-[12px] leading-snug font-semibold text-destructive"
+                >
+                  Talla {topeExplicado.talla}: {MSG_DESCONTINUADO}. Quedan {topeExplicado.tope}.
+                </p>
               )}
               {/* LEYENDA: sólo de lo que esta prenda sí trae. */}
               {(skus.some((s) => extraDeTalla(s.precio)) ||

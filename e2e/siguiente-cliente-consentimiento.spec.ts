@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  TITULO_DEL_COMPROBANTE,
   cruzarElMarcado,
   entrar,
   altaRapida,
@@ -115,7 +116,7 @@ test("el siguiente cliente no hereda el consentimiento del anterior", async ({ p
   await cobrarLoDeHoy(page);
   await irAlCierre(page, "levantar");
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
-  await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: TITULO_DEL_COMPROBANTE })).toBeVisible();
 
   /* ── Siguiente cliente: vuelve a la portada con todo nuevo (2026-10-28) ── */
   await page.getByRole("button", { name: /siguiente cliente/i }).click();

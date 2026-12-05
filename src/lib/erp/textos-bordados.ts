@@ -10,7 +10,8 @@ import { cveColorDelErp } from "@/lib/catalogo-hilos";
  *
  * EL CATÁLOGO: `datos-reales/derivados/erp-catalogo-letras.json`, descargado de
  *   pvcatletras        (35 letras; spu_pvCatLetras_Lkp sólo da las status='S')
- *   pvcatLetrasDetalle (121 filas: ancho de posición × caracteres máximos)
+ *   pvcatLetrasDetalle (121 filas: ancho de posición × caracteres máximos por
+ *                       letra y may/min; la guía de R6b, `caracteresMaxDelErp`)
  *   pvletrasTamanio    (1 474 filas: ancho y alto de cada carácter por letra;
  *                       es lo que devuelve Usp_ObtieneCatLetrasTam)
  *
@@ -146,6 +147,58 @@ export const mensajeSobrepasa = (n: number, texto: string): string =>
  * Aquí se replica igual — aviso visible, no bloqueo. */
 export const longitudDeLetra = (cve: string | null | undefined): number | null =>
   letraDelErp(cve)?.longitud ?? null;
+
+/* ── R6b · Caracteres máximos por letra, ancho de posición y may/min ────────
+ * pvcatLetrasDetalle (Id_letra, Cve_letra varchar(2), Ancho numeric,
+ * CaracteresMax int, MayMin tinyint; 121 filas, sys.columns vivo 2026-12-04).
+ * Cómo elige la fila el ERP (OBJECT_DEFINITION vivo, 2026-12-04):
+ *   Usp_ObtieneCaracteresTextosPrendas (el que llama el NT), bloque COMENTADO:
+ *     `inner join unitam..pvcatLetrasDetalle a on a.MayMin in (0,2) and
+ *      a.Cve_letra=c.cveletra and a.Ancho =(… ancho de la posición en la talla …)
+ *      … c.minMay in (0)` y su gemelo `a.MayMin in (1,2) … c.minMay in (1,2)`;
+ *     `CASE WHEN a.CaracteresMax>=c.numCaracteres … THEN 0 when a.CaracteresMax
+ *      is null or a.CaracteresMax=0 then 0 ELSE 1 END`.
+ *   Usp_ObtieneCaracteresTextosPrendasv2 (no se llama): `a.MayMin=c.minMay`.
+ * Es decir: letra exacta, ANCHO EXACTO de la posición (sin interpolar),
+ * MayMin 0 = todo mayúsculas, 1 = lleva alguna minúscula (M2, `minMayDe`),
+ * 2 = vale para los dos (las filas de 13 cm). CaracteresMax nulo o 0 = sin tope.
+ *
+ * NO DECIDE EN EL ERP: ese bloque está comentado y la v2 no se llama (W5 de
+ * conocimiento/negocio/textos-bordados.md). Lo que el ERP rechaza hoy es el
+ * ANCHO (R5). Por eso aquí es guía y aviso, nunca bloqueo; si la guía y la
+ * medida se contradicen, manda la medida. Sin fila para la combinación → null
+ * (no se interpola ni se inventa). La tabla por tipo de prenda
+ * (pvuCaracteresPorAnchoPosicion) no existe en producción (OBJECT_ID nulo). */
+const filaDeDetalle = (cve: string, anchoCm: number, minMay: 0 | 1): Detalle | undefined =>
+  CAT.detalle.find(
+    (d) =>
+      d.cve === cve.trim() &&
+      Math.abs(d.anchoCm - anchoCm) < 0.001 &&
+      (d.mayMin === minMay || d.mayMin === 2),
+  );
+const topeDeFila = (d: Detalle | undefined): number | null =>
+  d && d.caracteresMax > 0 ? d.caracteresMax : null;
+/** Los dos topes de la guía para una letra en un ancho de posición: con el
+ *  texto todo en mayúsculas y con alguna minúscula. null = el ERP no tiene fila. */
+export function limitesDeCaracteresDelErp(
+  cveLetra: string | null | undefined,
+  anchoCm: number | null | undefined,
+): { mayusculas: number | null; minusculas: number | null } {
+  if (!cveLetra || anchoCm == null) return { mayusculas: null, minusculas: null };
+  return {
+    mayusculas: topeDeFila(filaDeDetalle(cveLetra, anchoCm, 0)),
+    minusculas: topeDeFila(filaDeDetalle(cveLetra, anchoCm, 1)),
+  };
+}
+/** El tope de la guía para ESTE texto (su may/min, M2). null = sin fila. */
+export function caracteresMaxDelErp(
+  cveLetra: string | null | undefined,
+  anchoCm: number | null | undefined,
+  texto: string,
+): number | null {
+  const l = limitesDeCaracteresDelErp(cveLetra, anchoCm);
+  return minMayDe(texto.trim()) === 1 ? l.minusculas : l.mayusculas;
+}
 
 /* ── R7 · Mayúsculas ────────────────────────────────────────────────────────
  * El ERP NO fuerza mayúsculas: guarda lo capturado y ofrece Capitalizar,

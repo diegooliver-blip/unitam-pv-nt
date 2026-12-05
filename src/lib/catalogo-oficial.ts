@@ -1,4 +1,5 @@
 import preciosErp from "@/../datos-reales/derivados/precios-iv00108.json";
+import articulosErp from "@/../datos-reales/derivados/articulos-iv00101.json";
 import { enCajaDePantalla, NOMBRE_OFICIAL_ERP, nombreDeFamilia } from "@/lib/erp/familias-del-erp";
 import { clavesDeVariante } from "@/lib/variantes-matriz";
 import { SKUS as SKUS_ERP, TALLAS } from "@/lib/datos-reales";
@@ -25,6 +26,71 @@ import { fotoDe, FOTOS } from "@/lib/fotos";
 export { LISTAS, type Lista };
 
 const ORDEN = new Map(TALLAS.map((t) => [t.codigo, t.orden]));
+
+/* El orden de una corrida que viene de IV00101 / IV00108. `TALLAS` sólo conoce
+ * las 9 de letra; el ERP trae además 5L y 6L (van después de 4L) y las
+ * numéricas, que llegaban en el orden del SELECT con las descontinuadas al
+ * final (CACSML0A2414C: «…50,52,30,54»; calzado: «24,26,28,22,23…»). Las
+ * numéricas van de menor a mayor (2026-12-04). */
+const ordenDeTalla = (t: string): number =>
+  (ORDEN as ReadonlyMap<string, number>).get(t) ??
+  (/^[5-9]L$/.test(t) ? 5 + Number(t[0]) : /^\d+$/.test(t) ? 100 + Number(t) : 99);
+const enOrdenDeTalla = (tallas: readonly string[]): string[] =>
+  [...new Set(tallas)].sort((x, y) => ordenDeTalla(x) - ordenDeTalla(y));
+
+/* LOS ARTÍCULOS DEL ERP (bitácora de ingenieros, PRE-01, 2026-12-04).
+ *
+ * En UNITAM el color no se elige: cada color es un ARTÍCULO distinto, modelo
+ * (10) + color (3) = 13 caracteres, y lo que se vende es artículo + talla (15).
+ * `scripts/exportar-articulos-erp.ts` baja de UNITA..IV00101 los artículos de
+ * cada modelo del catálogo con el estado de cada talla (ITEMTYPE 1 vigente /
+ * 2 descontinuado), la descripción completa (trae el color), el color
+ * (sol_gck00160) y la tela (SOL_GCK00140). Sólo entran los que tienen precio
+ * MXP > 0 en IV00108, igual que `spu_Productos_Pedidos_Grd`. */
+export type ArticuloErp = {
+  descripcion: string;
+  clase: string;
+  color: string;
+  tela: string;
+  vigentes: string[];
+  descontinuadas: string[];
+};
+export const ARTICULOS_ERP: Readonly<Record<string, ArticuloErp>> = (
+  articulosErp as { articulos: Record<string, ArticuloErp> }
+).articulos;
+/** Fecha de la copia de IV00101 (para decir «sin verificar con el ERP»). */
+export const FECHA_ARTICULOS_ERP: string = (articulosErp as { fecha: string }).fecha;
+
+/** El artículo (13) en la copia de IV00101; `null` si el ERP no lo trae. */
+export const articuloErp = (modelo: string): ArticuloErp | null =>
+  ARTICULOS_ERP[modelo.trim().toUpperCase().slice(0, 13)] ?? null;
+
+/** Artículos (13) de un modelo de 10 con AL MENOS una talla vigente. Un
+ *  artículo con todas sus tallas descontinuadas no se ofrece (CAT-01). */
+const ARTICULOS_VIGENTES_DE = (() => {
+  const m = new Map<string, string[]>();
+  for (const [modelo, a] of Object.entries(ARTICULOS_ERP)) {
+    if (modelo.length !== 13 || a.vigentes.length === 0) continue;
+    const k = modelo.slice(0, 10);
+    m.set(k, [...(m.get(k) ?? []), modelo]);
+  }
+  return m;
+})();
+export const articulosVigentesDe = (modelo10: string): readonly string[] =>
+  ARTICULOS_VIGENTES_DE.get(modelo10.trim().toUpperCase().slice(0, 10)) ?? [];
+
+/** ¿La copia de IV00101 marca esta talla del artículo como descontinuada?
+ *  Sirve para avisar cuando el ERP no responde; con el ERP vivo manda él. */
+export function tallaDescontinuadaEnCopia(modelo: string, talla: string): boolean {
+  const a = articuloErp(modelo);
+  return Boolean(a && a.descontinuadas.includes(talla.trim().toUpperCase()));
+}
+
+/** La clave que se puede vender es la del ARTÍCULO: 13 caracteres o más. Una
+ *  clave de modelo (10, sin color) no es un artículo del ERP (PRE-01). */
+export const LARGO_DE_ARTICULO = 13;
+export const esClaveDeArticulo = (clave: string): boolean =>
+  clave.trim().length >= LARGO_DE_ARTICULO;
 
 /* LA CORRIDA CUANDO EL ERP NO LA TRAE.
  *
@@ -73,6 +139,8 @@ function corridaHastaElTope(topes: readonly string[]): string[] | null {
  *  armó hasta el tope de precio (sin confirmar)? */
 export function corridaSinConfirmar(modelo: string, clase = ""): boolean {
   if (SKUS_ERP.some((s) => s.modelo === modelo || s.modelo.startsWith(modelo))) return false;
+  /* La corrida del artículo salió de IV00101: es la del ERP. */
+  if (modelo.length === 13 && articuloErp(modelo)) return false;
   const art = articuloPorSku(modelo) ?? articuloPorSku(modelo.slice(0, 10));
   if (!art) return false;
   /* Calzado: sus topes se enseñan tal cual, pero tampoco están confirmados. */
@@ -92,6 +160,12 @@ export function tallasDeModelo(modelo: string, clase = ""): string[] {
   if (delErp.length > 0) {
     return [...new Set(delErp)].sort((a, b) => (ORDEN.get(a) ?? 99) - (ORDEN.get(b) ?? 99));
   }
+  /* 2026-12-04 · PRE-01: el artículo trae su corrida real de IV00101 (vigentes
+   * y descontinuadas; la descontinuada se pide hasta la existencia y se marca). */
+  const delArticulo = modelo.length === 13 ? articuloErp(modelo) : null;
+  if (delArticulo) {
+    return enOrdenDeTalla([...delArticulo.vigentes, ...delArticulo.descontinuadas]);
+  }
   const art = articuloPorSku(modelo) ?? articuloPorSku(modelo.slice(0, 10));
   if (!art) {
     /* 2026-10-15 · Sin artículo en la Lista OFICIAL ni SKUs del ERP, la
@@ -99,8 +173,7 @@ export function tallasDeModelo(modelo: string, clase = ""): string[] {
      * talla. Son tallas reales del ERP, no armadas (p. ej. JQHSCBAB5510C). */
     if (modelo.length !== 13) return [];
     const deIv = (SKUS_ERP_DE.get(modelo) ?? []).map((s) => s.slice(13)).filter(Boolean);
-    const orden = ORDEN as ReadonlyMap<string, number>;
-    return [...new Set(deIv)].sort((a, b) => (orden.get(a) ?? 99) - (orden.get(b) ?? 99));
+    return enOrdenDeTalla(deIv);
   }
   const topes = [...new Set(art.tramos.map((t) => t.talla).filter(Boolean))];
   /* CALZADO NO: el zapato se mide en otra escala (23, 24, 25…, con medios), y
@@ -221,16 +294,19 @@ function tarjeta(modelo: string): Prenda {
     PRODUCTOS.find((x) => x.sku === modelo) ?? PRODUCTOS.find((x) => x.sku === modelo.slice(0, 10));
   const art = articuloPorSku(modelo) ?? articuloPorSku(modelo.slice(0, 10));
   const f = fotoDe(modelo);
+  /* PRE-01: lo que `datos-reales` no trae del artículo sale de IV00101. La
+   * descripción del ERP ya dice el color; sin dato, cadena vacía (hueco declarado). */
+  const a = modelo.length === 13 ? articuloErp(modelo) : null;
   return {
     sku: modelo,
     skuPrecio: art ? art.sku : "",
     // El ERP no trae clase en sus SKUs: la clase sale del producto de la lista
     // oficial, y si no hay producto, de la familia.
     clase: p?.clase ?? clasePorFamilia(modelo),
-    descripcion: s?.descripcion || p?.descripcion || modelo,
+    descripcion: s?.descripcion || a?.descripcion || p?.descripcion || modelo,
     genero: s?.genero || p?.genero || "",
-    color: s?.color ?? "",
-    material: s?.material ?? "",
+    color: s?.color ?? a?.color ?? "",
+    material: s?.material ?? a?.tela ?? "",
     manga: s?.manga ?? "",
     foto: f ? modelo : "",
     /* Cotizable sólo por IV00108 (sin artículo OFICIAL que cubra con tramos):
@@ -280,7 +356,14 @@ export const PRENDAS: readonly Prenda[] = (() => {
       ...new Set(SKUS_ERP.filter((x) => x.modelo.startsWith(p.sku)).map((x) => x.modelo)),
     ];
     for (const modelo of variantes) mete(modelo);
-    if (variantes.length === 0) mete(p.sku);
+    /* PRE-01 (2026-12-04): la tarjeta de 10 sin color YA NO EXISTE. No era un
+     * artículo del ERP, anunciaba el precio de un color y cobraba el de otro, y
+     * su pedido no llegaba al NT. En su lugar, una tarjeta por cada artículo
+     * (13) con alguna talla vigente en IV00101. El modelo de 10 sigue vivo como
+     * noción (precio OFICIAL, calibración, fotos, prefijos); lo que se va es la
+     * tarjeta vendible. Un modelo sin ningún artículo vigente no saca tarjeta
+     * (`MODELOS_SIN_ARTICULO_VIGENTE`). */
+    for (const modelo of articulosVigentesDe(p.sku)) mete(modelo);
   }
 
   for (const modelo of MODELOS_FOTOGRAFIADOS) mete(modelo);
@@ -299,6 +382,13 @@ export const PRENDAS: readonly Prenda[] = (() => {
   const grupo = (p: Prenda) => (!p.cotizable ? 2 : p.foto ? 0 : 1);
   return out.sort((x, y) => grupo(x) - grupo(y) || x.descripcion.localeCompare(y.descripcion));
 })();
+
+/** Modelos de la Lista OFICIAL (10) que no sacan tarjeta: el ERP no les trae
+ *  ningún artículo con talla vigente y precio, ni hay foto de alguno. Hueco
+ *  declarado: reaparecen solos al volver a correr `exportar-articulos-erp.ts`. */
+export const MODELOS_SIN_ARTICULO_VIGENTE: readonly string[] = PRODUCTOS.map((p) => p.sku).filter(
+  (m) => !PRENDAS.some((x) => x.sku.startsWith(m)),
+);
 
 /** SIN FOTO, YA NO SE ESCONDE (Diego, 2026-11-06: «no sale nada en el catálogo
  *  si busco DRY o FORTLAUDER … son de lo que MÁS se vende»). La copia de Drive
@@ -353,12 +443,15 @@ export function precioPrenda(sku: string, talla: string, lista: Lista): number |
   return a ? precioDe(a, talla, lista) : null;
 }
 
+/** El rango de precios de UN artículo entre sus tallas (las extendidas cuestan
+ *  más). Nunca mezcla colores: cada color es otro artículo. */
 export function rangoPrenda(sku: string, lista: Lista) {
   const modelo = sku.trim().toUpperCase();
+  /* PRE-01 (2026-12-04): el rango es el de SU artículo. Antes, sin precios del
+   * artículo, caía al mínimo y máximo de TODOS los colores del modelo, y la
+   * tarjeta anunciaba «desde» el precio de un color descontinuado. */
   const delErp = (
-    SKUS_ERP_DE.get(modelo.slice(0, 13)) ??
-    SKUS_ERP_DE.get(modelo.slice(0, 10)) ??
-    []
+    SKUS_ERP_DE.get(modelo.length >= 13 ? modelo.slice(0, 13) : modelo.slice(0, 10)) ?? []
   )
     .map((x) => PRECIOS_ERP[x]?.[lista])
     .filter((v): v is number => v != null);

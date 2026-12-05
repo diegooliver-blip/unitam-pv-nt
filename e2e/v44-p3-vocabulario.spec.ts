@@ -1,7 +1,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { personalizarDelCarrito, alCarrito, elegirCamino, entrar, escribirCorreo } from "./entrar";
+import {
+  TITULO_DEL_COMPROBANTE,
+  personalizarDelCarrito,
+  alCarrito,
+  elegirCamino,
+  entrar,
+  escribirCorreo,
+} from "./entrar";
 import { TERMINOS_OBSOLETOS } from "../src/lib/textos";
 
 /* v44 · P3 · VOCABULARIO DEL PROCESO DE HOY (Diego, 2026-11-30).
@@ -188,7 +195,7 @@ test("el recorrido completo habla con el vocabulario de hoy y cada botón se lla
   const levantar = page.getByRole("button", { name: "Levantar el pedido", exact: true });
   await levantar.scrollIntoViewIfNeeded();
   await levantar.click();
-  await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible({
+  await expect(page.getByRole("heading", { name: TITULO_DEL_COMPROBANTE })).toBeVisible({
     timeout: 30_000,
   });
   await revisarPantalla(page, "comprobante");

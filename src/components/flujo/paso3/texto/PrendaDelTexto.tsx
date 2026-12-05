@@ -697,15 +697,19 @@ export function PrendaDelTexto({
                 <button
                   key={`${zona.clave}-${ladoLogo ?? ""}`}
                   type="button"
-                  className="pdt-opcion"
+                  className="pdt-opcion pdt-opcion--descrita"
                   data-testid="donde-opcion"
                   data-clave={zona.clave}
                   data-lado={zona.lado}
                   data-lado-del-logo={ladoLogo}
                   disabled={zona.ocupada}
+                  title={`${zona.descripcion.trim()} · ${zona.clave}`}
                   onClick={() => colocar(zona, ladoLogo)}
                 >
                   {nombreDeLaZona(zona.lado, ladoLogo, zona.descripcion)}
+                  {/* NV-10 (bitácora 4-dic): la misma descripción del ERP (medida
+                   * y regla) que ya enseña «Ver todas». */}
+                  <small data-testid="donde-opcion-descripcion">{zona.descripcion.trim()}</small>
                 </button>
               ))}
               {/* COMPACTO (1536×730): los lugares extra del ERP viven como puntos en

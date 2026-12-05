@@ -8,7 +8,14 @@
  */
 import type { TallaDelErp } from "@/lib/erp/contrato-bridge";
 import { modeloAgotado } from "@/lib/erp/bridge-cliente";
-import { estadoDeCapturaDeTalla, topar, topeDelNt } from "@/lib/erp/estado-de-talla";
+import {
+  AVISO_SE_SURTE_DE_PRODUCCION,
+  AVISO_SOLO_COTIZACION,
+  avisosDeTalla,
+  estadoDeCapturaDeTalla,
+  topar,
+  topeDelNt,
+} from "@/lib/erp/estado-de-talla";
 import { revalidarExistencias } from "@/lib/erp/revalidar-existencias";
 import { adaptarArticulo } from "../../bridge/adaptadores";
 
@@ -47,8 +54,19 @@ ok(
 const om2 = { ...om, programada: 1080, fechaProgramada: "2026-11-06" };
 const e0m = estadoDeCapturaDeTalla("0M", om2, "MENUDEO");
 ok(
-  e0m.habilitada && e0m.soloCotizacion && e0m.tope === null,
-  "playera sin pieza: habilitada, sólo cotización, sin tope (R12, Diego 2026-10-06)",
+  e0m.habilitada && !e0m.soloCotizacion && e0m.motivo === "sobre-pedido" && e0m.tope === null,
+  "playera sin pieza: habilitada, se LEVANTA y se surte de producción, sin tope (R13, bitácora 4-dic-2026 REV-2)",
+);
+ok(
+  avisosDeTalla(e0m, 2).excede === AVISO_SE_SURTE_DE_PRODUCCION &&
+    avisosDeTalla(e0m, 2).cotizacion === null &&
+    avisosDeTalla(e0m, 0).excede === null,
+  "playera sin pieza elegida: avisa «se surte de producción», no «sólo cotización»",
+);
+const sinDato = estadoDeCapturaDeTalla("0M", { ...om2, validaExistencia: null }, "MENUDEO");
+ok(
+  !sinDato.soloCotizacion && sinDato.motivo === "sobre-pedido",
+  "sin el dato de la clase (bridge sin RS2): no se frena",
 );
 ok(e0m.leyenda === "", "sin leyenda por talla (pantalla limpia)");
 ok(
@@ -65,8 +83,12 @@ ok(eCham.tope === null && eCham.existencia === 5, "chamarra: sin tope en pantall
 ok(topeDelNt(cham).tope === 5, "chamarra: topeDelNt (cierre) sigue en tienda+almacén = 5");
 const chamCero = estadoDeCapturaDeTalla("CH", { ...cham, tienda: 0, almacen: 0 }, "MENUDEO");
 ok(
-  chamCero.habilitada && chamCero.motivo === "solo-cotizacion",
-  "chamarra sin pieza: se elige, sólo cotización",
+  chamCero.habilitada && chamCero.soloCotizacion && chamCero.motivo === "solo-cotizacion",
+  "chamarra sin pieza (pvValidaExiClase): se elige, sólo cotización",
+);
+ok(
+  avisosDeTalla(chamCero, 1).cotizacion === AVISO_SOLO_COTIZACION,
+  "chamarra sin pieza elegida: aviso de sólo cotización",
 );
 
 /* 4 · Descontinuada (sintético): tope suma traspasos; sin nada no se captura. */

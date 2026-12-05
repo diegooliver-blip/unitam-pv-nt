@@ -23,6 +23,8 @@ test("vaciar carrito con deshacer; Fast y lista para todo en la hoja final", asy
   expect(alfa).toBe(1);
   if (CAP) await page.screenshot({ path: `${CAP}/hoja24-1-carrito.png` });
   await carrito.getByTestId("vaciar-carrito").click();
+  /* Bitácora NV-8 (4-dic): vaciar pide confirmación antes. */
+  await page.getByTestId("vaciar-pedido-confirmar").click();
   await expect(carrito.getByTestId("carrito-vaciado")).toBeVisible();
   if (CAP) await page.screenshot({ path: `${CAP}/hoja24-2-vaciado.png` });
   await carrito.getByTestId("deshacer-vaciar").click();

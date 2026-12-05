@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PDFDocument, PDFName, PDFNumber, PDFRawStream } from "pdf-lib";
 import {
+  TITULO_DEL_COMPROBANTE,
   cruzarElMarcado,
   clienteNuevo,
   cobrarLoDeHoy,
@@ -170,7 +171,7 @@ test("sube la foto, el sistema hace todo, la prenda la lleva y el PDF trae el pr
   await expect(page.getByText(/bordado firmado por el cliente/i)).toBeVisible();
   await cobrarLoDeHoy(page);
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
-  await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: TITULO_DEL_COMPROBANTE })).toBeVisible();
 
   /* 5 · El PDF que se llevaba el cliente está APAGADO (Diego, 2026-10-28;
    * DEFINIDO 2026-10-23): el comprobante ya no ofrece descargarlo. Cuando se

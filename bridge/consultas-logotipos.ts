@@ -6,6 +6,7 @@ import {
 } from "./consultar-catalogo";
 import { revisarSoloLectura } from "./guarda";
 import { ErrorDeApi, type Ruta } from "./rutas";
+import { medidaDelLogotipoEnElErp, type OrigenDeLaMedida } from "@/lib/erp/medida-del-logotipo";
 
 /* API v1 · FICHA DE RECODIFICACIÓN DE UN LOGOTIPO · SELECT, sólo lectura.
  *
@@ -19,8 +20,16 @@ import { ErrorDeApi, type Ruta } from "./rutas";
  *  · fecha raíz      `fechagen` del original o, si éste ya era recodificación,
  *                    de su `logo_recod` (SP vivo `Spu_SolLogGeneraRecodificacion:151-157`)
  *  · lista negra     `LogosNoRecod.Logo` (SP vivo `:120-121`, sólo por Logo)
- *  · imagen          `FechaImagen` no nula (aproximación: el NT revisa
- *                    `item.Imagen`; `FechaImagen` la pone `Spu_SolActualizaFechaImagenLog`)
+ *  · imagen          `FechaImagen` no nula. NO DECIDE NADA EN PANTALLA (bitácora
+ *                    REV-3, 2026-12-04): PB10 de PRUEBAS tiene `FechaImagen` nula y
+ *                    su JPG existe. La única fuente de «tiene imagen» es
+ *                    `ExistePNG` de `spu_pvCatLogotipos_Grd` (`conImagen`,
+ *                    `adaptadores.ts`) y la miniatura misma; aquí sólo viaja como
+ *                    dato del alta (`Spu_SolActualizaFechaImagenLog`).
+ *  · medida          REV-6 (2026-12-04), en el orden de los ingenieros:
+ *                    `pvlogoobserv2.AnchoX`/`AltoY` → X e Y del texto de
+ *                    `pvlogoobserv2.observaciones` → `pvcatlogotipos.ancho`/`alto`
+ *                    (`src/lib/erp/medida-del-logotipo.ts`). PB326 = 8.0 × 4.5.
  *  · ya recodificado `pvcatlogotipos WHERE logo_recod = raíz AND cve_sucursal = pide`
  *  · medida y escalón `ancho`, `alto`, `tamano`, `cve_tamano` del original (PB 10609,
  *                    2026-10-27): el recodificado de otra tienda nace con ellos y no se
@@ -33,6 +42,9 @@ export const SQL_FICHA_RECOD = `SELECT TOP 1 lo.cve_logo, lo.cve_sucursal, lo.ti
   lo.logo_recod, lo.cobrado, lo.ancho, lo.alto, lo.tamano, lo.cve_tamano, CASE WHEN lo.FechaImagen IS NULL THEN 0 ELSE 1 END AS tieneImagen,
   ISNULL((SELECT TOP 1 CASE s.TEst WHEN 'S' THEN 'Solicitado' WHEN 'A' THEN 'Autorizado' WHEN 'C' THEN 'Cancelado' END
     FROM pvcatlogstatus s WHERE s.cve_logo = lo.cve_logo ORDER BY s.DEX_ROW_ID DESC), 'Solicitado') AS estatus,
+  (SELECT TOP 1 o.AnchoX FROM pvlogoobserv2 o WHERE o.cve_logotipo = lo.cve_logo ORDER BY o.DEX_ROW_ID DESC) AS AnchoX,
+  (SELECT TOP 1 o.AltoY FROM pvlogoobserv2 o WHERE o.cve_logotipo = lo.cve_logo ORDER BY o.DEX_ROW_ID DESC) AS AltoY,
+  (SELECT TOP 1 CAST(o.observaciones AS varchar(2000)) FROM pvlogoobserv2 o WHERE o.cve_logotipo = lo.cve_logo ORDER BY o.DEX_ROW_ID DESC) AS observaciones,
   (SELECT TOP 1 r.fechagen FROM pvcatlogotipos r WHERE r.cve_logo = NULLIF(lo.logo_recod, '')) AS fechaRaiz,
   (SELECT TOP 1 COUNT(n.Logo) FROM LogosNoRecod n WHERE n.Logo = lo.cve_logo) AS enListaNegra,
   (SELECT TOP 1 y.cve_logo FROM pvcatlogotipos y
@@ -57,9 +69,12 @@ export type FichaDeRecodificacion = {
   tieneImagen: boolean;
   enListaNegra: boolean;
   recodificadoAqui: string | null;
-  /** `pvcatlogotipos.ancho`/`alto` del original, en cm; null = sin dato. */
+  /** La medida registrada del logotipo, en cm; null = sin dato. Orden REV-6:
+   *  `pvlogoobserv2.AnchoX`/`AltoY` → X/Y de `observaciones` → `pvcatlogotipos.ancho`/`alto`. */
   anchoCm: number | null;
   altoCm: number | null;
+  /** De cuál de las tres salió (`medida-del-logotipo.ts`); null = sin medida. */
+  origenDeLaMedida: OrigenDeLaMedida | null;
   /** `pvcatlogotipos.tamano` (Chico/Mediano/Grande…) y `cve_tamano` (LG001A…). */
   tamano: string;
   cveTamano: string;
@@ -77,10 +92,6 @@ const iso = (v: unknown): string | null => {
   if (v == null || v === "") return null;
   const d = v instanceof Date ? v : new Date(String(v));
   return Number.isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
-};
-const cm = (v: unknown): number | null => {
-  const n = v == null || v === "" ? NaN : Number(v);
-  return Number.isFinite(n) && n > 0 ? n : null;
 };
 const CLAVE = /^[A-Za-z0-9-]{2,15}$/;
 
@@ -106,6 +117,13 @@ export async function fichaDeRecodificacion(
   const tipoLogo = txt(f["tipo_Logo"]);
   const logoRecod = txt(f["logo_recod"]) || null;
   const est = txt(f["estatus"]);
+  const medida = medidaDelLogotipoEnElErp({
+    anchoX: f["AnchoX"],
+    altoY: f["AltoY"],
+    observaciones: f["observaciones"] == null ? null : String(f["observaciones"]),
+    ancho: f["ancho"],
+    alto: f["alto"],
+  });
   return {
     cveLogo: txt(f["cve_logo"]),
     cveSucursal: txt(f["cve_sucursal"]).toUpperCase(),
@@ -119,8 +137,9 @@ export async function fichaDeRecodificacion(
     tieneImagen: Number(f["tieneImagen"]) === 1,
     enListaNegra: Number(f["enListaNegra"]) > 0,
     recodificadoAqui: txt(f["recodificadoAqui"]) || null,
-    anchoCm: cm(f["ancho"]),
-    altoCm: cm(f["alto"]),
+    anchoCm: medida?.anchoCm ?? null,
+    altoCm: medida?.altoCm ?? null,
+    origenDeLaMedida: medida?.origen ?? null,
     tamano: txt(f["tamano"]),
     cveTamano: txt(f["cve_tamano"]).toUpperCase(),
   };

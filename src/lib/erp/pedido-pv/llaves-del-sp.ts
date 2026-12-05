@@ -56,6 +56,10 @@ const ENCABEZADO: Mapa = {
   super_fast: "superFast",
   /* SP v4.6 → pvpedidos.Id_Origen (pv_cat_origenes 6 = «PvIA»). */
   id_origen: "idOrigen",
+  /* SP v4.7 → pvpedidos.Id_Prospecto y pvpedidos.EquipoGen. La v4.6 lee el
+   * encabezado con JSON_VALUE llave por llave: dos llaves de más no le estorban. */
+  id_prospecto: "idProspecto",
+  equipo_gen: "equipoGen",
 };
 const PARTIDA: Mapa = {
   clave: "clave",

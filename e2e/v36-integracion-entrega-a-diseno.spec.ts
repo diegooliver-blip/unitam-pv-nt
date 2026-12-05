@@ -2,6 +2,7 @@ import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  TITULO_DEL_COMPROBANTE,
   cruzarElMarcado,
   clienteNuevo,
   firmarYLevantar,
@@ -144,7 +145,7 @@ test("un pedido cerrado con logotipo llega a «Pedido levantado» sin la entrega
    * «En Pedido levantado no se muestra la entrega a Diseño (fichas, posiciones,
    * mapa de hilos, pendientes, alta para el NT…)»; `EntregaADiseno.tsx` se
    * borró en 659003b2). El envío sale solo; sólo se ve si falla. */
-  await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: TITULO_DEL_COMPROBANTE })).toBeVisible();
   await expect(page.getByTestId("entrega-a-diseno")).toHaveCount(0);
 
   /* Sin documentos ni imprimir en el pedido levantado (Diego, 2026-10-28). */
@@ -166,7 +167,7 @@ test("un pedido sin bordado no inventa una entrega a Diseño", async ({ page }, 
   await cobrarLoDeHoy(page);
   await irAlCierre(page, "levantar");
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
-  await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: TITULO_DEL_COMPROBANTE })).toBeVisible();
 
   await expect(page.getByTestId("entrega-a-diseno")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /siguiente cliente/i })).toBeVisible();

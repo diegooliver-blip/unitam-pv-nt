@@ -3375,3 +3375,51 @@ que atiendas». Esto abre la V8 congelada sólo en estos puntos.
   piezas la lista se ve entera; con más, se desliza en su caja según el alto de la pantalla. El menú del estudio
   conserva su fondo al deslizarlo (antes el texto quedaba claro sobre blanco). «Quiero que este menú JAMÁS me
   falle».
+
+## 2026-12-04 (tarde) · Bitácora de los ingenieros de Sistemas: la plataforma se alinea al ERP
+
+Diego, al recibir la «Bitácora de pruebas funcionales» (6 pruebas + 21 observaciones de sucursal): «resuelve todo
+lo que los ingenieros hayan identificado, configura todo como ellos indiquen en la bitácora, para que todo quede
+perfectamente alineado». Donde esto contradice una decisión anterior de esta lista, **manda esto**.
+
+- **Una tarjeta por artículo (modelo + color, 13 caracteres). No hay tarjetas de modelo sin color** (PRE-01). El
+  catálogo son 600 artículos vigentes del ERP (`datos-reales/derivados/articulos-iv00101.json`,
+  `scripts/exportar-articulos-erp.ts`). Cada tarjeta anuncia y cobra el precio de SU artículo, nunca el mínimo ni
+  el máximo entre colores. El servidor rechaza un renglón con clave de menos de 13 caracteres. Sin foto sigue
+  «Foto pendiente». Ocho modelos sin ningún artículo vigente con precio en el ERP quedan fuera
+  (`MODELOS_SIN_ARTICULO_VIGENTE`).
+- **Descontinuado a la vista** (CAT-01): «Descontinuado · quedan N» en rojo bajo la talla, y al topar la cantidad el
+  mensaje del ERP. Si el ERP no responde, el catálogo dice «sin verificar con el ERP».
+- **Una talla vigente sin existencia SE LEVANTA: se surte de producción** (REV-2; sustituye la R12 del 6-oct).
+  «Sólo cotización» queda únicamente para las clases que el ERP valida contra existencia (`pvValidaExiClase`: hoy
+  chamarras, gorras y calzado). Las descontinuadas siguen topadas a lo que hay.
+- **El ERP revisa el pedido ANTES de cobrar y de firmar** (CIE-02; acota la orden del 26-oct de «sin bloqueos»: los
+  pendientes informativos siguen sin frenar, un rechazo cierto del ERP sí). Si aun así el ERP lo rechaza, la
+  pantalla dice «Pedido NO registrado en el punto de venta», sin festejo, y ofrece «Corregir pedido».
+  «Reintentar» sólo aparece cuando reintentar puede arreglarlo. «Pedido levantado» sólo con folio del ERP.
+- **El pedido se guarda en el ERP como el de escritorio** (CIE-01): `Usp_InsPedidoPv` v4.7 calcula `xsurtir`,
+  `cant_plan` y `cant_aprod`, manda `Id_Prospecto = 0`, `EquipoGen` y `PesoCalculado`, y valida descontinuado
+  contra existencia. **La instala Sistemas** (`docs/erp/INSTALAR-Usp_InsPedidoPv-v4.7.md`); mientras no esté
+  instalada sigue viva la v4.6.
+- **Un logotipo existente entra con SU medida y SU técnica del ERP** (REV-6, BOR-01): medida de
+  `pvlogoobserv2.AnchoX/AltoY`, luego de sus observaciones, luego de `pvcatlogotipos`; técnica de `tipo_Logo`. No
+  se agranda al máximo de la posición ni se encoge solo (sustituye el ajuste automático del 23-oct para logotipos
+  con medida del ERP): si no cabe en una talla, se marca en rojo y detiene, como el ERP (REV-7).
+- **Usar un logotipo de la misma sucursal no se bloquea por «no tiene imagen»** (REV-3); ese bloqueo es sólo de
+  recodificar.
+- **Técnica según el tipo de prenda, regla del ERP** (`spu_ValTipoLogoXTipoPrenda`, BOR-01): el estudio sólo ofrece
+  las técnicas que la prenda acepta y dice «El modelo no acepta este tipo de logotipo».
+- **Un solo precio en el panel de tamaño** (BOR-03): la etiqueta usa el escalón que se cobra. El botón dice «Generar
+  mi diseño personalizado» cuando no hay bordado. **El impreso Extra Grande (más de 28 cm) se pide fuera de la
+  plataforma, con el asesor**: el tope de 28 cm del 25-nov sigue vivo para todas las técnicas.
+- **Textos** (NV-9 a NV-12): sin contador «/50» (el 50 sólo avisa al pasarse); guía del ERP «hasta N caracteres con
+  esta letra en esta posición» (manda la medida «Cabe»); la muestra va rotulada «Así se ve con esta letra»; los
+  botones de posición llevan su descripción y los de letra su nombre.
+- **Copiar un pedido** (NV-1 a NV-6): las tallas de un modelo las decide el ERP; las prendas propiedad del cliente
+  no se copian y lo dice en una línea; se traen las observaciones del pedido y de sus logotipos.
+- **Carrito** (NV-7, NV-8): «1 prenda · 3 pzas»; «Vaciar pedido» pregunta antes y conserva «Deshacer».
+- **Catálogo** (REV-4, NV-5, SUC-1): la búsqueda incluye el color y la descripción completa del ERP; la barra de
+  familias tiene flechas; el renglón de tallas queda fijo al desplazarse.
+- **Siguen como estaban, por decidir con Diego** (la bitácora las deja «confirmar con Diego»): fecha de entrega de
+  6 días hábiles + 5 de temporada también sin bordado; sin inicio de sesión (JBARRIOS fijo); capturar a mano lo
+  que se toma de tienda (REV-1); base de datos propia del servidor.

@@ -55,6 +55,8 @@ Cada llave se lee con `JSON_VALUE` (hasta 4000 caracteres): manda el límite de 
 | `fechaEnt` | La fecha de entrega prometida. | opc. | pvpedidos.fechaent datetime | fecha ISO |
 | `cveEntrega` | La clave del plazo de entrega. | opc. | pvpedidos.cve_entrega **char(2)** | 2 |
 | `superFast` | Si el pedido es «pedido fast»: `S` o `N`. | opc. (cualquier valor distinto de `S` cuenta como `N`) | pvpedidos.**paquete** varchar(1) | 1 |
+| `idProspecto` | El prospecto del pedido. La plataforma manda `0` (sin prospecto), como el ERP de escritorio. **Lo lee el SP v4.7**; la v4.6 lo ignora. | opc. (si falta, 0) | pvpedidos.Id_Prospecto int | entero |
+| `equipoGen` | El equipo que generó el pedido: el servidor que atiende a la tablet. **Lo lee el SP v4.7**; la v4.6 lo ignora. | opc. (si falta, vacío) | pvpedidos.EquipoGen varchar(25) | 25 (el SP recorta) |
 
 ## `pedidoPartidas` (arreglo) · las prendas y la partida DIGITALIZACIO, que van a `pvpedmod`
 
@@ -75,7 +77,7 @@ reales más recientes con ≥2 logos en pvpeddigit tienen 1 renglón con cantida
 | `total` | Cantidad × precioU. | opc. (el NT lo usa) | NUMERIC(18,2) | pvpedmod.total numeric(18,2) | |
 | `cveLp` | La lista del renglón (PRCLEVEL). | **SÍ** | VARCHAR(15) | pvpedmod.cve_lp varchar(15) | 15 |
 | `cantTienda` | Las piezas que salen de la tienda. | **SÍ** (el NT espera un número, nunca NULL) | VARCHAR(15) | pvpedmod.cant_tienda numeric(18,0) | número |
-| `cantAlmpt` | Las piezas que se piden a ALM PT. | **SÍ** (igual que cantTienda) | VARCHAR(15) | pvpedmod.cant_almpt numeric(18,0) | número |
+| `cantAlmpt` | Las piezas que se piden a ALM PT. Con el SP v4.7 se reparten como en el escritorio: lo disponible en ALM PT a `cant_almpt`, lo planeado a `cant_plan` y el resto a `cant_aprod`; `xsurtir` = cantidad. | **SÍ** (igual que cantTienda) | VARCHAR(15) | pvpedmod.cant_almpt + cant_plan + cant_aprod numeric(18,0) | número |
 
 ## `pedidoLogos` (arreglo) · los bordados y los textos de cada partida, que van a `pvPedKitLog`
 
@@ -155,7 +157,7 @@ El nodo entero es **opcional** (`OUTER APPLY`). Si no llega, el SP escribe el te
 | `sucursal` | La sucursal de entrega. | opc. | VARCHAR(20) | Sucursal varchar(20) | 20 |
 | `recogerEnSucursal` | Vale `N` si es a domicilio. | opc. (cualquier valor distinto de `N` cuenta como `S`) | VARCHAR(2) | RecogerEnSucursal varchar(2) | 2 |
 | `fletesCalculados` | El flete calculado. | opc. (si falta, 0) | INT | FletesCalculados int | |
-| `pesoCalculado` | El peso. **Hoy no se manda.** | opc. (si falta, 0) | NUMERIC(10,3) | PesoCalculado numeric(10,3) | |
+| `pesoCalculado` | El peso. **Hoy no se manda**: el SP v4.7 lo calcula (Σ IV00101.ITEMSHWT / 1000 × piezas de almacén; con paquetería 1, 4 o 5 queda 0). | opc. (si falta: v4.6 → 0, v4.7 → calculado) | NUMERIC(10,3) | PesoCalculado numeric(10,3) | |
 
 ## `pedidoNombres` (arreglo) · los textos bordados, que van a `pvpednombre`
 

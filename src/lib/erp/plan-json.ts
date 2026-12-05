@@ -311,6 +311,10 @@ export function envioPedidoPvDelPlan(e: EntradaDelPlan): EnvioPedidoPv {
       altas: e.altas.flatMap((a) => (a.entrada ? [a.entrada] : [])),
     },
     {
+      /* pvpedidos.EquipoGen (SP v4.7): el navegador de la tablet no conoce el
+       * nombre de su equipo; viaja el servidor que la atiende. Fuera del
+       * navegador (simulación, espejos) va vacío. */
+      equipoGen: typeof window === "undefined" ? "" : window.location.hostname,
       ...(e.existencias ?? {
         motivoSinExistencias:
           "simulación sin consulta al ERP: no se conoce la existencia de tienda y ALM PT (cant_tienda / cant_almpt)",

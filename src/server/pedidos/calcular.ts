@@ -13,6 +13,7 @@ import {
   type Totales,
 } from "@/lib/calculo";
 import { PRENDAS } from "@/lib/catalogo-oficial";
+import { motivoClaveIncompleta } from "@/lib/erp/restricciones-catalogo";
 import type { DigitalizacionSuelta } from "@/lib/digitalizacion-suelta";
 import { escalonCobrado } from "@/lib/escalon-cobrado";
 import { mismoMonto, redondear } from "@/lib/centavos";
@@ -293,6 +294,14 @@ export function calcularPedido(
   const facturar = facturaDe({ ...sol.cliente, factura: sol.cliente.factura ?? null }) === true;
   if (facturar && !rfcValido(sol.cliente.rfc))
     bloqueos.push("El RFC del cliente no tiene formato válido del SAT: no se puede facturar así.");
+
+  /* PRE-01 (bitácora de ingenieros, 2026-12-04) · ningún renglón con clave de
+   * modelo sin color: el ERP vende por artículo (13) y un renglón de 10 recibía
+   * folio aquí pero no llegaba al NT. Se frena ANTES de levantar. */
+  for (const clave of new Set(sol.partidas.map((p) => p.modelo))) {
+    const motivo = motivoClaveIncompleta(clave);
+    if (motivo) bloqueos.push(motivo);
+  }
 
   const avisos: string[] = [];
   if (sol.sucursal === "PRUEBAS")

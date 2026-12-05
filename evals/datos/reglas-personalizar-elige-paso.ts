@@ -183,7 +183,9 @@ comprobar(
   motivo.includes("«${boton}»") &&
     editor.includes('BOTON_GENERAR_FLUJO = "Generar mi bordado personalizado"') &&
     editor.includes('BOTON_GENERAR_VENTANA = "Generar el bordado"') &&
-    paso3.includes("Generar mi bordado personalizado") &&
+    /* Prueba 5 · BOR-03 (2026-12-04): el pie dice «diseño» si nada es bordado. */
+    paso3.includes("{nombreDelBotonGenerar(partida)}") &&
+    editor.includes('BOTON_GENERAR_DISENO = "Generar mi diseño personalizado"') &&
     estudio.includes("{BOTON_GENERAR_VENTANA}") &&
     estudio.includes("nombreGenerar={BOTON_GENERAR_VENTANA}"),
 );

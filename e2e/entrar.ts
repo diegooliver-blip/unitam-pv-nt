@@ -19,6 +19,12 @@ import { expect, type Locator, type Page } from "@playwright/test";
  * un reloj. Aun así los toques de puerta se reintentan con `toPass`: se
  * afirma el destino, no el clic. */
 
+/** El título del comprobante al cerrar (bitácora CIE-02, 4-dic-2026): «Pedido
+ *  levantado» sólo sale con folio del ERP. Sin ERP en la prueba, la pantalla
+ *  dice con verdad que el pedido va en camino, en cola o que no llegó. */
+export const TITULO_DEL_COMPROBANTE =
+  /pedido levantado|mandando el pedido|pedido en cola|todavía no llega|pedido no registrado|no sabemos si el pedido/i;
+
 /** El botón que la bienvenida siempre tiene. */
 const puertaAbierta = (page: Page) => page.getByRole("button", { name: /es la primera vez/i });
 
@@ -372,7 +378,7 @@ export async function firmarYLevantar(
   if (await hayFirmaEnElCierre(page)) await firmarElBordado(page);
   else await irAlCierre(page, "levantar");
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
-  await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible({
+  await expect(page.getByRole("heading", { name: TITULO_DEL_COMPROBANTE })).toBeVisible({
     timeout: 20_000,
   });
 }

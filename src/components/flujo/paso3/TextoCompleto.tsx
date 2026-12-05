@@ -48,9 +48,11 @@ import {
 } from "@/lib/texto-bordado";
 import {
   anchoDelErpCm,
+  caracteresMaxDelErp,
   caracteresNoValidos,
   convertirTexto,
   letrasQueAdmiten,
+  limitesDeCaracteresDelErp,
   opcionesDeTexto,
   validarTexto,
   type ConversionDeTexto,
@@ -228,6 +230,17 @@ function familiaAprox(f: FuenteDeTexto): string {
   if (/especial|sager/.test(n)) return "Georgia, serif";
   return "inherit";
 }
+
+/** El nombre de la letra sin su alto («Normal Chica 7mm» → «Normal Chica»): el
+ *  alto ya va aparte en el botón (NV-12). */
+const nombreSinAlto = (f: FuenteDeTexto): string =>
+  f.nombre.replace(/\s*\d+(?:\.\d+)?\s*mm/i, "").trim();
+
+/** El menor de los topes que sí existen (null = el ERP no tiene fila). */
+const menorTope = (topes: readonly (number | null)[]): number | null => {
+  const n = topes.filter((x): x is number => x != null);
+  return n.length ? Math.min(...n) : null;
+};
 
 const lineasDe = (texto: string, deLaClave: number | null = null): string[] => {
   const l = texto.split("\n").slice(0, deLaClave ?? MAX_RENGLONES_TEXTO);
@@ -446,6 +459,9 @@ export function TextoCompleto({
   const tallas = Object.keys(piezasPorTalla);
   const anchoDe = (talla: string | null) => (talla != null ? anchoPorTallaCm[talla] : null) ?? 13;
   const maxDisponible = Math.max(13, ...tallas.map((k) => anchoDe(k)));
+  /* Los anchos distintos de la posición entre las tallas de la partida: la
+   * guía de caracteres (pvcatLetrasDetalle) va por ancho EXACTO. */
+  const anchosDeLaPartida = [...new Set((tallas.length > 0 ? tallas : [null]).map(anchoDe))];
 
   /* ── Texto por prenda (pvPedNomMod): vive DENTRO de «1 · Nombre» ────────
    * A LA VISTA, PLEGADO (Diego, 2026-12-04: «no me deja personalizar el texto
@@ -721,14 +737,20 @@ export function TextoCompleto({
                     {claveT ? `Texto ${numeroDe(i)}` : `${n} · ${NOMBRE_DEL_RENGLON[i]}`}
                   </span>
                   <span className="flex items-center gap-2">
-                    <span
-                      data-testid={`contador-${n}`}
-                      className={`text-[11px] font-semibold tabular-nums ${
-                        linea.length > largoMax ? "text-destructive" : "text-muted-foreground"
-                      }`}
-                    >
-                      {linea.length}/{largoMax}
-                    </span>
+                    {/* NV-11 (bitácora 4-dic): el «N/50» se quitó. 50 es sólo el
+                     * ancho de la columna del ERP (varchar(50)): sigue de tope
+                     * duro y callado, y sólo habla al pasarse. El límite que sí
+                     * sirve va abajo, con la medida (`limite-letra-N`). */}
+                    {linea.trim().length > largoMax && (
+                      <span
+                        role="alert"
+                        data-testid="texto-pasa-de-50"
+                        data-renglon={n}
+                        className="text-[11px] font-semibold tabular-nums text-destructive"
+                      >
+                        {linea.trim().length} letras · caben {largoMax}
+                      </span>
+                    )}
                     {lineas.length > 1 && !claveT && (
                       <button
                         type="button"
@@ -913,6 +935,7 @@ export function TextoCompleto({
                           onClick={() => cambiaRenglon(i, { tipoLetra: f.cve })}
                           title={`${f.nombre} · ${f.altoMm} mm`}
                           aria-label={`${f.nombre} ${f.altoMm} mm`}
+                          data-nombre={f.nombre}
                           className="press tc-muestra-letra"
                         >
                           <span
@@ -924,8 +947,17 @@ export function TextoCompleto({
                           >
                             Aa
                           </span>
+                          {/* NV-12: el nombre de la letra del ERP (pvcatletras) en
+                           * el botón, no sólo al elegirla. */}
+                          <span
+                            aria-hidden
+                            className="tc-muestra-letra__nombre"
+                            data-testid={`fuente-nombre-${n}-${f.cve}`}
+                          >
+                            {nombreSinAlto(f)}
+                          </span>
                           <span aria-hidden className="tc-muestra-letra__mm">
-                            {f.altoMm}
+                            {f.altoMm} mm
                           </span>
                         </button>
                       );
@@ -935,8 +967,17 @@ export function TextoCompleto({
                 {/* La medida contra el ancho real, por talla, con una regla dibujada. */}
                 {ancho != null && fuente && (
                   <div className="mt-2">
+                    {/* NV-9 (bitácora 4-dic): esto es la MUESTRA, no otro campo.
+                     * Va rotulada, sin caja de captura y sin poder tocarse. */}
+                    <p
+                      className="tc-muestra-rotulo text-[11px] font-semibold text-muted-foreground"
+                      data-testid={`muestra-rotulo-${n}`}
+                    >
+                      Así se ve con esta letra
+                    </p>
                     <div
-                      className="tc-regla relative h-9 overflow-hidden rounded-lg border border-dashed border-border bg-muted"
+                      className="tc-regla tc-muestra relative h-9 overflow-hidden border-b border-border"
+                      data-testid={`muestra-letra-${n}`}
                       aria-hidden
                     >
                       <span
@@ -980,6 +1021,84 @@ export function TextoCompleto({
                     </ul>
                   </div>
                 )}
+
+                {/* NV-11 · EL LÍMITE DEL ERP PARA ESTA LETRA EN ESTA POSICIÓN
+                 * (pvcatLetrasDetalle: letra × ancho exacto × may/min). Es guía:
+                 * en el ERP esa tabla ya no decide (su validación está comentada
+                 * en Usp_ObtieneCaracteresTextosPrendas); decide la medida de
+                 * arriba. Avisa al pasarse, no bloquea. Sin fila, no se enseña. */}
+                {fuente &&
+                  (() => {
+                    const angosta = anchosDeLaPartida.length > 1 ? " en la talla más angosta" : "";
+                    const donde = `con esta letra en esta posición${angosta}`;
+                    const escrito = !(i === 0 && porPieza) && linea.trim() !== "";
+                    if (escrito) {
+                      const tope = menorTope(
+                        anchosDeLaPartida.map((a) => caracteresMaxDelErp(fuente.cve, a, linea)),
+                      );
+                      if (tope == null) return null;
+                      const largo = linea.trim().length;
+                      const pasa = largo > tope;
+                      return (
+                        <p
+                          role={pasa ? "status" : undefined}
+                          data-testid={`limite-letra-${n}`}
+                          data-tope={tope}
+                          data-pasa={pasa ? "si" : "no"}
+                          className={`tc-limite mt-1 text-[11px] leading-snug tabular-nums ${
+                            pasa ? "font-semibold text-warning-foreground" : "text-muted-foreground"
+                          }`}
+                        >
+                          {pasa
+                            ? `Llevas ${largo} caracteres: la guía del ERP es hasta ${tope} ${donde}. Manda la medida de arriba.`
+                            : `Guía del ERP: hasta ${tope} caracteres ${donde} · llevas ${largo}`}
+                        </p>
+                      );
+                    }
+                    const may = menorTope(
+                      anchosDeLaPartida.map(
+                        (a) => limitesDeCaracteresDelErp(fuente.cve, a).mayusculas,
+                      ),
+                    );
+                    const min = menorTope(
+                      anchosDeLaPartida.map(
+                        (a) => limitesDeCaracteresDelErp(fuente.cve, a).minusculas,
+                      ),
+                    );
+                    if (may == null && min == null) return null;
+                    const pasan =
+                      i === 0 && porPieza
+                        ? filasLista.filter((f) => {
+                            const nom = (f.textos[0] ?? "").trim();
+                            const tope = caracteresMaxDelErp(fuente.cve, anchoDe(f.talla), nom);
+                            return nom !== "" && tope != null && nom.length > tope;
+                          }).length
+                        : 0;
+                    return (
+                      <p
+                        role={pasan > 0 ? "status" : undefined}
+                        data-testid={`limite-letra-${n}`}
+                        data-tope-mayusculas={may ?? ""}
+                        data-tope-minusculas={min ?? ""}
+                        data-pasa={pasan > 0 ? "si" : "no"}
+                        className={`tc-limite mt-1 text-[11px] leading-snug tabular-nums ${
+                          pasan > 0
+                            ? "font-semibold text-warning-foreground"
+                            : "text-muted-foreground"
+                        }`}
+                      >
+                        Guía del ERP: hasta{" "}
+                        {may != null && min != null && may !== min
+                          ? `${may} caracteres en MAYÚSCULAS o ${min} con minúsculas`
+                          : may != null
+                            ? `${may} caracteres`
+                            : `${min} caracteres (con minúsculas)`}{" "}
+                        {donde}
+                        {pasan > 0 &&
+                          ` · ${pasan} ${pasan === 1 ? "pieza la pasa" : "piezas la pasan"}: manda la medida de cada una`}
+                      </p>
+                    );
+                  })()}
 
                 {fallosR.length > 0 && (
                   <ul className="mt-1.5 space-y-1">

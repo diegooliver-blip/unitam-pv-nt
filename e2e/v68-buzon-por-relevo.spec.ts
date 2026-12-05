@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import {
+  TITULO_DEL_COMPROBANTE,
   abrirTalla,
   clienteNuevo,
   cobrarLoDeHoy,
@@ -40,7 +41,7 @@ async function levantarYMandar(page: Page) {
   await cobrarLoDeHoy(page);
   await irAlCierre(page, "levantar");
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
-  await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: TITULO_DEL_COMPROBANTE })).toBeVisible();
   const envio = page.getByTestId("envio-al-punto-de-venta");
   await expect(envio).toBeVisible({ timeout: 20_000 });
   await page.getByTestId("mandar-al-punto-de-venta").click();
@@ -101,7 +102,7 @@ test("recargar antes y después de mandar: se retoma y no se duplica", async ({ 
   await cobrarLoDeHoy(page);
   await irAlCierre(page, "levantar");
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
-  await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: TITULO_DEL_COMPROBANTE })).toBeVisible();
   const envio = page.getByTestId("envio-al-punto-de-venta");
   await expect(envio).toBeVisible({ timeout: 20_000 });
 

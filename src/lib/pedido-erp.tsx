@@ -78,6 +78,9 @@ export type CopiaDeCompra = {
   ids: string[];
   /** Si reemplazó, lo que había antes (vuelve con «Deshacer»). */
   antes: Partida[] | null;
+  /** NV-4 · Si la copia trajo las observaciones de la compra: lo que había y
+   *  lo que quedó. «Deshacer» devuelve lo que había si nadie las tocó después. */
+  observaciones?: { antes: string; puestas: string };
   avisos: AvisoDeCopia[];
   /** La colaboradora cerró la franja a mano. */
   avisosCerrados: boolean;
@@ -304,6 +307,10 @@ type Ctx = {
   descartarBorrador: () => void;
   cambiarListaGlobal: (lista: string) => void;
   reiniciar: () => void;
+  /** «Corregir pedido» (bitácora 4-dic-2026, CIE-02): el punto de venta NO
+   *  registró el pedido levantado; se regresa a la captura con TODO intacto
+   *  (cliente, partidas, bordados) y sin folio, para corregir y volver a levantar. */
+  corregirPedidoLevantado: () => void;
   /** v44 P7 · AVISOS DADOS AL CLIENTE. Lo que la colaboradora confirmó con
    *  «Ya se lo dije al cliente» en el estudio: viaja a las observaciones del
    *  pedido (armar.ts), al resumen del cierre y al PDF. Se guarda en el
@@ -564,6 +571,8 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   const deshacerLaCopia = useCallback(() => {
     if (!copiaDeCompra) return;
     setPartidas((ps) => deshacerCopia(ps, copiaDeCompra));
+    const obs = copiaDeCompra.observaciones;
+    if (obs) setObservaciones((o) => (o === obs.puestas ? obs.antes : o));
     setFirma(null);
     setRespaldo(null);
     setCopiaDeCompra(null);
@@ -1459,6 +1468,17 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setCronometro(CRONOMETRO_VACIO);
   }, [olvidarLoFirmado, cancelarBorradorPendiente]);
 
+  const corregirPedidoLevantado = useCallback(() => {
+    setFolio(null);
+    setFolioProvisional(folioSugerido("EV"));
+    setLevantado(null);
+    setLlaveLevantada(null);
+    olvidarPorEnviar();
+    setRecuperado(false);
+    setSinCopiaEnTablet(false);
+    setErrorAlLevantar(null);
+  }, []);
+
   const valor: Ctx = {
     encabezado,
     setEncabezado,
@@ -1522,6 +1542,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     marcarGeneradoPartida,
     cambiarListaGlobal,
     reiniciar,
+    corregirPedidoLevantado,
     respaldar,
     deshacer,
     respaldo,

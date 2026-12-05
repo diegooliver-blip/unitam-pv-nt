@@ -1,8 +1,9 @@
 import { CodigoDelPedido } from "@/components/flujo/cierre/CodigoDelPedido";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { comprobanteSegunEnvio } from "@/lib/cierre";
 import { reducido } from "@/lib/motion";
 import { DocumentoPedido } from "@/components/DocumentoPedido";
-import { Home } from "lucide-react";
+import { AlertTriangle, Home, Pencil } from "lucide-react";
 import {
   EnvioAlPuntoDeVenta,
   type FaseDelEnvio,
@@ -25,7 +26,11 @@ export function ComprobanteLevantado({
   conArte,
   altasNT,
   onSiguienteCliente,
+  onCorregir,
 }: {
+  /** «Corregir pedido» (CIE-02): tras devolver el pedido a la captura, abre el
+   *  carrito para quitar o cambiar lo que el ERP rechazó. */
+  onCorregir?: (() => void) | undefined;
   folio: string;
   conArte: ReturnType<typeof fichasConArte>;
   altasNT: (AltaDeLogotipoNT | null | "catalogo")[];
@@ -43,19 +48,34 @@ export function ComprobanteLevantado({
     pagos,
     levantado,
     llaveLevantada,
+    corregirPedidoLevantado,
   } = usePedido();
   /* El folio del punto de venta; mientras no contesta, no se enseña el
    * provisional EV… como si fuera el folio (Diego, 2026-10-28: «es un folio
    * falso»). */
   const [folioPv, setFolioPv] = useState<string | null>(null);
   const [fechaEntrega, setFechaEntrega] = useState<EntregaDelPedido | null>(null);
-  const folioVisible = folioPv ?? "Asignando folio…";
   /* «SIGUIENTE CLIENTE» NO TIRA UN PEDIDO QUE NO LLEGÓ (auditoría,
    * 2026-11-12). Sin folio del punto de venta, la tablet es la única copia del
    * pedido (o, en cola, la única que verá su folio o su rechazo): antes de
    * empezar de cero se pregunta, diciendo qué se pierde. Con folio, sale
    * directo como siempre. */
   const [faseEnvio, setFaseEnvio] = useState<FaseDelEnvio>("esperando");
+  const [tipoDeRechazo, setTipoDeRechazo] = useState<string | null>(null);
+  const alCambiarFase = useCallback((fase: FaseDelEnvio, tipo?: string | null) => {
+    setFaseEnvio(fase);
+    setTipoDeRechazo(tipo ?? null);
+  }, []);
+  /* LO QUE SE AFIRMA DEPENDE DE LO QUE CONTESTÓ EL ERP (bitácora 4-dic-2026,
+   * CIE-02): «Pedido levantado», palomita y festejo sólo con folio; rechazado,
+   * «Pedido NO registrado» y «Corregir pedido». `cierre.ts`. */
+  const segunEnvio = comprobanteSegunEnvio(folioPv ? "listo" : faseEnvio, tipoDeRechazo);
+  const exito = segunEnvio.tono === "exito";
+  const folioVisible = folioPv ?? segunEnvio.sinFolio;
+  const corregir = () => {
+    corregirPedidoLevantado();
+    onCorregir?.();
+  };
   const [confirmarSalida, setConfirmarSalida] = useState(false);
   const saliendo = useEnCapaQueSale();
   const pedirSiguienteCliente = () => {
@@ -68,9 +88,10 @@ export function ComprobanteLevantado({
    * puede tocar desde el primer cuadro. */
   const [festeja, setFesteja] = useState(false);
   useEffect(() => {
+    if (!exito) return;
     const id = window.setTimeout(() => setFesteja(true), reducido() ? 0 : 620);
     return () => window.clearTimeout(id);
-  }, []);
+  }, [exito]);
   const suc = SUCURSALES.find((s) => s.clave === e.sucursal);
   const inicial = ESTATUS.find((s) => s.codigo === "A1");
 
@@ -113,33 +134,52 @@ export function ComprobanteLevantado({
           <CodigoDelPedido folio={folioVisible} folioProvisional={folio} sucursal="" />
           {/* El check se DIBUJA, no aparece de golpe: es la prueba visual de
            * que el pedido ya quedó, no un ícono decorativo cualquiera. */}
-          <span className="pop-in mx-auto grid size-12 place-items-center rounded-full bg-success/15">
-            <svg viewBox="0 0 24 24" className="size-7" fill="none" aria-hidden>
-              <path
-                d="M4 12.5 9.5 18 20 6.5"
-                stroke="var(--success)"
-                strokeWidth={2.6}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="draw-stroke"
-                style={{ ["--largo" as string]: "26" }}
-              />
-            </svg>
-          </span>
-          {/* El festejo de hilo: una vez por folio. Los montos no se animan. */}
+          {exito && (
+            <span
+              data-testid="comprobante-palomita"
+              className="pop-in mx-auto grid size-12 place-items-center rounded-full bg-success/15"
+            >
+              <svg viewBox="0 0 24 24" className="size-7" fill="none" aria-hidden>
+                <path
+                  d="M4 12.5 9.5 18 20 6.5"
+                  stroke="var(--success)"
+                  strokeWidth={2.6}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="draw-stroke"
+                  style={{ ["--largo" as string]: "26" }}
+                />
+              </svg>
+            </span>
+          )}
+          {segunEnvio.tono === "fallo" && (
+            <span
+              data-testid="comprobante-sin-registrar"
+              className="mx-auto grid size-12 place-items-center rounded-full bg-destructive/15"
+            >
+              <AlertTriangle className="size-7 text-destructive" aria-hidden="true" />
+            </span>
+          )}
+          {/* El festejo de hilo: una vez por folio, y sólo con folio del ERP.
+           * Los montos no se animan. */}
           <Celebracion
-            disparo={saliendo || !festeja ? null : 1}
+            disparo={saliendo || !festeja || !exito ? null : 1}
             motivo="pedido"
             mensaje={`Pedido levantado${folioPv ? `, folio ${folioPv}` : ""}`}
           />
           <h2
             ref={avisoLevantado}
-            className="mt-3 scroll-mt-24 font-[family-name:var(--tela-letra-pregunta)] text-3xl font-semibold text-foreground"
+            data-testid="comprobante-titulo"
+            data-estado={segunEnvio.tono}
+            role={segunEnvio.tono === "fallo" ? "alert" : undefined}
+            className={`mt-3 scroll-mt-24 font-[family-name:var(--tela-letra-pregunta)] text-3xl font-semibold ${
+              segunEnvio.tono === "fallo" ? "text-destructive" : "text-foreground"
+            }`}
           >
-            Pedido levantado
+            {segunEnvio.titulo}
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Dale al cliente el folio del pedido para su seguimiento y despáchalo.
+          <p data-testid="comprobante-detalle" className="mt-1 text-sm text-muted-foreground">
+            {segunEnvio.detalle}
           </p>
 
           {/* Ya estamos sobre la hoja de papel: el comprobante no necesita
@@ -187,7 +227,7 @@ export function ComprobanteLevantado({
                   ["Cliente", e.cliente],
                   ["Sucursal", `${suc?.clave} · serie ${suc?.serie}`],
                   ["Piezas", String(t.prendas)],
-                  ["Estatus", inicial?.nombre ?? "ABIERTO"],
+                  ["Estatus", segunEnvio.estatus ?? inicial?.nombre ?? "ABIERTO"],
                 ] as const
               ).map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-3">
@@ -233,7 +273,7 @@ export function ComprobanteLevantado({
             conArte={conArte}
             altasNT={altasNT}
             onFolio={setFolioPv}
-            onFase={setFaseEnvio}
+            onFase={alCambiarFase}
             onEntrega={setFechaEntrega}
           />
         </div>
@@ -242,9 +282,21 @@ export function ComprobanteLevantado({
          * 2026-10-28). Sólo queda «Siguiente cliente». */}
         <div className="comprobante-tela__acciones">
           <div className="entra-escena flex flex-wrap gap-2" style={{ ["--i" as string]: "3" }}>
+            {segunEnvio.corregir && (
+              <button
+                type="button"
+                data-testid="corregir-pedido"
+                onClick={corregir}
+                className="tela-boton-hilo w-full"
+              >
+                <Pencil className="size-5" aria-hidden="true" />
+                Corregir pedido
+              </button>
+            )}
             <button
               type="button"
               data-testid="siguiente-cliente"
+              data-variante={segunEnvio.corregir ? "suave" : undefined}
               onClick={pedirSiguienteCliente}
               className="tela-boton-hilo w-full"
             >
@@ -264,7 +316,7 @@ export function ComprobanteLevantado({
                 faseEnvio === "en-cola"
                   ? "El pedido ya está en la cola y se enviará solo, pero si sales ya no verás su folio PB ni te enterarás si el punto de venta lo rechaza. Mejor espera el folio aquí."
                   : faseEnvio === "fallo"
-                    ? "Si sales, este pedido se pierde: no llegó al punto de venta y habría que levantarlo otra vez. Toca «Seguir aquí» y luego «Reintentar»."
+                    ? `Si sales, este pedido se pierde: no llegó al punto de venta y habría que levantarlo otra vez. Toca «Seguir aquí» y luego «${segunEnvio.corregir ? "Corregir pedido" : "Reintentar"}».`
                     : faseEnvio === "mandando"
                       ? "Se está mandando en este momento. Si sales ahora, puede no llegar y habría que levantarlo otra vez. Espera unos segundos a que aparezca el folio."
                       : "Todavía no sale al punto de venta. Si sales, este pedido se pierde y habría que levantarlo otra vez. Toca «Seguir aquí» y espera el folio."
@@ -287,12 +339,14 @@ export function ComprobanteLevantado({
           >
             {folioPv
               ? `El pedido ya quedó en el punto de venta con el folio ${folioPv}.`
-              : levantado?.almacen.durable
-                ? "El pedido y su folio ya quedaron guardados en el servidor."
-                : levantado
-                  ? "El pedido quedó en el servidor de prueba, que no lo conserva."
-                  : /* Buzón al punto de venta (2026-10-24): el folio que vale es el PB. */
-                    "El pedido viaja al punto de venta: el folio que vale es el PB que contesta el ERP."}
+              : segunEnvio.tono === "fallo"
+                ? "Este pedido no tiene folio del punto de venta."
+                : levantado?.almacen.durable
+                  ? "El pedido y su folio ya quedaron guardados en el servidor."
+                  : levantado
+                    ? "El pedido quedó en el servidor de prueba, que no lo conserva."
+                    : /* Buzón al punto de venta (2026-10-24): el folio que vale es el PB. */
+                      "El pedido viaja al punto de venta: el folio que vale es el PB que contesta el ERP."}
           </p>
         </div>
       </div>

@@ -265,6 +265,16 @@ export const PedidoEncZ = z.strictObject({
   /** SP v4.6 → pvpedidos.Id_Origen: 6 = «PvIA», la plataforma (pv_cat_origenes;
    *  Diego, 30-nov-2026). Con esto el ERP distingue los pedidos de la tablet. */
   id_origen: z.literal(6),
+  /** SP v4.7 → pvpedidos.Id_Prospecto. 0 = sin prospecto, lo que manda el ERP de
+   *  escritorio (spu_Pedidos_Ins_Upd :985); con NULL, un reporte que filtre
+   *  `Id_Prospecto = 0` no veía los pedidos de la plataforma (bitácora del
+   *  3-dic-2026, Prueba 1 · CIE-01). Opcional sólo para que un JSON guardado
+   *  antes siga pasando: `armarPedidoPv` lo manda siempre. */
+  id_prospecto: z.literal(0).optional(),
+  /** SP v4.7 → pvpedidos.EquipoGen varchar(25): el equipo que generó el pedido.
+   *  El escritorio guarda HOST_NAME() (:984); la tablet no conoce su nombre de
+   *  equipo, así que viaja el servidor que la atiende (`equipoGenDelPedido`). */
+  equipo_gen: z.string().max(25).optional(),
 });
 
 export const PartidaSalidaZ = z.strictObject({

@@ -113,6 +113,14 @@ export const numeroDeLaTarjeta = (
 ): string | null =>
   medidaCongelada(e) ? (e.tamano === tamanoDeLaTarjeta ? medidaEnTexto(e.arte) : null) : delEscalon;
 
+/** El arte sigue con la medida registrada del logotipo en el ERP (REV-6). */
+export const conLaMedidaDelErp = (
+  a: Pick<NonNullable<Eleccion["arte"]>, "anchoCm" | "altoCm" | "medidaDelErp"> | null | undefined,
+): boolean =>
+  Boolean(
+    a?.medidaDelErp && a.anchoCm === a.medidaDelErp.anchoCm && a.altoCm === a.medidaDelErp.altoCm,
+  );
+
 /** Qué se le cambió a un logotipo existente respecto de como se eligió (A1).
  *  Escala: otro tamaño que el de la clave (`origenDeLaClave`) o una medida
  *  fijada a mano. Hilos: algún área con hilo puesto a mano o agregada (lo
@@ -124,8 +132,12 @@ export function cambiosDelLogo(e: Eleccion): CambiosDelLogo {
    * atiende: no es un cambio. Con ella, «Comprar otra vez» sin tocar nada
    * cobraba una recodificación y daba una clave nueva (PB453 → PB510,
    * entrenamiento de pedidos, 2026-10-27). */
+  /* Ni la medida REGISTRADA en el ERP (bitácora REV-6, 2026-12-04): el
+   * logotipo existente entra con ella (`medidaDelErp`) y mientras no se toque
+   * es el mismo logotipo, no una recodificación. */
   const escala = Boolean(
-    (o && o.tamano !== e.tamano) || (e.arte?.medidaFijada && !e.arte.medidaSugerida),
+    (o && o.tamano !== e.tamano) ||
+    (e.arte?.medidaFijada && !e.arte.medidaSugerida && !conLaMedidaDelErp(e.arte)),
   );
   const hilos = Boolean(e.mapaHilos?.areas.some((a) => a.origen !== "sugerido"));
   return { escala, hilos };

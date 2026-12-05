@@ -38,8 +38,8 @@ export const AVISO_PRECIO_DE_COPIA =
 export const TTL_PRECIOS_VIVOS_MS = 60_000;
 
 /** Una fila de `GET /api/v1/precios?modelo=&lista=` (IV00108 ⨝ IV00101,
- *  MXP, UOMPRICE > 0). Precio SIN IVA. Puede venir una por color: se toma el
- *  mayor por talla, igual que `bridge/adaptadores.ts` (:244-253). */
+ *  MXP, UOMPRICE > 0). Precio SIN IVA. Puede venir una por color: sólo
+ *  cuentan las del artículo pedido (`preciosDeFilas`, PRE-01). */
 export const FilaDePrecioVivo = z
   .object({
     sku: z.string().optional(),
@@ -69,14 +69,34 @@ export const listaErp = (lista: string): string => ID_DE_LISTA_EN_ERP[listaValid
 export const llaveDePrecio = (modelo: string, lista: string): string =>
   `${modelo.trim().toUpperCase()}|${listaErp(lista)}`;
 
-/** Agrupa las filas del ERP por talla (máximo entre colores; ≤ 0 no cuenta). */
+/** ¿La fila es del artículo pedido? Con clave de 13 y fila con SKU, sólo
+ *  cuentan las filas cuyo SKU empieza con esa clave. Una fila sin SKU (bridge
+ *  viejo, o la tabla de lo firmado) no se puede distinguir y entra. */
+function esDelArticulo(f: FilaDePrecioVivo, articulo: string): boolean {
+  if (articulo.length < 13) return true;
+  const sku = (f.sku ?? "").trim().toUpperCase();
+  return !sku || sku.startsWith(articulo);
+}
+
+/** Agrupa las filas del ERP por talla (≤ 0 no cuenta).
+ *
+ *  PRE-01 (bitácora de ingenieros, 2026-12-04): EL PRECIO ES EL DE SU ARTÍCULO.
+ *  Antes se tomaba el MÁXIMO entre colores: con la tarjeta de modelo (10) la
+ *  ficha cobraba $344.83 (color 40U) mientras la tarjeta anunciaba $321.55
+ *  (color 30U, descontinuado). Con `articulo` (clave de 13) sólo cuentan las
+ *  filas de ese artículo. El máximo queda únicamente para dos filas del MISMO
+ *  artículo y talla (no debería haberlas) y para una clave sin color, que el
+ *  servidor ya no deja levantar (`motivoClaveIncompleta`). */
 export function preciosDeFilas(
   filas: readonly FilaDePrecioVivo[],
   al: string,
+  articulo = "",
 ): PreciosDeModeloLista {
+  const clave = articulo.trim().toUpperCase();
   const porTalla = new Map<string, number>();
   for (const f of filas) {
     if (!(f.precio > 0)) continue;
+    if (!esDelArticulo(f, clave)) continue;
     const t = normTalla(f.talla);
     porTalla.set(t, Math.max(porTalla.get(t) ?? 0, f.precio));
   }
@@ -132,7 +152,7 @@ export function tablaDeLaRespuesta(
   if (respuesta.datos === null) return new Map([[llave, preciosDeFilas([], respuesta.al)]]);
   const r = DatosDePrecios.safeParse(respuesta.datos);
   if (!r.success) return null;
-  return new Map([[llave, preciosDeFilas(r.data.precios, respuesta.al)]]);
+  return new Map([[llave, preciosDeFilas(r.data.precios, respuesta.al, modelo)]]);
 }
 
 /** Varias respuestas de `/precios` (una por modelo × lista) en UNA tabla. Lo
@@ -255,7 +275,7 @@ export async function cargarPreciosVivos(
           tabla.set(llave, null);
           return;
         }
-        const valor = preciosDeFilas(filas, new Date(ahora).toISOString());
+        const valor = preciosDeFilas(filas, new Date(ahora).toISOString(), p.modelo);
         cache.set(llave, { hasta: ahora + TTL_PRECIOS_VIVOS_MS, valor });
         tabla.set(llave, valor);
       } catch {

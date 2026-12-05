@@ -123,8 +123,17 @@ ok(
 );
 const agot = estadoDeCapturaDeTalla("42", { ...t("32"), tienda: 0, almacen: 0 }, "MENUDEO");
 ok(
-  agot.habilitada && agot.soloCotizacion && agot.motivo === "solo-cotizacion",
-  "vigente sin existencia: se elige, sólo cotización (R12, Diego 2026-10-06)",
+  agot.habilitada && !agot.soloCotizacion && agot.motivo === "sobre-pedido" && agot.tope === null,
+  "vigente sin existencia: se elige y se levanta, se surte de producción (R13, bitácora 4-dic-2026 REV-2)",
+);
+const agotValida = estadoDeCapturaDeTalla(
+  "42",
+  { ...t("32"), tienda: 0, almacen: 0, validaExistencia: true },
+  "MENUDEO",
+);
+ok(
+  agotValida.habilitada && agotValida.soloCotizacion && agotValida.motivo === "solo-cotizacion",
+  "vigente sin existencia de clase en pvValidaExiClase (chamarra, gorra, calzado): sólo cotización (R12)",
 );
 ok(
   estadoDeCapturaDeTalla("44", null, "MENUDEO").motivo === "sin-verificar",

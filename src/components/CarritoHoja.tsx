@@ -88,9 +88,11 @@ export function CarritoHoja({
     vaciarPartidas,
     deshacer,
   } = usePedido();
-  /* «Vaciar carrito» (Diego, 2026-11-24): un toque y «Deshacer» unos segundos,
-   * en vez de diálogo de confirmación, para no sumar clics. */
+  /* «Vaciar carrito» (Diego, 2026-11-24): «Deshacer» unos segundos. Desde la
+   * bitácora del 4-dic-2026 (NV-8: se tocó por error y hubo que elegir todo
+   * otra vez) ANTES se pide confirmación; el «Deshacer» se conserva. */
   const [vaciado, setVaciado] = useState(false);
+  const [confirmarVaciar, setConfirmarVaciar] = useState(false);
   useEffect(() => {
     if (!vaciado) return;
     const t = setTimeout(() => setVaciado(false), 6000);
@@ -153,17 +155,16 @@ export function CarritoHoja({
                 key={`${totales.partidas}-${totales.prendas}`}
                 className="flip-num rounded-full bg-[var(--tela-navy)] px-2.5 py-0.5 text-xs font-bold tabular-nums text-white"
               >
-                {totales.partidas} · {totales.prendas} {totales.prendas === 1 ? "pza" : "pzas"}
+                {/* NV-7 (bitácora 4-dic-2026): el «1» solo no decía qué contaba. */}
+                {totales.partidas} {totales.partidas === 1 ? "prenda" : "prendas"} ·{" "}
+                {totales.prendas} {totales.prendas === 1 ? "pza" : "pzas"}
               </span>
             )}
             {partidas.length > 0 && !folio && (
               <button
                 type="button"
                 data-testid="vaciar-carrito"
-                onClick={() => {
-                  vaciarPartidas();
-                  setVaciado(true);
-                }}
+                onClick={() => setConfirmarVaciar(true)}
                 className="ml-auto inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[var(--tela-papel-borde)] px-3.5 text-sm font-semibold text-destructive hover:bg-destructive/5"
               >
                 <Trash2 className="size-4" aria-hidden /> {TEXTOS.pedido.vaciar}
@@ -181,6 +182,23 @@ export function CarritoHoja({
             </button>
           </header>
 
+          {confirmarVaciar && (
+            <ConfirmarAccion
+              testId="confirmar-vaciar-pedido"
+              titulo={`¿Vaciar el pedido? Se quitan ${totales.partidas === 1 ? "la prenda" : `las ${totales.partidas} prendas`} con sus tallas y bordados`}
+              detalle="Habría que elegir todo otra vez. Justo después aparece «Deshacer» unos segundos, por si fue un error."
+              seguro="No, dejarlo como está"
+              destruir="Sí, vaciar el pedido"
+              seguroTestId="vaciar-pedido-cancelar"
+              destruirTestId="vaciar-pedido-confirmar"
+              onCancelar={() => setConfirmarVaciar(false)}
+              onConfirmar={() => {
+                setConfirmarVaciar(false);
+                vaciarPartidas();
+                setVaciado(true);
+              }}
+            />
+          )}
           {vaciado && (
             <div
               role="status"

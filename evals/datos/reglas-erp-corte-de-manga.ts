@@ -35,7 +35,9 @@ function comprobar(que: string, ok: boolean, detalle = "") {
 }
 
 const del = (sku: string): PrendaParaCortar => {
-  const p = PRENDAS.find((x) => x.sku === sku)!;
+  /* PRE-01 (2026-12-04): ya no hay tarjetas de modelo (10); una clave de 10
+   * se resuelve al primer artículo de ese modelo. */
+  const p = PRENDAS.find((x) => x.sku === sku) ?? PRENDAS.find((x) => x.sku.startsWith(sku))!;
   return { sku: p.sku, clase: p.clase, descripcion: p.descripcion };
 };
 

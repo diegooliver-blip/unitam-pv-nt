@@ -37,6 +37,18 @@ export const MOTIVO_SIN_PRECIO_ERP =
 
 const norm = (sku: string) => sku.trim().toUpperCase();
 
+/* CAT-01 (bitácora de ingenieros, 2026-12-04) · SIN ERP, EL CATÁLOGO NO ESTÁ
+ * VERIFICADO. `catalogoVivo` sin respuesta del ERP regresa las curadas tal
+ * cual (no hay con qué filtrar los descontinuados de hoy), y antes lo hacía sin
+ * decir nada. Ahora la pantalla lo declara con este aviso, a la vista. */
+export const AVISO_CATALOGO_SIN_VERIFICAR =
+  "Catálogo sin verificar con el ERP: no respondió. Puede traer prendas o tallas descontinuadas; confirma existencia antes de prometer.";
+
+/** ¿El catálogo que se ofrece salió filtrado por el ERP en vivo? */
+export const catalogoVerificado = (
+  productos: readonly ProductoDelErp[] | null | undefined,
+): boolean => Array.isArray(productos);
+
 /** SKU de 13 de los modelos que el ERP marca descontinuados. Modulo=0 repite
  *  SKU cuando el mismo modelo tiene dos descripciones (229 filas en vivo,
  *  2026-10-05: el GROUP BY es por SKU + descripción): un SKU sale solo si TODAS
@@ -151,7 +163,9 @@ export function catalogoVivo(
     if (descontinuado && !incluirDescontinuados) continue;
     if (motivoFueraDelCatalogo(p)) continue;
     vistos.add(sku);
-    if (cubiertos.has(sku) || cubiertos.has(sku.slice(0, 10))) continue;
+    /* PRE-01 (2026-12-04): ya no hay tarjetas de modelo (10) que «hablen por
+     * todos sus colores»; cada artículo del ERP se cubre sólo con su clave. */
+    if (cubiertos.has(sku)) continue;
     nuevas.push(prendaDelErp({ ...p, descontinuado }));
   }
   nuevas.sort((x, y) => x.descripcion.localeCompare(y.descripcion));

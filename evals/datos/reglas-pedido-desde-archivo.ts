@@ -45,6 +45,17 @@ comprobar(
 );
 comprobar("blusas en letras", tipoDeTallaDeClase("PT_BLUSA") === "letras");
 comprobar("camisas en números", tipoDeTallaDeClase("PT_CAMISA") === "numeros");
+/* 2026-12-04 · PRE-01: con la corrida del ERP entraron 5L, 6L y los códigos
+ * A1, A3, N1 y N4 de PLCSCR0A3747U. Faltaban en el vocabulario; ya están. */
+comprobar(
+  "«5XL» es 5L y «6L» es 6L",
+  normalizarTalla("5XL") === "5L" && normalizarTalla("6L") === "6L",
+);
+comprobar(
+  "«blusa azul marino 5L 3 piezas» se lee con talla 5L",
+  leerRenglonDeTexto("BLUSA AZUL MARINO 5L 3 PIEZAS").talla === "5L",
+);
+comprobar("un código que no es talla del catálogo no pasa", normalizarTalla("Z9") === null);
 comprobar(
   "toda talla de letra del catálogo está en el vocabulario",
   PRENDAS.flatMap((p) => tallasQueSeOfrecen(p))
@@ -60,9 +71,28 @@ console.log("\nServilleta: «CAMISAS BLANCAS 5 TALLA GRANDE»");
   comprobar("color BLANCO", e.color === "BLANCO");
   const r = emparejarRenglon(e, "r1");
   comprobar("hay candidatos de camisa", r.candidatos.length > 0, `${r.candidatos.length}`);
+  /* 2026-12-04 · PRE-01: el color ya viene de IV00101 en las 606 tarjetas, y
+   * trae combinados reales («BLANCO CUADRO AZUL REY», «BLANCO RAYA AZUL REY»).
+   * Una camisa de base blanca es candidata «parecida»; una de otro color, o con
+   * el blanco de segundo («NEGRO BLANCO»), no. Y la lisa va siempre primero. */
   comprobar(
-    "ningún candidato de otro color conocido",
-    r.candidatos.every((c) => c.color === "" || c.color === "BLANCO"),
+    "ningún candidato de otro color conocido: blanco liso o de base blanca",
+    r.candidatos.every(
+      (c) => c.color === "" || c.color === "BLANCO" || c.color.startsWith("BLANCO "),
+    ),
+    r.candidatos.map((c) => c.color).join(" | "),
+  );
+  comprobar(
+    "las blancas lisas van antes que las combinadas, y con más confianza",
+    (() => {
+      const lisas = r.candidatos.filter((c) => c.color === "BLANCO" && c.confianza >= 0.85);
+      const combinadas = r.candidatos.filter((c) => c.color.startsWith("BLANCO "));
+      return (
+        lisas.length > 0 &&
+        combinadas.every((c) => c.confianza < Math.min(...lisas.map((l) => l.confianza)))
+      );
+    })(),
+    r.candidatos.map((c) => `${c.color}:${c.confianza}`).join(" | "),
   );
   comprobar("sin elegido si no es claro, con motivo", r.elegido !== null || r.dudas.length > 0);
 }

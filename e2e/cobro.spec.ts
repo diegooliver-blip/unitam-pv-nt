@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clienteNuevo, cobrarLoDeHoy, abrirTalla, irAlCierre } from "./entrar";
+import {
+  TITULO_DEL_COMPROBANTE,
+  clienteNuevo,
+  cobrarLoDeHoy,
+  abrirTalla,
+  irAlCierre,
+} from "./entrar";
 
 /* R26 y R9 · Lo que se cobra hoy y la fecha acordada, en la pantalla real.
  *
@@ -50,7 +56,7 @@ test("el documento que el cliente se lleva sale completo al imprimir", async ({ 
   await cobrarLoDeHoy(page);
   await irAlCierre(page, "levantar");
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
-  await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: TITULO_DEL_COMPROBANTE })).toBeVisible();
 
   // En pantalla la hoja esta oculta; existe para el papel.
   const hoja = page.locator(".hoja-impresa");

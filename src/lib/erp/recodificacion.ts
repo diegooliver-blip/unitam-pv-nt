@@ -55,6 +55,8 @@ import { pendiente, conValor, type Campo } from "@/lib/alta-nt/contrato";
 import { SUCURSAL_DEL_ENVIO, USUARIO_DEL_ERP } from "@/lib/erp/hardcodes";
 import type { TamanoBordado } from "@/lib/bordado";
 import type { ArteAjustado } from "@/lib/calculo";
+import { TIPOS_PERSONALIZACION } from "@/lib/datos-reales";
+import type { OrigenDeLaMedida } from "@/lib/erp/medida-del-logotipo";
 
 /** Sucursal dueña de los logotipos del índice de la plataforma. */
 export const SUCURSAL_DEL_INDICE = "NORTE";
@@ -217,9 +219,12 @@ export type FichaDelLogotipo = {
    * del índice no los traen, y entonces no se supone nada. */
   /** `pvcatlogotipos.tipo_Logo` (Bordado, Impreso…). */
   tipoLogo?: string;
-  /** `pvcatlogotipos.ancho`/`alto`, en cm. */
+  /** La medida registrada, en cm. Orden REV-6 (2026-12-04): `pvlogoobserv2.AnchoX`/
+   *  `AltoY` → X/Y de `observaciones` → `pvcatlogotipos.ancho`/`alto`
+   *  (`medida-del-logotipo.ts`). */
   anchoCm?: number | null;
   altoCm?: number | null;
+  origenDeLaMedida?: OrigenDeLaMedida | null;
   /** `pvcatlogotipos.tamano` (Chico/Mediano/Grande) y `cve_tamano` (LG001A…). */
   tamano?: string;
   cveTamano?: string;
@@ -259,10 +264,29 @@ export type EleccionDelOriginal = {
   arte?: ArteAjustado;
 };
 
-/** Lo que la elección toma del original al usarlo recodificado. */
+const sinAcentos = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "");
+
+/** `pvcatlogotipos.tipo_Logo` → la técnica de la plataforma (`TIPOS_PERSONALIZACION`,
+ *  los mismos nombres que `pvuCatTipoLogotipo.Descripcion`). El campo es texto
+ *  libre en el ERP («Bordado Chico», «Bordado con aplicacion», «.», nulo: unos
+ *  2 400 de 682 689 no son un tipo del catálogo, base viva 2026-12-04): lo que
+ *  no se reconoce no se supone. */
+export function tecnicaDelErp(tipoLogo: string | null | undefined): string | null {
+  const t = sinAcentos(norm(tipoLogo));
+  if (!t) return null;
+  return TIPOS_PERSONALIZACION.find((x) => sinAcentos(x.toUpperCase()) === t) ?? null;
+}
+
+/** Lo que la elección toma del logotipo existente al usarlo: recodificado de
+ *  otra tienda (PB 10609) y, desde el 2026-12-04, también el de la MISMA
+ *  sucursal (bitácora REV-6 y Prueba 6): entra con su técnica real
+ *  (`tipo_Logo`) y su medida registrada, no con la técnica que estaba puesta ni
+ *  con el máximo de la posición. `medidaDelErp` marca que esa medida es la del
+ *  ERP: mientras no se cambie no es «cambio de tamaño» (`cambiosDelLogo`) ni se
+ *  encoge sola (REV-7: si no cabe en una talla, se detiene y se dice). */
 export function eleccionDelOriginal(f: FichaDelLogotipo): EleccionDelOriginal {
   const out: EleccionDelOriginal = {};
-  const tipo = (f.tipoLogo ?? "").trim();
+  const tipo = tecnicaDelErp(f.tipoLogo) ?? (f.tipoLogo ?? "").trim();
   if (tipo) out.tipo = tipo;
   const tamano = escalonDelOriginal(f);
   if (tamano) out.tamano = tamano;
@@ -280,6 +304,7 @@ export function eleccionDelOriginal(f: FichaDelLogotipo): EleccionDelOriginal {
       anchoPx: 0,
       altoPx: 0,
       medidaFijada: true,
+      medidaDelErp: { anchoCm: ancho, altoCm: alto },
     };
   return out;
 }
@@ -318,9 +343,12 @@ export function evaluarRecodificacion(
   if (est === "CANCELADO")
     return bloqueo("No es posible recodificar el logotipo, tiene estatus de Cancelado.");
   if (!dueña || dueña === pide) {
-    // B4 · AccionesLogotipos.cs:2486-2490
-    if (dueña && !ficha.tieneImagen)
-      return bloqueo("No es posible usar el logotipo: es de esta sucursal y no tiene imagen.");
+    /* B4 NO APLICA AQUÍ (bitácora REV-3, 2026-12-04). `AccionesLogotipos.cs:2486-2490`
+     * («de la misma sucursal y sin imagen, no») es de la pantalla de RECODIFICAR
+     * (`AccionLogotipo == 3`), no de usar el logotipo en un pedido: PB10 de
+     * PRUEBAS, con su imagen a la vista, quedaba bloqueado por tener
+     * `FechaImagen` nula. Usar un logotipo de la propia sucursal no se detiene
+     * por la imagen; la regla queda escrita en `bloqueoAlRecodificarAqui`. */
     return {
       tipo: "misma-sucursal",
       motivo: dueña ? "El logotipo es de esta sucursal." : "No se sabe de qué sucursal es.",
@@ -360,6 +388,19 @@ export function evaluarRecodificacion(
     claveAUsar: clave,
     deSucursal: dueña,
   };
+}
+
+/** B4 · `AccionesLogotipos.cs:2486-2490`: RECODIFICAR (acción 3) un logotipo de
+ *  la MISMA sucursal exige que tenga imagen. Sólo para esa acción; hoy ninguna
+ *  pantalla de la plataforma recodifica dentro de la misma sucursal. */
+export function bloqueoAlRecodificarAqui(
+  ficha: Pick<FichaDelLogotipo, "cveSucursal" | "tieneImagen">,
+  sucursalQuePide: string,
+): string | null {
+  const dueña = norm(ficha.cveSucursal);
+  return dueña && dueña === norm(sucursalQuePide) && !ficha.tieneImagen
+    ? "No es posible recodificar el logotipo: es de esta sucursal y no tiene imagen."
+    : null;
 }
 
 /** La solicitud que viaja al NT ANTES del pedido: un `Spu_SolLogGeneraRecodificacion`

@@ -1,6 +1,7 @@
 import {
   anchoDelErpCm,
   armarNombresXml,
+  caracteresMaxDelErp,
   caracteresNoValidos,
   espaciosImaginarios,
   initCapRechaza,
@@ -8,6 +9,7 @@ import {
   LETRAS_ACTIVAS,
   LETRAS_DEL_ERP,
   LETRAS_PARA_TEXTO,
+  limitesDeCaracteresDelErp,
   longitudDeLetra,
   MENSAJE_FALTA_LETRA_O_COLOR,
   NOMBRE_MANGA_CORTA,
@@ -195,6 +197,67 @@ const nada = nombresDelPedido(partida([]), false, false) as {
   valor?: unknown;
 };
 comprobar("armar.ts: sin textos ni manga corta → null", !nada.pendiente);
+
+/* R6b · La guía de caracteres máximos (pvcatLetrasDetalle, 121 filas). La fila
+ * se elige por letra, ancho EXACTO y may/min (0 mayúsculas, 1 con minúsculas,
+ * 2 ambos): Usp_ObtieneCaracteresTextosPrendas, bloque comentado, y la v2. */
+const lim = (cve: string, ancho: number) => limitesDeCaracteresDelErp(cve, ancho);
+comprobar(
+  "guía: Normal Chica (14) en 13 cm → 34 con mayúsculas o minúsculas (MayMin 2)",
+  lim("14", 13).mayusculas === 34 && lim("14", 13).minusculas === 34,
+);
+comprobar(
+  "guía: Normal Grande (17) en 10 cm → 18 en mayúsculas, 22 con minúsculas",
+  lim("17", 10).mayusculas === 18 && lim("17", 10).minusculas === 22,
+);
+comprobar(
+  "guía: la del texto sale de su may/min (M2)",
+  caracteresMaxDelErp("17", 10, "JUAN PEREZ") === 18 &&
+    caracteresMaxDelErp("17", 10, "Juan Perez") === 22,
+);
+comprobar(
+  "guía: Cursiva Chica (15) en 5.5 cm sólo tiene fila con minúsculas (10)",
+  lim("15", 5.5).mayusculas === null && lim("15", 5.5).minusculas === 10,
+);
+comprobar(
+  "guía: sin fila para el ancho (9 cm) o la letra (PIN 20) → null, no se interpola",
+  caracteresMaxDelErp("14", 9, "Juan") === null &&
+    caracteresMaxDelErp("20", 13, "JUAN") === null &&
+    caracteresMaxDelErp(null, 13, "JUAN") === null,
+);
+/* Tres casos reales: la guía y la medida (R5, lo que el ERP sí rechaza) no
+ * siempre coinciden. Manda la medida; la guía sólo avisa. */
+const caso = (texto: string, cve: string, ancho: number) => ({
+  cabe: (anchoDelErpCm(texto, cve) ?? Infinity) <= ancho,
+  enGuia: texto.length <= (caracteresMaxDelErp(cve, ancho, texto) ?? Infinity),
+});
+const c1 = caso("sistemas5689d", "14", 13);
+comprobar("caso 1 · «sistemas5689d», 14, 13 cm: cabe y está en la guía", c1.cabe && c1.enGuia);
+const c2 = caso("MARIA GUADALUPE HERNANDEZ MARTINEZ", "14", 13);
+comprobar(
+  "caso 2 · 34 mayúsculas, 14, 13 cm: la guía lo da por bueno y NO cabe (16.4 cm)",
+  !c2.cabe && c2.enGuia,
+);
+const c3 = caso("JUAN CARLOS PEREZ LOPEZ", "17", 10);
+comprobar(
+  "caso 3 · 23 mayúsculas, 17, 10 cm: ni cabe ni está en la guía (18)",
+  !c3.cabe && !c3.enGuia,
+);
+const c4 = caso("i".repeat(40), "14", 13);
+comprobar(
+  "caso límite · 40 «i», 14, 13 cm: cabe (7.9 cm) y pasa la guía (34)",
+  c4.cabe && !c4.enGuia,
+);
+comprobar(
+  "la guía no bloquea: revisarRenglon no la usa",
+  !revisarRenglon({
+    renglon: 1,
+    texto: "i".repeat(40),
+    cveLetra: "14",
+    hiloIris: null,
+    anchoDisponibleCm: 13,
+  }).bloqueos.some((m) => /guía/i.test(m)),
+);
 
 if (fallas > 0) {
   console.error(`\n${fallas} regla(s) de textos bordados fallaron.`);

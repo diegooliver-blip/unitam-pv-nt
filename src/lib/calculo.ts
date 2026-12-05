@@ -102,6 +102,10 @@ export type ArteAjustado = {
   /** La medida la puso el menú 4.3 como SUGERIDA (Diego, 2026-10-16), no una
    *  persona: al cambiar de tamaño se recalcula. Escribir a mano la apaga. */
   medidaSugerida?: boolean;
+  /** La medida REGISTRADA del logotipo existente en el ERP (bitácora REV-6,
+   *  2026-12-04; `erp/medida-del-logotipo.ts`). Mientras `anchoCm`/`altoCm`
+   *  sigan siendo ésta, no hubo cambio de tamaño ni se ajusta sola. */
+  medidaDelErp?: { anchoCm: number; altoCm: number };
   /** CÓMO SE TRABAJÓ LA FOTO DEL CLIENTE: lo que llegó, el recorte sin fondo,
    *  la vista con puntada, las etapas en palabras de mostrador y la confianza.
    *  Lo llena Paso 3 al terminar el camino automático (`prepararLogotipo`) y
@@ -271,6 +275,11 @@ export type RenglonTalla = {
    * vivo): el pedido se guarda como cotización, no se levanta.
    * `estado-de-talla.ts` R12 · Diego 2026-10-06. */
   soloCotizacion?: boolean;
+  /** 2026-12-04 (NV-6) · El ERP confirmó este SKU al copiar una compra
+   * (`comprar-otra-vez.ts`, `/erp/articulo`): la talla existe y se puede
+   * capturar aunque el catálogo de la plataforma no la tenga. Con la marca,
+   * `problemasDeLaPartida` no la frena por «no existe en este modelo». */
+  tallaDelErp?: boolean;
 };
 
 export type Partida = {

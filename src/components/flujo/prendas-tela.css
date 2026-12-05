@@ -161,6 +161,36 @@
     transparent 100%
   );
 }
+/* NV-5 (2026-12-04) · LA BARRA NO SE CORTA SIN AVISO: flechas de 44 px a los
+ * lados, sólo del lado donde hay familias escondidas. */
+.prendas-carretes-marco {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.prendas-carretes-marco > .prendas-carretes {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.prendas-carretes-flecha {
+  display: none;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid var(--tela-borde);
+  background: var(--tela-fondo);
+  color: var(--tela-navy);
+  cursor: pointer;
+}
+.prendas-carretes-marco:has(> .prendas-carretes[data-izq])
+  > .prendas-carretes-flecha[data-lado="izq"],
+.prendas-carretes-marco:has(> .prendas-carretes[data-der])
+  > .prendas-carretes-flecha[data-lado="der"] {
+  display: grid;
+}
 .prendas-carretes[data-izq] {
   --borde-izq: var(--desvanecido);
 }
@@ -810,6 +840,35 @@
     border-color 200ms var(--tela-ease),
     background-color 200ms var(--tela-ease),
     box-shadow 200ms var(--tela-ease);
+}
+/* CAT-01 (2026-12-04) · TALLA DESCONTINUADA A LA VISTA: borde y leyenda en
+ * rojo, como la pinta el ERP de escritorio. La leyenda cuelga bajo la celda
+ * (la rejilla ya deja aire entre filas) para no cambiarle el alto. */
+.prendas-celda[data-descontinuada] {
+  border-color: var(--destructive);
+  margin-bottom: 14px;
+}
+.prendas-celda__descontinuada {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--destructive);
+}
+/* SUC-1 (2026-12-04) · el encabezado de la captura de tallas queda fijo al
+ * desplazarse la columna de la ficha. */
+.prendas-tallas__encabezado {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--tela-fondo);
 }
 .prendas-celda[data-con-piezas] {
   border-color: var(--tela-navy);

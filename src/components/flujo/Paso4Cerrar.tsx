@@ -34,6 +34,12 @@ import { faltaParaCotizar, faltaParaPedido, PROSPECTO_VACIO } from "@/lib/cotiza
 import { folioSugerido } from "@/lib/pedido-erp";
 import { esMostrador } from "@/lib/sat";
 import {
+  RechazoDelErpAntesDeCobrar,
+  SinRevisionDelErp,
+  useRevisionDelErp,
+} from "./cierre/RevisionDelErp";
+import {
+  bloqueoPorRevisionDelErp,
   bloqueosConPaso,
   type BloqueoConPaso,
   hayBordado as hayBordadoEnPedido,
@@ -207,7 +213,11 @@ export function Paso4Cerrar({
    * Antes eran diez condiciones dentro del `disabled` del botón, y el
    * checklist calculaba lo mismo por su lado: dos verdades del cierre que
    * podían desmentirse entre sí. Ahora la lista es una sola. */
-  const impedimentos: BloqueoConPaso[] = [
+  /* LA REVISIÓN DEL ERP ANTES DE COBRAR Y FIRMAR (bitácora 4-dic-2026,
+   * CIE-02): el mismo JSON del envío, revisado sin escritura. Un rechazo
+   * cierto frena «Levantar» y la firma; sin respuesta no frena, se dice. */
+  const revision = useRevisionDelErp(!folio && partidas.length + digitalizaciones.length > 0);
+  const deLaCaptura: BloqueoConPaso[] = [
     ...bloqueosConPaso({
       encabezado: e,
       partidas,
@@ -224,6 +234,15 @@ export function Paso4Cerrar({
      * elimínalo»): ya no bloquea levantar. La lógica queda en
      * `lib/solicitud-de-logotipo.ts`, sin uso en pantalla. */
   ];
+  const bloqueoDelErp = bloqueoPorRevisionDelErp(
+    revision,
+    deLaCaptura.some((m) => m.paso === "cliente" || m.paso === "pedido"),
+  );
+  const impedimentos: BloqueoConPaso[] = bloqueoDelErp
+    ? [...deLaCaptura, bloqueoDelErp]
+    : deLaCaptura;
+  /* El rechazo que frena (no el que se calla porque la captura va a medias). */
+  const rechazoDelErp = bloqueoDelErp && revision.estado === "rechazado" ? revision : null;
 
   /* LOS MONTOS SE MUESTRAN FIJOS (auditoría C10). Antes contaban hacia su
    * valor; en mostrador eso es una cifra que baila mientras el cliente la
@@ -442,6 +461,7 @@ export function Paso4Cerrar({
         conArte={conArte}
         altasNT={altasNT}
         onSiguienteCliente={onSiguienteCliente}
+        onCorregir={onVerCarrito ?? onAtras}
       />
     );
   }
@@ -605,9 +625,19 @@ export function Paso4Cerrar({
               </button>
             </div>
             <FaltaPorGenerar impedimentos={impedimentos} partidas={partidas} />
+            {rechazoDelErp && (
+              <RechazoDelErpAntesDeCobrar
+                revision={rechazoDelErp}
+                onCorregir={onVerCarrito ?? onAtras}
+              />
+            )}
+            {revision.estado === "sin-respuesta" && <SinRevisionDelErp revision={revision} />}
+            {/* REV-2 (bitácora 4-dic-2026): sólo las clases que el ERP valida
+             * contra existencia (pvValidaExiClase); las demás tallas vigentes
+             * sin existencia ya se levantan y se surten de producción. */}
             {soloCotizacion.length > 0 && (
               <p data-testid="cierre-solo-cotizacion" className="text-xs text-destructive">
-                Sólo cotización (sin existencia en tienda ni en almacén):{" "}
+                Sólo cotización (sin existencia, y el ERP sólo vende esta prenda con existencia):{" "}
                 {soloCotizacion.join(", ")}.
               </p>
             )}
@@ -677,7 +707,16 @@ export function Paso4Cerrar({
             <h3 id="cierre-firmar-titulo" className="cierre-tela__firmar-titulo">
               {hayBordado ? "Lee, acepta y firma" : "¿Levantamos el pedido?"}
             </h3>
-            {hayBordado && (
+            {/* Con un rechazo cierto del ERP no se firma un pedido que no va a
+             * entrar: primero se corrige (CIE-02). */}
+            {hayBordado && rechazoDelErp && (
+              <RechazoDelErpAntesDeCobrar
+                revision={rechazoDelErp}
+                onCorregir={onVerCarrito ?? onAtras}
+                testId="revision-erp-rechazo-firma"
+              />
+            )}
+            {hayBordado && !rechazoDelErp && (
               <>
                 <FaltaEnFirma impedimentos={impedimentos} />
                 <SeccionFirma evidenciaFirma={evidenciaFirma} />

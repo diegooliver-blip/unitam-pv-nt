@@ -51,6 +51,16 @@ export function resumenDeCopia(entran: number, avisos: readonly AvisoDeCopia[]):
   };
 }
 
+/** NV-2 (bitácora 2026-12-04) · Lo que entra, dicho una sola vez: cuando hay
+ *  una pieza por prenda no se repite «1 prenda (1 pieza)». */
+export function textoDeLoQueEntra(prendas: number, piezas: number): string {
+  const n = (x: number, uno: string, varios: string) => `${x} ${x === 1 ? uno : varios}`;
+  const verbo = prendas === 1 ? "Entra" : "Entran";
+  return prendas === piezas
+    ? `${verbo} ${n(prendas, "prenda", "prendas")}`
+    : `${verbo} ${n(prendas, "prenda", "prendas")} (${n(piezas, "pieza", "piezas")})`;
+}
+
 /** Lo que se pierde al «Reemplazar»: las prendas y piezas que hay hoy. */
 export function loQueSePierde(partidas: readonly { renglones: readonly { cantidad: number }[] }[]) {
   const piezas = partidas.reduce(
