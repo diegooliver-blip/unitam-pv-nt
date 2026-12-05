@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clienteNuevo, abrirTalla, irAlCierre } from "./entrar";
+import { TITULO_DEL_COMPROBANTE, clienteNuevo, abrirTalla, irAlCierre } from "./entrar";
 
 /* El cobro del cierre, en la pantalla real.
  *
@@ -74,7 +74,7 @@ test("se levanta sin pasar por la entrega ni registrar el pago a mano", async ({
   );
   await irAlCierre(page, "levantar");
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
-  await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible({
+  await expect(page.getByRole("heading", { name: TITULO_DEL_COMPROBANTE })).toBeVisible({
     timeout: 20_000,
   });
 

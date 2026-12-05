@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  TITULO_DEL_COMPROBANTE,
   abrirTalla,
   aceptarRecodificacionSiAparece,
   alCarrito,
@@ -81,7 +82,7 @@ const total = async (page: Page) => {
 
 const levantar = (page: Page) =>
   page.getByRole("button", { name: "Levantar el pedido", exact: true });
-const levantado = (page: Page) => page.getByRole("heading", { name: /pedido levantado/i });
+const levantado = (page: Page) => page.getByRole("heading", { name: TITULO_DEL_COMPROBANTE });
 
 /** Al estudio con el logotipo del índice (IMSS) puesto en el pecho izquierdo. */
 async function alEstudioConLogo(page: Page) {

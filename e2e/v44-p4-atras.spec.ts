@@ -1,5 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
-import { personalizarDelCarrito, alCarrito, clienteNuevo, elegirCamino, entrar } from "./entrar";
+import {
+  TITULO_DEL_COMPROBANTE,
+  personalizarDelCarrito,
+  alCarrito,
+  clienteNuevo,
+  elegirCamino,
+  entrar,
+} from "./entrar";
 
 /* v44 · P4 · ATRÁS AL PASO INMEDIATO ANTERIOR (Diego, 2026-11-30).
  *
@@ -68,7 +75,7 @@ async function fila(
 
 /** Qué se ve: el turno del alta, el paso, la capa abierta o la bienvenida. */
 async function dondeEstoy(page: Page): Promise<string> {
-  if ((await page.getByRole("heading", { name: /pedido levantado/i }).count()) > 0)
+  if ((await page.getByRole("heading", { name: TITULO_DEL_COMPROBANTE }).count()) > 0)
     return "comprobante";
   if ((await page.getByRole("alertdialog").count()) > 0) return "pregunta";
   if ((await hojaCarrito(page).count()) > 0) return "carrito";
@@ -222,7 +229,7 @@ test("tras el folio, atrás no regresa al pedido enviado: pedido nuevo", async (
   const levantar = page.getByRole("button", { name: "Levantar el pedido", exact: true });
   await levantar.scrollIntoViewIfNeeded();
   await levantar.click();
-  await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible({
+  await expect(page.getByRole("heading", { name: TITULO_DEL_COMPROBANTE })).toBeVisible({
     timeout: 30_000,
   });
   await page.goBack();

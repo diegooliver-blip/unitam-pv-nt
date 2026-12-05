@@ -106,7 +106,6 @@ async function arrastrar(
   await page.waitForTimeout(500);
 }
 
-
 /* LAS 3 ZONAS + «MÁS» SE APAGARON (DEFINIDO 30-nov noche: «debería de ser como
  * estaba antes: la soltaba en un punto verde») y SOLTAR PONE LA PRINCIPAL
  * (DEFINIDO 1-dic noche, con «… · cambiar posición exacta»). Estas pruebas

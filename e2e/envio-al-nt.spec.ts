@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { clienteNuevo, cobrarLoDeHoy, abrirTalla, irAlCierre } from "./entrar";
+import {
+  TITULO_DEL_COMPROBANTE,
+  clienteNuevo,
+  cobrarLoDeHoy,
+  abrirTalla,
+  irAlCierre,
+} from "./entrar";
 
 /* EL PEDIDO LEVANTADO VA AL PUNTO DE VENTA (PRUEBAS) · `EnvioAlPuntoDeVenta`.
  *
@@ -23,7 +29,7 @@ test("tras levantar el pedido aparece el envío al punto de venta y en pruebas n
   await cobrarLoDeHoy(page);
   await irAlCierre(page, "levantar");
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
-  await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: TITULO_DEL_COMPROBANTE })).toBeVisible();
 
   const envio = page.getByTestId("envio-al-punto-de-venta");
   await expect(envio).toBeVisible({ timeout: 20000 });

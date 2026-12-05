@@ -1,5 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clienteNuevo, cobrarLoDeHoy, abrirTalla, irAlCierre, elegirCamino } from "./entrar";
+import {
+  TITULO_DEL_COMPROBANTE,
+  clienteNuevo,
+  cobrarLoDeHoy,
+  abrirTalla,
+  irAlCierre,
+  elegirCamino,
+} from "./entrar";
 
 /* «SIGUIENTE CLIENTE» TIENE QUE LLEVAR AL SIGUIENTE CLIENTE.
  *
@@ -36,7 +43,7 @@ async function pedidoLevantado(page: Page) {
   await cobrarLoDeHoy(page);
   await irAlCierre(page, "levantar");
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
-  await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: TITULO_DEL_COMPROBANTE })).toBeVisible();
 }
 
 test("tras levantar el pedido, «siguiente cliente» devuelve la tablet al principio", async ({
@@ -57,7 +64,7 @@ test("tras levantar el pedido, «siguiente cliente» devuelve la tablet al princ
   await expect(
     page.getByRole("heading", { name: /revisa y cierra|revisa tu bordado y cierra/i }),
   ).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: /pedido levantado/i })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: TITULO_DEL_COMPROBANTE })).toHaveCount(0);
 });
 
 test("y el pedido siguiente arranca en blanco, sin nada del anterior", async ({ page }) => {

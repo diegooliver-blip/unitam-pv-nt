@@ -5,6 +5,7 @@ import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  TITULO_DEL_COMPROBANTE,
   cruzarElMarcado,
   clienteNuevo,
   cobrarLoDeHoy,
@@ -225,7 +226,7 @@ test("el pedido levantado ya no ofrece documentos, imprimir ni enviar", async ({
   await irAlCierre(page, "firma");
   await expect(page.getByTestId("huellas-de-la-firma")).toBeVisible();
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
-  await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: TITULO_DEL_COMPROBANTE })).toBeVisible();
 
   /* SIN «LOS DOCUMENTOS DEL PEDIDO», IMPRIMIR NI ENVIAR (Diego, 2026-10-28):
    * sólo «Siguiente cliente». */
