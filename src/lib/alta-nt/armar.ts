@@ -28,7 +28,8 @@ import {
   type HilosDelAlta,
   type ImagenDelAlta,
 } from "@/lib/alta-nt/contrato";
-import { AGENTE_FIJO, SUCURSAL_DEL_ENVIO, USUARIO_DEL_ERP } from "@/lib/erp/hardcodes";
+import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
+import { agenteDeLaSesion, usuarioDeLaSesion } from "@/lib/erp/identidad";
 import { faltaDeCodigoDigit } from "@/lib/erp/codigo-digit";
 import { faltaDeContacto } from "@/lib/erp/contacto-del-alta";
 import {
@@ -189,7 +190,7 @@ export function huella(texto: string): string {
  *  2026-10-06, «qgenera = agente JBARRIOS»; hardcodes.ts USUARIO_DEL_ERP). Ya
  *  no sale del usuario de la sesión. Cabe en varchar(15). */
 export function qgeneraDe(): Campo<string> {
-  return conValor(USUARIO_DEL_ERP.slice(0, LARGOS.qgenera));
+  return conValor(usuarioDeLaSesion().slice(0, LARGOS.qgenera));
 }
 
 /** Celular y correo del alta, con la regla del ERP para la autorización del
@@ -302,7 +303,7 @@ export function armarAltaDelLogotipo(e: EntradaDelAlta): AltaDeLogotipoNT {
      * el par tiene que existir con su texto exacto (codigo-digit.ts). */
     tipologo: faltaBorimp ? pendiente(faltaBorimp, tecnica || undefined) : conValor(tecnica),
     tamano: faltaBorimp ? pendiente(faltaBorimp, textoTamano || undefined) : conValor(textoTamano),
-    agente: conValor(AGENTE_FIJO),
+    agente: conValor(agenteDeLaSesion()),
     ancho: conValor(medida ? cmDelErp(e.anchoCm!) : ""),
     alto: conValor(medida ? cmDelErp(e.altoCm!) : ""),
     /* La tela que la cajera CONFIRMÓ (paso 3 o /logotipo) ya no es pendiente. */
@@ -339,7 +340,7 @@ export function armarAltaDelLogotipo(e: EntradaDelAlta): AltaDeLogotipoNT {
     ),
     /* `Usuario` del contorno es el que GENERA (`cve_usuario`, el mismo que
      * `qgenera`): `06-alta-y-uso-en-pedido.md:67`. JBARRIOS fijo. */
-    xmlContorno: conValor(xmlDeContorno(e.segmentos, "", e.aro ?? 0, USUARIO_DEL_ERP)),
+    xmlContorno: conValor(xmlDeContorno(e.segmentos, "", e.aro ?? 0, usuarioDeLaSesion())),
   };
 
   const reglasDelErp =

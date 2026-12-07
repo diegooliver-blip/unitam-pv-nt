@@ -74,9 +74,12 @@ export function caminoDelPuentePermitido(metodo: string, camino: string): boolea
    * del ERP y con llave `ventas:leer` (bridge/servidor.ts). */
   if (/^\/erp\/ventas-/i.test(camino)) return false;
   const m = metodo.toUpperCase();
-  if (m === "GET" || m === "HEAD") return !/^\/erp\/(pedido-pv|autorizar-flete)\/?$/.test(camino);
+  if (m === "GET" || m === "HEAD")
+    return !/^\/erp\/(pedido-pv|autorizar-flete|iniciar-sesion)\/?$/.test(camino);
   /* `pedido-pv/revisar` sólo compara (bitácora CIE-02): no llama al SP ni guarda nada. */
-  if (m === "POST") return /^\/erp\/(autorizar-flete|pedido-pv\/revisar)\/?$/.test(camino);
+  /* `iniciar-sesion` (2026-12-07) también sólo lee y compara. */
+  if (m === "POST")
+    return /^\/erp\/(autorizar-flete|iniciar-sesion|pedido-pv\/revisar)\/?$/.test(camino);
   return false;
 }
 

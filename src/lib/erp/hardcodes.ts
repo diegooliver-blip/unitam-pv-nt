@@ -27,7 +27,11 @@ export const SUCURSAL_DE_LISTAS = SUCURSAL_DE_CONSULTA;
  *  `spu_pvCatSucursal_Lkp`. */
 export const SUCURSALES_DEL_PILOTO: readonly string[] = ["NORTE", "PRUEBAS"];
 
-/** Quién atiende: SIEMPRE JBARRIOS. Orden de Diego (2026-10-05): «hardcodea
+/** DESDE EL 2026-12-07 QUIEN ATIENDE ES QUIEN INICIÓ SESIÓN
+ *  (`src/lib/erp/identidad.ts`, DEFINIDO-POR-DIEGO «Inicio de sesión»). Este
+ *  valor queda sólo como respaldo donde no hay sesión: el bridge, las funciones
+ *  de servidor y la batería de reglas.
+ *  Antes — Quién atiende: SIEMPRE JBARRIOS. Orden de Diego (2026-10-05): «hardcodea
  *  siempre el perfil de JBARRIOS en quien atiende» — bloqueado en
  *  docs/DEFINIDO-POR-DIEGO.md. Va como AGENTE (`@pAgente`, `agente` de la
  *  solicitud de logotipo). No se elige ni se escribe en pantalla. */

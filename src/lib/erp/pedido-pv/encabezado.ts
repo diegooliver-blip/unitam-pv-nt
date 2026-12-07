@@ -1,5 +1,6 @@
 import { aCentavos, redondear, redondear4 } from "@/lib/centavos";
-import { AGENTE_FIJO, IVA_FIJO, SUCURSAL_DEL_ENVIO, USUARIO_DEL_ERP } from "@/lib/erp/hardcodes";
+import { IVA_FIJO, SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
+import { agenteDeLaSesion, usuarioDeLaSesion } from "@/lib/erp/identidad";
 import { listaDelErp } from "@/lib/erp/pedido-nt/armar";
 import { claveDelPedido, PLAZO_CLIENTE_NUEVO } from "@/lib/erp/pedido-pv/alta-cliente";
 import type {
@@ -185,8 +186,8 @@ export function seccionEncabezado(entrada: EntradaPedidoPv): Seccion<PvPedidos> 
     datos: {
       cve_sucursal: SUCURSAL_DEL_ENVIO,
       cve_cte,
-      agente: AGENTE_FIJO,
-      qgenera: USUARIO_DEL_ERP,
+      agente: agenteDeLaSesion(),
+      qgenera: usuarioDeLaSesion(),
       mc,
       plazo,
       subtotal,

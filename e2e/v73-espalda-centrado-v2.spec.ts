@@ -5,6 +5,7 @@ import {
   aceptarRecodificacionSiAparece,
   alTamanoEnLaPrenda,
   clienteNuevo,
+  sembrarSesion,
 } from "./entrar";
 
 /* v73 · ESPALDA = «LOGOTIPO ESPALDA CENTRADO», v2 (Diego, 2026-11-14).
@@ -162,6 +163,7 @@ for (const caso of CASOS) {
       if (i > 0) {
         /* Estado limpio por punto: de nuevo desde cero. */
         await page.goto("about:blank");
+        await sembrarSesion(page);
         await page.goto("/");
         await page.evaluate(() => localStorage.clear());
         await alEstudio(page, caso.prenda);

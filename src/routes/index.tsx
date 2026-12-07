@@ -20,6 +20,7 @@ import {
 } from "@/lib/bordado-para-todas";
 import { bordadosDeRenglon } from "@/lib/calculo";
 import { Paso0Bienvenida } from "@/components/flujo/Paso0Bienvenida";
+import { CompuertaDeSesion } from "@/components/sesion/InicioDeSesion";
 import {
   fijarNodo,
   NAVEGAR_A,
@@ -76,10 +77,14 @@ export const Route = createFileRoute("/")({
       },
     ],
   }),
+  /* PRIMERO, QUIÉN ERES (Diego, 2026-12-07): el pedido no se monta hasta que
+   * alguien inició sesión con su usuario del punto de venta. */
   component: () => (
-    <PedidoProvider>
-      <Flujo />
-    </PedidoProvider>
+    <CompuertaDeSesion>
+      <PedidoProvider>
+        <Flujo />
+      </PedidoProvider>
+    </CompuertaDeSesion>
   ),
 });
 

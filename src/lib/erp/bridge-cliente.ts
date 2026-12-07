@@ -104,6 +104,39 @@ const PREFIJO_COPIA = "unitam:erp:";
  * La decisión vive en `modo-de-conexion.ts` (también la usa la CSP). */
 export { modoDeConexion, type ModoDeConexion };
 
+/** Lo que contesta `POST /erp/iniciar-sesion` (`bridge/sesion.ts`). */
+const SucursalDeSesionZ = z.object({
+  clave: z.string().min(1).max(15),
+  nombre: z.string().max(80),
+  serie: z.string().max(4),
+  almacen: z.string().max(20),
+});
+const RespuestaDeInicioDelBridge = z.discriminatedUnion("ok", [
+  z.object({
+    ok: z.literal(true),
+    usuario: z.object({
+      clave: z.string().min(1).max(15),
+      nombre: z.string().max(80),
+      puesto: z.string().max(4),
+      nombrePuesto: z.string().max(40),
+      idPerfil: z.number().int().nullable(),
+      perfil: z.string().max(100),
+      esAgente: z.boolean(),
+    }),
+    sucursal: SucursalDeSesionZ,
+    sucursales: z.array(SucursalDeSesionZ).max(200),
+    permisos: z.array(z.string().max(30)).max(500),
+  }),
+  z.object({
+    ok: z.literal(false),
+    motivo: z.enum(["credenciales", "baja", "sin_sucursales", "sucursal"]),
+    sucursales: z.array(SucursalDeSesionZ).max(200).optional(),
+  }),
+]);
+export type RespuestaDeInicio =
+  | z.infer<typeof RespuestaDeInicioDelBridge>
+  | { ok: false; motivo: "sin_erp" | "demasiados_intentos"; sucursales?: undefined };
+
 /** Timeout por recurso (ms). Cada uno = el tope de la server fn
  *  (`TIMEOUTS_MS` de `src/server/erp/cliente-api.server.ts`: búsqueda 6 s,
  *  detalle 8 s, catálogo 15 s, artículo 45 s) + 1,5 s de margen para el viaje
@@ -677,6 +710,43 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
         /* Sólo el motivo técnico: la contraseña nunca va al log. */
         console.warn(`[erp] autorizar flete: ${e instanceof Error ? e.name : "error"}`);
         return null;
+      } finally {
+        clearTimeout(reloj);
+      }
+    },
+
+    /** INICIO DE SESIÓN (2026-12-07 · `bridge/sesion.ts`). Usuario y contraseña
+     *  viajan UNA vez al bridge (`POST /erp/iniciar-sesion`), que los valida
+     *  contra `pvCatUsuarios` y contesta el perfil y las sucursales; la
+     *  contraseña no vuelve, no se guarda, no se copia ni se registra aquí.
+     *  `sucursal` vacía = sólo se pide la lista de sucursales del usuario.
+     *  `sin_erp` = no se pudo preguntar (sin bridge, caído o simulado): sin el
+     *  ERP no hay con qué validar a nadie, y no se deja pasar. */
+    async iniciarSesion(d: {
+      usuario: string;
+      contrasena: string;
+      sucursal: string;
+    }): Promise<RespuestaDeInicio> {
+      if (!base) return { ok: false, motivo: "sin_erp" };
+      const corte = new AbortController();
+      const reloj = setTimeout(() => corte.abort(), 12_000);
+      try {
+        const res = await via.pedir("/erp/iniciar-sesion", {
+          method: "POST",
+          signal: corte.signal,
+          headers: { accept: "application/json", "content-type": "application/json" },
+          body: JSON.stringify(d),
+        });
+        if (res.status === 429) return { ok: false, motivo: "demasiados_intentos" };
+        if (!res.ok) return { ok: false, motivo: "sin_erp" };
+        if (decodeURIComponent(res.headers.get("x-erp-aviso") ?? "") === "simulado")
+          return { ok: false, motivo: "sin_erp" };
+        const r = RespuestaDeInicioDelBridge.safeParse(await res.json());
+        return r.success ? r.data : { ok: false, motivo: "sin_erp" };
+      } catch (e) {
+        /* Sólo el motivo técnico: ni usuario ni contraseña van al log. */
+        console.warn(`[erp] iniciar sesión: ${e instanceof Error ? e.name : "error"}`);
+        return { ok: false, motivo: "sin_erp" };
       } finally {
         clearTimeout(reloj);
       }

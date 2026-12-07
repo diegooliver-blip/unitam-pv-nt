@@ -9,7 +9,7 @@
  * MISMA cuenta del carrito, sobre las partidas recotizadas con `conLista`
  * (la misma del setter del encabezado): aquí no se inventa ningún monto. */
 
-import { AGENTE_FIJO } from "@/lib/erp/hardcodes";
+import { agenteDeLaSesion } from "@/lib/erp/identidad";
 import { calcularTotales, type Opciones, type Partida } from "@/lib/calculo";
 import { conLista } from "@/lib/precio-de-partida";
 import { formatoMXN } from "@/lib/precios";
@@ -66,7 +66,7 @@ export function registrarCambioDeLista(args: {
     sucursal,
   ).total;
   return {
-    quien: AGENTE_FIJO,
+    quien: agenteDeLaSesion(),
     cuando: (args.ahora ?? new Date()).toISOString(),
     anterior,
     nueva,

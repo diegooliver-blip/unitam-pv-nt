@@ -10,7 +10,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { cruzarElMarcado, logotipoListo } from "./entrar";
+import { cruzarElMarcado, logotipoListo, sembrarSesion } from "./entrar";
 
 const RAIZ = process.cwd();
 const FOTOS = [
@@ -28,6 +28,7 @@ test.describe.configure({ mode: "serial" });
 
 test("worker y hilo principal: misma salida byte a byte, sin congelar", async ({ page }) => {
   test.setTimeout(600_000);
+  await sembrarSesion(page);
   await page.goto("/");
   const hayFuentes = await page.evaluate(async () => {
     const r = await fetch("/src/lib/vector/pipeline-en-worker.ts");

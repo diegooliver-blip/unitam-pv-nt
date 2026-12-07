@@ -51,6 +51,7 @@ import { adaptarLogotipos } from "./adaptadores";
 import { UsoDeLogotipo } from "@/lib/erp/contrato-bridge";
 import { adaptarUsoDeLogotipos } from "@/lib/erp/historial-de-logotipos";
 import { consultorCatalogo, type Consultor } from "./consultar-catalogo";
+import { iniciarSesion, MAX_CONTRASENA_TECLEADA, MAX_USUARIO } from "./sesion";
 import {
   SQL_CLIENTE_LKP_POR_CLAVE,
   SQL_CLIENTES_CONTIENE,
@@ -774,6 +775,50 @@ export function crearServicio(op: Opciones) {
       const b = Buffer.from(real);
       const autorizado = real !== "" && a.length === b.length && timingSafeEqual(a, b);
       return { status: 200, cuerpo: { autorizado }, aviso: null };
+    },
+
+    /** INICIO DE SESIÓN (2026-12-07, `bridge/sesion.ts`). Sólo LEE: usuario,
+     *  perfil y sucursales con SELECT y `spu_pvCatSucursal_Usuario_Lkp`; la
+     *  contraseña se compara en el bridge. Nunca se cachea ni se loguea.
+     *  `sucursal` vacía = sólo la lista de sucursales del usuario. */
+    async iniciarSesion(d: {
+      usuario: string;
+      contrasena: string;
+      sucursal: string;
+    }): Promise<Salida> {
+      const usuario = d.usuario.trim();
+      if (
+        !usuario ||
+        usuario.length > MAX_USUARIO ||
+        !d.contrasena ||
+        d.contrasena.length > MAX_CONTRASENA_TECLEADA
+      )
+        return { status: 400, cuerpo: { error: "Faltan usuario o contraseña" }, aviso: null };
+      if (op.simulado)
+        return { status: 200, cuerpo: { ok: false, motivo: "credenciales" }, aviso: "simulado" };
+      try {
+        const consultar = op.consultor ?? (await consultorCatalogo());
+        const cuerpo = await iniciarSesion(
+          {
+            consultar,
+            sucursalesDe: async (u) =>
+              tablaCon(
+                await ejecutor.ejecutar("spu_pvCatSucursal_Usuario_Lkp", { pCve_Usuario: u }),
+                "cve_sucursal",
+              ),
+          },
+          { usuario, contrasena: d.contrasena, sucursal: d.sucursal },
+        );
+        return { status: 200, cuerpo, aviso: null };
+      } catch (e) {
+        if (e instanceof ErrorDeRed)
+          return {
+            status: 503,
+            cuerpo: { error: "No se pudo consultar el ERP para validar el acceso" },
+            aviso: null,
+          };
+        throw e;
+      }
     },
 
     productos,

@@ -1,0 +1,184 @@
+/* EL ACCESO · la pantalla de inicio de sesión (2026-12-07).
+ *
+ * Mitad marca, mitad acceso. Todo color sale de los tokens (vía `--tela-*`);
+ * el logotipo es el archivo navy de siempre, sobre tela clara: no hay versión
+ * clara y no se inventa. */
+
+.acceso {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100dvh;
+}
+
+/* La marca: toda la altura, la mitad del ancho. */
+.acceso__marca {
+  display: grid;
+  place-items: center;
+  padding: clamp(24px, 3.5vw, 56px);
+  border-right: 2px dashed color-mix(in oklab, var(--tela-azure) 55%, transparent);
+  background-color: var(--tela-papel);
+  background-image:
+    repeating-linear-gradient(
+      63deg,
+      color-mix(in oklab, var(--tela-navy) 4%, transparent) 0 1.5px,
+      transparent 1.5px 4px
+    ),
+    radial-gradient(
+      120% 80% at 50% 45%,
+      var(--tela-fondo) 0%,
+      color-mix(in oklab, var(--tela-papel) 60%, transparent) 70%
+    );
+}
+.acceso__logo {
+  display: block;
+  width: 100%;
+  max-width: 880px;
+  height: auto;
+  user-select: none;
+  animation: acceso-entra var(--duration-slow) var(--tela-ease) both;
+}
+
+.acceso__panel {
+  display: grid;
+  place-items: center;
+  padding: clamp(20px, 4vw, 64px);
+  background: var(--tela-fondo);
+}
+.acceso__hoja {
+  display: grid;
+  gap: 18px;
+  width: min(100%, 27rem);
+}
+.acceso__hoja > * {
+  animation: acceso-entra var(--duration-slow) var(--tela-ease) both;
+}
+.acceso__hoja > :nth-child(2) {
+  animation-delay: 50ms;
+}
+.acceso__hoja > :nth-child(3) {
+  animation-delay: 100ms;
+}
+.acceso__hoja > :nth-child(4) {
+  animation-delay: 150ms;
+}
+.acceso__hoja > :nth-child(n + 5) {
+  animation-delay: 200ms;
+}
+.acceso__titulos {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.acceso__titulo {
+  font: 700 clamp(2rem, 3.2vw, 2.75rem) / 1.05 var(--tela-letra-pregunta);
+  letter-spacing: -0.02em;
+  color: var(--tela-navy);
+}
+.acceso__ayuda,
+.acceso__nota {
+  color: var(--tela-texto-2);
+}
+.acceso__ayuda {
+  font-size: 1.0625rem;
+}
+.acceso__nota {
+  font-size: 0.875rem;
+}
+.acceso__campo {
+  display: grid;
+  gap: 6px;
+}
+/* Los tres campos, del mismo alto (el del desplegable). */
+.acceso__campo .tela-campo {
+  height: 64px;
+}
+.acceso__etiqueta {
+  font: 600 0.8125rem/1 var(--tela-letra-trabajo);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tela-texto-2);
+}
+.acceso__mayusculas {
+  text-transform: uppercase;
+}
+.acceso__con-boton {
+  position: relative;
+  display: block;
+}
+.acceso__con-boton .tela-campo {
+  padding-right: 64px;
+}
+.acceso__ver {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: var(--tela-radio-s);
+  background: transparent;
+  color: var(--tela-texto-2);
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+.acceso__ver:focus-visible {
+  outline: 3px solid var(--tela-azure);
+  outline-offset: 1px;
+}
+.acceso__select {
+  cursor: pointer;
+}
+.acceso__aviso:empty {
+  display: none;
+}
+.acceso__entrar {
+  width: 100%;
+  min-height: 64px;
+  margin-top: 4px;
+  font-size: 1.25rem;
+}
+.acceso__entrar:disabled {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+/* Mientras no se sabe si hay sesión: sólo la marca, centrada. */
+.acceso--espera {
+  grid-template-columns: 1fr;
+  place-items: center;
+}
+
+@keyframes acceso-entra {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Tablet de pie o celular: la marca arriba, el acceso abajo. */
+@media (max-width: 820px), (orientation: portrait) {
+  .acceso:not(.acceso--espera) {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(28dvh, auto) 1fr;
+  }
+  .acceso__marca {
+    border-right: 0;
+    border-bottom: 2px dashed color-mix(in oklab, var(--tela-azure) 55%, transparent);
+  }
+  .acceso__logo {
+    max-width: min(78%, 520px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acceso__logo,
+  .acceso__hoja > * {
+    animation: none;
+  }
+}

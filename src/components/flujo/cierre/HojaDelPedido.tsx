@@ -8,7 +8,7 @@ import { BordadoCompuesto } from "@/components/flujo/paso3/BordadoCompuesto";
 import { bordadosDeRenglon, partidasConBordado } from "@/lib/calculo";
 import { formatoMXN } from "@/lib/datos-reales";
 import { cargosDeDigitalizacion } from "@/lib/digitalizacion";
-import { AGENTE_FIJO } from "@/lib/erp/hardcodes";
+import { agenteDeLaSesion } from "@/lib/erp/identidad";
 import { fotoDe, type FotoModelo } from "@/lib/fotos";
 import {
   cuadraElResumen,
@@ -180,7 +180,7 @@ export function HojaDelPedido() {
           <dt>Fecha</dt>
           <dd>{hoy}</dd>
           <dt>Atiende</dt>
-          <dd>{AGENTE_FIJO}</dd>
+          <dd>{agenteDeLaSesion()}</dd>
           <dt>Sucursal</dt>
           <dd>{encabezado.sucursal}</dd>
           <dt>Prendas</dt>

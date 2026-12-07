@@ -52,7 +52,8 @@
  * Todo lo de este archivo es puro. Eval: evals/datos/reglas-recodificacion.ts. */
 
 import { pendiente, conValor, type Campo } from "@/lib/alta-nt/contrato";
-import { SUCURSAL_DEL_ENVIO, USUARIO_DEL_ERP } from "@/lib/erp/hardcodes";
+import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
+import { usuarioDeLaSesion } from "@/lib/erp/identidad";
 import type { TamanoBordado } from "@/lib/bordado";
 import type { ArteAjustado } from "@/lib/calculo";
 import { TIPOS_PERSONALIZACION } from "@/lib/datos-reales";
@@ -414,7 +415,7 @@ export function solicitudDeRecodificacion(
   return {
     cve_logo: conValor(r.cveLogo.trim()),
     Sucursal: conValor(SUCURSAL_DEL_ENVIO),
-    qgenera: conValor(USUARIO_DEL_ERP),
+    qgenera: conValor(usuarioDeLaSesion()),
     MismaTienda: conValor(norm(r.deSucursal) === norm(SUCURSAL_DEL_ENVIO) ? 1 : 0),
     tieneImagen: conValor(extra.tieneImagen === false ? 0 : 1),
     cve_tipotela: extra.cveTipoTela

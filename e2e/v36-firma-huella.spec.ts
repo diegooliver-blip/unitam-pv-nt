@@ -3,6 +3,7 @@ import { build } from "esbuild";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { sembrarSesion } from "./entrar";
 
 /* LA HUELLA DE LO QUE EL CLIENTE VIO · `src/lib/evidencia-preview.ts`.
  *
@@ -74,6 +75,7 @@ declare global {
 }
 
 async function conModulo(page: Page): Promise<void> {
+  await sembrarSesion(page);
   await page.goto("/");
   await page.addScriptTag({ content: await moduloEmpaquetado() });
   await expect.poll(() => page.evaluate(() => typeof window.EV)).toBe("object");
@@ -165,6 +167,7 @@ test.describe("La previsualización que se firma", () => {
         deviceScaleFactor,
       });
       const page = await contexto.newPage();
+      await sembrarSesion(page);
       await page.goto("/");
       await page.addScriptTag({ content: js });
       const captura = await capturar(page);

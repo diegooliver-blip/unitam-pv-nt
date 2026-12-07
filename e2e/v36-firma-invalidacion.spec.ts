@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { sembrarSesion } from "./entrar";
 
 /* LA PRUEBA NEGATIVA · cambiar algo después de firmar vuelve a pedir el trazo.
  *
@@ -69,6 +70,7 @@ declare global {
 }
 
 async function conModulo(page: Page): Promise<void> {
+  await sembrarSesion(page);
   await page.goto("/");
   await page.addScriptTag({ content: await moduloEmpaquetado() });
   await expect.poll(() => page.evaluate(() => typeof window.EV)).toBe("object");

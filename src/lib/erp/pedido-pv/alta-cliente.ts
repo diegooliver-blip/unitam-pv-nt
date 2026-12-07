@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { claveValida } from "@/lib/clave-cliente";
-import { AGENTE_FIJO, SUCURSAL_DEL_ENVIO, USUARIO_DEL_ERP } from "@/lib/erp/hardcodes";
+import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
+import { agenteDeLaSesion, usuarioDeLaSesion } from "@/lib/erp/identidad";
 import { correoCompleto, CP_VALIDO, RFC_MOSTRADOR } from "@/lib/sat";
 import type { Pendiente, TipoDePendiente } from "@/lib/erp/pedido-pv/tipos";
 
@@ -210,11 +211,11 @@ export function altaDelClienteNuevo(
     tel1,
     tel2: "",
     fax: "",
-    agente: AGENTE_FIJO,
+    agente: agenteDeLaSesion(),
     ctavta: null,
     ctactovta: null,
     rfc,
-    susuario: USUARIO_DEL_ERP,
+    susuario: usuarioDeLaSesion(),
     usocfdi,
     correo: c.correo.trim(),
     correo2: "",

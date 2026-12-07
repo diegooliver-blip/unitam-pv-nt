@@ -3,6 +3,7 @@ import { RotateCcw, Trash2, UserPlus, UserRoundCheck } from "lucide-react";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { usePedido } from "@/lib/pedido-erp";
 import { haceCuanto } from "@/lib/borrador";
+import { nombreParaMostrar, useSesion } from "@/lib/sesion";
 import type { LucideIcon } from "lucide-react";
 import "./bienvenida.css";
 
@@ -53,6 +54,7 @@ export function Paso0Bienvenida({
   orbeEnCamino?: boolean;
 }) {
   const { borrador, retomarBorrador, descartarBorrador } = usePedido();
+  const sesion = useSesion();
   /* EL PEDIDO A MEDIAS NO SE TIRA SIN PREGUNTAR (Diego, 2026-10-16: «dobles
    * verificaciones antes de borrar algo por error… para TODO el website»).
    * Se tira de dos maneras: con «Descartarlo», y eligiendo un camino mientras
@@ -140,6 +142,14 @@ export function Paso0Bienvenida({
 
         {/* Sin logo grande aquí (Diego, 2026-10-28): la marca ya va en el
          * encabezado; la pregunta abre la portada. */}
+        {/* Quién inició sesión (Diego, 2026-12-07: «TODO personalizado para ese
+         * usuario»). Una línea chica arriba de la pregunta; no es un logo ni
+         * un selector: se cambia desde el pie. */}
+        {sesion && (
+          <p className="inicio__saludo mov-entra" data-testid="saludo-de-sesion">
+            Hola, {nombreParaMostrar(sesion.usuario.nombre)} · Sucursal {sesion.sucursal.clave}
+          </p>
+        )}
         <h1
           id="pregunta-bienvenida"
           className="inicio__pregunta mov-entra"

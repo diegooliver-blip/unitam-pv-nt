@@ -404,6 +404,13 @@
           "estado": "hecho",
           "fecha": "2026-11-23",
           "detalle": "Bordado empezado sin posición sigue frenando Pagar ahora."
+        },
+        {
+          "id": "inicio-de-sesion",
+          "titulo": "Inicio de sesión con el usuario del punto de venta (usuario, contraseña, sucursal)",
+          "estado": "hecho",
+          "fecha": "2026-12-07",
+          "detalle": "Primera pantalla: marca a media pantalla y acceso. El bridge valida contra pvCatUsuarios sólo con lectura (POST /erp/iniciar-sesion). Agente y qgenera salen de la sesión. Falta: que Diego entre con su contraseña real en producción y llevar el bridge nuevo al servidor IIS."
         }
       ]
     },
@@ -940,6 +947,10 @@
     {
       "fecha": "2026-12-07T13:00:00-06:00",
       "texto": "V9.2 — el servidor deja de entrar al SQL como «sa». Causa: los paquetes V4 y V6 llevaban config\\bridge.env lleno con «sa» y el instalador lo copió al servidor; después nunca volvió a tocar ese archivo, así que el cambio de usuario del 4-dic sólo llegó a la laptop. Ahora, si el paquete trae config\\bridge.env lleno, el instalador copia sólo usuario y contraseña del SQL al del servidor (lo demás se conserva) y lo dice en pantalla; instalador y COMPROBAR.cmd avisan si el usuario sigue siendo «sa». config\\*.env del instalador queda ignorado por git. Comprobado: 5 casos del cambio de credenciales con archivos temporales, los 10 del arranque del sitio, sintaxis de los 6 scripts, zip descomprimido y comparado. No verificado: la instalación en el servidor real ni que el usuario nuevo entre desde el servidor. Carpeta y zip INSTALADORES V9.2 en el Escritorio; sitio y bridge son los de la V9 del 4-dic."
+    },
+    {
+      "fecha": "2026-12-07T17:30:00-06:00",
+      "texto": "Inicio de sesión. La plataforma ya no abre en la bienvenida: primero pide usuario, contraseña y sucursal (PRUEBAS por omisión; la lista son las sucursales del usuario en el ERP). El bridge valida contra pvCatUsuarios con SELECT y compara la contraseña ahí; no ejecuta spu_Login_Sel porque ese SP escribe en IngresoSistema. Quien atiende, agente y qgenera salen de la sesión (antes JBARRIOS fijo); el pie muestra nombre, puesto y perfil con «Cerrar sesión». Comprobado: 44 reglas de reglas-sesion (incluida la ruta HTTP y el tope de intentos), las consultas contra el ERP vivo con contraseña equivocada, e2e v101 del acceso en iPad y 1920. No verificado: un ingreso con contraseña real (sólo Diego la tiene) ni el servidor IIS, que sigue con el bridge anterior. Todo lo que se escribe en el NT sigue yendo a PRUEBAS."
     }
   ]
 }

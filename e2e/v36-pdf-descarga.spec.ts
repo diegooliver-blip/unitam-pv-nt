@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { inflateSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { sembrarSesion } from "./entrar";
 import {
   PDFArray,
   PDFDict,
@@ -99,6 +100,7 @@ type Salida = {
 /** Deja el módulo cargado en una página del sitio real. `localhost` es contexto
  *  seguro, que es lo que `crypto.subtle` exige. */
 async function conElGenerador(page: Page): Promise<void> {
+  await sembrarSesion(page);
   await page.goto("/");
   await page.addScriptTag({ content: await moduloEmpaquetado() });
   await expect

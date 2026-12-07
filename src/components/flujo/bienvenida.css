@@ -85,6 +85,15 @@
   min-width: 0;
 }
 
+/* El saludo a quien inició sesión: chico, pegado a la pregunta. */
+.inicio__saludo {
+  margin-bottom: calc(-1 * clamp(12px, 3vh, 30px));
+  font: 500 0.95rem/1.2 var(--font-family-base);
+  letter-spacing: 0.02em;
+  color: color-mix(in oklab, var(--inicio-blanco) 82%, transparent);
+  text-align: center;
+}
+
 .inicio__pregunta {
   font-family: var(--font-family-display);
   font-weight: 600;

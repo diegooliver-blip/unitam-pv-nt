@@ -1,5 +1,6 @@
 import type { RegistroDePedido } from "@/server/pedidos/repositorio";
-import { AGENTE_FIJO, SUCURSAL_DEL_ENVIO, USUARIO_DEL_ERP } from "@/lib/erp/hardcodes";
+import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
+import { agenteDeLaSesion, usuarioDeLaSesion } from "@/lib/erp/identidad";
 import { ID_DE_LISTA_EN_ERP, listaValida } from "@/lib/precios";
 import { claveDeTamano } from "@/lib/clave-tamano";
 import { escalonCobrado } from "@/lib/escalon-cobrado";
@@ -581,10 +582,10 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
     /* EditorPedido.cs:1988-1991: solo si hay prospecto; el PV-NT no liga prospectos. */
     pProspecto: v(0),
     /* JBARRIOS fijo (Diego, 2026-10-05/06, hardcodes.ts AGENTE_FIJO). */
-    pAgente: v(AGENTE_FIJO),
+    pAgente: v(agenteDeLaSesion()),
     /* EditorPedido.cs:2281 (usuario.ID): JBARRIOS fijo por orden de Diego
      * (2026-10-06, hardcodes.ts USUARIO_DEL_ERP). */
-    pCve_Usuario: v(USUARIO_DEL_ERP),
+    pCve_Usuario: v(usuarioDeLaSesion()),
     pOrd_Compra: v(cte.ordenCompra),
     pFechaEnt: e.fechaEntrega ? v(e.fechaEntrega) : pendiente("Sin fecha de entrega capturada."),
     pCotizacion: v(""),

@@ -145,8 +145,51 @@ export async function cruzarUmbral(page: Page): Promise<void> {
   await expect(puertaAbierta(page)).toBeVisible({ timeout: 20_000 });
 }
 
+/** LA SESIÓN DE LAS PRUEBAS (2026-12-07). Desde que la plataforma pide inicio
+ *  de sesión, la tablet de las pruebas ya trae una abierta: la cuenta de
+ *  pruebas JBARRIOS en la sucursal PRUEBAS, como la dejaría `abrirSesion`
+ *  (`src/lib/sesion.ts`). La pantalla de acceso se prueba aparte, sin esto.
+ *  No pisa una sesión que la prueba haya puesto o borrado a propósito
+ *  (`unitam:sin-sesion` = la prueba quiere ver el acceso). */
+export async function sembrarSesion(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    try {
+      if (localStorage.getItem("unitam:sin-sesion") !== null) return;
+      if (localStorage.getItem("unitam:sesion") !== null) return;
+      const pruebas = { clave: "PRUEBAS", nombre: "PRUEBAS", serie: "PB", almacen: "C-PRUEBA" };
+      const norte = { clave: "NORTE", nombre: "NORTE", serie: "N-", almacen: "" };
+      const ahora = Date.now();
+      localStorage.setItem(
+        "unitam:sesion",
+        JSON.stringify({
+          v: 1,
+          usuario: {
+            clave: "JBARRIOS",
+            nombre: "SISTEMAS-MERCADOTECNIA",
+            puesto: "04",
+            nombrePuesto: "VENDEDORA CALLE",
+            idPerfil: 4,
+            perfil: "CEDIS",
+            esAgente: true,
+          },
+          sucursal: pruebas,
+          sucursales: [norte, pruebas],
+          permisos: ["PEDIDOS", "CLIENTES", "SOL_LOGOTIPOS"],
+          desde: ahora,
+          vence: ahora + 12 * 60 * 60 * 1000,
+        }),
+      );
+      if (localStorage.getItem("unitam:sucursal") === null)
+        localStorage.setItem("unitam:sucursal", "PRUEBAS");
+    } catch {
+      /* sin storage: la prueba verá la pantalla de acceso */
+    }
+  });
+}
+
 /** Abre la tablet en la bienvenida. Es el `goto("/")` de esta suite. */
 export async function entrar(page: Page): Promise<void> {
+  await sembrarSesion(page);
   /* QUIÉN ATIENDE YA BLOQUEA (auditoría UX, punto 1: el ERP rechaza el pedido
    * sin vendedor, `UscVentaMostrador.cs:699`). La tablet de mostrador lo
    * recuerda en `unitam:agente`; aquí se deja puesto como en una tablet ya

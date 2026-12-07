@@ -20,7 +20,7 @@ import { PDFDocument, StandardFonts } from "pdf-lib";
 import { cmDeTamano, renglonEfectivo } from "@/lib/bordado";
 import type { Eleccion } from "@/lib/calculo";
 import { cuentaComoBordado } from "@/lib/calculo";
-import { AGENTE_FIJO } from "@/lib/erp/hardcodes";
+import { agenteDeLaSesion } from "@/lib/erp/identidad";
 import { fichaParaImprimir } from "@/lib/ficha-logotipo";
 import { arteAlNtDe } from "@/lib/imagen-al-nt";
 import { nombreDeLogo } from "@/lib/logos-norte-url";
@@ -112,7 +112,7 @@ export function armarOrdenDeProduccion(e: EntradaDelPdf): SeccionDeLaOrden[] {
           e.encabezado.sucursal
             ? { etiqueta: "Sucursal", valor: e.encabezado.sucursal }
             : pendiente("Sucursal", "El pedido no trae sucursal."),
-          { etiqueta: "Agente", valor: AGENTE_FIJO },
+          { etiqueta: "Agente", valor: agenteDeLaSesion() },
           { etiqueta: "Fecha", valor: fechaLegible(e.emitidoEn) },
         ],
       },

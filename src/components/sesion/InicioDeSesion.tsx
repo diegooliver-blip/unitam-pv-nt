@@ -1,0 +1,272 @@
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Eye, EyeOff, LoaderCircle } from "lucide-react";
+import { MarcaUnitam } from "@/components/MarcaUnitam";
+import { Aviso } from "@/components/ficha/Aviso";
+import { bridge, type RespuestaDeInicio } from "@/lib/erp/bridge-cliente";
+import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
+import { abrirSesion, useSesion, type SucursalDeSesion } from "@/lib/sesion";
+
+/* EL ACCESO · la primera pantalla de la plataforma (Diego, 2026-12-07).
+ *
+ * Los mismos tres campos del punto de venta: USUARIO, CONTRASEÑA y SUCURSAL.
+ * A la izquierda la marca, a toda la altura y hasta la mitad del ancho; a la
+ * derecha el acceso.
+ *
+ * LA SUCURSAL sale puesta en PRUEBAS (orden de Diego). La lista real es la del
+ * usuario en el ERP (`spu_pvCatSucursal_Usuario_Lkp`) y sólo se conoce cuando
+ * la contraseña ya fue correcta: el bridge no le dice a nadie a qué sucursales
+ * entra un usuario sin su contraseña. Por eso:
+ *   · al abrir el desplegable con usuario y contraseña ya tecleados, se piden;
+ *   · si PRUEBAS no es suya y sólo tiene una, entra a la suya sin preguntar
+ *     (lo normal en mostrador: 8 de cada 10 usuarios tienen una sola);
+ *   · si tiene varias y PRUEBAS no está, se le pide elegir.
+ *
+ * SIN ERP NO SE ENTRA: no hay con qué validar a nadie y no se inventa un
+ * acceso. Se dice tal cual. */
+
+const ULTIMO_USUARIO = "unitam:ultimo-usuario";
+
+const MENSAJES: Record<Exclude<RespuestaDeInicio, { ok: true }>["motivo"], string> = {
+  credenciales: "Usuario o contraseña incorrectos. Son los mismos del punto de venta.",
+  baja: "Tu usuario está dado de baja en el ERP. Pide a Sistemas que lo reactive.",
+  sin_sucursales: "Tu usuario no tiene ninguna sucursal asignada en el ERP. Avisa a Sistemas.",
+  sucursal: "Esa sucursal no está entre las tuyas. Elige una de la lista.",
+  demasiados_intentos: "Demasiados intentos equivocados. Espera 15 minutos y vuelve a probar.",
+  sin_erp:
+    "No hay conexión con el ERP, y sin él no se puede validar tu acceso. Revisa la red y vuelve a intentar.",
+};
+
+function leerUltimoUsuario(): string {
+  try {
+    return localStorage.getItem(ULTIMO_USUARIO) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function InicioDeSesion() {
+  const [usuario, setUsuario] = useState("");
+  const [contrasena, setContrasena] = useState("");
+  const [sucursal, setSucursal] = useState<string>(SUCURSAL_DEL_ENVIO);
+  /** null = todavía no se conocen las del usuario. */
+  const [sucursales, setSucursales] = useState<SucursalDeSesion[] | null>(null);
+  const [ver, setVer] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const campoContrasena = useRef<HTMLInputElement>(null);
+  const campoUsuario = useRef<HTMLInputElement>(null);
+  /* Candado inmediato: abrir el desplegable dispara foco y puntero a la vez. */
+  const enCurso = useRef(false);
+
+  /* La tablet recuerda quién entró la última vez (sólo el usuario). */
+  useEffect(() => {
+    const u = leerUltimoUsuario();
+    if (u) {
+      setUsuario(u);
+      campoContrasena.current?.focus();
+    } else campoUsuario.current?.focus();
+  }, []);
+
+  /** Cambiar usuario o contraseña invalida la lista de sucursales leída. */
+  function alTeclear(cambio: () => void) {
+    cambio();
+    setError(null);
+    if (sucursales) {
+      setSucursales(null);
+      setSucursal(SUCURSAL_DEL_ENVIO);
+    }
+  }
+
+  function entrar(r: Extract<RespuestaDeInicio, { ok: true }>) {
+    try {
+      localStorage.setItem(ULTIMO_USUARIO, r.usuario.clave);
+    } catch {
+      /* sin almacenamiento: la próxima vez se teclea */
+    }
+    abrirSesion({
+      usuario: r.usuario,
+      sucursal: r.sucursal,
+      sucursales: r.sucursales,
+      permisos: r.permisos,
+    });
+  }
+
+  async function pedir(suc: string): Promise<void> {
+    if (enCurso.current) return;
+    enCurso.current = true;
+    setOcupado(true);
+    setError(null);
+    try {
+      let r = await bridge.iniciarSesion({ usuario: usuario.trim(), contrasena, sucursal: suc });
+      if (!r.ok && r.motivo === "sucursal" && r.sucursales) {
+        const suyas = r.sucursales;
+        setSucursales(suyas);
+        const [unica] = suyas;
+        if (suyas.length === 1 && unica && suc !== "") {
+          /* Una sola sucursal: es la suya, entra a ella. */
+          setSucursal(unica.clave);
+          r = await bridge.iniciarSesion({
+            usuario: usuario.trim(),
+            contrasena,
+            sucursal: unica.clave,
+          });
+        } else {
+          const conservar = suyas.some((s) => s.clave === sucursal);
+          if (!conservar && suyas[0]) setSucursal(suyas[0].clave);
+          /* `suc` vacía = sólo se pidió la lista: no es un error. */
+          if (suc !== "")
+            setError(`No tienes acceso a ${suc}. Elige tu sucursal de la lista y vuelve a entrar.`);
+          return;
+        }
+      }
+      if (r.ok) entrar(r);
+      else setError(MENSAJES[r.motivo]);
+    } finally {
+      enCurso.current = false;
+      setOcupado(false);
+    }
+  }
+
+  function alEnviar(ev: FormEvent) {
+    ev.preventDefault();
+    if (!usuario.trim() || !contrasena) {
+      setError("Escribe tu usuario y tu contraseña.");
+      return;
+    }
+    void pedir(sucursal);
+  }
+
+  const listos = usuario.trim() !== "" && contrasena !== "";
+  const opciones: Pick<SucursalDeSesion, "clave" | "nombre">[] = sucursales ?? [
+    { clave: sucursal, nombre: sucursal },
+  ];
+
+  return (
+    <div className="tela-mundo acceso" data-testid="inicio-de-sesion">
+      <aside className="acceso__marca" aria-hidden="true">
+        <img
+          src="/logo-unitam-ajustado.png"
+          alt=""
+          width={1061}
+          height={247}
+          draggable={false}
+          className="acceso__logo"
+        />
+      </aside>
+      <main className="acceso__panel">
+        <form className="acceso__hoja" onSubmit={alEnviar} noValidate>
+          <header className="acceso__titulos">
+            <h1 className="acceso__titulo">Inicia sesión</h1>
+            <p className="acceso__ayuda">Entra con tu usuario y contraseña del punto de venta.</p>
+          </header>
+
+          <label className="acceso__campo">
+            <span className="acceso__etiqueta">Usuario</span>
+            <input
+              ref={campoUsuario}
+              name="usuario"
+              className="tela-campo acceso__mayusculas"
+              value={usuario}
+              onChange={(ev) => alTeclear(() => setUsuario(ev.target.value.toUpperCase()))}
+              autoComplete="username"
+              autoCapitalize="characters"
+              autoCorrect="off"
+              spellCheck={false}
+              maxLength={15}
+              aria-invalid={error !== null && !usuario.trim()}
+            />
+          </label>
+
+          <label className="acceso__campo">
+            <span className="acceso__etiqueta">Contraseña</span>
+            <span className="acceso__con-boton">
+              <input
+                ref={campoContrasena}
+                name="contrasena"
+                type={ver ? "text" : "password"}
+                className="tela-campo"
+                value={contrasena}
+                onChange={(ev) => alTeclear(() => setContrasena(ev.target.value))}
+                autoComplete="current-password"
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck={false}
+                maxLength={64}
+                aria-invalid={error !== null && !contrasena}
+              />
+              <button
+                type="button"
+                className="acceso__ver"
+                onClick={() => setVer((v) => !v)}
+                aria-pressed={ver}
+                aria-label={ver ? "Ocultar contraseña" : "Ver contraseña"}
+              >
+                {ver ? (
+                  <EyeOff aria-hidden className="size-5" />
+                ) : (
+                  <Eye aria-hidden className="size-5" />
+                )}
+              </button>
+            </span>
+          </label>
+
+          <label className="acceso__campo">
+            <span className="acceso__etiqueta">Sucursal</span>
+            <select
+              name="sucursal"
+              className="tela-campo acceso__select"
+              value={sucursal}
+              onChange={(ev) => {
+                setSucursal(ev.target.value);
+                setError(null);
+              }}
+              /* Al abrirlo con usuario y contraseña listos se piden SUS sucursales. */
+              onPointerDown={() => {
+                if (!sucursales && listos) void pedir("");
+              }}
+              onFocus={() => {
+                if (!sucursales && listos) void pedir("");
+              }}
+            >
+              {opciones.map((s) => (
+                <option key={s.clave} value={s.clave}>
+                  {s.nombre && s.nombre !== s.clave ? `${s.clave} · ${s.nombre}` : s.clave}
+                </option>
+              ))}
+            </select>
+            <span className="acceso__nota">
+              {sucursales
+                ? sucursales.length === 1
+                  ? "Es tu única sucursal en el ERP."
+                  : `Tienes ${sucursales.length} sucursales en el ERP.`
+                : "Para cambiarla, escribe primero tu usuario y contraseña."}
+            </span>
+          </label>
+
+          <div aria-live="polite" className="acceso__aviso">
+            {error && <Aviso tono="error">{error}</Aviso>}
+          </div>
+
+          <button type="submit" className="tela-boton-hilo acceso__entrar" disabled={ocupado}>
+            {ocupado && <LoaderCircle aria-hidden className="size-5 animate-spin" />}
+            {ocupado ? "Validando con el ERP…" : "Entrar"}
+          </button>
+        </form>
+      </main>
+    </div>
+  );
+}
+
+/** Nada de la plataforma se monta sin saber quién está trabajando. */
+export function CompuertaDeSesion({ children }: { children: ReactNode }) {
+  const sesion = useSesion();
+  /* En el servidor y mientras hidrata no se sabe: sólo la marca, quieta. */
+  if (sesion === undefined)
+    return (
+      <div className="tela-mundo acceso acceso--espera" aria-busy="true">
+        <MarcaUnitam tamano="portada" />
+      </div>
+    );
+  if (sesion === null) return <InicioDeSesion />;
+  return <>{children}</>;
+}

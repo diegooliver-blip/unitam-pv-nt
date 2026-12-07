@@ -110,6 +110,8 @@ export interface OpcionesServidor {
   /** Fallos de la contraseña del flete; por omisión el del proceso (lo
    *  comparten el puerto local y el del puente). */
   fallosDeFlete?: FallosDeFlete;
+  /** Fallos del inicio de sesión (por quien llama y por usuario). */
+  fallosDeSesion?: FallosDeFlete;
   /** GET /erp/salud-escritura (bridge/pool-firme.ts); ausente = 503 sin SQL. */
   saludEscritura?: () => Promise<{ status: number; cuerpo: unknown }>;
 }
@@ -136,6 +138,9 @@ export function ipDelCliente(
 
 /** Compartido por los dos puertos: probar en uno no reinicia la cuenta del otro. */
 const FALLOS_DE_FLETE = new FallosDeFlete();
+/* El ERP no bloquea por intentos y sus contraseñas son de 1 a 8 caracteres:
+ * el tope lo pone el bridge. 8 fallos por tablet o 20 por usuario en 15 min. */
+const FALLOS_DE_SESION = new FallosDeFlete(8, 20);
 
 /** El informe de negocio (bridge/consultas-ventas.ts): agregados de años sobre el
  *  SQL que atiende a las sucursales. Siempre con llave `ventas:leer`, aunque
@@ -551,6 +556,66 @@ export function crearServidor(
           () => enviar({ status: 500, cuerpo: { error: "Error interno del bridge" }, aviso: null }),
         );
         console.log("[bridge] POST /erp/autorizar-flete");
+      });
+      return;
+    }
+    /* INICIO DE SESIÓN (2026-12-07). Como el flete: POST para que la contraseña
+     * no quede en la URL; no escribe en el ERP, sólo lee y compara. En el log
+     * va la ruta y el resultado, nunca el usuario ni la contraseña. */
+    if (req.method === "POST" && (req.url ?? "").replace(/\/+$/, "") === "/erp/iniciar-sesion") {
+      let cuerpo = "";
+      req.on("data", (c: Buffer) => {
+        if (cuerpo.length < 512) cuerpo += c.toString("utf8");
+      });
+      req.on("end", () => {
+        let d: { usuario?: unknown; contrasena?: unknown; sucursal?: unknown } = {};
+        try {
+          d = JSON.parse(cuerpo || "{}");
+        } catch {
+          /* cuerpo inválido → 400 abajo */
+        }
+        const usuario = String(d.usuario ?? "")
+          .trim()
+          .slice(0, 32);
+        const fallos = op.fallosDeSesion ?? FALLOS_DE_SESION;
+        if (!fallos.permitir(ip, usuario)) {
+          console.warn(`[bridge] POST /erp/iniciar-sesion 429 (demasiados intentos) ${ip}`);
+          res.setHeader("Retry-After", "900");
+          enviar({
+            status: 429,
+            cuerpo: {
+              error: "Demasiados intentos equivocados. Espera 15 minutos antes de volver a probar.",
+            },
+            aviso: null,
+          });
+          return;
+        }
+        servicio
+          .iniciarSesion({
+            usuario,
+            contrasena: String(d.contrasena ?? ""),
+            sucursal: String(d.sucursal ?? "").slice(0, 32),
+          })
+          .then(
+            (s) => {
+              const sb = s.cuerpo as { ok?: unknown; motivo?: unknown } | null;
+              if (s.status === 200 && s.aviso !== "simulado" && typeof sb?.ok === "boolean") {
+                /* Sólo la contraseña equivocada cuenta como fallo; con la
+                 * contraseña buena (aunque falte elegir sucursal) se limpia. */
+                const acerto = sb.ok || sb.motivo !== "credenciales";
+                fallos.anotar(ip, usuario, acerto);
+                if (!acerto) console.warn(`[bridge] iniciar-sesion: fallo desde ${ip}`);
+              }
+              enviar(s);
+            },
+            (e: unknown) => {
+              console.error(
+                `[bridge] iniciar-sesion: ${sanearMensaje(e instanceof Error ? e.message : String(e), cfg.sql)}`,
+              );
+              enviar({ status: 500, cuerpo: { error: "Error interno del bridge" }, aviso: null });
+            },
+          );
+        console.log("[bridge] POST /erp/iniciar-sesion");
       });
       return;
     }

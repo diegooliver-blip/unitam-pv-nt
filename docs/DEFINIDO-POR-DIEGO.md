@@ -3423,3 +3423,34 @@ perfectamente alineado». Donde esto contradice una decisión anterior de esta l
 - **Siguen como estaban, por decidir con Diego** (la bitácora las deja «confirmar con Diego»): fecha de entrega de
   6 días hábiles + 5 de temporada también sin bordado; sin inicio de sesión (JBARRIOS fijo); capturar a mano lo
   que se toma de tienda (REV-1); base de datos propia del servidor.
+
+## 2026-12-07 · Inicio de sesión (sustituye «sin login», 2026-10-07 y 2026-10-08)
+
+Orden de Diego (2026-12-07): «vamos a integrar la parte del inicio de sesión… antes de la página principal… del
+lado izquierdo quiero el logo de unitam en grande, abarcando todo el alto de la pantalla y hasta la mitad de
+ancho… del otro lado, el acceso para cada usuario… USUARIO, CONTRASEÑA y SUCURSAL… por default quiero que salga
+puesta la sucursal de pruebas… una mini lista desplegable si gustan cambiar… se quite lo hardcodeado… identificar
+a la persona con la que está trabajando… con TODO personalizado para ese usuario».
+
+- **La primera pantalla es el acceso.** Nada del pedido se monta sin sesión (`CompuertaDeSesion` en
+  `routes/index.tsx`). Mitad izquierda: la marca a toda la altura. Mitad derecha: Usuario, Contraseña, Sucursal y
+  «Entrar». Quedan fuera de la compuerta `/subir/…` (celular del cliente), `/logotipo` y `/api/*`.
+- **Usuario y contraseña son los del punto de venta** (`pvCatUsuarios`). Los valida el bridge
+  (`POST /erp/iniciar-sesion`, `bridge/sesion.ts`): la contraseña viaja una vez, se compara ahí y no se guarda en la
+  tablet ni se registra. Usuario dado de baja (`status ≠ 'S'`) no entra. Sin ERP no entra nadie.
+- **La sucursal sale puesta en PRUEBAS**; la lista son las sucursales del usuario en el ERP
+  (`spu_pvCatSucursal_Usuario_Lkp`) y sólo se muestra con la contraseña correcta. Quien tiene una sola y no es
+  PRUEBAS entra a la suya.
+- **Quien atiende es quien inició sesión**: agente, `qgenera`, `@pCve_Usuario`, `susuario` y `Usuario` del contorno
+  salen de la sesión (`src/lib/erp/identidad.ts`). Sustituye «Quién atiende es SIEMPRE JBARRIOS» (2026-10-05/06).
+  `AGENTE_FIJO` queda sólo como respaldo donde no hay sesión (bridge, servidor, batería de reglas).
+- **Personalizado:** saludo con su nombre y sucursal arriba de la pregunta de la bienvenida (una línea chica; no es
+  el logo grande ni el «¿Quién atiende?» que se quitaron); en el pie, «Atiende <usuario>» abre su nombre, puesto y
+  perfil con «Cerrar sesión», y «Sucursal» ofrece sólo las suyas.
+- **La sesión dura 12 horas** en la tablet y sobrevive a «Siguiente cliente». Cerrar sesión no borra el pedido a medias.
+- **NO cambia** (sigue bloqueado): todo lo que se ESCRIBE en el NT va a la cuenta PRUEBAS y las existencias se
+  consultan en NORTE (2026-10-06); el bridge sigue rechazando otra sucursal. La sucursal de la sesión es la de la
+  tablet (encabezado, hoja, PDF), no el destino del envío.
+- **El bridge no ejecuta `spu_Login_Sel`** (el login del NT): ese SP escribe en `IngresoSistema` y la plataforma
+  sólo lee el ERP (regla del 2026-12-05). Lee lo mismo con SELECT. Que la plataforma deje rastro de ingreso queda
+  por decidir con Diego y Sistemas.

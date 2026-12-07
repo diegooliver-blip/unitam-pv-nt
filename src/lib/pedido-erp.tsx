@@ -41,7 +41,7 @@ import type { ErrorLevantar, PedidoLevantado } from "@/server/pedidos/contrato";
 import { levantarPedido } from "@/server/pedidos/levantar";
 import { leerAgente, leerSucursal, guardarSucursal, type TamanoBordado } from "@/lib/bordado";
 import type { AvisoConfirmado, AvisoRegistrable } from "@/lib/avisos-prenda/registro";
-import { AGENTE_FIJO } from "@/lib/erp/hardcodes";
+import { agenteDeLaSesion } from "@/lib/erp/identidad";
 import {
   eleccionInicialDe,
   marcarBordadoEn,
@@ -360,7 +360,7 @@ const ENCABEZADO_INICIAL: Encabezado = {
   correo: "",
   telefono: "",
   ordenCompra: "",
-  agente: AGENTE_FIJO,
+  agente: agenteDeLaSesion(),
   sucursal: "PRUEBAS",
   lista: "MENUDEO",
   condicionPago: "CONTADO",
@@ -434,7 +434,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setEnc((e) => ({
       ...e,
       sucursal: leerSucursal(e.sucursal),
-      agente: AGENTE_FIJO,
+      agente: agenteDeLaSesion(),
     }));
   }, []);
   const [opciones, setOpciones] = useState<Opciones>(OPCIONES_INICIALES);
@@ -521,7 +521,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setEnc((e) => {
       if (p.sucursal && p.sucursal !== e.sucursal) guardarSucursal(p.sucursal);
       /* Quién atiende es SIEMPRE AGENTE_FIJO (DEFINIDO-POR-DIEGO): no se cambia. */
-      return { ...e, ...p, agente: AGENTE_FIJO };
+      return { ...e, ...p, agente: agenteDeLaSesion() };
     });
   }, []);
 
@@ -1348,7 +1348,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
       return false;
     }
     cancelarBorradorPendiente();
-    setEnc({ ...b.encabezado, agente: AGENTE_FIJO });
+    setEnc({ ...b.encabezado, agente: agenteDeLaSesion() });
     setOpciones(b.opciones);
     setPartidas(b.partidas);
     setDigitalizaciones(b.digitalizaciones ?? []);
@@ -1421,7 +1421,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     const r = leerPorEnviar();
     if (!r) return;
     const p = r.pedido;
-    setEnc({ ...p.encabezado, agente: AGENTE_FIJO });
+    setEnc({ ...p.encabezado, agente: agenteDeLaSesion() });
     setOpciones(p.opciones);
     setPartidas(p.partidas);
     setDigitalizaciones(p.digitalizaciones ?? []);
@@ -1437,7 +1437,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const reiniciar = useCallback(() => {
-    setEnc((e) => ({ ...ENCABEZADO_INICIAL, sucursal: e.sucursal, agente: AGENTE_FIJO }));
+    setEnc((e) => ({ ...ENCABEZADO_INICIAL, sucursal: e.sucursal, agente: agenteDeLaSesion() }));
     setOpciones(OPCIONES_INICIALES);
     setPartidas([]);
     sustituciones.current.clear();

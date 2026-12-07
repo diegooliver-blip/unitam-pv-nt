@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, CopyCheck, Layers, Pencil, Search, TriangleAlert } from "lucide-react";
 import type { Eleccion, Partida } from "@/lib/calculo";
-import { AGENTE_FIJO } from "@/lib/erp/hardcodes";
+import { agenteDeLaSesion } from "@/lib/erp/identidad";
 import {
   contextoDe,
   estadoDeConfirmacion,
@@ -400,7 +400,7 @@ export function TelasDeMuestra() {
     for (const [llave, t] of Object.entries(propuestas)) guardar(llave, t);
     setEncabezado({
       confirmacionTelas: {
-        quien: AGENTE_FIJO,
+        quien: agenteDeLaSesion(),
         en: new Date().toISOString(),
         huella: huellaDeTelas(partidas, propuestas),
       },

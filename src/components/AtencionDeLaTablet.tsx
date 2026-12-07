@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { usePedido } from "@/lib/pedido-erp";
 import { SUCURSALES } from "@/lib/datos-reales";
-import { QUIEN_ATIENDE, SUCURSALES_DEL_PILOTO } from "@/lib/erp/hardcodes";
+import { SUCURSALES_DEL_PILOTO } from "@/lib/erp/hardcodes";
+import { cambiarSucursalDeSesion, cerrarSesion, nombreParaMostrar, useSesion } from "@/lib/sesion";
 import { listaInicialDelCliente, listasDelCliente } from "@/lib/erp/listas-del-cliente";
 
 /* QUIÉN ATIENDE Y EN QUÉ SUCURSAL · tocables desde cualquier pantalla.
@@ -19,34 +20,52 @@ import { listaInicialDelCliente, listasDelCliente } from "@/lib/erp/listas-del-c
 
 const SUCURSALES_OFRECIDAS = SUCURSALES.filter((s) => SUCURSALES_DEL_PILOTO.includes(s.clave));
 
-/** Los usuarios del piloto como chips: un toque y queda puesto. */
-export function OpcionesQuienAtiende({ onElegido }: { onElegido?: () => void }) {
-  const { encabezado: e, setEncabezado } = usePedido();
+/** QUIÉN ATIENDE = QUIEN INICIÓ SESIÓN (2026-12-07). Ya no se elige de una
+ *  lista: es la persona que el ERP validó. Aquí se ve quién es, con su puesto
+ *  y su perfil, y se cierra la sesión para que entre otra persona. El pedido a
+ *  medias no se pierde: queda guardado en la tablet. */
+export function TarjetaDeQuienAtiende({ onElegido }: { onElegido?: () => void }) {
+  const { encabezado: e } = usePedido();
+  const sesion = useSesion();
+  if (!sesion) return <span className="text-sm">{e.agente || "Sin sesión"}</span>;
+  const u = sesion.usuario;
   return (
-    <span role="group" aria-label="Quién atiende" className="flex flex-wrap gap-1.5">
-      {QUIEN_ATIENDE.map((u) => (
-        <button
-          key={u}
-          type="button"
-          onClick={() => {
-            setEncabezado({ agente: u });
-            onElegido?.();
-          }}
-          aria-pressed={e.agente === u}
-          className="tela-chip text-sm"
-        >
-          {u}
-        </button>
-      ))}
+    <span className="grid gap-2" data-testid="tarjeta-quien-atiende">
+      <span className="grid gap-0.5 text-sm">
+        <strong>{nombreParaMostrar(u.nombre)}</strong>
+        <span>
+          Usuario {u.clave}
+          {u.nombrePuesto ? ` · ${nombreParaMostrar(u.nombrePuesto)}` : ""}
+        </span>
+        {u.perfil && <span>Perfil {nombreParaMostrar(u.perfil)}</span>}
+      </span>
+      <button
+        type="button"
+        data-testid="cerrar-sesion"
+        onClick={() => {
+          onElegido?.();
+          cerrarSesion();
+        }}
+        className="tela-chip text-sm"
+      >
+        Cerrar sesión
+      </button>
     </span>
   );
 }
 
 function OpcionesSucursal({ onElegido }: { onElegido?: () => void }) {
   const { encabezado: e, setEncabezado } = usePedido();
+  const sesion = useSesion();
+  /* Las sucursales son las del usuario en el ERP
+   * (`spu_pvCatSucursal_Usuario_Lkp`); sin sesión, las del piloto. */
+  const ofrecidas: { clave: string; serie: string }[] = sesion
+    ? sesion.sucursales
+    : SUCURSALES_OFRECIDAS.map((s) => ({ clave: s.clave, serie: s.serie }));
   /* Cambiar de sucursal cambia lo que el ERP permite (PLATINO): mismo
    * recálculo que `Paso1Cliente.cambiarSucursal`. */
   function cambiar(sucursal: string) {
+    if (sesion && !cambiarSucursalDeSesion(sucursal)) return;
     if (!e.listasHabilitadas) setEncabezado({ sucursal });
     else {
       /* Las listas ya no dependen de la sucursal del pedido (2026-10-14). */
@@ -59,9 +78,29 @@ function OpcionesSucursal({ onElegido }: { onElegido?: () => void }) {
     }
     onElegido?.();
   }
+  /* Quien entra a decenas de sucursales (supervisión, sistemas) no cabe en
+   * chips: lista desplegable. */
+  if (ofrecidas.length > 6)
+    return (
+      <select
+        aria-label="Sucursal de esta tablet"
+        value={e.sucursal}
+        onChange={(ev) => cambiar(ev.target.value)}
+        className="tela-chip text-sm"
+      >
+        {!ofrecidas.some((s) => s.clave === e.sucursal) && (
+          <option value={e.sucursal}>{e.sucursal}</option>
+        )}
+        {ofrecidas.map((s) => (
+          <option key={s.clave} value={s.clave}>
+            {s.clave} · serie {s.serie}
+          </option>
+        ))}
+      </select>
+    );
   return (
     <span role="group" aria-label="Sucursal de esta tablet" className="flex flex-wrap gap-1.5">
-      {SUCURSALES_OFRECIDAS.map((s) => (
+      {ofrecidas.map((s) => (
         <button
           key={s.clave}
           type="button"
@@ -188,7 +227,7 @@ export function AtencionEnElPie() {
         falta={!agente}
         texto={agente ? `Atiende ${agente}` : "Quién atiende · sin capturar"}
       >
-        {(cerrar) => <OpcionesQuienAtiende onElegido={cerrar} />}
+        {(cerrar) => <TarjetaDeQuienAtiende onElegido={cerrar} />}
       </ChipDelPie>
       <RelojDelPedido />
     </span>
