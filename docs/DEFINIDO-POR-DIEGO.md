@@ -3465,3 +3465,15 @@ a la persona con la que está trabajando… con TODO personalizado para ese usua
 - **Movimiento al cambiar de pantalla** (Diego: «cuando vaya pasando de pantalla, se apliquen animaciones de
   movimiento»): al entrar, un telón navy-azul saluda «Hola, <nombre>» y sube para dejar ver la plataforma; el
   acceso entra escalonado. Con movimiento reducido no hay telones.
+- **La sucursal se pone sola; ya no sale fija en PRUEBAS** (Diego, 2026-12-07, tras entrar el gerente de Sistemas:
+  «ya no debería estar hardcodeado… se debería actualizar automáticamente la sucursal con tal de poner el usuario y
+  contraseña»). Sustituye «la sucursal sale puesta en PRUEBAS» de este mismo día. Al escribir usuario y contraseña
+  el desplegable se llena con las sucursales de esa persona y queda elegida la suya: la única si tiene una; si tiene
+  varias, donde capturó su último pedido (6 meses), si no MATRIZ, si no la primera de su lista (el ERP no guarda
+  una sucursal principal por usuario). Si la cambia a mano, la tablet recuerda esa para ese usuario.
+  **Sigue sin cambiar:** lo que se escribe en el NT va a PRUEBAS.
+- **«Cerrar sesión» a la vista** en el encabezado, junto a «Pedido» (Diego: «una vez que entre, ya no me deja
+  regresar o cerrar sesión»). Con pedido a medias pregunta antes; el pedido queda guardado.
+- **El acceso sin lema y con el título chico** (Diego: «quita lo de CADA PEDIDO, BIEN COSIDO, y el texto de INICIAR
+  SESIÓN hazlo más chiquito, parece que está compitiendo con el logo»). En la mitad derecha manda el logotipo. El
+  botón ya no dice «Validando con el ERP…».

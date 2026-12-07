@@ -66,6 +66,39 @@ LEFT JOIN pvuUsuariosOpciones uo ON uo.cve_usuario = @usuario AND uo.IdOpcion = 
 WHERE COALESCE(uo.Permitir, CASE WHEN gop.IdOpcion IS NULL THEN 0 ELSE 1 END) = 1
 ORDER BY o.Codigo`;
 
+/* LA SUCURSAL QUE SE PONE SOLA (Diego, 2026-12-07: «ya no debería estar
+ * hardcodeado… se debería actualizar automáticamente la sucursal con tal de
+ * poner el usuario y contraseña»).
+ *
+ * El ERP NO guarda «la sucursal de un usuario»: `pvCatUsu_Suc` es sólo la
+ * lista de las que puede abrir, sin marca de principal (medido 2026-12-07).
+ * Con una sola (723 de 885 activos) no hay nada que decidir. Para los 153 que
+ * tienen varias se usa lo que el ERP sí sabe, en este orden:
+ *   1. la sucursal donde capturó su pedido más reciente (últimos 6 meses,
+ *      `pvpedidos.qgenera`): es donde de verdad trabaja;
+ *   2. MATRIZ, si es suya (137 de esos 153 la tienen: corporativo, sistemas,
+ *      supervisión, que no capturan pedidos);
+ *   3. la primera de su lista, que es la que el combo del NT enseña arriba.
+ * Es una propuesta: en pantalla se puede cambiar por cualquiera de las suyas. */
+const SQL_ULTIMA_SUCURSAL = `
+SELECT TOP (1) p.cve_sucursal
+FROM pvpedidos p
+WHERE p.qgenera = @usuario AND p.fechagen >= DATEADD(MONTH, -6, GETDATE())
+ORDER BY p.fechagen DESC`;
+
+export const SUCURSAL_CORPORATIVA = "MATRIZ";
+
+export function sucursalSugerida(
+  sucursales: readonly SucursalDeSesion[],
+  ultimaConPedido: string | null,
+): string {
+  const tiene = (c: string | null) => !!c && sucursales.some((s) => s.clave === c);
+  if (sucursales.length <= 1) return sucursales[0]?.clave ?? "";
+  if (tiene(ultimaConPedido)) return ultimaConPedido as string;
+  if (tiene(SUCURSAL_CORPORATIVA)) return SUCURSAL_CORPORATIVA;
+  return sucursales[0]?.clave ?? "";
+}
+
 export type SucursalDeSesion = {
   clave: string;
   nombre: string;
@@ -102,7 +135,7 @@ export type RespuestaDeSesion =
       permisos: string[];
     }
   | { ok: false; motivo: "credenciales" | "baja" | "sin_sucursales" }
-  | { ok: false; motivo: "sucursal"; sucursales: SucursalDeSesion[] };
+  | { ok: false; motivo: "sucursal"; sucursales: SucursalDeSesion[]; sugerida: string };
 
 const txt = (v: unknown) => (v == null ? "" : String(v)).trim();
 const clave = (v: unknown) => txt(v).toUpperCase();
@@ -189,7 +222,27 @@ export async function iniciarSesion(
   if (sucursales.length === 0) return { ok: false, motivo: "sin_sucursales" };
   const pedida = clave(d.sucursal);
   const sucursal = sucursales.find((s) => s.clave === pedida);
-  if (!sucursal) return { ok: false, motivo: "sucursal", sucursales };
+  if (!sucursal) {
+    /* Aún no hay sucursal (o la pedida no es suya): se le dan las suyas y la
+     * que le toca. Si la consulta de pedidos falla, la propuesta sale sin ella. */
+    let ultima: string | null = null;
+    if (sucursales.length > 1) {
+      try {
+        const [p] = await acceso.consultar(
+          consulta("sesion_ultima_sucursal", SQL_ULTIMA_SUCURSAL, canonico),
+        );
+        ultima = p ? clave(p["cve_sucursal"]) : null;
+      } catch {
+        ultima = null;
+      }
+    }
+    return {
+      ok: false,
+      motivo: "sucursal",
+      sucursales,
+      sugerida: sucursalSugerida(sucursales, ultima),
+    };
+  }
 
   const permisos = (await acceso.consultar(consulta("sesion_permisos", SQL_PERMISOS, canonico)))
     .map((f) => txt(f["codigo"]))

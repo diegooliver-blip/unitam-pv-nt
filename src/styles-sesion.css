@@ -147,13 +147,15 @@
 }
 .acceso__titulos {
   display: grid;
-  gap: 8px;
+  gap: 4px;
   margin-bottom: 4px;
   text-align: center;
 }
+/* Chico a propósito: en esta mitad manda el logotipo (Diego, 2026-12-07:
+ * «parece que está compitiendo con el logo de unitam»). */
 .acceso__titulo {
-  font: 600 clamp(2.1rem, 3.3vw, 3rem) / 1 var(--tela-letra-pregunta);
-  letter-spacing: -0.035em;
+  font: 600 1.125rem/1.2 var(--tela-letra-trabajo);
+  letter-spacing: 0.01em;
   color: var(--acceso-navy);
 }
 .acceso__ayuda,
@@ -161,7 +163,7 @@
   color: var(--tela-texto-2);
 }
 .acceso__ayuda {
-  font-size: 1.0625rem;
+  font-size: 0.9375rem;
 }
 .acceso__nota {
   font-size: 0.8125rem;
@@ -244,6 +246,11 @@
 }
 .acceso__select {
   cursor: pointer;
+}
+.acceso__select:disabled {
+  cursor: default;
+  color: var(--tela-texto-2);
+  opacity: 1;
 }
 .acceso__aviso:empty {
   display: none;

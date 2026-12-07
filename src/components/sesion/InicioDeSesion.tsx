@@ -3,7 +3,6 @@ import { ArrowRight, Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { MarcaUnitam } from "@/components/MarcaUnitam";
 import { Aviso } from "@/components/ficha/Aviso";
 import { bridge, type RespuestaDeInicio } from "@/lib/erp/bridge-cliente";
-import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
 import {
   abrirSesion,
   nombreParaMostrar,
@@ -19,19 +18,25 @@ import {
  * la derecha la marca arriba y el acceso (rediseño del 2026-12-07, mismo día:
  * «más color, más vividez, más minimalista… ultra high end»).
  *
- * LA SUCURSAL sale puesta en PRUEBAS (orden de Diego). La lista real es la del
- * usuario en el ERP (`spu_pvCatSucursal_Usuario_Lkp`) y sólo se conoce cuando
- * la contraseña ya fue correcta: el bridge no le dice a nadie a qué sucursales
- * entra un usuario sin su contraseña. Por eso:
- *   · al abrir el desplegable con usuario y contraseña ya tecleados, se piden;
- *   · si PRUEBAS no es suya y sólo tiene una, entra a la suya sin preguntar
- *     (lo normal en mostrador: 8 de cada 10 usuarios tienen una sola);
- *   · si tiene varias y PRUEBAS no está, se le pide elegir.
+ * LA SUCURSAL SE PONE SOLA (Diego, 2026-12-07; antes salía fija en PRUEBAS).
+ * Al escribir usuario y contraseña el ERP contesta las sucursales de esa
+ * persona y cuál le toca; el desplegable deja cambiarla por otra de las suyas.
+ * Sin contraseña correcta el bridge no le dice a nadie a qué sucursales entra
+ * un usuario.
  *
  * SIN ERP NO SE ENTRA: no hay con qué validar a nadie y no se inventa un
  * acceso. Se dice tal cual. */
 
 const ULTIMO_USUARIO = "unitam:ultimo-usuario";
+/** La sucursal que esa persona eligió A MANO en esta tablet (por usuario). */
+const SUCURSAL_ELEGIDA = "unitam:sucursal-de:";
+function leerSucursalElegida(usuario: string): string | null {
+  try {
+    return localStorage.getItem(SUCURSAL_ELEGIDA + usuario.trim().toUpperCase());
+  } catch {
+    return null;
+  }
+}
 
 const MENSAJES: Record<Exclude<RespuestaDeInicio, { ok: true }>["motivo"], string> = {
   credenciales: "Usuario o contraseña incorrectos. Son los mismos del punto de venta.",
@@ -54,7 +59,8 @@ function leerUltimoUsuario(): string {
 export function InicioDeSesion({ revelado = true }: { revelado?: boolean }) {
   const [usuario, setUsuario] = useState("");
   const [contrasena, setContrasena] = useState("");
-  const [sucursal, setSucursal] = useState<string>(SUCURSAL_DEL_ENVIO);
+  /** "" = todavía no se sabe: se pone sola con el usuario y la contraseña. */
+  const [sucursal, setSucursal] = useState<string>("");
   /** null = todavía no se conocen las del usuario. */
   const [sucursales, setSucursales] = useState<SucursalDeSesion[] | null>(null);
   const [ver, setVer] = useState(false);
@@ -62,8 +68,11 @@ export function InicioDeSesion({ revelado = true }: { revelado?: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const campoContrasena = useRef<HTMLInputElement>(null);
   const campoUsuario = useRef<HTMLInputElement>(null);
-  /* Candado inmediato: abrir el desplegable dispara foco y puntero a la vez. */
+  /* Candado inmediato: salir del campo y dar Enter disparan a la vez. */
   const enCurso = useRef(false);
+  /** La cambió a mano en el desplegable: esa se recuerda para la próxima. */
+  const eligioAMano = useRef(false);
+  const quiereEntrar = useRef(false);
 
   /* La tablet recuerda quién entró la última vez (sólo el usuario). */
   useEffect(() => {
@@ -74,19 +83,22 @@ export function InicioDeSesion({ revelado = true }: { revelado?: boolean }) {
     } else campoUsuario.current?.focus();
   }, []);
 
-  /** Cambiar usuario o contraseña invalida la lista de sucursales leída. */
+  /** Cambiar usuario o contraseña invalida la sucursal y la lista leídas. */
   function alTeclear(cambio: () => void) {
     cambio();
     setError(null);
     if (sucursales) {
       setSucursales(null);
-      setSucursal(SUCURSAL_DEL_ENVIO);
+      setSucursal("");
+      eligioAMano.current = false;
     }
   }
 
   function entrar(r: Extract<RespuestaDeInicio, { ok: true }>) {
     try {
       localStorage.setItem(ULTIMO_USUARIO, r.usuario.clave);
+      if (eligioAMano.current)
+        localStorage.setItem(SUCURSAL_ELEGIDA + r.usuario.clave, r.sucursal.clave);
     } catch {
       /* sin almacenamiento: la próxima vez se teclea */
     }
@@ -98,37 +110,44 @@ export function InicioDeSesion({ revelado = true }: { revelado?: boolean }) {
     });
   }
 
-  async function pedir(suc: string): Promise<void> {
-    if (enCurso.current) return;
+  /** LA SUCURSAL SE PONE SOLA. Con usuario y contraseña el ERP contesta las
+   *  sucursales de esa persona y cuál le toca (`bridge/sesion.ts`,
+   *  `sucursalSugerida`); si en esta tablet ya había elegido otra a mano, gana
+   *  esa. `entrar` = además de ponerla, inicia la sesión con ella. */
+  async function pedir(modo: "consultar" | "entrar"): Promise<void> {
+    if (enCurso.current) {
+      /* Tocó «Entrar» mientras la sucursal se estaba poniendo sola (salir del
+       * campo y tocar el botón son el mismo gesto): se entra al terminar. */
+      if (modo === "entrar") quiereEntrar.current = true;
+      return;
+    }
     enCurso.current = true;
     setOcupado(true);
     setError(null);
+    const u = usuario.trim();
     try {
-      let r = await bridge.iniciarSesion({ usuario: usuario.trim(), contrasena, sucursal: suc });
-      if (!r.ok && r.motivo === "sucursal" && r.sucursales) {
+      let elegida = sucursales ? sucursal : "";
+      if (!elegida) {
+        const r = await bridge.iniciarSesion({ usuario: u, contrasena, sucursal: "" });
+        if (r.ok) return entrar(r);
+        if (r.motivo !== "sucursal" || !r.sucursales?.length) return setError(MENSAJES[r.motivo]);
         const suyas = r.sucursales;
+        const esSuya = (c: string | null | undefined) => !!c && suyas.some((s) => s.clave === c);
+        const recordada = leerSucursalElegida(u);
+        elegida = esSuya(recordada)
+          ? (recordada as string)
+          : esSuya(r.sugerida)
+            ? (r.sugerida as string)
+            : (suyas[0]?.clave ?? "");
         setSucursales(suyas);
-        const [unica] = suyas;
-        if (suyas.length === 1 && unica && suc !== "") {
-          /* Una sola sucursal: es la suya, entra a ella. */
-          setSucursal(unica.clave);
-          r = await bridge.iniciarSesion({
-            usuario: usuario.trim(),
-            contrasena,
-            sucursal: unica.clave,
-          });
-        } else {
-          const conservar = suyas.some((s) => s.clave === sucursal);
-          if (!conservar && suyas[0]) setSucursal(suyas[0].clave);
-          /* `suc` vacía = sólo se pidió la lista: no es un error. */
-          if (suc !== "")
-            setError(`No tienes acceso a ${suc}. Elige tu sucursal de la lista y vuelve a entrar.`);
-          return;
-        }
+        setSucursal(elegida);
       }
+      if (modo === "consultar" && !quiereEntrar.current) return;
+      const r = await bridge.iniciarSesion({ usuario: u, contrasena, sucursal: elegida });
       if (r.ok) entrar(r);
       else setError(MENSAJES[r.motivo]);
     } finally {
+      quiereEntrar.current = false;
       enCurso.current = false;
       setOcupado(false);
     }
@@ -140,14 +159,10 @@ export function InicioDeSesion({ revelado = true }: { revelado?: boolean }) {
       setError("Escribe tu usuario y tu contraseña.");
       return;
     }
-    void pedir(sucursal);
+    void pedir("entrar");
   }
 
   const listos = usuario.trim() !== "" && contrasena !== "";
-  const opciones: Pick<SucursalDeSesion, "clave" | "nombre">[] = sucursales ?? [
-    { clave: sucursal, nombre: sucursal },
-  ];
-
   return (
     <div
       className="tela-mundo acceso"
@@ -173,9 +188,6 @@ export function InicioDeSesion({ revelado = true }: { revelado?: boolean }) {
           <span className="acceso__punto" />
           Punto de venta
         </span>
-        <p className="acceso__lema">
-          <span>Cada pedido,</span> <span>bien</span> <span>cosido.</span>
-        </p>
       </aside>
       <main className="acceso__panel">
         <span className="acceso__luz acceso__luz--a" aria-hidden="true" />
@@ -214,6 +226,15 @@ export function InicioDeSesion({ revelado = true }: { revelado?: boolean }) {
                 className="tela-campo"
                 value={contrasena}
                 onChange={(ev) => alTeclear(() => setContrasena(ev.target.value))}
+                /* Al terminar de escribirla, la sucursal se pone sola. */
+                onBlur={(ev) => {
+                  /* Si el foco se va al botón «Entrar», ese toque ya hace las
+                   * dos cosas: consultar aquí cambiaba la pantalla debajo del
+                   * dedo y el toque se perdía. */
+                  const destino = ev.relatedTarget as HTMLElement | null;
+                  if (destino?.closest(".acceso__entrar")) return;
+                  if (listos && !sucursales) void pedir("consultar");
+                }}
                 autoComplete="current-password"
                 autoCapitalize="off"
                 autoCorrect="off"
@@ -243,19 +264,15 @@ export function InicioDeSesion({ revelado = true }: { revelado?: boolean }) {
               name="sucursal"
               className="tela-campo acceso__select"
               value={sucursal}
+              disabled={!sucursales}
               onChange={(ev) => {
                 setSucursal(ev.target.value);
+                eligioAMano.current = true;
                 setError(null);
               }}
-              /* Al abrirlo con usuario y contraseña listos se piden SUS sucursales. */
-              onPointerDown={() => {
-                if (!sucursales && listos) void pedir("");
-              }}
-              onFocus={() => {
-                if (!sucursales && listos) void pedir("");
-              }}
             >
-              {opciones.map((s) => (
+              {!sucursales && <option value="">Se pone sola con tu usuario</option>}
+              {sucursales?.map((s) => (
                 <option key={s.clave} value={s.clave}>
                   {s.nombre && s.nombre !== s.clave ? `${s.clave} · ${s.nombre}` : s.clave}
                 </option>
@@ -264,9 +281,9 @@ export function InicioDeSesion({ revelado = true }: { revelado?: boolean }) {
             <span className="acceso__nota">
               {sucursales
                 ? sucursales.length === 1
-                  ? "Es tu única sucursal en el ERP."
-                  : `Tienes ${sucursales.length} sucursales en el ERP.`
-                : "Para cambiarla, escribe primero tu usuario y contraseña."}
+                  ? "Es tu sucursal en el punto de venta."
+                  : `Puedes cambiarla por otra de tus ${sucursales.length} sucursales.`
+                : "Aparece al escribir tu usuario y contraseña."}
             </span>
           </label>
 
@@ -274,7 +291,7 @@ export function InicioDeSesion({ revelado = true }: { revelado?: boolean }) {
             {error && <Aviso tono="error">{error}</Aviso>}
           </div>
 
-          <button type="submit" className="acceso__entrar" disabled={ocupado}>
+          <button type="submit" className="acceso__entrar" aria-busy={ocupado}>
             <span>Entrar</span>
             {ocupado ? (
               <LoaderCircle aria-hidden className="size-5 animate-spin" />

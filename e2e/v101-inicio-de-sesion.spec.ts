@@ -10,7 +10,10 @@ test("sin sesión, la primera pantalla es el acceso y no la bienvenida", async (
   await esperarHidratado(page);
   await expect(page.getByTestId("inicio-de-sesion")).toBeVisible();
   await expect(page.getByRole("button", { name: /es la primera vez/i })).toHaveCount(0);
-  await expect(page.locator('select[name="sucursal"]')).toHaveValue("PRUEBAS");
+  /* La sucursal ya no sale fija en PRUEBAS: se pone sola con el usuario. */
+  await expect(page.locator('select[name="sucursal"]')).toHaveValue("");
+  await expect(page.locator('select[name="sucursal"]')).toBeDisabled();
+  await expect(page.getByText(/bien cosido/i)).toHaveCount(0);
 
   /* La marca: toda la altura, la mitad del ancho. */
   const vista = page.viewportSize()!;

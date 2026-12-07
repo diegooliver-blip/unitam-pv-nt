@@ -959,6 +959,10 @@
     {
       "fecha": "2026-12-07T20:30:00-06:00",
       "texto": "Dos defectos del inicio de sesión, reportados por Diego con un colaborador real. 1) No le daba acceso: el bridge comparaba la contraseña distinguiendo mayúsculas y el ERP no las distingue (872 de 885 están guardadas en mayúsculas); ahora la compara la base dentro del SELECT. 2) Se quedaba en el acceso tras validar: el almacenamiento del navegador estaba lleno de copias del ERP y la sesión no se podía guardar, en silencio; ahora se liberan copias hasta que quepa y, si no, la sesión vive en memoria. Reproducido antes y después llenando el almacenamiento. Se quitó la leyenda «Validando con el ERP…». El bridge registra hora y motivo de cada intento."
+    },
+    {
+      "fecha": "2026-12-07T21:30:00-06:00",
+      "texto": "La sucursal del acceso ya no sale fija en PRUEBAS: se pone sola con el usuario y la contraseña (única; si hay varias, donde capturó su último pedido en 6 meses, si no MATRIZ, si no la primera). El ERP no guarda sucursal principal por usuario: de 153 usuarios con varias, 137 tienen MATRIZ y 29 capturaron pedido en 6 meses. Botón «Cerrar sesión» a la vista en el encabezado. Se quitó el lema de la foto y se achicó «Inicia sesión». Lo que se escribe en el NT sigue yendo a PRUEBAS."
     }
   ]
 }

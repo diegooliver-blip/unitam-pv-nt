@@ -131,6 +131,8 @@ const RespuestaDeInicioDelBridge = z.discriminatedUnion("ok", [
     ok: z.literal(false),
     motivo: z.enum(["credenciales", "baja", "sin_sucursales", "sucursal"]),
     sucursales: z.array(SucursalDeSesionZ).max(200).optional(),
+    /** La sucursal que le toca (`bridge/sesion.ts`, `sucursalSugerida`). */
+    sugerida: z.string().max(15).optional(),
   }),
 ]);
 export type RespuestaDeInicio =

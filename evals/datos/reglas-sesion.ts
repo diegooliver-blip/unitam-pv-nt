@@ -5,6 +5,7 @@ import {
   adaptarSucursalesDeUsuario,
   iniciarSesion,
   mismaContrasena,
+  sucursalSugerida,
   type AccesoDeSesion,
 } from "../../bridge/sesion";
 import { revisarConsulta, type ConsultaSql } from "../../bridge/consultar-catalogo";
@@ -61,6 +62,8 @@ const SUCURSALES: Record<string, Record<string, unknown>[]> = {
   ],
   SOLA: [],
 };
+/** Dónde capturó cada quien su último pedido (pvpedidos.qgenera). */
+const ULTIMA: Record<string, string> = { ANA: "NORTE" };
 const consultas: ConsultaSql[] = [];
 const acceso: AccesoDeSesion = {
   consultar: async (c) => {
@@ -77,6 +80,8 @@ const acceso: AccesoDeSesion = {
       const igual = (x: string) => x.replace(/ +$/, "").toUpperCase();
       return [{ ...resto, coincide: igual(String(secreto)) === igual(tecleada) ? 1 : 0 }];
     }
+    if (c.nombre === "sesion_ultima_sucursal")
+      return ULTIMA[u] ? [{ cve_sucursal: ULTIMA[u] }] : [];
     if (c.nombre === "sesion_permisos")
       return [{ codigo: "PEDIDOS" }, { codigo: "CLIENTES" }, { codigo: null }];
     return [];
@@ -151,6 +156,32 @@ void (async () => {
   ok(!lista.ok && lista.motivo === "sucursal", "sucursal vacía = sólo la lista");
   const sola = await iniciarSesion(acceso, { usuario: "SOLA", contrasena: "zz", sucursal: "" });
   ok(!sola.ok && sola.motivo === "sin_sucursales", "sin sucursales en el ERP no entra");
+
+  /* ── La sucursal que se pone sola ── */
+  const S = (c: string) => ({ clave: c, nombre: c, serie: "", almacen: "" });
+  ok(sucursalSugerida([S("CENTRO")], null) === "CENTRO", "una sola sucursal: esa");
+  ok(
+    sucursalSugerida([S("MATRIZ"), S("NORTE"), S("PRUEBAS")], "NORTE") === "NORTE",
+    "varias: donde capturó su último pedido",
+  );
+  ok(
+    sucursalSugerida([S("CENTRO"), S("MATRIZ"), S("PRUEBAS")], null) === "MATRIZ",
+    "varias y sin pedidos (corporativo): MATRIZ, no PRUEBAS",
+  );
+  ok(
+    sucursalSugerida([S("MATRIZ"), S("NORTE")], "TIJUANA") === "MATRIZ",
+    "un último pedido en una sucursal que ya no es suya no cuenta",
+  );
+  ok(
+    sucursalSugerida([S("CENTRO"), S("NORTE")], null) === "CENTRO",
+    "sin pedidos ni MATRIZ: la primera de su lista",
+  );
+  ok(sucursalSugerida([], null) === "", "sin sucursales no se propone nada");
+  ok(
+    !lista.ok && lista.motivo === "sucursal" && lista.sugerida === "NORTE",
+    "al consultar, el bridge dice cuál le toca (ANA capturó su último pedido en NORTE)",
+  );
+  ok(!mal.ok && !("sugerida" in mal), "sin la contraseña buena tampoco se dice cuál le toca");
 
   /* ── Las consultas: sólo lectura, con parámetros ── */
   ok(consultas.length > 0 && consultas.every((c) => /^\s*SELECT/i.test(c.texto)), "sólo SELECT");
