@@ -7,7 +7,12 @@ import {
   resumenDelReparto,
   tasaEsInferida,
 } from "@/lib/iva-frontera";
-import { tasaIvaDeSucursal } from "@/lib/erp/sucursales-del-erp";
+import {
+  SUCURSALES_IVA_16,
+  SUCURSALES_IVA_8,
+  cveIvaDeSucursal,
+  tasaIvaDeSucursal,
+} from "@/lib/erp/sucursales-del-erp";
 
 /* Qué sucursal cobra 8 % de IVA · `iva-frontera.ts`.
  *
@@ -71,12 +76,28 @@ console.log("\nLA TASA SALE DEL ERP (2026-10-05, a sabiendas)");
  * conocimiento/negocio/restricciones-sucursales.md. */
 comprobar("CABOS cobra 16 % (ERP: IVA16VENTAS)", tasaIvaDeSucursal("CABOS").tasa === IVA_NACIONAL);
 comprobar("FORTLAUDER cobra 16 % (ERP)", tasaIvaDeSucursal("FORTLAUDER").tasa === IVA_NACIONAL);
-/* Diego, 2026-10-06: 16 % FIJO para todas. El ERP sigue diciendo 8 % en
- * TIJUANA y TAPACHULA (tasaIvaDelErp), pero ya no decide el cobro. */
-comprobar("TIJUANA cobra 16 % fijo (Diego)", tasaIvaDeSucursal("TIJUANA").tasa === IVA_NACIONAL);
+/* Diego, 2026-12-07: cada sucursal cobra la tasa que el ERP le tiene (sustituye
+ * su orden del 2026-10-06 de 16 % fijo para todas). */
+comprobar("TIJUANA cobra 8 % (ERP)", tasaIvaDeSucursal("TIJUANA").tasa === IVA_FRONTERA);
 comprobar(
-  "TAPACHULA cobra 16 % fijo (Diego)",
-  tasaIvaDeSucursal("TAPACHULA").tasa === IVA_NACIONAL,
+  "TAPACHULA cobra 8 % (ERP: IVA08VENTAS SUR)",
+  tasaIvaDeSucursal("TAPACHULA").tasa === IVA_FRONTERA,
+);
+comprobar(
+  "las 11 del ERP al 8 %, y sólo esas",
+  Object.keys(SUCURSALES_IVA_8).length === 11 &&
+    Object.keys(SUCURSALES_IVA_8).every((s) => tasaIvaDeSucursal(s).tasa === IVA_FRONTERA) &&
+    SUCURSALES_IVA_16.every((s) => tasaIvaDeSucursal(s).tasa === IVA_NACIONAL),
+);
+comprobar(
+  "PRUEBAS cobra 16 % (ERP)",
+  tasaIvaDeSucursal("PRUEBAS").tasa === IVA_NACIONAL && !tasaIvaDeSucursal("PRUEBAS").inferida,
+);
+comprobar(
+  "cve_iva sale de la sucursal: «8» en TIJUANA, «16» en PRUEBAS y NORTE",
+  cveIvaDeSucursal("TIJUANA") === "8" &&
+    cveIvaDeSucursal("PRUEBAS") === "16" &&
+    cveIvaDeSucursal("NORTE") === "16",
 );
 comprobar("EJERCITO cobra 16 % (ERP)", tasaIvaDeSucursal("EJERCITO").tasa === IVA_NACIONAL);
 comprobar("el piloto NORTE cobra 16 % (ERP)", tasaIvaDeSucursal("NORTE").tasa === IVA_NACIONAL);
@@ -94,14 +115,14 @@ for (const s of ["CABOS", "TIJUANA", "EJERCITO"]) {
 }
 const sinEsquema = avisoDeTasa("COATZA2");
 comprobar(
-  "COATZA2 (sin esquema en el ERP) ya no avisa: 16 % es orden, no inferencia",
-  !sinEsquema.inferida && sinEsquema.aviso === null,
+  "COATZA2 (sin esquema en el ERP) se declara: inferida, dudosa y con aviso",
+  sinEsquema.inferida && sinEsquema.dudosa && sinEsquema.aviso !== null,
 );
 comprobar("y cobra 16 % mientras se confirma", sinEsquema.tasa === IVA_NACIONAL);
 
 console.log("\nUna sucursal desconocida cae en 16 %, que es el caso general");
 comprobar("clave inventada cobra 16 %", tasaIvaDeSucursal("NO-EXISTE-ESTA").tasa === IVA_NACIONAL);
-comprobar("y no se avisa: 16 % fijo", avisoDeTasa("NO-EXISTE-ESTA").aviso === null);
+comprobar("y se avisa: no está en el ERP", avisoDeTasa("NO-EXISTE-ESTA").aviso !== null);
 
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
 process.exit(fallas === 0 ? 0 : 1);

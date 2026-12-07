@@ -47,7 +47,7 @@ export const PrecioDeTalla = z.object({
   lista: z.string(),
   /** MAX(UOMPRICE) de IV00108 para esa talla y lista. */
   sinIva: z.number().nonnegative(),
-  /** sinIva × (1 + IVA_FIJO), redondeado a centavos. */
+  /** sinIva × (1 + ivaAplicado), redondeado a centavos. */
   conIva: z.number().nonnegative(),
 });
 

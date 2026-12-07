@@ -411,6 +411,13 @@
           "estado": "hecho",
           "fecha": "2026-12-07",
           "detalle": "Primera pantalla: marca a media pantalla y acceso. El bridge valida contra pvCatUsuarios sólo con lectura (POST /erp/iniciar-sesion). Agente y qgenera salen de la sesión. Falta: que Diego entre con su contraseña real en producción y llevar el bridge nuevo al servidor IIS."
+        },
+        {
+          "id": "cuenta-real",
+          "titulo": "La cuenta manda: sucursal, existencias, vendedor e IVA de quien inició sesión; pedido firmado",
+          "estado": "en-curso",
+          "fecha": "2026-12-07",
+          "detalle": "Listo en plataforma y bridge. Falta que Sistemas instale Usp_InsPedidoPv v4.8 para que el pedido quede en la sucursal real; mientras, cae en PRUEBAS. Falta definir restricciones por perfil."
         }
       ]
     },
@@ -963,6 +970,10 @@
     {
       "fecha": "2026-12-07T21:30:00-06:00",
       "texto": "La sucursal del acceso ya no sale fija en PRUEBAS: se pone sola con el usuario y la contraseña (única; si hay varias, donde capturó su último pedido en 6 meses, si no MATRIZ, si no la primera). El ERP no guarda sucursal principal por usuario: de 153 usuarios con varias, 137 tienen MATRIZ y 29 capturaron pedido en 6 meses. Botón «Cerrar sesión» a la vista en el encabezado. Se quitó el lema de la foto y se achicó «Inicia sesión». Lo que se escribe en el NT sigue yendo a PRUEBAS."
+    },
+    {
+      "fecha": "2026-12-07T23:30:00-06:00",
+      "texto": "Todo real. Existencias, precios, clientes y listas se consultan en la sucursal de la cuenta. El pedido lleva la sesión firmada por el bridge (HMAC) y sólo se escribe si quien captura es quien inició sesión, está activo, tiene esa sucursal y el vendedor lo es de esa sucursal. IVA del ERP por sucursal (8 % en 11 fronterizas). Quien no es vendedor elige uno de su sucursal. La v4.8 de Usp_InsPedidoPv quedó escrita para Sistemas (hoy corre la v4.6, que fija PRUEBAS); mientras no se instale el pedido cae en PRUEBAS y el pie lo dice. Riesgo abierto: folio compartido con el escritorio en sucursales reales."
     }
   ]
 }

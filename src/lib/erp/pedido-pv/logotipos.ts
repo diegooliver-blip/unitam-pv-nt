@@ -4,8 +4,7 @@ import { cveColorDelErp } from "@/lib/catalogo-hilos";
 import { armarAltaDelLogotipo, cmDelErp, huella, type EntradaDelAlta } from "@/lib/alta-nt/armar";
 import { esPendiente, type Campo } from "@/lib/alta-nt/contrato";
 import { esTecnicaSinDigitalizacion, filaDeBorimp } from "@/lib/erp/codigo-digit";
-import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
-import { agenteDeLaSesion, usuarioDeLaSesion } from "@/lib/erp/identidad";
+import { agenteDeLaSesion, usuarioDeLaSesion, sucursalDelEnvio } from "@/lib/erp/identidad";
 import { llaveDeLogo } from "@/lib/erp/pedido-nt/armar";
 import type {
   EntradaPedidoPv,
@@ -386,7 +385,7 @@ export function seccionLogotipos(entrada: EntradaPedidoPv): Seccion<SeccionLogot
   return {
     datos: {
       general: {
-        cve_sucursal: SUCURSAL_DEL_ENVIO,
+        cve_sucursal: sucursalDelEnvio(),
         cve_cte,
         agente: agenteDeLaSesion(),
         qgenera: usuarioDeLaSesion(),

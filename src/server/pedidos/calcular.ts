@@ -56,7 +56,7 @@ import type {
  *                        (IV00108 por /api/v1/precios); sin ERP, la copia del
  *                        2026-09-10 DECLARADA en el renglón y en los avisos
  *   importes y totales   `calculo.ts`            calcularTotales
- *   IVA por sucursal     `datos-reales.ts`       ivaDeSucursal (16 % fijo, Diego 2026-10-06)
+ *   IVA por sucursal     `sucursales-del-erp.ts` tasaIvaDeSucursal(sol.sucursal): la del ERP (Diego 2026-12-07)
  *   anticipo (R26)       `anticipo.ts`           anticipoDe
  *   lo que impide cerrar `cierre.ts`             bloqueosParaLevantar
  *   formas de pago       `pago.ts`

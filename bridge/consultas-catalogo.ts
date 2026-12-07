@@ -1,4 +1,4 @@
-import { IVA_FIJO } from "@/lib/erp/hardcodes";
+import { tasaIvaDeSucursal } from "@/lib/erp/sucursales-del-erp";
 import {
   ClaseArticulo,
   DetalleDelModelo,
@@ -19,7 +19,7 @@ import { ErrorDeApi, type Peticion, type Ruta } from "./rutas";
  * de sys.sql_modules el 2026-10-07), sin EXEC, sin #temp, con TOP y timeout:
  *  - /catalogo/familias        ← spu_FamiliasDisponibles_Grd
  *  - /catalogo/modelos         ← spu_Productos_Pedidos_Grd @Modulo=0 (+ tallas ITEMTYPE=1)
- *  - /catalogo/modelos/:sku13  ← spu_ConsultaArticulo (resultados 1 y 2), IVA_FIJO en vez de TX00201
+ *  - /catalogo/modelos/:sku13  ← spu_ConsultaArticulo (resultados 1 y 2), IVA de la sucursal (tasaIvaDeSucursal = TaxSchid → TX00201)
  *  - /existencias/:sku13       ← Spu_ExistenciaxSuc (resultado 1)
  *  - /sucursales               ← spu_pvCatSucursal_Lkp SIN su columna de contraseña
  *  - /hilos                    ← pvcatcolor activo = 1, orden por nombre (AccionesLogotipos.cs:851-853)
@@ -83,7 +83,7 @@ OUTER APPLY (SELECT TOP 1 p.Cantidad, p.Fecha FROM dbo.fncPlaneado(a.ITEMNMBR) p
 WHERE s.cve_sucursal = @sucursal AND a.ITEMNMBR LIKE @sku13 + '%' AND SUBSTRING(a.ITEMNMBR, 1, 13) = @sku13
 ORDER BY orden, talla`;
 
-/** Resultado 2 de spu_ConsultaArticulo (rama no-OUTLET), sin multiplicar por IVA: eso va en TS con IVA_FIJO. */
+/** Resultado 2 de spu_ConsultaArticulo (rama no-OUTLET), sin multiplicar por IVA: eso va en TS con la tasa de la sucursal. */
 export const SQL_PRECIOS = `SELECT TOP 600 SUBSTRING(a.ITEMNMBR, 14, 2) AS talla,
   CASE a.PRCLEVEL WHEN 'MENUD CALZ' THEN 'MENUDEO' WHEN 'MAYOR CALZ' THEN 'MAYOREO' WHEN 'DISTR CALZ' THEN 'DISTRIBUID'
     WHEN 'MEDMA CALZ' THEN 'MED MAYORE' ELSE RTRIM(a.PRCLEVEL) END AS lista,
@@ -281,12 +281,14 @@ export async function detalleDelModelo(ctx: Pick<Peticion, "params" | "sucursal"
       "no_encontrado",
       `El modelo ${sku13} no existe en el ERP para la sucursal.`,
     );
+  /* La tasa del ERP de la sucursal de la consulta (Diego, 2026-12-07). */
+  const tasaIva = tasaIvaDeSucursal(ctx.sucursal).tasa;
   const preciosPorTalla = new Map<string, TallaDelModelo["precios"]>();
   for (const f of precios) {
     const t = txt(f.talla);
     const sin = num(f.precio);
     const lista = preciosPorTalla.get(t) ?? [];
-    lista.push({ lista: txt(f.lista), sinIva: sin, conIva: centavos(sin * (1 + IVA_FIJO)) });
+    lista.push({ lista: txt(f.lista), sinIva: sin, conIva: centavos(sin * (1 + tasaIva)) });
     preciosPorTalla.set(t, lista);
   }
   const pendientes: string[] = [];
@@ -298,7 +300,7 @@ export async function detalleDelModelo(ctx: Pick<Peticion, "params" | "sucursal"
     sku13,
     descripcion: txt(tallas[0]?.descripcion),
     sucursal: ctx.sucursal,
-    ivaAplicado: IVA_FIJO,
+    ivaAplicado: tasaIva,
     pendientes,
     tallas: tallas.map((f) => {
       const enConteo = Boolean(f.enConteo);

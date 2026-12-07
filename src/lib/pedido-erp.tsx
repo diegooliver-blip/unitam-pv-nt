@@ -41,7 +41,13 @@ import type { ErrorLevantar, PedidoLevantado } from "@/server/pedidos/contrato";
 import { levantarPedido } from "@/server/pedidos/levantar";
 import { leerAgente, leerSucursal, guardarSucursal, type TamanoBordado } from "@/lib/bordado";
 import type { AvisoConfirmado, AvisoRegistrable } from "@/lib/avisos-prenda/registro";
-import { agenteDeLaSesion } from "@/lib/erp/identidad";
+import { agenteDeLaSesion, haySesion, sucursalDelEnvio } from "@/lib/erp/identidad";
+
+/** Con sesión, la sucursal del pedido es donde va a quedar ESCRITO (de ella
+ *  salen su IVA, su serie y sus plazos): no la que hubiera guardada en la
+ *  tablet ni la de un borrador viejo. Sin sesión no se toca. */
+const sucursalDeLaSesion = (): { sucursal?: string } =>
+  haySesion() ? { sucursal: sucursalDelEnvio() } : {};
 import {
   eleccionInicialDe,
   marcarBordadoEn,
@@ -435,6 +441,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
       ...e,
       sucursal: leerSucursal(e.sucursal),
       agente: agenteDeLaSesion(),
+      ...sucursalDeLaSesion(),
     }));
   }, []);
   const [opciones, setOpciones] = useState<Opciones>(OPCIONES_INICIALES);
@@ -521,7 +528,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setEnc((e) => {
       if (p.sucursal && p.sucursal !== e.sucursal) guardarSucursal(p.sucursal);
       /* Quién atiende es SIEMPRE AGENTE_FIJO (DEFINIDO-POR-DIEGO): no se cambia. */
-      return { ...e, ...p, agente: agenteDeLaSesion() };
+      return { ...e, ...p, agente: agenteDeLaSesion(), ...sucursalDeLaSesion() };
     });
   }, []);
 
@@ -1348,7 +1355,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
       return false;
     }
     cancelarBorradorPendiente();
-    setEnc({ ...b.encabezado, agente: agenteDeLaSesion() });
+    setEnc({ ...b.encabezado, agente: agenteDeLaSesion(), ...sucursalDeLaSesion() });
     setOpciones(b.opciones);
     setPartidas(b.partidas);
     setDigitalizaciones(b.digitalizaciones ?? []);
@@ -1421,6 +1428,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     const r = leerPorEnviar();
     if (!r) return;
     const p = r.pedido;
+    /* Ya levantado: su sucursal es la que quedó escrita, no se mueve. */
     setEnc({ ...p.encabezado, agente: agenteDeLaSesion() });
     setOpciones(p.opciones);
     setPartidas(p.partidas);
@@ -1437,7 +1445,12 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const reiniciar = useCallback(() => {
-    setEnc((e) => ({ ...ENCABEZADO_INICIAL, sucursal: e.sucursal, agente: agenteDeLaSesion() }));
+    setEnc((e) => ({
+      ...ENCABEZADO_INICIAL,
+      sucursal: e.sucursal,
+      agente: agenteDeLaSesion(),
+      ...sucursalDeLaSesion(),
+    }));
     setOpciones(OPCIONES_INICIALES);
     setPartidas([]);
     sustituciones.current.clear();

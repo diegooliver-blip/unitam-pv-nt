@@ -33,8 +33,25 @@ ok(
   "FORTLAUDER y CABOS 16 % (la lista a mano decía 8)",
 );
 ok(
-  tasaIvaDelErp("COATZA2") === null && tasaIvaDeSucursal("RENO2").tasa === 0.16,
-  "sin TaxSchid → hueco en el ERP; se cobra 16 % fijo (Diego, 2026-10-06)",
+  tasaIvaDelErp("COATZA2") === null &&
+    tasaIvaDeSucursal("RENO2").tasa === 0.16 &&
+    tasaIvaDeSucursal("RENO2").inferida,
+  "sin TaxSchid → hueco en el ERP; se conserva 16 % y se declara inferida",
+);
+ok(
+  tasaIvaDeSucursal("TIJUANA").tasa === 0.08 &&
+    tasaIvaDeSucursal("NORTE").tasa === 0.16 &&
+    tasaIvaDeSucursal("PRUEBAS").tasa === 0.16,
+  "el cobro sigue al ERP (Diego, 2026-12-07): TIJUANA 8 %, NORTE y PRUEBAS 16 %",
+);
+ok(
+  calcularTotales([], {} as never, "TIJUANA").tasaIva === 0.08 &&
+    calcularTotales([], {} as never, "PRUEBAS").tasaIva === 0.16,
+  "calcularTotales toma la tasa de la sucursal que recibe",
+);
+ok(
+  !/IVA_FIJO\s*=/.test(readFileSync("src/lib/erp/hardcodes.ts", "utf8")),
+  "IVA_FIJO ya no existe en hardcodes.ts",
 );
 ok(
   Object.keys(SUCURSALES_IVA_8).length === 11 && SUCURSALES_IVA_16.length === 98,

@@ -17,7 +17,7 @@ import {
   motivosDeEnvio,
   recogeEnSucursal,
   registrarCatalogoCp,
-  SUCURSAL_DEL_ENVIO_LOCAL,
+  sucursalDelEnvioLocal,
 } from "@/lib/erp/entrega-domicilio";
 import { bloqueosParaLevantar } from "@/lib/cierre";
 
@@ -200,7 +200,7 @@ caso(
 );
 caso(
   "paquetería 3 y sucursal PRUEBAS",
-  ID_PAQUETERIA_ENTREGA_LOCAL === 3 && SUCURSAL_DEL_ENVIO_LOCAL === "PRUEBAS",
+  ID_PAQUETERIA_ENTREGA_LOCAL === 3 && sucursalDelEnvioLocal() === "PRUEBAS",
 );
 caso(
   "RecogeEnSucursal S/N",

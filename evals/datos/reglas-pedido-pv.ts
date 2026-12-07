@@ -20,7 +20,7 @@ import {
 } from "@/lib/erp/pedido-pv/armar";
 import { aLlavesDelSp, deLlavesDelSp } from "@/lib/erp/pedido-pv/llaves-del-sp";
 import { camposDelErp } from "../../bridge/logotipos-imagen";
-import { JsonPedidoPvZ as JsonDelBridgeZ } from "../../bridge/pedido-pv";
+import { diferenciasDeMontos, JsonPedidoPvZ as JsonDelBridgeZ } from "../../bridge/pedido-pv";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { cargosDe, OBSERVACIONES_DEFAULT, SIN_COSTO_POR_AHORA } from "@/lib/calculo";
@@ -124,6 +124,7 @@ async function registroCon(o: {
   entrega?: Entrega;
   observaciones?: string;
   clienteClave?: string;
+  sucursal?: string;
 }) {
   const enc = {
     cliente: "CLIENTE DE PRUEBA",
@@ -133,7 +134,7 @@ async function registroCon(o: {
     telefono: "8331234567",
     ordenCompra: "OC-77",
     agente: "AGENTE PRUEBA",
-    sucursal: "EJERCITO",
+    sucursal: o.sucursal ?? "EJERCITO",
     lista: "MENUDEO" as const,
     condicionPago: "CONTADO",
     tipoDocumento: "BO",
@@ -263,7 +264,7 @@ console.log("\n— 1. Logo existente, con existencias de ALM PT —");
         "clave,cantidad,cve_lp,preciou,total,iva,ref_logo,logo,cve_posic,cve_linea,cve_sublinea,cve_logotipo,cve_gpo_gp,num_part,recodificar,sucursal_logo,ruta",
   );
   comprobar("PRUEBAS en general", r.json.general.cve_sucursal === "PRUEBAS");
-  comprobar("cve_iva «16» (IVA fijo)", r.json.pedidoEnc.cve_iva === "16");
+  comprobar("cve_iva «16»: la tasa de la sucursal del pedido", r.json.pedidoEnc.cve_iva === "16");
   comprobar("id_direccion BO: hay logotipo, sin cinta", r.json.pedidoEnc.id_direccion === "BO");
   comprobar(
     "iva y total por renglón (total × 0.16 a 4 decimales, como el ejemplo 335.34 → 53.6544)",
@@ -895,6 +896,77 @@ console.log(
     for (const p of r.pendientes)
       console.log(`     · [${p.tipo}] ${p.campo} — ${p.motivo.slice(0, 160)}`);
   }
+}
+
+console.log("\n— IVA de la sucursal del pedido (Diego, 2026-12-07): 8 % en TIJUANA —");
+{
+  /* Navegador, servidor y JSON al ERP: la MISMA tasa y el MISMO total. */
+  const partidas = [partida(false)];
+  const navegador = calcularTotales(partidas, OPCIONES, "TIJUANA");
+  const reg = await registroCon({ partidas, sucursal: "TIJUANA" });
+  const servidor = reg.calculado.montos;
+  const llave = llaveDeLogo(reg.solicitud.partidas[0]!.renglones[0]!.bordados[0]!);
+  const r = armarPedidoPv({ registro: reg, claves: { [llave]: "LN0042" } }, { existencias });
+  const e = r.json.pedidoEnc;
+  comprobar(
+    "navegador y servidor cobran 8 % en TIJUANA",
+    navegador.tasaIva === 0.08 && servidor.tasaIva === 0.08,
+    `${navegador.tasaIva} / ${servidor.tasaIva}`,
+  );
+  comprobar(
+    "el MISMO total en navegador, servidor y JSON al ERP",
+    navegador.total === servidor.total && servidor.total === e.total,
+    `${navegador.total} / ${servidor.total} / ${e.total}`,
+  );
+  comprobar(
+    "pedidoEnc: cve_iva «8» e iva = subtotal × 0.08 a 4 decimales",
+    e.cve_iva === "8" && e.iva === Math.round(e.subtotal * 0.08 * 1e4) / 1e4,
+    `${e.cve_iva} · ${e.iva}`,
+  );
+  comprobar(
+    "y menos que el mismo pedido al 16 %",
+    e.total < calcularTotales(partidas, OPCIONES, "PRUEBAS").total &&
+      calcularTotales(partidas, OPCIONES, "PRUEBAS").tasaIva === 0.16 &&
+      calcularTotales(partidas, OPCIONES, "NORTE").tasaIva === 0.16,
+  );
+  comprobar(
+    "cada renglón (partidas y logos) lleva su IVA al 8 %",
+    [...r.json.PedidoPartidas, ...r.json.Pedlogos].every(
+      (x) => x.total != null && x.iva === Math.round(x.total * 0.08 * 1e4) / 1e4,
+    ),
+  );
+  comprobar(
+    "el encabezado no deja pendientes de IVA ni de total",
+    !r.pendientes.some((p) => /pvpedidos\.(iva|total)|pedidoEnc\.(iva|total)/.test(p.campo)),
+    r.pendientes.map((p) => p.campo).join(","),
+  );
+  /* El bridge juzga con la sucursal que VIAJA (general.cve_sucursal). */
+  const delBridge = JsonDelBridgeZ.safeParse(r.json);
+  const soloIva = (j: Parameters<typeof diferenciasDeMontos>[0]) =>
+    diferenciasDeMontos(j, new Map()).filter((d) => /IVA|iva/.test(d));
+  if (delBridge.success) {
+    const enTijuana = {
+      ...delBridge.data,
+      general: { ...delBridge.data.general, cve_sucursal: "TIJUANA" },
+    };
+    comprobar(
+      "bridge: viajando como TIJUANA, el IVA al 8 % cuadra",
+      soloIva(enTijuana).length === 0,
+      soloIva(enTijuana).join(" | "),
+    );
+    comprobar(
+      "bridge: el mismo JSON viajando como PRUEBAS (16 %) NO cuadra: la sucursal del envío tiene que ser la del pedido",
+      soloIva({
+        ...delBridge.data,
+        general: { ...delBridge.data.general, cve_sucursal: "PRUEBAS" },
+      }).length > 0,
+    );
+  } else
+    comprobar(
+      "el JSON al 8 % pasa la forma del bridge",
+      false,
+      delBridge.error.message.slice(0, 300),
+    );
 }
 
 console.log(fallas === 0 ? "\nTODO OK" : `\n${fallas} FALLA(S)`);

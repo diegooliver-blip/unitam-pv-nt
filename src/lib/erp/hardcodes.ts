@@ -55,10 +55,12 @@ export const USUARIO_DEL_ERP = AGENTE_FIJO;
  *  (existencias, precios) siguen en SUCURSAL_DE_CONSULTA. */
 export const SUCURSAL_DEL_ENVIO = "PRUEBAS";
 
-/** IVA: 16 % FIJO para todas las sucursales. Orden de Diego (2026-10-06),
- *  aunque el ERP tiene 11 sucursales con esquema de 8 % (sucursales-del-erp.ts
- *  SUCURSALES_IVA_8, que se conserva como lo que dice el ERP). */
-export const IVA_FIJO = 0.16;
+/* IVA: ya NO es un valor fijo. La orden de Diego del 2026-10-06 («16 % fijo
+ * para todas las sucursales», la constante `IVA_FIJO` que vivía aquí) fue
+ * SUSTITUIDA por él mismo el 2026-12-07: cada sucursal cobra la tasa que el
+ * ERP le tiene (8 % en las 11 de SUCURSALES_IVA_8, 16 % en las demás). La
+ * única puerta es `tasaIvaDeSucursal(sucursalDelPedido)` en
+ * sucursales-del-erp.ts; no queda ningún uso de `IVA_FIJO`. */
 
 /** Nombre de la cadena de conexión del ERP en su `framework.config`. El valor
  *  real se arma con las variables `UNITAM_SQL_*` de `.env.local`; aquí solo el

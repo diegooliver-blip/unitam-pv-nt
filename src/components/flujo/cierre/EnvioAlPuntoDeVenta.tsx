@@ -11,7 +11,7 @@ import { refLogoDe } from "@/lib/erp/pedido-pv/logotipos";
 import type { JsonPedidoPv } from "@/lib/erp/pedido-pv/tipos";
 import { CVE_ENTREGA_DE_PRUEBAS, plazosDeSucursal } from "@/lib/erp/plazos-de-entrega";
 import type { EntregaDelPedido } from "@/lib/erp/pedido-pv/armar";
-import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
+import { plazoPorOmision } from "@/lib/erp/pedido-pv/armar";
 import { nombreParaElServidor } from "@/lib/pedido-solicitud";
 import type { fichasConArte } from "@/components/flujo/ficha-del-pedido";
 import { usePlanYExistencias } from "@/components/flujo/cierre/PlanAlPuntoDeVenta";
@@ -30,6 +30,7 @@ import {
 } from "@/lib/erp/pedido-pv/buzon";
 import { leerPorEnviar, marcarEnviado } from "@/lib/pedido-levantado";
 import { usePedido } from "@/lib/pedido-erp";
+import { firmaDeLaSesion, sucursalDelEnvio } from "@/lib/erp/identidad";
 
 /* EL PEDIDO, AL PUNTO DE VENTA (PRUEBAS) · el envío real (Diego, 2026-10-13).
  *
@@ -183,8 +184,10 @@ export function EnvioAlPuntoDeVenta({
    *  como `fechaent`. El comprobante la enseña aunque esta caja vaya en silencio. */
   onEntrega?: ((entrega: EntregaDelPedido | null) => void) | undefined;
 }) {
-  const plazos = useMemo(() => plazosDeSucursal(SUCURSAL_DEL_ENVIO), []);
-  const [cveEntrega, setCveEntrega] = useState<string>(CVE_ENTREGA_DE_PRUEBAS);
+  const plazos = useMemo(() => plazosDeSucursal(sucursalDelEnvio()), []);
+  const [cveEntrega, setCveEntrega] = useState<string>(
+    () => plazoPorOmision(sucursalDelEnvio()) ?? CVE_ENTREGA_DE_PRUEBAS,
+  );
   const { plan, consultandoExistencias } = usePlanYExistencias(cveEntrega);
   const saliendo = useEnCapaQueSale();
   const [esperaVencida, setEsperaVencida] = useState(false);
@@ -335,7 +338,13 @@ export function EnvioAlPuntoDeVenta({
        * es el camino durable de la escritura; el puente sólo lleva lecturas. */
       if (!URL_DEL_BRIDGE || rutaAlBridge.vigente() === "puente") {
         clearTimeout(reloj);
-        const r = await porElBuzon(llave, { idempotencia: llave, json, imagenes, ...clienteNuevo });
+        const r = await porElBuzon(llave, {
+          idempotencia: llave,
+          json,
+          imagenes,
+          ...clienteNuevo,
+          sesion: firmaDeLaSesion(),
+        });
         recordar(llave, r);
         setEstado({ fase: "listo", r });
         return;
@@ -350,13 +359,25 @@ export function EnvioAlPuntoDeVenta({
         res = await fetch(`${URL_DEL_BRIDGE}/erp/pedido-pv`, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ idempotencia: llave, json, imagenes, ...clienteNuevo }),
+          body: JSON.stringify({
+            idempotencia: llave,
+            json,
+            imagenes,
+            ...clienteNuevo,
+            sesion: firmaDeLaSesion(),
+          }),
           signal: ctl.signal,
         });
       } catch (e) {
         if (!(e instanceof TypeError)) throw e;
         clearTimeout(reloj);
-        const r = await porElBuzon(llave, { idempotencia: llave, json, imagenes, ...clienteNuevo });
+        const r = await porElBuzon(llave, {
+          idempotencia: llave,
+          json,
+          imagenes,
+          ...clienteNuevo,
+          sesion: firmaDeLaSesion(),
+        });
         recordar(llave, r);
         setEstado({ fase: "listo", r });
         return;
@@ -434,7 +455,7 @@ export function EnvioAlPuntoDeVenta({
       }
       aria-live="polite"
     >
-      <h3 className="font-bold text-foreground">Punto de venta ({SUCURSAL_DEL_ENVIO})</h3>
+      <h3 className="font-bold text-foreground">Punto de venta ({sucursalDelEnvio()})</h3>
       {sinCopiaPendiente && (
         <p data-testid="envio-pv-sin-copia" className="mt-1 text-xs font-semibold text-destructive">
           Este pedido no quedó guardado en la tablet: no recargues la página hasta que tenga folio
@@ -454,7 +475,7 @@ export function EnvioAlPuntoDeVenta({
           <p className="flex items-center gap-2 font-semibold text-success">
             <Check className="size-4" aria-hidden="true" />
             Pedido {estado.r.serie} {Number(estado.r.folio)} en el punto de venta (
-            {SUCURSAL_DEL_ENVIO})
+            {sucursalDelEnvio()})
           </p>
           {estado.r.repetido && (
             <p className="text-xs text-muted-foreground">

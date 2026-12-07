@@ -1,4 +1,6 @@
-import { timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import type { Fila } from "./adaptadores";
 import type { ConsultaSql, Consultor, FilaSql } from "./consultar-catalogo";
 
@@ -133,6 +135,10 @@ export type RespuestaDeSesion =
       sucursal: SucursalDeSesion;
       sucursales: SucursalDeSesion[];
       permisos: string[];
+      /** ¿El ERP ya guarda el pedido en la sucursal que se le manda (v4.8)? */
+      envioReal: boolean;
+      /** Vendedores de su sucursal, sólo si quien entra no es vendedor. */
+      vendedores: Vendedor[];
     }
   | { ok: false; motivo: "credenciales" | "baja" | "sin_sucursales" }
   | { ok: false; motivo: "sucursal"; sucursales: SucursalDeSesion[]; sugerida: string };
@@ -262,5 +268,133 @@ export async function iniciarSesion(
     sucursal,
     sucursales,
     permisos,
+    envioReal: await spConSucursalReal(acceso.consultar),
+    vendedores:
+      clave(fila["agente"]) === "S" ? [] : await vendedoresDe(acceso.consultar, sucursal.clave),
   };
 }
+
+export type Vendedor = { clave: string; nombre: string };
+
+/* La lista de vendedores que el NT ofrece en el pedido
+ * (`spu_Agentes_Sucursal_Lkp(@pCve_Sucursal)`, `ComboAgentesRepository.cs:70-88`):
+ * usuarios con `agente='S'` y `status='S'` de esa sucursal; JBARRIOS y
+ * DISTPEDIDOS sólo salen en MATRIZ y PRUEBAS. Se lee con SELECT: el bridge no
+ * ejecuta procedimientos fuera de su lista blanca. */
+const SQL_VENDEDORES = `
+SELECT TOP (400) u.cve_usuario, u.nombre
+FROM pvcatusuarios u
+JOIN pvcatusu_suc us ON us.cve_usuario = u.cve_usuario
+WHERE us.cve_sucursal = @sucursal AND u.agente = 'S' AND u.status = 'S'
+  AND (u.cve_usuario NOT IN ('JBARRIOS', 'DISTPEDIDOS') OR @sucursal IN ('MATRIZ', 'PRUEBAS'))
+ORDER BY u.nombre`;
+
+export async function vendedoresDe(consultar: Consultor, sucursal: string): Promise<Vendedor[]> {
+  const filas = await consultar({
+    nombre: "sesion_vendedores",
+    texto: SQL_VENDEDORES,
+    parametros: [{ nombre: "sucursal", tipo: "varchar", largo: 15, valor: clave(sucursal) }],
+    timeoutMs: TIMEOUT_MS,
+  });
+  const vistos = new Set<string>();
+  const salida: Vendedor[] = [];
+  for (const f of filas) {
+    const c = clave(f["cve_usuario"]);
+    if (!c || vistos.has(c)) continue;
+    vistos.add(c);
+    salida.push({ clave: c, nombre: txt(f["nombre"]) || c });
+  }
+  return salida;
+}
+
+export async function spConSucursalReal(consultar: Consultor): Promise<boolean> {
+  try {
+    const [f] = await consultar({
+      nombre: "sesion_sp_sucursal_real",
+      texto: SQL_SP_CON_SUCURSAL_REAL,
+      parametros: [],
+      timeoutMs: TIMEOUT_MS,
+    });
+    return Number(f?.["sucursal_real"] ?? 0) === 1;
+  } catch {
+    return false;
+  }
+}
+
+/* ── LA SESIÓN FIRMADA (2026-12-07 · «ya todo va a ser REAL») ────────────────
+ *
+ * Al entrar, el bridge firma quién es (HMAC-SHA256 con un secreto que sólo él
+ * tiene). Cada pedido que escribe en el ERP trae esa firma, y el bridge
+ * comprueba que quien captura es quien inició sesión. Sin esto, cualquiera
+ * que supiera armar el JSON podía levantar un pedido a nombre de otra persona
+ * (se comprobó el mismo día: un pedido entró con una sesión sin contraseña).
+ *
+ * La firma dice QUIÉN; a qué sucursal puede escribir y con qué vendedor se le
+ * pregunta al ERP en cada pedido (`AccesoPedidoPv.identidad`), no al token:
+ * si a alguien le quitan una sucursal o lo dan de baja, deja de poder ese
+ * mismo día, no doce horas después. */
+
+export const DURACION_DE_SESION_MS = 12 * 60 * 60 * 1000;
+
+const b64 = (b: Buffer | string) => Buffer.from(b).toString("base64url");
+
+export function firmarSesion(usuario: string, secreto: string, ahora = Date.now()): string {
+  const cuerpo = b64(JSON.stringify({ u: clave(usuario), e: ahora + DURACION_DE_SESION_MS }));
+  return `${cuerpo}.${b64(createHmac("sha256", secreto).update(cuerpo).digest())}`;
+}
+
+/** El usuario de una sesión firmada y vigente; `null` si no vale. */
+export function usuarioDeSesionFirmada(
+  token: unknown,
+  secreto: string,
+  ahora = Date.now(),
+): string | null {
+  if (typeof token !== "string" || token.length > 600) return null;
+  const [cuerpo, firma, sobra] = token.split(".");
+  if (!cuerpo || !firma || sobra !== undefined) return null;
+  const esperada = createHmac("sha256", secreto).update(cuerpo).digest();
+  const recibida = Buffer.from(firma, "base64url");
+  if (recibida.length !== esperada.length || !timingSafeEqual(recibida, esperada)) return null;
+  try {
+    const d = JSON.parse(Buffer.from(cuerpo, "base64url").toString("utf8")) as {
+      u?: unknown;
+      e?: unknown;
+    };
+    if (typeof d.u !== "string" || typeof d.e !== "number" || d.e <= ahora) return null;
+    return d.u;
+  } catch {
+    return null;
+  }
+}
+
+/** El secreto de las sesiones: `ERP_SESION_SECRETO` o, si no, uno al azar que
+ *  se guarda junto a los registros del bridge para que un reinicio no saque a
+ *  todos. Nunca se imprime. */
+export function secretoDeSesiones(archivo: string | null, env = process.env): string {
+  const delEntorno = (env["ERP_SESION_SECRETO"] ?? "").trim();
+  if (delEntorno.length >= 32) return delEntorno;
+  if (archivo) {
+    try {
+      if (existsSync(archivo)) {
+        const guardado = readFileSync(archivo, "utf8").trim();
+        if (guardado.length >= 32) return guardado;
+      }
+      const nuevo = randomBytes(32).toString("hex");
+      mkdirSync(dirname(archivo), { recursive: true });
+      writeFileSync(archivo, nuevo, { encoding: "utf8", mode: 0o600 });
+      return nuevo;
+    } catch {
+      /* sin disco: vale lo que dure el proceso */
+    }
+  }
+  return randomBytes(32).toString("hex");
+}
+
+/** ¿El `Usp_InsPedidoPv` instalado ya escribe en la sucursal que se le manda?
+ *  Hasta la v4.7 la fija a PRUEBAS; la v4.8 trae esta marca en su cabecera
+ *  (`docs/erp/INSTALAR-Usp_InsPedidoPv-v4.8.md`). El bridge la LEE: instalarla
+ *  es de los ingenieros de Sistemas. */
+export const MARCA_SUCURSAL_REAL = "PVNT_SUCURSAL_REAL=1";
+export const SQL_SP_CON_SUCURSAL_REAL = `
+SELECT TOP (1) CASE WHEN OBJECT_DEFINITION(OBJECT_ID('dbo.Usp_InsPedidoPv')) LIKE '%${MARCA_SUCURSAL_REAL}%'
+  THEN 1 ELSE 0 END AS sucursal_real`;

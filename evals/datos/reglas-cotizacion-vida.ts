@@ -493,20 +493,20 @@ comprobar(
   "Tampico va al 16 %",
   montosDelServidor(PARTIDAS, OPC, "EJERCITO").totales.tasaIva === IVA_NACIONAL,
 );
-/* Diego, 2026-10-06: 16 % fijo para todas las sucursales. */
+/* Diego, 2026-12-07: la tasa del ERP de la sucursal (sustituye el 16 % fijo). */
 comprobar(
-  "Reynosa (frontera) también va al 16 % fijo",
-  montosDelServidor(PARTIDAS, OPC, "REYNOSA").totales.tasaIva === IVA_NACIONAL &&
+  "Reynosa (frontera) va al 8 % del ERP",
+  montosDelServidor(PARTIDAS, OPC, "REYNOSA").totales.tasaIva === IVA_FRONTERA &&
     IVA_FRONTERA === 0.08,
 );
 comprobar(
-  "y el total ya no cambia con la sucursal",
-  montosDelServidor(PARTIDAS, OPC, "REYNOSA").totales.total ===
+  "y el total cambia con la sucursal",
+  montosDelServidor(PARTIDAS, OPC, "REYNOSA").totales.total <
     montosDelServidor(PARTIDAS, OPC, "EJERCITO").totales.total,
 );
 comprobar(
-  "el total capturado de una sucursal vale en la otra",
-  !montosDelServidor(PARTIDAS, OPC, "REYNOSA", { total: REAL.total }).suplantacion,
+  "el total capturado al 16 % no vale en una sucursal al 8 %",
+  montosDelServidor(PARTIDAS, OPC, "REYNOSA", { total: REAL.total }).suplantacion,
 );
 
 /* ── 7. El anticipo y sus bordes exactos ─────────────────────────────────── */

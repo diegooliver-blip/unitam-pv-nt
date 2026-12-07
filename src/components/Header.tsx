@@ -6,6 +6,13 @@ import { useLlaveDeCambio } from "@/lib/motion";
 import { CarritoHoja } from "@/components/CarritoHoja";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { cerrarSesion, useSesion } from "@/lib/sesion";
+import { olvidarConsultas } from "@/lib/erp/bridge-cliente";
+
+/** Salir: lo consultado era de esa cuenta y de esa sucursal. */
+function salir() {
+  olvidarConsultas();
+  cerrarSesion();
+}
 import { MarcaUnitam } from "@/components/MarcaUnitam";
 import { TEXTOS } from "@/lib/textos";
 
@@ -142,7 +149,7 @@ export function Header({
         {sesion && (
           <button
             type="button"
-            onClick={() => (totales.prendas > 0 ? setSaliendo(true) : cerrarSesion())}
+            onClick={() => (totales.prendas > 0 ? setSaliendo(true) : salir())}
             title={`Cerrar la sesión de ${sesion.usuario.clave}`}
             data-testid="cerrar-sesion-cabeza"
             className="armazon-carrete armazon-salir"
@@ -161,7 +168,7 @@ export function Header({
           onCancelar={() => setSaliendo(false)}
           onConfirmar={() => {
             setSaliendo(false);
-            cerrarSesion();
+            salir();
           }}
           destruirTestId="confirmar-cerrar-sesion"
         />

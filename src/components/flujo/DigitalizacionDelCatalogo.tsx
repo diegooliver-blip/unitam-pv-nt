@@ -21,7 +21,7 @@ import {
 import { POSICIONES, clavePosicion, estaDadaDeBaja } from "@/lib/ajuste-logo";
 import { CLAVE_ARTE_DEL_CLIENTE, esArteIncrustado, urlArteLogo } from "@/lib/logos-norte-url";
 import { formatoMXN, listaValida, type Lista } from "@/lib/precios";
-import { IVA_FIJO } from "@/lib/erp/hardcodes";
+import { tasaIvaDeSucursal } from "@/lib/erp/sucursales-del-erp";
 import { usePedido } from "@/lib/pedido-erp";
 
 /* LA DIGITALIZACIÓN COMO PRODUCTO DEL CATÁLOGO — LAS PANTALLAS (Diego,
@@ -78,12 +78,15 @@ export function precioDeLaDigitalizacion(lista: Lista): number | null {
 }
 
 function Precio({ monto }: { monto: number | null }) {
+  /* La tasa del ERP de la sucursal DEL PEDIDO (Diego, 2026-12-07). */
+  const { encabezado } = usePedido();
+  const tasaIva = tasaIvaDeSucursal(encabezado.sucursal).tasa;
   if (monto == null) return <>Por cotizar en esta lista</>;
   return (
     <>
       {formatoMXN(monto)} + IVA
       <span className="block text-[11px] font-normal tabular-nums text-[var(--tela-texto-2)]">
-        {formatoMXN(monto * (1 + IVA_FIJO))} con IVA
+        {formatoMXN(monto * (1 + tasaIva))} con IVA
       </span>
     </>
   );

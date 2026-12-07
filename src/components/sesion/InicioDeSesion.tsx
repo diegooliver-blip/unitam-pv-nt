@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowRight, Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { MarcaUnitam } from "@/components/MarcaUnitam";
 import { Aviso } from "@/components/ficha/Aviso";
-import { bridge, type RespuestaDeInicio } from "@/lib/erp/bridge-cliente";
+import { bridge, olvidarConsultas, type RespuestaDeInicio } from "@/lib/erp/bridge-cliente";
 import {
   abrirSesion,
+  fijarEnvioReal,
   nombreParaMostrar,
   useSesion,
   type EstadoDeSesion,
@@ -102,11 +103,15 @@ export function InicioDeSesion({ revelado = true }: { revelado?: boolean }) {
     } catch {
       /* sin almacenamiento: la próxima vez se teclea */
     }
+    olvidarConsultas();
     abrirSesion({
       usuario: r.usuario,
       sucursal: r.sucursal,
       sucursales: r.sucursales,
       permisos: r.permisos,
+      firma: r.sesion,
+      envioReal: r.envioReal,
+      vendedores: r.vendedores,
     });
   }
 
@@ -428,6 +433,21 @@ export function CompuertaDeSesion({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  /* ¿EL ERP YA GUARDA EL PEDIDO EN LA SUCURSAL DE LA CUENTA? Se pregunta en
+   * cada carga: el día que Sistemas instale el procedimiento v4.8 la tablet
+   * se entera sola, sin volver a iniciar sesión. */
+  const hay = !!sesion;
+  useEffect(() => {
+    if (!hay) return;
+    let vivo = true;
+    void bridge.envioReal().then((real) => {
+      if (vivo && real !== null) fijarEnvioReal(real);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [hay]);
+
   /* El telón de bienvenida: sólo cuando ALGUIEN ACABA DE ENTRAR (de «sin
    * sesión» a «con sesión»), no al recargar con la sesión ya abierta. */
   useEffect(() => {
@@ -450,7 +470,11 @@ export function CompuertaDeSesion({ children }: { children: ReactNode }) {
       {sesion === undefined ? null : sesion === null ? (
         <InicioDeSesion revelado={telon !== "puesto"} />
       ) : (
-        children
+        /* Otra persona, o el pedido cambia de destino: el pedido se monta de
+         * nuevo con SU cuenta (lo capturado queda en el borrador). */
+        <Fragment key={`${sesion.usuario.clave}|${sesion.envioReal ? "real" : "pruebas"}`}>
+          {children}
+        </Fragment>
       )}
       {telon !== "fuera" && <TelonDeCarga saliendo={telon === "sale"} />}
       {saludo && <TelonDeBienvenida nombre={saludo.nombre} sucursal={saludo.sucursal} />}

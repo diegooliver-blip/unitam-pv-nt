@@ -1,5 +1,3 @@
-import { IVA_FIJO } from "@/lib/erp/hardcodes";
-
 /* RESTRICCIONES POR SUCURSAL · leídas del ERP en vivo (2026-10-05).
  *
  * Fuente de cada constante: SELECT de solo lectura sobre `pvcatsucursal`,
@@ -60,13 +58,29 @@ export function tasaIvaDelErp(clave: string): number | null {
   return null;
 }
 
-/** Para el cálculo y para lo que se manda al NT: 16 % FIJO en TODAS las
- *  sucursales (Diego, 2026-10-06, hardcodes.ts IVA_FIJO). `tasaIvaDelErp`
- *  sigue diciendo lo que tiene el ERP (8 % en 11 sucursales); ya no decide el
- *  cobro. `inferida` es siempre false: la tasa es una orden, no una
- *  adivinanza. */
-export function tasaIvaDeSucursal(_clave: string): { tasa: number; inferida: boolean } {
-  return { tasa: IVA_FIJO, inferida: false };
+/** Para el cálculo y para lo que se manda al NT: la tasa que el ERP le tiene
+ *  a la sucursal DEL PEDIDO (Diego, 2026-12-07; sustituye su orden del
+ *  2026-10-06 de 16 % fijo para todas). 8 % en las 11 de `SUCURSALES_IVA_8`,
+ *  16 % en las 98 de `SUCURSALES_IVA_16`.
+ *
+ *  HUECO DECLARADO: si el ERP no le tiene esquema (COATZA2, RENO2 o una clave
+ *  que no está en pvcatsucursal) el SP del NT deja `@ivaSuc` en NULL; aquí se
+ *  conserva el 16 % que ya se cobraba en ese caso —el esquema de 98 de 111
+ *  sucursales— con `inferida: true`, para que `avisoDeTasa` lo diga en
+ *  pantalla. Es una SUPOSICIÓN, no un dato del ERP: la decide una persona. */
+export function tasaIvaDeSucursal(clave: string): { tasa: number; inferida: boolean } {
+  const t = tasaIvaDelErp(clave);
+  return t == null ? { tasa: 0.16, inferida: true } : { tasa: t, inferida: false };
+}
+
+/** `pvpedidos.cve_iva` (varchar 2): la tasa en por ciento como texto, «16» u
+ *  «8». Es lo que escribe el propio ERP: `cve_iva=@iva100`
+ *  (spu_Pedidos_Ins_Upd.sql:932-1000) y «'16' si TAXSCHID contiene 16, si no
+ *  '8'» (conocimiento/negocio/transacciones-del-pedido.md, W5 · .sql:293-337).
+ *  El esquema (IVA16VENTAS / IVA08VENTAS) NO viaja: lo guarda
+ *  pvcatsucursal.TaxSchid. */
+export function cveIvaDeSucursal(clave: string): string {
+  return String(Math.round(tasaIvaDeSucursal(clave).tasa * 100));
 }
 
 /* ── LISTAS DE PRECIOS POR SUCURSAL · spu_ListaPrecio_Lkp (definición viva) ──

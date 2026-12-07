@@ -1,6 +1,6 @@
 import { LISTAS, listaValida, type Lista } from "@/lib/precios";
-import { SUCURSAL_DE_LISTAS } from "@/lib/erp/hardcodes";
 import { FILAS_PRECIO_LOGOTIPO } from "@/lib/erp/precios-de-logotipo";
+import { sucursalDeConsulta } from "@/lib/erp/identidad";
 
 /* QUÉ LISTAS DE PRECIOS PUEDE USAR UN CLIENTE (v42) · la regla del NT.
  *
@@ -119,7 +119,7 @@ export function listasDelEncabezado(e: {
 }): Lista[] {
   /* Lo más que la sucursal de listas permite: lo que traiga la ficha del ERP
    * (consultada en PRUEBAS) no puede pasar de ahí. */
-  const tope = listasHabilitadas({ prioridad: 20, sucursal: SUCURSAL_DE_LISTAS });
+  const tope = listasHabilitadas({ prioridad: 20, sucursal: sucursalDeConsulta() });
   const h = (e.listasHabilitadas ?? []).map((l) => listaValida(l)).filter(Boolean) as Lista[];
   if (h.length > 0) return LISTAS.filter((l) => h.includes(l) && tope.includes(l));
   return listasDelCliente(e.prioridad ?? null);
@@ -131,7 +131,7 @@ export function listasDelCliente(
   prioridad: PrioridadDeCliente,
   distribuidorAutorizado?: boolean | null,
 ): Lista[] {
-  return listasHabilitadas({ prioridad, sucursal: SUCURSAL_DE_LISTAS, distribuidorAutorizado });
+  return listasHabilitadas({ prioridad, sucursal: sucursalDeConsulta(), distribuidorAutorizado });
 }
 
 /* ── POR ELEMENTO: PRENDA Y BORDADO (2026-10-14) ─────────────────────────────
@@ -199,7 +199,7 @@ export function listasFueraDelPedido(
   prioridad: PrioridadDeCliente,
   distribuidorAutorizado?: boolean | null,
 ): { elemento: "prenda" | "bordado"; lista: string; motivo: string }[] {
-  const cliente = { prioridad, sucursal: SUCURSAL_DE_LISTAS, distribuidorAutorizado };
+  const cliente = { prioridad, sucursal: sucursalDeConsulta(), distribuidorAutorizado };
   const prenda = listasFueraDelCliente(usadas.prenda, cliente).map((f) => ({
     elemento: "prenda" as const,
     ...f,

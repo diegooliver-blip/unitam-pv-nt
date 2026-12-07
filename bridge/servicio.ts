@@ -51,7 +51,13 @@ import { adaptarLogotipos } from "./adaptadores";
 import { UsoDeLogotipo } from "@/lib/erp/contrato-bridge";
 import { adaptarUsoDeLogotipos } from "@/lib/erp/historial-de-logotipos";
 import { consultorCatalogo, type Consultor } from "./consultar-catalogo";
-import { iniciarSesion, MAX_CONTRASENA_TECLEADA, MAX_USUARIO } from "./sesion";
+import {
+  iniciarSesion,
+  MAX_CONTRASENA_TECLEADA,
+  MAX_USUARIO,
+  spConSucursalReal,
+  vendedoresDe,
+} from "./sesion";
 import {
   SQL_CLIENTE_LKP_POR_CLAVE,
   SQL_CLIENTES_CONTIENE,
@@ -307,6 +313,15 @@ WHERE cve_logotipo IN (${Array.from({ length: n }, (_, i) => `@l${i}`).join(", "
  *  izquierda («10651» → «000000000010651»). Uno con letras queda igual. */
 export const folioDelErp = (folio: string): string =>
   /^\d{1,15}$/.test(folio) ? folio.padStart(15, "0") : folio;
+
+/** La sucursal con que se consulta: la que pide la tablet (la de quien inició
+ *  sesión, 2026-12-07) o, si no viene o viene torcida, la del piloto. */
+export function sucursalDeLaConsulta(pedida: string | null | undefined): string {
+  const s = (pedida ?? "").trim().toUpperCase();
+  return /^[A-Z0-9 _.-]{1,15}$/.test(s) ? s : SUCURSAL_DE_CONSULTA;
+}
+/** Sufijo de llave de caché: vacío para la sucursal de siempre. */
+const deSucursal = (suc: string) => (suc === SUCURSAL_DE_CONSULTA ? "" : `@${suc}`);
 
 export function crearServicio(op: Opciones) {
   const ahora = op.ahora ?? (() => new Date());
@@ -607,7 +622,8 @@ export function crearServicio(op: Opciones) {
       return { status: 200, cuerpo, aviso };
     },
 
-    clientes(q: string, clave?: string): Promise<Salida> {
+    clientes(q: string, clave?: string, sucursalPedida?: string | null): Promise<Salida> {
+      const suc = sucursalDeLaConsulta(sucursalPedida);
       if (clave) {
         return servir(`cliente-${clave}`, TTL.clientes, false, z.array(ClienteDelErp), async () => {
           const rs = await ejecutor.ejecutar("spu_pvuClientes_Sel", { pCUSTNMBR: clave });
@@ -623,7 +639,7 @@ export function crearServicio(op: Opciones) {
         });
       }
       return servir(
-        `clientes-${t.toUpperCase()}`,
+        `clientes-${t.toUpperCase()}${deSucursal(suc)}`,
         TTL.clientes,
         false,
         z.array(ClienteDelErp),
@@ -642,7 +658,7 @@ export function crearServicio(op: Opciones) {
                 largo: 110,
                 valor: `${escaparLikeCliente(T)}%`,
               },
-              { nombre: "suc", tipo: "varchar" as const, largo: 20, valor: SUCURSAL_DE_CONSULTA },
+              { nombre: "suc", tipo: "varchar" as const, largo: 20, valor: suc },
             ];
             const filas = await consultar({
               nombre: "clientes_prefijo",
@@ -678,7 +694,7 @@ export function crearServicio(op: Opciones) {
           }
           const rs = await ejecutor.ejecutar("spu_pvuClientes_Lkp", {
             pTextoBusqueda: t,
-            pSucursal: SUCURSAL_DE_CONSULTA,
+            pSucursal: suc,
           });
           // El SP no tiene tope: «garcia» devuelve 22,576 filas (3.1 MB). La
           // tablet sólo pinta 8 (Paso1Cliente.tsx); se cortan aquí, en el
@@ -691,13 +707,18 @@ export function crearServicio(op: Opciones) {
     /** Ficha del cliente elegido: `_Sel` (banderas exactas, fiscal, hold) + la
      *  fila del `_Lkp` con la misma clave (lista, dirección, contacto). Nunca
      *  en snapshot: datos personales. 404 si el `_Sel` no lo encuentra. */
-    async cliente(claveCruda: string, fresco = false): Promise<Salida> {
+    async cliente(
+      claveCruda: string,
+      fresco = false,
+      sucursalPedida?: string | null,
+    ): Promise<Salida> {
+      const suc = sucursalDeLaConsulta(sucursalPedida);
       const clave = claveCruda.trim().toUpperCase();
       if (!clave || clave.length > 15)
         return { status: 400, cuerpo: { error: "Clave de cliente inválida" }, aviso: null };
       let noExiste = false;
       const salida = await servir(
-        `cliente-ficha-${clave}`,
+        `cliente-ficha-${clave}${deSucursal(suc)}`,
         TTL.clientes,
         false,
         FichaClienteDelErp,
@@ -718,7 +739,7 @@ export function crearServicio(op: Opciones) {
               ? tablaCon(
                   await ejecutor.ejecutar("spu_pvuClientes_Lkp", {
                     pTextoBusqueda: clave,
-                    pSucursal: SUCURSAL_DE_CONSULTA,
+                    pSucursal: suc,
                   }),
                   "CUSTNMBR",
                 )
@@ -729,7 +750,7 @@ export function crearServicio(op: Opciones) {
                       texto: SQL_CLIENTE_LKP_POR_CLAVE,
                       parametros: [
                         { nombre: "clave", tipo: "varchar", largo: 15, valor: clave },
-                        { nombre: "suc", tipo: "varchar", largo: 20, valor: SUCURSAL_DE_CONSULTA },
+                        { nombre: "suc", tipo: "varchar", largo: 20, valor: suc },
                       ],
                       timeoutMs: 8_000,
                     }),
@@ -775,6 +796,29 @@ export function crearServicio(op: Opciones) {
       const b = Buffer.from(real);
       const autorizado = real !== "" && a.length === b.length && timingSafeEqual(a, b);
       return { status: 200, cuerpo: { autorizado }, aviso: null };
+    },
+
+    /** ¿El ERP ya guarda pedidos en la sucursal que se le manda? (v4.8) */
+    async capacidades(): Promise<Salida> {
+      if (op.simulado) return { status: 200, cuerpo: { envioReal: false }, aviso: "simulado" };
+      const consultar = op.consultor ?? (await consultorCatalogo());
+      return {
+        status: 200,
+        cuerpo: { envioReal: await spConSucursalReal(consultar) },
+        aviso: null,
+      };
+    },
+
+    /** Los vendedores de una sucursal, para quien inicia sesión sin ser
+     *  vendedor (`bridge/sesion.ts`, `SQL_VENDEDORES`). Sólo lectura. */
+    async vendedores(sucursal: string): Promise<Salida> {
+      if (op.simulado) return { status: 200, cuerpo: { vendedores: [] }, aviso: "simulado" };
+      const consultar = op.consultor ?? (await consultorCatalogo());
+      return {
+        status: 200,
+        cuerpo: { vendedores: await vendedoresDe(consultar, sucursalDeLaConsulta(sucursal)) },
+        aviso: null,
+      };
     },
 
     /** INICIO DE SESIÓN (2026-12-07, `bridge/sesion.ts`). Sólo LEE: usuario,
@@ -824,7 +868,8 @@ export function crearServicio(op: Opciones) {
     productos,
 
     /** `fresco`: «Actualizar precios» — salta la caché y vuelve a leer el ERP. */
-    articulo(skuCrudo: string, fresco = false): Promise<Salida> {
+    articulo(skuCrudo: string, fresco = false, sucursalPedida?: string | null): Promise<Salida> {
+      const suc = sucursalDeLaConsulta(sucursalPedida);
       const sku = skuCrudo.trim().toUpperCase();
       if (sku.length < 13 || sku.length > 15) {
         return Promise.resolve({
@@ -834,22 +879,22 @@ export function crearServicio(op: Opciones) {
         });
       }
       return servir(
-        `articulo-${sku}`,
+        `articulo-${sku}${deSucursal(suc)}`,
         TTL.articulo,
         true,
         ArticuloDelErp,
         async () => {
           const exi = await ejecutor.ejecutar("spu_ConsultaArticulo", {
             Articulo: sku,
-            Sucursal: SUCURSAL_DE_CONSULTA,
+            Sucursal: suc,
           });
           const pre = await ejecutor.ejecutar("spu_PedidoPartida_Sel", {
-            pCve_Sucursal: SUCURSAL_DE_CONSULTA,
+            pCve_Sucursal: suc,
             pITEMNMBR: sku,
           });
           return adaptarArticulo(
             sku,
-            SUCURSAL_DE_CONSULTA,
+            suc,
             tablaCon(exi, "ExiTienda"),
             tablaCon(pre, "lpPrecio"),
             ahora().toISOString(),

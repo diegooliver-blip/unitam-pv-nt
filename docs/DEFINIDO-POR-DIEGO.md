@@ -3477,3 +3477,26 @@ a la persona con la que está trabajando… con TODO personalizado para ese usua
 - **El acceso sin lema y con el título chico** (Diego: «quita lo de CADA PEDIDO, BIEN COSIDO, y el texto de INICIAR
   SESIÓN hazlo más chiquito, parece que está compitiendo con el logo»). En la mitad derecha manda el logotipo. El
   botón ya no dice «Validando con el ERP…».
+
+## 2026-12-07 (noche) · Todo real: la cuenta manda
+
+Orden de Diego: «quiero que cualquiera con una cuenta del NT pueda entrar y levantar pedidos desde su propia cuenta,
+ya no hay NADA hardcodeado, ya todo va a ser REAL… si entré con un perfil de Acapulco… me vas a revisar las
+existencias de sucursal ACAPULCO… si hay que quitar el candado del bridge, para empezar a escribir pedidos reales…
+lo de amarrar la identidad, hazlo como mejor te parezca». Sustituye «todo lo que se escribe va a PRUEBAS» y
+«existencias en NORTE» (2026-10-06), «listas se juzgan en NORTE» (2026-10-14) e «IVA 16 % fijo» (2026-10-06).
+
+- **Existencias, precios, clientes y listas se consultan en la sucursal de la cuenta.**
+- **El pedido se escribe en la sucursal de la cuenta, a su nombre.** Requiere `Usp_InsPedidoPv` v4.8
+  (`docs/erp/INSTALAR-Usp_InsPedidoPv-v4.8.md`), que **instala Sistemas**: la v4.6 viva fija PRUEBAS. Mientras no
+  esté, el pedido cae en PRUEBAS y el pie lo dice («el pedido se guarda en PRUEBAS»). El día que se instale, la
+  plataforma se entera sola.
+- **El candado «sólo PRUEBAS» del bridge se sustituye por identidad:** cada pedido trae la sesión firmada por el
+  bridge; se escribe sólo si quien captura es quien inició sesión, está activo, tiene esa sucursal en el ERP y el
+  vendedor es vendedor activo de esa sucursal. Se pregunta al ERP en cada pedido.
+- **IVA: el del ERP por sucursal** (decisión de Diego): 8 % en las 11 fronterizas, 16 % en las demás.
+- **Vendedor** (decisión de Diego): si quien entra es vendedor en el ERP, es él; si no, elige uno de la lista de
+  vendedores de su sucursal en «Atiende». Quien inició sesión queda como quien capturó.
+- **Pendiente de Sistemas, antes de escribir en sucursales reales:** el folio compartido con el escritorio (dos
+  pedidos simultáneos pueden tomar el mismo folio; `pvpedidos` no tiene índice único por sucursal+serie+folio).
+- **No hecho todavía:** restricciones por perfil o puesto (se cargan, no se aplican); Diego define cuáles.

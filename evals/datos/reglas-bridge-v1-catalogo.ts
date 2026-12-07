@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { IVA_FIJO } from "@/lib/erp/hardcodes";
+import { tasaIvaDeSucursal } from "@/lib/erp/sucursales-del-erp";
 import { Sucursal } from "@/lib/erp/api-v1/catalogo";
 import {
   configurarConsultorCatalogo,
@@ -107,7 +107,7 @@ try {
 }
 ok(claseMala, "clase inválida → 400, nunca llega al SQL");
 
-// 3. Detalle: tallas en orden de pvTallasOrder, precio × lista con IVA_FIJO, sucursal de la llave.
+// 3. Detalle: tallas en orden de pvTallasOrder, precio × lista con el IVA de la sucursal, sucursal de la llave.
 ok(
   /ORDER BY orden, talla/.test(C.SQL_TALLAS),
   "tallas ORDER BY pvTallasOrder.Orden, talla (como el SP)",
@@ -129,10 +129,13 @@ ok(
 const ch = det.tallas.find((t) => t.talla === "CH");
 ok(ch?.precios.length === 2, "CH trae sus dos listas");
 ok(
-  ch?.precios.every((p) => p.conIva === Math.round(p.sinIva * (1 + IVA_FIJO) * 100) / 100),
-  "conIva = sinIva × (1 + IVA_FIJO), no la tasa de TX00201",
+  ch?.precios.every((p) => p.conIva === Math.round(p.sinIva * (1 + 0.16) * 100) / 100),
+  "conIva = sinIva × (1 + tasa): sucursal sin esquema en el ERP → 16 % declarado",
 );
-ok(det.ivaAplicado === IVA_FIJO, "el detalle declara el IVA aplicado");
+ok(
+  det.ivaAplicado === 0.16 && tasaIvaDeSucursal("DEMO-SUC-A").inferida,
+  "el detalle declara el IVA aplicado",
+);
 ok(
   det.tallas.find((t) => t.talla === "MD")?.existencia.fechaProgramada === "2026-11-01",
   "fncPlaneado: fecha programada",
@@ -149,6 +152,14 @@ ok(
 ok(
   !/@Sucursal|query\.get\("sucursal"\)/.test(C.detalleDelModelo.toString()),
   "el detalle no lee ?sucursal= de la URL",
+);
+const det8 = await C.detalleDelModelo({ params: { sku13: det.sku13 }, sucursal: "TIJUANA" });
+ok(
+  det8.ivaAplicado === 0.08 &&
+    det8.tallas.every((t) =>
+      t.precios.every((p) => p.conIva === Math.round(p.sinIva * 1.08 * 100) / 100),
+    ),
+  "en TIJUANA el detalle va al 8 % del ERP (Diego, 2026-12-07)",
 );
 let skuMalo = false;
 try {

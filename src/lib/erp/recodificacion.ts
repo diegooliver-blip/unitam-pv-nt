@@ -52,8 +52,7 @@
  * Todo lo de este archivo es puro. Eval: evals/datos/reglas-recodificacion.ts. */
 
 import { pendiente, conValor, type Campo } from "@/lib/alta-nt/contrato";
-import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
-import { usuarioDeLaSesion } from "@/lib/erp/identidad";
+import { usuarioDeLaSesion, sucursalDelEnvio } from "@/lib/erp/identidad";
 import type { TamanoBordado } from "@/lib/bordado";
 import type { ArteAjustado } from "@/lib/calculo";
 import { TIPOS_PERSONALIZACION } from "@/lib/datos-reales";
@@ -110,7 +109,7 @@ const norm = (s: string | null | undefined) => (s ?? "").trim().toUpperCase();
 /** R1 + R2: ¿hay que recodificar este logotipo para usarlo en `sucursalDelPedido`? */
 export function requiereRecodificacion(
   logo: LogoParaRecodificar,
-  sucursalDelPedido: string = SUCURSAL_DEL_ENVIO,
+  sucursalDelPedido: string = sucursalDelEnvio(),
 ): Veredicto {
   const dueña = norm(logo.cveSucursal);
   const pide = norm(sucursalDelPedido);
@@ -414,9 +413,9 @@ export function solicitudDeRecodificacion(
   const obs = (extra.observacion ?? r.observacion ?? "").trim();
   return {
     cve_logo: conValor(r.cveLogo.trim()),
-    Sucursal: conValor(SUCURSAL_DEL_ENVIO),
+    Sucursal: conValor(sucursalDelEnvio()),
     qgenera: conValor(usuarioDeLaSesion()),
-    MismaTienda: conValor(norm(r.deSucursal) === norm(SUCURSAL_DEL_ENVIO) ? 1 : 0),
+    MismaTienda: conValor(norm(r.deSucursal) === norm(sucursalDelEnvio()) ? 1 : 0),
     tieneImagen: conValor(extra.tieneImagen === false ? 0 : 1),
     cve_tipotela: extra.cveTipoTela
       ? conValor(extra.cveTipoTela)

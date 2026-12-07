@@ -115,7 +115,7 @@ export function HojaDelPedido() {
   /* Las PERSONALIZACIONES del pedido (Diego, 2026-10-23). */
   const personalizaciones = useMemo(() => personalizacionesDelPedido(partidas), [partidas]);
   /* «Con IVA / Sin IVA» (Diego, 2026-11-06): SÓLO consulta en la hoja. No toca
-   * el pedido: lo guardado y lo que viaja al ERP siguen con IVA 16 % fijo.
+   * el pedido: lo guardado y lo que viaja al ERP siguen con el IVA de la sucursal.
    * Sin IVA el total mostrado es el subtotal que ya calcula la hoja. */
   const [conIva, setConIva] = useState(true);
   /* Los renglones del resumen siguen al interruptor (2026-11-24): con IVA cada

@@ -399,18 +399,18 @@ console.log("\n— El servidor: IVA por sucursal —");
   const { sol } = await solicitud({ partidas: [partida(2, MENUDEO)], sucursal: "TIJUANA" });
   const r = await levantarCon(sol, repos, ctx());
   comprobar(
-    "TIJUANA se levanta con IVA 16 % fijo (Diego, 2026-10-06: 16 % fijo para todas)",
-    r.ok && r.montos.tasaIva === 0.16,
+    "TIJUANA se levanta con el 8 % que el ERP le tiene (Diego, 2026-12-07)",
+    r.ok && r.montos.tasaIva === 0.08,
     r.ok ? String(r.montos.iva) : "",
   );
   if (r.ok)
     comprobar(
-      "y el IVA es el 16 % del subtotal, a centavos",
-      r.montos.iva === redondear(r.montos.subtotal * 0.16),
+      "y el IVA es el 8 % del subtotal, a centavos",
+      r.montos.iva === redondear(r.montos.subtotal * 0.08),
     );
-  /* La tablet mal configurada firmó con 8 % en una sucursal fronteriza. */
+  /* La tablet mal configurada firmó con 16 % en una sucursal fronteriza. */
   const con16 = redondear(
-    calcularTotales([partida(2, MENUDEO)], OPCIONES, "EJERCITO").subtotal * 1.08,
+    calcularTotales([partida(2, MENUDEO)], OPCIONES, "EJERCITO").subtotal * 1.16,
   );
   const mal = await solicitud({
     partidas: [partida(2, MENUDEO)],
@@ -419,7 +419,7 @@ console.log("\n— El servidor: IVA por sucursal —");
   });
   const r2 = await levantarCon(mal.sol, repos, ctx());
   comprobar(
-    "8 % firmado en frontera → rechazado (se cobra 16 %)",
+    "16 % firmado en frontera → rechazado (se cobra 8 %)",
     !r2.ok && r2.error.codigo === "MONTO_DISTINTO_AL_FIRMADO",
   );
 }

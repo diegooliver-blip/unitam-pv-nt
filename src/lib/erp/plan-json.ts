@@ -30,7 +30,6 @@ import { pasoDeImagen, type PasoDeImagen } from "@/lib/alta-nt/imagen-al-servici
 import { esMostrador } from "@/lib/sat";
 import { armarPedidoNT, llaveDeLogo, type ClavesDeLogo } from "@/lib/erp/pedido-nt/armar";
 import type { PedidoNT } from "@/lib/erp/pedido-nt/contrato";
-import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
 import {
   cargosDeRecodificacion,
   solicitudDeRecodificacion,
@@ -44,6 +43,7 @@ import {
 import { calculadoDelRegistro, calcularPedido } from "@/server/pedidos/calcular";
 import type { TablaDePreciosVivos } from "@/server/pedidos/precio-vivo";
 import type { RegistroDePedido } from "@/server/pedidos/repositorio";
+import { sucursalDelEnvio } from "@/lib/erp/identidad";
 
 /* EL PLAN AL NT, EN JSON · UN SOLO PLAN (Diego, 2026-10-06).
  *
@@ -338,7 +338,7 @@ export function envioPedidoPvDelPlan(e: EntradaDelPlan): EnvioPedidoPv {
         ref_logo: l.ref_logo,
         imagen: e.altas[i]?.imagenAlNt ?? "Así lo dejamos",
       },
-      SUCURSAL_DEL_ENVIO,
+      sucursalDelEnvio(),
     ),
   );
   return {
@@ -421,7 +421,7 @@ export function planDelEnvio(e: EntradaDelPlan): PlanJson {
 
   return {
     simulacion: true,
-    sucursal: SUCURSAL_DEL_ENVIO,
+    sucursal: sucursalDelEnvio(),
     envio: envioPedidoPvDelPlan(e),
     anterior: NOTA_ANTERIOR,
     transacciones,

@@ -75,11 +75,13 @@ export function caminoDelPuentePermitido(metodo: string, camino: string): boolea
   if (/^\/erp\/ventas-/i.test(camino)) return false;
   const m = metodo.toUpperCase();
   if (m === "GET" || m === "HEAD")
-    return !/^\/erp\/(pedido-pv|autorizar-flete|iniciar-sesion)\/?$/.test(camino);
+    return !/^\/erp\/(pedido-pv|autorizar-flete|iniciar-sesion|vendedores)\/?$/.test(camino);
   /* `pedido-pv/revisar` sólo compara (bitácora CIE-02): no llama al SP ni guarda nada. */
   /* `iniciar-sesion` (2026-12-07) también sólo lee y compara. */
   if (m === "POST")
-    return /^\/erp\/(autorizar-flete|iniciar-sesion|pedido-pv\/revisar)\/?$/.test(camino);
+    return /^\/erp\/(autorizar-flete|iniciar-sesion|vendedores|pedido-pv\/revisar)\/?$/.test(
+      camino,
+    );
   return false;
 }
 

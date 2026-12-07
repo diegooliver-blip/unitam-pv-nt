@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
 import { guardarSucursal } from "@/lib/bordado";
-import { fijarIdentidad } from "@/lib/erp/identidad";
+import { fijarIdentidad, sucursalDelEnvio } from "@/lib/erp/identidad";
 
 /* LA SESIÓN DE QUIEN ATIENDE (2026-12-07 · orden de Diego).
  *
@@ -27,8 +27,11 @@ const Sucursal = z.object({
   serie: z.string(),
   almacen: z.string(),
 });
+const Vendedor = z.object({ clave: z.string().min(1), nombre: z.string() });
+/* v2 (2026-12-07): la sesión trae la FIRMA del bridge, que autoriza cada
+ * pedido. Una sesión v1 (sin firma) no vale: se vuelve a entrar. */
 const Forma = z.object({
-  v: z.literal(1),
+  v: z.literal(2),
   usuario: z.object({
     clave: z.string().min(1),
     nombre: z.string(),
@@ -41,13 +44,22 @@ const Forma = z.object({
   sucursal: Sucursal,
   sucursales: z.array(Sucursal),
   permisos: z.array(z.string()),
+  /** La sesión firmada por el bridge (`bridge/sesion.ts`, `firmarSesion`). */
+  firma: z.string().min(1),
+  /** ¿El ERP ya guarda el pedido en la sucursal que se le manda (v4.8)? */
+  envioReal: z.boolean(),
+  /** Vendedores de su sucursal, cuando quien entró no es vendedor. */
+  vendedores: z.array(Vendedor),
+  /** El vendedor que eligió ("" = falta, o no hace falta porque es vendedor). */
+  vendedor: z.string(),
   desde: z.number(),
   vence: z.number(),
 });
 
 export type Sesion = z.infer<typeof Forma>;
 export type SucursalDeSesion = z.infer<typeof Sucursal>;
-export type DatosDeSesion = Omit<Sesion, "v" | "desde" | "vence">;
+export type VendedorDeSesion = z.infer<typeof Vendedor>;
+export type DatosDeSesion = Omit<Sesion, "v" | "desde" | "vence" | "vendedor">;
 
 /** `undefined` = todavía no se sabe (servidor o antes de hidratar). */
 export type EstadoDeSesion = Sesion | null | undefined;
@@ -95,6 +107,20 @@ function leerCrudo(): string | null {
  *      cerrar o recargar la pestaña. */
 let enMemoria: Sesion | null = null;
 
+/** Lo que `identidad.ts` necesita de la sesión (`null` = sin sesión). */
+function identidadDe(s: Sesion | null) {
+  return s
+    ? {
+        usuario: s.usuario.clave,
+        esAgente: s.usuario.esAgente,
+        vendedor: s.vendedor,
+        sucursal: s.sucursal.clave,
+        envioReal: s.envioReal,
+        firma: s.firma,
+      }
+    : null;
+}
+
 const PREFIJO_COPIAS_DEL_ERP = "unitam:erp:";
 
 /** Intenta guardar; si el almacenamiento está lleno, libera copias del ERP
@@ -135,7 +161,7 @@ export function leerSesion(): Sesion | null {
   if (crudo !== ultimoCrudo) {
     ultimoCrudo = crudo;
     ultima = interpretarSesion(crudo, Date.now());
-    fijarIdentidad(ultima?.usuario.clave ?? null);
+    fijarIdentidad(identidadDe(ultima));
   } else if (ultima && ultima.vence <= Date.now()) {
     ultima = null;
     fijarIdentidad(null);
@@ -152,8 +178,11 @@ function avisar() {
 function escribir(s: Sesion | null) {
   if (s) {
     enMemoria = guardarLiberando(JSON.stringify(s)) ? null : s;
-    fijarIdentidad(s.usuario.clave);
-    guardarSucursal(s.sucursal.clave);
+    fijarIdentidad(identidadDe(s));
+    /* La sucursal DEL PEDIDO es donde va a quedar escrito (de ahí salen su
+     * IVA, su serie y sus plazos): la de la cuenta, o PRUEBAS mientras el ERP
+     * no tenga el procedimiento v4.8. */
+    guardarSucursal(sucursalDelEnvio());
   } else {
     enMemoria = null;
     try {
@@ -166,20 +195,42 @@ function escribir(s: Sesion | null) {
 }
 
 export function abrirSesion(d: DatosDeSesion, ahora = Date.now()): void {
-  escribir({ v: 1, ...d, desde: ahora, vence: ahora + DURACION_MS });
+  /* Un solo vendedor en la sucursal: no hay nada que elegir. */
+  const unico = !d.usuario.esAgente && d.vendedores.length === 1 ? d.vendedores[0]!.clave : "";
+  escribir({ v: 2, ...d, vendedor: unico, desde: ahora, vence: ahora + DURACION_MS });
 }
 
 export function cerrarSesion(): void {
   escribir(null);
 }
 
-/** Cambiar de sucursal sin salir: sólo a una de las suyas. */
-export function cambiarSucursalDeSesion(clave: string): boolean {
+/** Cambiar de sucursal sin salir: sólo a una de las suyas. Quien no es
+ *  vendedor vuelve a elegir vendedor, de la lista de la sucursal nueva. */
+export function cambiarSucursalDeSesion(
+  clave: string,
+  vendedores: VendedorDeSesion[] = [],
+): boolean {
   const s = leerSesion();
   const destino = s?.sucursales.find((x) => x.clave === clave);
   if (!s || !destino) return false;
-  escribir({ ...s, sucursal: destino });
+  const unico = !s.usuario.esAgente && vendedores.length === 1 ? vendedores[0]!.clave : "";
+  escribir({ ...s, sucursal: destino, vendedores, vendedor: unico });
   return true;
+}
+
+/** El vendedor del pedido, cuando quien entró no lo es: uno de su sucursal. */
+export function elegirVendedor(clave: string): boolean {
+  const s = leerSesion();
+  if (!s || !s.vendedores.some((v) => v.clave === clave)) return false;
+  escribir({ ...s, vendedor: clave });
+  return true;
+}
+
+/** Lo que el bridge dice hoy del ERP: si ya guarda el pedido en la sucursal
+ *  de la cuenta. Cambia el día que Sistemas instala el procedimiento v4.8. */
+export function fijarEnvioReal(envioReal: boolean): void {
+  const s = leerSesion();
+  if (s && s.envioReal !== envioReal) escribir({ ...s, envioReal });
 }
 
 function suscribir(o: () => void) {

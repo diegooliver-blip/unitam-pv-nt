@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, ShoppingCart } from "lucide-react";
 import { URL_DEL_BRIDGE } from "@/lib/erp/bridge-cliente";
 import { rutaAlBridge } from "@/lib/erp/ruta-al-bridge";
+import { firmaDeLaSesion, sucursalDelEnvio } from "@/lib/erp/identidad";
+import { plazoPorOmision } from "@/lib/erp/pedido-pv/armar";
 import { CVE_ENTREGA_DE_PRUEBAS } from "@/lib/erp/plazos-de-entrega";
 import { queHacerConElRechazo } from "@/lib/erp/pedido-pv/buzon";
 import { usePlanYExistencias } from "@/components/flujo/cierre/PlanAlPuntoDeVenta";
@@ -22,9 +24,14 @@ const ESPERA_ANTES_DE_REVISAR_MS = 400;
 const TOPE_DE_LA_REVISION_MS = 8_000;
 
 export function useRevisionDelErp(activa: boolean): RevisionDelErp {
-  const { plan } = usePlanYExistencias(CVE_ENTREGA_DE_PRUEBAS);
+  const { plan } = usePlanYExistencias(
+    plazoPorOmision(sucursalDelEnvio()) ?? CVE_ENTREGA_DE_PRUEBAS,
+  );
   /* Las imágenes no se revisan: el cuerpo es sólo el JSON del pedido. */
-  const cuerpo = useMemo(() => JSON.stringify({ json: plan.envio.json }), [plan]);
+  const cuerpo = useMemo(
+    () => JSON.stringify({ json: plan.envio.json, sesion: firmaDeLaSesion() }),
+    [plan],
+  );
   const [estado, setEstado] = useState<RevisionDelErp>({ estado: "revisando" });
   useEffect(() => {
     if (!activa) return;

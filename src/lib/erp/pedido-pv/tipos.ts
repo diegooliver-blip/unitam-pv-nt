@@ -282,7 +282,7 @@ export const PartidaSalidaZ = z.strictObject({
   talla: z.string().max(10),
   cantidad: z.number().int().positive(),
   preciou: numONull,
-  /** IVA del renglón a 4 decimales: cantidad × preciou × IVA_FIJO. */
+  /** IVA del renglón a 4 decimales: cantidad × preciou × la tasa de la sucursal. */
   iva: numONull,
   /** cantidad × preciou, sin IVA. */
   total: numONull,

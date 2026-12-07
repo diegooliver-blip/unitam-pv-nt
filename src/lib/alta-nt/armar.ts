@@ -28,8 +28,7 @@ import {
   type HilosDelAlta,
   type ImagenDelAlta,
 } from "@/lib/alta-nt/contrato";
-import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
-import { agenteDeLaSesion, usuarioDeLaSesion } from "@/lib/erp/identidad";
+import { agenteDeLaSesion, usuarioDeLaSesion, sucursalDelEnvio } from "@/lib/erp/identidad";
 import { faltaDeCodigoDigit } from "@/lib/erp/codigo-digit";
 import { faltaDeContacto } from "@/lib/erp/contacto-del-alta";
 import {
@@ -298,7 +297,7 @@ export function armarAltaDelLogotipo(e: EntradaDelAlta): AltaDeLogotipoNT {
     cve_cte: conValor(e.cliente.clave.trim()),
     /* Se escribe en la cuenta PRUEBAS, nunca en la sucursal de la tablet
      * (Diego, 2026-10-06, hardcodes.ts SUCURSAL_DEL_ENVIO). */
-    cve_sucursal: conValor(SUCURSAL_DEL_ENVIO),
+    cve_sucursal: conValor(sucursalDelEnvio()),
     /* codigo_digit lo saca el SP de pvcatborimp_codigo por (tipologo, tamano):
      * el par tiene que existir con su texto exacto (codigo-digit.ts). */
     tipologo: faltaBorimp ? pendiente(faltaBorimp, tecnica || undefined) : conValor(tecnica),
@@ -364,7 +363,7 @@ export function armarAltaDelLogotipo(e: EntradaDelAlta): AltaDeLogotipoNT {
     : pendiente(e.motivoSinImagen ?? "Todavía no se preparó el JPG de 350 px para el NT.");
 
   const formularioDeImagen: AltaDeLogotipoNT["formularioDeImagen"] = {
-    Sucursal: SUCURSAL_DEL_ENVIO,
+    Sucursal: sucursalDelEnvio(),
     sucursalLogo: "",
     NombreLogo: null,
     logosOriginal: "",

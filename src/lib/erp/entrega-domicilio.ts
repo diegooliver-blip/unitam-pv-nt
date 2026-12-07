@@ -15,8 +15,8 @@
  * como parámetro (@pId_Paqueteria, @pDir_entrega, SP:1082-1085), así que la app
  * manda 3 y la dirección con el formato exacto del ERP (PD:32-89).
  */
-import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
 import type { Entrega } from "@/lib/calculo";
+import { sucursalDelEnvio } from "@/lib/erp/identidad";
 
 /* ── Constantes ───────────────────────────────────────────────────────── */
 
@@ -30,7 +30,7 @@ export const ID_PAQUETERIA_ENTREGA_LOCAL = 3;
  *  (hardcodes.ts, PRUEBAS). El ERP de escritorio manda "" cuando la sucursal
  *  elegida es la de la sesión o la paquetería no es 3 (UCE:284-291); aquí
  *  manda Diego. */
-export const SUCURSAL_DEL_ENVIO_LOCAL = SUCURSAL_DEL_ENVIO;
+export const sucursalDelEnvioLocal = (): string => sucursalDelEnvio();
 
 /** Largos de los PARÁMETROS del SP (SP:31-44), que mandan sobre las columnas
  *  de pvpedobserv (más anchas: DDireccion1 140, AtencionA 100): SQL Server

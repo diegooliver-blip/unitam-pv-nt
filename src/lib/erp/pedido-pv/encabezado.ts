@@ -1,6 +1,6 @@
 import { aCentavos, redondear, redondear4 } from "@/lib/centavos";
-import { IVA_FIJO, SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
-import { agenteDeLaSesion, usuarioDeLaSesion } from "@/lib/erp/identidad";
+import { tasaIvaDeSucursal } from "@/lib/erp/sucursales-del-erp";
+import { agenteDeLaSesion, usuarioDeLaSesion, sucursalDelEnvio } from "@/lib/erp/identidad";
 import { listaDelErp } from "@/lib/erp/pedido-nt/armar";
 import { claveDelPedido, PLAZO_CLIENTE_NUEVO } from "@/lib/erp/pedido-pv/alta-cliente";
 import type {
@@ -27,7 +27,9 @@ import type {
  *                 (bloqueada por Diego).
  *   plazo         condición de pago del cliente (GP `RM00101.PYMTRMID`, la
  *                 trae la ficha: `ficha-del-cliente.ts` → `condicionPago`).
- *   subtotal      2 decimales; iva = redondear4(subtotal × IVA_FIJO);
+ *   subtotal      2 decimales; iva = redondear4(subtotal × tasa), con la tasa
+ *                 del ERP de la sucursal DEL PEDIDO (`tasaIvaDeSucursal`,
+ *                 Diego 2026-12-07; ya no 16 % fijo);
  *   total         redondear2(subtotal + iva).
  *   cve_lp        ID de lista del ERP (`listaDelErp`) de las PRENDAS; la del
  *                 bordado (`listaBordado`) no decide el encabezado.
@@ -108,17 +110,21 @@ export function seccionEncabezado(entrada: EntradaPedidoPv): Seccion<PvPedidos> 
 
   /* ── Montos: del servidor, y validados entre sí ── */
   const subtotal = redondear(m.subtotal);
-  const iva = redondear4(subtotal * IVA_FIJO);
+  const tasa = tasaIvaDeSucursal(sol.sucursal || sucursalDelEnvio()).tasa;
+  const iva = redondear4(subtotal * tasa);
   const total = redondear(subtotal + iva);
   const monto_apartado = redondear(m.apartado);
 
   if (m.ivaNt !== undefined && Math.round(m.ivaNt * 1e4) !== Math.round(iva * 1e4))
     falta(
       "pvpedidos.iva",
-      `El IVA a 4 decimales del servidor (${m.ivaNt}) no es redondear4(${subtotal} × ${IVA_FIJO}) = ${iva}.`,
+      `El IVA a 4 decimales del servidor (${m.ivaNt}) no es redondear4(${subtotal} × ${tasa}) = ${iva}.`,
     );
-  if (m.tasaIva !== IVA_FIJO)
-    falta("pvpedidos.iva", `La tasa del servidor (${m.tasaIva}) no es el IVA fijo (${IVA_FIJO}).`);
+  if (m.tasaIva !== tasa)
+    falta(
+      "pvpedidos.iva",
+      `La tasa del servidor (${m.tasaIva}) no es la que el ERP le tiene a la sucursal ${sol.sucursal} (${tasa}).`,
+    );
   if (aCentavos(total) !== aCentavos(m.total))
     falta(
       "pvpedidos.total",
@@ -184,7 +190,7 @@ export function seccionEncabezado(entrada: EntradaPedidoPv): Seccion<PvPedidos> 
 
   return {
     datos: {
-      cve_sucursal: SUCURSAL_DEL_ENVIO,
+      cve_sucursal: sucursalDelEnvio(),
       cve_cte,
       agente: agenteDeLaSesion(),
       qgenera: usuarioDeLaSesion(),

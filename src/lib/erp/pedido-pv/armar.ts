@@ -7,13 +7,14 @@ import {
   ID_PAQUETERIA_ENTREGA_LOCAL,
   idDireccionDelPedido,
   recogeEnSucursal,
-  SUCURSAL_DEL_ENVIO_LOCAL,
+  sucursalDelEnvioLocal,
 } from "@/lib/erp/entrega-domicilio";
 import { superFastDelPedido } from "@/lib/erp/marca-super-fast";
 import { aplicarTemporada, type FechaConTemporada } from "@/lib/entrega/temporada";
 import { baseDeProduccion } from "@/lib/entrega/plazo-de-produccion";
 import type { EntregaEnVivo } from "@/lib/entrega/en-vivo";
-import { ID_ORIGEN_PLATAFORMA, IVA_FIJO, SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
+import { ID_ORIGEN_PLATAFORMA } from "@/lib/erp/hardcodes";
+import { cveIvaDeSucursal, tasaIvaDeSucursal } from "@/lib/erp/sucursales-del-erp";
 import {
   CVE_ENTREGA_DE_PRUEBAS,
   motivoCveEntrega,
@@ -37,6 +38,7 @@ import {
   type Pendiente,
   type TipoDePendiente,
 } from "./tipos";
+import { sucursalDelEnvio } from "@/lib/erp/identidad";
 
 /* EL PEDIDO COMPLETO PARA `Usp_InsPedidoPv` · compone las cuatro secciones.
  *
@@ -166,6 +168,16 @@ const r2 = (n: number): number => Math.round(n * 100) / 100;
 
 export const MOTIVO_CARGO_SIN_SKU = (concepto: string, monto: number) =>
   `«${concepto}» ($${monto.toFixed(2)}) no tiene artículo de servicio en el ERP (IV00101 sin SKU de Super Fast ni de recorte de manga, consultado 2026-10-08): no viaja como partida de pvpedmod y su monto está por confirmar`;
+
+/** El plazo con que sale el pedido si quien atiende no eligió otro: «01»
+ *  (Diego, 2026-10-12, entonces sólo para PRUEBAS) cuando la sucursal lo tiene;
+ *  si no, el primero de los suyos; sin plazos, pendiente. */
+export function plazoPorOmision(sucursal: string): string | null {
+  const suyos = plazosDeSucursal(sucursal);
+  return suyos.some((p) => p.clave === CVE_ENTREGA_DE_PRUEBAS)
+    ? CVE_ENTREGA_DE_PRUEBAS
+    : (suyos[0]?.clave ?? null);
+}
 
 export function armarPedidoPv(
   entrada: EntradaPedidoPv,
@@ -302,14 +314,15 @@ export function armarPedidoPv(
 
   /* ── A LA ESTRUCTURA DE SALIDA (Diego, 2026-10-09; tipos.ts) ─────────── */
   const sol = registro.solicitud;
+  /* IVA: la tasa del ERP de la sucursal DEL PEDIDO (Diego, 2026-12-07). */
+  const tasaIva = tasaIvaDeSucursal(sol.sucursal || sucursalDelEnvio()).tasa;
   /* El NT no tiene plazo por omisión (plazos-de-entrega.ts). En PRUEBAS sale
    * con el que eligió quien atiende o, si no eligió, «01» (Diego, 2026-10-12);
    * un plazo que la sucursal no tiene vuelve a ser pendiente. */
-  const cveEntrega =
-    extras.cveEntrega ?? (SUCURSAL_DEL_ENVIO === "PRUEBAS" ? CVE_ENTREGA_DE_PRUEBAS : null);
+  const cveEntrega = extras.cveEntrega ?? plazoPorOmision(sucursalDelEnvio());
   const plazoValido =
-    cveEntrega != null && plazosDeSucursal(SUCURSAL_DEL_ENVIO).some((p) => p.clave === cveEntrega);
-  if (!plazoValido) falta("pedidoEnc.cve_entrega", motivoCveEntrega(SUCURSAL_DEL_ENVIO));
+    cveEntrega != null && plazosDeSucursal(sucursalDelEnvio()).some((p) => p.clave === cveEntrega);
+  if (!plazoValido) falta("pedidoEnc.cve_entrega", motivoCveEntrega(sucursalDelEnvio()));
   /* fechaent: la capturada; si no, la que el NT pone sola al elegir el plazo,
    * hoy + sus días HÁBILES (EditorPedido.cs:1387-1402, `fechaDiasHabiles`). */
   const fecha = sol.entrega.fechaEntrega.trim();
@@ -318,7 +331,7 @@ export function armarPedidoPv(
    * hábiles, Diego 30-nov-2026, `entrega/temporada.ts`). Una fecha CAPTURADA a
    * mano es la que se acordó con el cliente y no se toca. */
   const plazoElegido = plazoValido
-    ? (plazosDeSucursal(SUCURSAL_DEL_ENVIO).find((p) => p.clave === cveEntrega) ?? null)
+    ? (plazosDeSucursal(sucursalDelEnvio()).find((p) => p.clave === cveEntrega) ?? null)
     : null;
   const delServicio = entregaDesdeElServicio(extras.entregaEnVivo);
   /* La base es el plazo REAL de producción (Diego, 30-nov-2026,
@@ -443,7 +456,7 @@ export function armarPedidoPv(
        * hay renglones en pvpedkitlog, BC con cinta; DE sin logo, EC con cinta. */
       id_direccion: idDireccionDelPedido(json.pvPedKitLog.length > 0, sol.opciones.incluirCinta),
       cve_lp: json.pvpedidos.cve_lp,
-      cve_iva: String(Math.round(IVA_FIJO * 100)),
+      cve_iva: cveIvaDeSucursal(sol.sucursal || sucursalDelEnvio()),
       monto_apartado: json.pvpedidos.monto_apartado,
       fechaent,
       cve_entrega: plazoValido ? cveEntrega : null,
@@ -459,7 +472,7 @@ export function armarPedidoPv(
         talla: x.talla,
         cantidad: x.cantidad,
         preciou: x.preciou,
-        iva: total == null ? null : redondear4(total * IVA_FIJO),
+        iva: total == null ? null : redondear4(total * tasaIva),
         total,
         cve_lp: x.cve_lp,
         cant_tienda: x.cant_tienda,
@@ -473,7 +486,7 @@ export function armarPedidoPv(
       cve_lp: k.cve_lp,
       preciou: k.preciou,
       total: k.total,
-      iva: k.total == null ? null : redondear4(k.total * IVA_FIJO),
+      iva: k.total == null ? null : redondear4(k.total * tasaIva),
       ref_logo: k.ref_logo,
       /* Logotipo YA dado de alta (LNxxxxx): el SP lo toma cuando no hay
        * ref_logo (LEFT JOIN + COALESCE, docs/erp/Usp_InsPedidoPv.vivo.sql;
@@ -509,7 +522,7 @@ export function armarPedidoPv(
       Celular: json.pvpedobserv?.Celular ?? null,
       AtencionA: json.pvpedobserv?.AtencionA ?? null,
       Id_Paqueteria: ID_PAQUETERIA_ENTREGA_LOCAL,
-      Sucursal: SUCURSAL_DEL_ENVIO_LOCAL,
+      Sucursal: sucursalDelEnvioLocal(),
       RecogerEnSucursal: recogeEnSucursal(sol.entrega),
       FletesCalculados: fletesCalculados(ID_PAQUETERIA_ENTREGA_LOCAL) ?? 0,
     },

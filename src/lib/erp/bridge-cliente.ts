@@ -25,6 +25,8 @@ import {
 import { fuenteDeServerFns, type FuenteDelErp, type RecursoDelErp } from "@/lib/erp/fuente-del-erp";
 import { HojaDelPedidoRpt } from "@/lib/erp/hoja-rpt";
 import { modoDeConexion, type ModoDeConexion } from "@/lib/erp/modo-de-conexion";
+import { firmaDeLaSesion, sucursalDeConsulta } from "@/lib/erp/identidad";
+import { SUCURSAL_DE_CONSULTA } from "@/lib/erp/hardcodes";
 import { TEXTO_DEL_MOTIVO, type MotivoSinErp } from "@/lib/erp/puente-remoto";
 import {
   listaErp,
@@ -111,6 +113,7 @@ const SucursalDeSesionZ = z.object({
   serie: z.string().max(4),
   almacen: z.string().max(20),
 });
+const VendedorZ = z.object({ clave: z.string().min(1).max(15), nombre: z.string().max(80) });
 const RespuestaDeInicioDelBridge = z.discriminatedUnion("ok", [
   z.object({
     ok: z.literal(true),
@@ -126,6 +129,12 @@ const RespuestaDeInicioDelBridge = z.discriminatedUnion("ok", [
     sucursal: SucursalDeSesionZ,
     sucursales: z.array(SucursalDeSesionZ).max(200),
     permisos: z.array(z.string().max(30)).max(500),
+    /** La sesión firmada por el bridge: autoriza cada pedido. */
+    sesion: z.string().min(20).max(600),
+    /** ¿El ERP ya guarda el pedido en la sucursal que se le manda (v4.8)? */
+    envioReal: z.boolean(),
+    /** Vendedores de la sucursal, si quien entra no es vendedor. */
+    vendedores: z.array(VendedorZ).max(400),
   }),
   z.object({
     ok: z.literal(false),
@@ -384,10 +393,24 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
     oyentes.forEach((f) => f());
   };
 
+  /* LA SUCURSAL DE LA CUENTA VIAJA EN CADA CONSULTA (2026-12-07): existencias,
+   * precios, clientes y lo demás se leen de la sucursal de quien inició sesión
+   * (`identidad.ts`), ya no de una fija. La copia local se guarda por sucursal,
+   * para que lo de una no se enseñe como de otra; la del piloto conserva su
+   * llave de siempre. */
+  const llaveDeCopia = (ruta: string) => {
+    const suc = sucursalDeConsulta();
+    return suc === SUCURSAL_DE_CONSULTA ? ruta : `${ruta}#${suc}`;
+  };
+  const conSucursal = (camino: string) =>
+    /[?&]sucursal=/.test(camino)
+      ? camino
+      : `${camino}${camino.includes("?") ? "&" : "?"}sucursal=${encodeURIComponent(sucursalDeConsulta())}`;
+
   function leerCopia<T extends z.ZodTypeAny>(ruta: string, forma: T): DelErp<z.infer<T>> | null {
     if (esDeClientes(ruta)) return null;
     try {
-      const raw = almacen?.getItem(PREFIJO_COPIA + ruta);
+      const raw = almacen?.getItem(PREFIJO_COPIA + llaveDeCopia(ruta));
       if (!raw) return null;
       const r = respuesta(forma).safeParse(JSON.parse(raw));
       if (!r.success) return null;
@@ -402,7 +425,7 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
     /* Clientes (búsqueda y ficha): datos personales, solo en tránsito. */
     if (esDeClientes(ruta)) return;
     try {
-      almacen?.setItem(PREFIJO_COPIA + ruta, JSON.stringify(valor));
+      almacen?.setItem(PREFIJO_COPIA + llaveDeCopia(ruta), JSON.stringify(valor));
     } catch {
       /* Sin almacén (modo privado, cuota llena): no hay copia, nada más. */
     }
@@ -426,7 +449,7 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
      * precio daba 401 y la barra decía «ERP sin conexión» (2026-10-27). */
     const camino = ruta.startsWith("/api/v1/") ? `/erp/v1/${ruta.slice(8)}` : ruta;
     /* Local primero; en otra laptop, el puente remoto (`ruta-al-bridge.ts`). */
-    const res = await via.pedir(camino, {
+    const res = await via.pedir(conSucursal(camino), {
       signal: corte.signal,
       headers: { accept: "application/json" },
     });
@@ -753,6 +776,40 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
         clearTimeout(reloj);
       }
     },
+
+    /** Los vendedores de una sucursal (`POST /erp/vendedores`, con la sesión
+     *  firmada): para que quien no es vendedor elija uno. `null` = no se pudo. */
+    async vendedores(sucursal: string): Promise<{ clave: string; nombre: string }[] | null> {
+      if (!base) return null;
+      try {
+        const res = await via.pedir("/erp/vendedores", {
+          method: "POST",
+          headers: { accept: "application/json", "content-type": "application/json" },
+          body: JSON.stringify({ sesion: firmaDeLaSesion(), sucursal }),
+        });
+        if (!res.ok) return null;
+        const r = z.object({ vendedores: z.array(VendedorZ).max(400) }).safeParse(await res.json());
+        return r.success ? r.data.vendedores : null;
+      } catch {
+        return null;
+      }
+    },
+
+    /** ¿El ERP ya guarda el pedido en la sucursal de la cuenta? `null` = no se
+     *  pudo preguntar (se queda lo que se sabía). */
+    async envioReal(): Promise<boolean | null> {
+      if (!base) return null;
+      try {
+        const res = await via.pedir("/erp/capacidades", {
+          headers: { accept: "application/json" },
+        });
+        if (!res.ok) return null;
+        const r = z.object({ envioReal: z.boolean() }).safeParse(await res.json());
+        return r.success ? r.data.envioReal : null;
+      } catch {
+        return null;
+      }
+    },
   };
 }
 
@@ -833,6 +890,14 @@ function consultar<T>(
  * al catálogo vivo. Aquí queda la última respuesta de cada llave para que el
  * hook la entregue YA en su primer render; la revalidación sigue igual. */
 const resueltos = new Map<string, DelErp<unknown> | null>();
+
+/** Lo consultado es de UNA cuenta y UNA sucursal: al entrar otra persona,
+ *  salir o cambiar de sucursal, se olvida todo lo que hay en memoria para que
+ *  las existencias de una sucursal no se enseñen como de otra. */
+export function olvidarConsultas(): void {
+  cache.clear();
+  resueltos.clear();
+}
 const yaResuelto = <T>(llave: string | null): { llave: string | null; r: DelErp<T> | null } =>
   llave && resueltos.has(llave)
     ? { llave, r: resueltos.get(llave) as DelErp<T> | null }

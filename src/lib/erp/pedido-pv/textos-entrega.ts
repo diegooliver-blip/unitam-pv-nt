@@ -2,7 +2,6 @@ import type { Entrega } from "@/lib/calculo";
 import { renglonEfectivo } from "@/lib/bordado";
 import { cuantosTextosDeClave, MAX_RENGLONES_TEXTO } from "@/lib/texto-bordado";
 import { textosDeLaPrenda } from "@/lib/texto-reparto";
-import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
 import {
   colorDelErp,
   LARGO_MAX_TEXTO,
@@ -21,7 +20,7 @@ import {
   type InfoCp,
   LARGOS,
   MAX_CALLE_Y_NUMERO,
-  SUCURSAL_DEL_ENVIO_LOCAL,
+  sucursalDelEnvioLocal,
   telefonoDelErp,
 } from "@/lib/erp/entrega-domicilio";
 import type {
@@ -30,6 +29,7 @@ import type {
   Seccion,
   TipoDePendiente,
 } from "@/lib/erp/pedido-pv/tipos";
+import { sucursalDelEnvio } from "@/lib/erp/identidad";
 
 /* TEXTOS BORDADOS Y ENTREGA · `pvpednombre[]` + `pvpedobserv` de
  * `Usp_InsPedidoPv` (Diego, 2026-10-08; contrato en docs/erp/pedido-pv-contrato.md).
@@ -118,7 +118,7 @@ const COLS: readonly { texto: keyof NombrePv; color: keyof NombrePv; letra: keyo
 const LARGO_CVE = 5;
 
 const nombreVacio = (): NombrePv => ({
-  cve_sucursal: SUCURSAL_DEL_ENVIO,
+  cve_sucursal: sucursalDelEnvio(),
   nombre: "",
   depto: "",
   cve_colorn: "",
@@ -308,8 +308,8 @@ function seccionObserv(
   const crudo = (k: keyof typeof LARGOS) => String((e as Record<string, unknown>)[k] ?? "").trim();
 
   const d: ObservPv = {
-    cve_sucursal: SUCURSAL_DEL_ENVIO,
-    Sucursal: SUCURSAL_DEL_ENVIO_LOCAL,
+    cve_sucursal: sucursalDelEnvio(),
+    Sucursal: sucursalDelEnvioLocal(),
     codigo_postal: null,
     DDireccion1: null,
     DDireccion2: null,

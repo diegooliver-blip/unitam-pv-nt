@@ -146,12 +146,12 @@ const SECCIONES: Record<string, Seccion> = {
       mc: "«S» si el pedido es todo manga corta o algún renglón lleva manga corta; si no, «N».",
       plazo: "Condición de pago del cliente en el ERP (RM00101.PYMTRMID).",
       subtotal: "Suma sin IVA, a 2 decimales. Lo calcula el servidor.",
-      iva: "subtotal × 16 % (IVA fijo para todas las sucursales desde el 2026-10-06).",
+      iva: "subtotal × la tasa de IVA de la sucursal del pedido (16 %, u 8 % en las 11 fronterizas; la del ERP desde el 2026-12-07).",
       total: "subtotal + iva, a 2 decimales.",
       idDireccion:
         "Tipo de pedido, no una dirección: BO = con logotipo, BC = logotipo y cinta, DE = sin logotipo, EC = sin logotipo con cinta.",
       cveLp: "Lista de precios de las prendas en el ERP (la del bordado no decide aquí).",
-      cveIva: "Tasa de IVA como texto: «16».",
+      cveIva: "Tasa de IVA de la sucursal como texto: «16» u «8».",
       montoApartado: "Anticipo que deja el cliente: mayor que 0 y no mayor que el total.",
       fechaEnt:
         "Fecha de entrega, AAAAMMDD. Si viene null, `npm run pedido:enviar` pone la de --fechaent o hoy + 2 días.",
@@ -171,7 +171,7 @@ const SECCIONES: Record<string, Seccion> = {
       cantidad: "Piezas.",
       precioU:
         "Precio unitario sin IVA de esa talla en la lista del cliente (lista × SKU × talla).",
-      iva: "IVA del renglón: cantidad × precioU × 16 %, a 4 decimales.",
+      iva: "IVA del renglón: cantidad × precioU × la tasa de la sucursal, a 4 decimales.",
       total: "cantidad × precioU, sin IVA.",
       cveLp: "Lista de precios con la que se cobró el renglón.",
       cantTienda: "Piezas que se toman de la tienda.",

@@ -162,7 +162,11 @@ export async function sembrarSesion(page: Page): Promise<void> {
       localStorage.setItem(
         "unitam:sesion",
         JSON.stringify({
-          v: 1,
+          v: 2,
+          firma: "sesion-de-prueba",
+          envioReal: false,
+          vendedores: [],
+          vendedor: "",
           usuario: {
             clave: "JBARRIOS",
             nombre: "SISTEMAS-MERCADOTECNIA",

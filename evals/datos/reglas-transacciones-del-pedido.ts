@@ -112,8 +112,8 @@ comprobar(
   /ListaPrecios="MED MAYORE"/.test(kit),
 );
 comprobar(
-  "IVA 16 % fijo en TIJUANA (Diego 2026-10-06)",
-  tasaIvaDeSucursal("TIJUANA").tasa === 0.16,
+  "IVA del ERP por sucursal (Diego 2026-12-07): TIJUANA 8 %, PRUEBAS 16 %",
+  tasaIvaDeSucursal("TIJUANA").tasa === 0.08 && tasaIvaDeSucursal("PRUEBAS").tasa === 0.16,
 );
 
 console.log(fallas ? `\n${fallas} FALLA(S)` : "\nTodo en orden.");

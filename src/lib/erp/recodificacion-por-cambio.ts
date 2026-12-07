@@ -27,8 +27,8 @@
  * Puro. Eval: evals/datos/reglas-recodificacion-por-cambio.ts. */
 
 import type { Eleccion } from "@/lib/calculo";
-import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
 import type { Recodificar } from "@/lib/erp/recodificacion";
+import { sucursalDelEnvio } from "@/lib/erp/identidad";
 
 const norm = (s: string | null | undefined) => (s ?? "").trim().toUpperCase();
 
@@ -171,7 +171,7 @@ export function conRecodificacionPorCambio(e: Eleccion, impreso: boolean): Elecc
   return {
     ...e,
     recodificar: {
-      deSucursal: SUCURSAL_DEL_ENVIO,
+      deSucursal: sucursalDelEnvio(),
       cveLogo: e.logo.trim(),
       impreso,
       porCambio: { escala: c.escala, hilos: c.hilos },

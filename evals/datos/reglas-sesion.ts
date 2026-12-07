@@ -5,12 +5,25 @@ import {
   adaptarSucursalesDeUsuario,
   iniciarSesion,
   mismaContrasena,
+  firmarSesion,
   sucursalSugerida,
+  usuarioDeSesionFirmada,
   type AccesoDeSesion,
 } from "../../bridge/sesion";
 import { revisarConsulta, type ConsultaSql } from "../../bridge/consultar-catalogo";
 import { caminoDelPuentePermitido } from "@/lib/erp/puente-remoto";
-import { agenteDeLaSesion, fijarIdentidad, usuarioDeLaSesion } from "@/lib/erp/identidad";
+import {
+  agenteDeLaSesion,
+  envioEnLaSucursalDeLaCuenta,
+  fijarIdentidad,
+  firmaDeLaSesion,
+  sucursalDeConsulta,
+  sucursalDelEnvio,
+  usuarioDeLaSesion,
+} from "@/lib/erp/identidad";
+import { registroDe } from "./fixture-pedido-pv";
+import { armarPedidoPv } from "@/lib/erp/pedido-pv/armar";
+import { crearEnvioPedidoPv, type IdentidadEnElErp } from "../../bridge/pedido-pv";
 import { AGENTE_FIJO, USUARIO_DEL_ERP } from "@/lib/erp/hardcodes";
 import {
   abrirSesion,
@@ -208,7 +221,11 @@ void (async () => {
   /* ── Lo que la tablet guarda ── */
   const ahora = 1_800_000_000_000;
   const guardada = JSON.stringify({
-    v: 1,
+    v: 2,
+    firma: "firma-de-prueba",
+    envioReal: false,
+    vendedores: [],
+    vendedor: "",
     usuario: {
       clave: "ANA",
       nombre: "PEREZ LOPEZ ANA",
@@ -263,6 +280,138 @@ void (async () => {
     "el encabezado del pedido toma agente y qgenera de la sesión",
   );
   fijarIdentidad(null);
+
+  /* ── La sesión firmada ── */
+  const SECRETO = "s".repeat(40);
+  const t0 = 1_800_000_000_000;
+  const firma = firmarSesion("ana", SECRETO, t0);
+  ok(usuarioDeSesionFirmada(firma, SECRETO, t0 + 1) === "ANA", "la firma dice quién es");
+  ok(usuarioDeSesionFirmada(firma, "x".repeat(40), t0 + 1) === null, "con otro secreto no vale");
+  ok(
+    usuarioDeSesionFirmada(firma, SECRETO, t0 + 13 * 3600_000) === null,
+    "a las 12 horas la firma vence",
+  );
+  const [cuerpoFirmado, sello] = firma.split(".");
+  const falsa = `${Buffer.from(JSON.stringify({ u: "OTRO", e: t0 * 2 })).toString("base64url")}.${sello}`;
+  ok(usuarioDeSesionFirmada(falsa, SECRETO, t0 + 1) === null, "cambiar el usuario rompe la firma");
+  ok(usuarioDeSesionFirmada(`${cuerpoFirmado}.`, SECRETO, t0 + 1) === null, "sin sello no vale");
+  ok(usuarioDeSesionFirmada(undefined, SECRETO) === null, "sin firma no vale");
+
+  /* ── Quién puede escribir un pedido, y dónde (`bridge/pedido-pv.ts`) ── */
+  const vigente = firmarSesion("ANA", SECRETO);
+  const todoBien: IdentidadEnElErp = {
+    usuarioActivo: true,
+    sucursalConSerie: true,
+    usuarioEnSucursal: true,
+    agenteActivo: true,
+    agenteEnSucursal: true,
+    spConSucursalReal: true,
+  };
+  const pedidoDe = async (usuario: string, sucursal: string, envioReal: boolean) => {
+    fijarIdentidad({ usuario, esAgente: true, sucursal, envioReal, firma: vigente });
+    const reg = await registroDe(false);
+    const json = armarPedidoPv({ registro: reg, claves: {} }).json;
+    fijarIdentidad(null);
+    return json;
+  };
+  const juzgar = async (json: unknown, sesion: string | undefined, id: IdentidadEnElErp) => {
+    const envio = crearEnvioPedidoPv({
+      acceso: {
+        precios: async () => new Map(),
+        identidad: async () => id,
+        ejecutar: async () => {
+          throw new Error("la revisión no debe escribir");
+        },
+      },
+      imagen: () => ({ simular: true }) as never,
+      registro: null,
+      sesiones: { secreto: SECRETO },
+    });
+    const r = await envio.revisar({ json, sesion });
+    const c = r.cuerpo as { ok: boolean; error?: { tipo: string; mensaje: string } };
+    return { status: r.status, tipo: c.error?.tipo ?? "", mensaje: c.error?.mensaje ?? "" };
+  };
+  const deIdentidad = (t: string) => t === "sesion" || t === "sucursal";
+  const enAcapulco = await pedidoDe("ANA", "ACAPULCO", true);
+  ok(
+    enAcapulco.general.cve_sucursal === "ACAPULCO" && enAcapulco.general.qgenera === "ANA",
+    "con el ERP listo, el pedido sale a la sucursal de la cuenta y a su nombre",
+  );
+  const a1 = await juzgar(enAcapulco, vigente, todoBien);
+  ok(!deIdentidad(a1.tipo), "su sucursal, su firma y su vendedor: la identidad pasa");
+  const a2 = await juzgar(enAcapulco, undefined, todoBien);
+  ok(a2.status === 401 && a2.tipo === "sesion", "sin sesión firmada el pedido NO se escribe");
+  const a3 = await juzgar(enAcapulco, firmarSesion("OTRO", SECRETO), todoBien);
+  ok(
+    a3.status === 403 && a3.tipo === "sesion",
+    "con la firma de otra persona NO se escribe a nombre de ANA",
+  );
+  const a4 = await juzgar(enAcapulco, vigente, { ...todoBien, usuarioEnSucursal: false });
+  ok(
+    a4.status === 403 && a4.tipo === "sucursal",
+    "una sucursal que el ERP no le tiene asignada: rechazado",
+  );
+  const a5 = await juzgar(enAcapulco, vigente, { ...todoBien, usuarioActivo: false });
+  ok(a5.status === 403 && a5.tipo === "sesion", "dado de baja a media jornada: rechazado");
+  const a6 = await juzgar(enAcapulco, vigente, { ...todoBien, agenteEnSucursal: false });
+  ok(
+    a6.status === 403 && /vendedor/i.test(a6.mensaje),
+    "el vendedor tiene que serlo de esa sucursal",
+  );
+  const a7 = await juzgar(enAcapulco, vigente, { ...todoBien, spConSucursalReal: false });
+  ok(
+    a7.status === 409 && a7.tipo === "sucursal" && /v4\.8/.test(a7.mensaje),
+    "sin el procedimiento v4.8, un pedido fuera de PRUEBAS no se manda (y se dice por qué)",
+  );
+  const enTransicion = await pedidoDe("ANA", "ACAPULCO", false);
+  ok(
+    enTransicion.general.cve_sucursal === "PRUEBAS",
+    "mientras el ERP no esté listo, la tablet manda a PRUEBAS (donde el ERP lo dejaría)",
+  );
+  const a8 = await juzgar(enTransicion, vigente, {
+    ...todoBien,
+    spConSucursalReal: false,
+    usuarioEnSucursal: false,
+    agenteEnSucursal: false,
+  });
+  ok(
+    !deIdentidad(a8.tipo),
+    "en la transición PRUEBAS se acepta aunque no la tenga asignada: es el destino de todos",
+  );
+
+  /* ── De dónde sale cada sucursal ── */
+  fijarIdentidad({ usuario: "ANA", esAgente: true, sucursal: "acapulco", envioReal: false });
+  ok(sucursalDeConsulta() === "ACAPULCO", "existencias y precios: la sucursal de la cuenta");
+  ok(
+    sucursalDelEnvio() === "PRUEBAS" && !envioEnLaSucursalDeLaCuenta(),
+    "sin v4.8 el pedido cae en PRUEBAS y la pantalla lo sabe",
+  );
+  fijarIdentidad({
+    usuario: "ANA",
+    esAgente: true,
+    sucursal: "ACAPULCO",
+    envioReal: true,
+    firma: "f",
+  });
+  ok(
+    sucursalDelEnvio() === "ACAPULCO" && envioEnLaSucursalDeLaCuenta() && firmaDeLaSesion() === "f",
+    "con v4.8 el pedido queda en la sucursal de la cuenta",
+  );
+  fijarIdentidad({ usuario: "GERENTE", esAgente: false, sucursal: "MATRIZ" });
+  ok(
+    agenteDeLaSesion() === "" && usuarioDeLaSesion() === "GERENTE",
+    "quien no es vendedor captura, pero el vendedor falta hasta que lo elija",
+  );
+  fijarIdentidad({ usuario: "GERENTE", esAgente: false, vendedor: "lupita", sucursal: "MATRIZ" });
+  ok(
+    agenteDeLaSesion() === "LUPITA" && usuarioDeLaSesion() === "GERENTE",
+    "elegido el vendedor: agente = el vendedor, captura = quien inició sesión",
+  );
+  fijarIdentidad(null);
+  ok(
+    sucursalDeConsulta() === "NORTE" && sucursalDelEnvio() === "PRUEBAS",
+    "sin sesión (bridge, servidor, batería) siguen los valores del piloto",
+  );
 
   /* ── La ruta HTTP del bridge, de punta a punta ── */
   const ejecutor: Ejecutor = {

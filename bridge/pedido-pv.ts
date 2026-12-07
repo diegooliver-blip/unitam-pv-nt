@@ -3,7 +3,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import sql from "mssql";
 import { z } from "zod";
-import { IVA_FIJO } from "@/lib/erp/hardcodes";
+import { cveIvaDeSucursal, tasaIvaDeSucursal } from "@/lib/erp/sucursales-del-erp";
 import { TOPE_DE_PUNTOS_DEL_NT } from "@/lib/erp/contorno-nt";
 import { listasFueraDelPedido, type PrioridadDeCliente } from "@/lib/erp/listas-del-cliente";
 import { ID_DE_LISTA_EN_ERP, listaValida } from "@/lib/precios";
@@ -18,6 +18,7 @@ import {
   type Recodificado,
 } from "./logotipos-imagen";
 import { darDeAltaAntesDelPedido, type AccesoAltaCliente } from "./alta-cliente";
+import { MARCA_SUCURSAL_REAL, usuarioDeSesionFirmada } from "./sesion";
 
 /* EL PEDIDO, AL PUNTO DE VENTA · `POST /erp/pedido-pv` (Diego, 2026-10-13:
  * «que si le presiono enviar pedido, se mande directamente al ERP»).
@@ -26,7 +27,7 @@ import { darDeAltaAntesDelPedido, type AccesoAltaCliente } from "./alta-cliente"
  *   1. Forma: zod estricto sobre lo que lee `Usp_InsPedidoPv` (docs/erp/…vivo.sql).
  *   2. Sucursal: sólo PRUEBAS (403 si no). El SP además la fija a PRUEBAS.
  *   3. MONTOS: nunca se creen. Cada precio contra UNITA..IV00108 (MXP, la lista
- *      del renglón), cada total = cantidad × precio, IVA 16 % (IVA_FIJO) y la
+ *      del renglón), cada total = cantidad × precio, el IVA de la sucursal del pedido y la
  *      suma del encabezado. Una diferencia → 422 con el renglón y no se ejecuta.
  *   4. EXEC dbo.Usp_InsPedidoPv @json → serie, folio y ref_logo → cve_logo.
  *   5. Imágenes: cada JPG al PHP del ERP con la cve_logo que dio el SP
@@ -217,6 +218,8 @@ export const CuerpoPedidoPvZ = z.object({
   /** Cliente nuevo: parámetros de spu_GuardaCliente; la forma fina la valida
    *  `bridge/alta-cliente.ts` (AltaClienteNtZ). */
   clienteNuevo: z.unknown().optional(),
+  /** La sesión firmada de quien levanta (`bridge/sesion.ts`, `firmarSesion`). */
+  sesion: z.string().max(600).optional(),
 });
 export type CuerpoPedidoPv = z.infer<typeof CuerpoPedidoPvZ>;
 
@@ -247,6 +250,7 @@ export type RespuestaPedidoPv =
       error: {
         tipo:
           | "validacion"
+          | "sesion"
           | "sucursal"
           | "montos"
           | "posiciones"
@@ -359,6 +363,11 @@ export function diferenciasDeMontos(
   recargosFast: ReadonlyMap<string, number> = new Map(),
 ): string[] {
   const out: string[] = [];
+  /* IVA: la tasa que el ERP le tiene a la sucursal que VIAJA en el pedido
+   * (`general.cve_sucursal`; Diego, 2026-12-07 — antes 16 % fijo). */
+  const suc = j.general.cve_sucursal;
+  const tasaIva = tasaIvaDeSucursal(suc).tasa;
+  const pct = `${Math.round(tasaIva * 100)} % (${suc.trim().toUpperCase()})`;
   const fast = j.pedidoEnc.super_fast === "S";
   const renglon = (
     que: string,
@@ -378,8 +387,8 @@ export function diferenciasDeMontos(
     const total = r2(r.cantidad * r.preciou);
     if (!cerca(r.total, total, 0.01))
       out.push(`${que}: total ${$(r.total)} ≠ ${r.cantidad} × ${$(r.preciou)} = ${$(total)}`);
-    if (!cerca(r.iva, r.total * IVA_FIJO, 0.01))
-      out.push(`${que}: IVA ${r.iva} ≠ ${IVA_FIJO * 100} % de ${$(r.total)}`);
+    if (!cerca(r.iva, r.total * tasaIva, 0.01))
+      out.push(`${que}: IVA ${r.iva} ≠ ${pct} de ${$(r.total)}`);
   };
   j.PedidoPartidas.forEach((p, i) =>
     renglon(`PedidoPartidas[${i}]`, articuloDePartida(p), p.cve_lp, p),
@@ -392,8 +401,10 @@ export function diferenciasDeMontos(
   );
   if (!cerca(e.subtotal, suma, 0.02))
     out.push(`pedidoEnc.subtotal ${$(e.subtotal)} ≠ suma de renglones ${$(suma)}`);
-  if (!cerca(e.iva, e.subtotal * IVA_FIJO, 0.02))
-    out.push(`pedidoEnc.iva ${e.iva} ≠ ${IVA_FIJO * 100} % de ${$(e.subtotal)}`);
+  if (!cerca(e.iva, e.subtotal * tasaIva, 0.02))
+    out.push(`pedidoEnc.iva ${e.iva} ≠ ${pct} de ${$(e.subtotal)}`);
+  if (e.cve_iva.trim() !== cveIvaDeSucursal(suc))
+    out.push(`pedidoEnc.cve_iva «${e.cve_iva}» ≠ «${cveIvaDeSucursal(suc)}», la tasa de ${pct}`);
   if (!cerca(e.total, e.subtotal + e.iva, 0.02))
     out.push(`pedidoEnc.total ${$(e.total)} ≠ subtotal + IVA ${$(e.subtotal + e.iva)}`);
   if (e.monto_apartado < 0 || e.monto_apartado > e.total + 0.02)
@@ -472,9 +483,32 @@ export interface AccesoPedidoPv {
   posicionesInvalidas?(items: PosicionDeBordado[]): Promise<string[]>;
   /** Prioridad del cliente en el ERP (RM00101.CUSTPRIORITY) y si su RFC es
    *  distribuidor autorizado. Sin ficha (cliente nuevo) → prioridad null. */
-  clasificacion?(clave: string): Promise<ClasificacionDelCliente>;
+  clasificacion?(clave: string, sucursal?: string): Promise<ClasificacionDelCliente>;
+  /** Lo que el ERP dice HOY de quien levanta, de la sucursal y del vendedor
+   *  (`pvcatusuarios`, `pvcatusu_suc`, `pvcatsucfolio`), y si el
+   *  `Usp_InsPedidoPv` instalado ya escribe en la sucursal que se le manda. */
+  identidad?(usuario: string, sucursal: string, agente: string): Promise<IdentidadEnElErp>;
   ejecutar(json: string): Promise<ResultadoSp>;
 }
+
+export type IdentidadEnElErp = {
+  usuarioActivo: boolean;
+  sucursalConSerie: boolean;
+  usuarioEnSucursal: boolean;
+  agenteActivo: boolean;
+  agenteEnSucursal: boolean;
+  spConSucursalReal: boolean;
+};
+
+const SQL_IDENTIDAD = `
+SELECT
+  (SELECT COUNT(*) FROM pvcatusuarios WHERE cve_usuario = @u AND status = 'S') AS usuario_activo,
+  (SELECT COUNT(*) FROM pvcatsucfolio WHERE cve_sucursal = @s AND tipo_docto = 'P') AS sucursal_con_serie,
+  (SELECT COUNT(*) FROM pvcatusu_suc WHERE cve_usuario = @u AND cve_sucursal = @s) AS usuario_en_sucursal,
+  (SELECT COUNT(*) FROM pvcatusuarios WHERE cve_usuario = @a AND status = 'S' AND agente = 'S') AS agente_activo,
+  (SELECT COUNT(*) FROM pvcatusu_suc WHERE cve_usuario = @a AND cve_sucursal = @s) AS agente_en_sucursal,
+  CASE WHEN OBJECT_DEFINITION(OBJECT_ID('dbo.Usp_InsPedidoPv')) LIKE '%${MARCA_SUCURSAL_REAL}%'
+    THEN 1 ELSE 0 END AS sp_real`;
 
 export class AccesoPedidoPvSql implements AccesoPedidoPv {
   /** Pool de escritura propio que se tira y reconecta solo (bridge/pool-firme.ts). */
@@ -534,12 +568,33 @@ export class AccesoPedidoPvSql implements AccesoPedidoPv {
   }
 
   /** La misma lectura que la API v1 usa para las listas del cliente. */
-  async clasificacion(clave: string): Promise<ClasificacionDelCliente> {
+  async identidad(usuario: string, sucursal: string, agente: string): Promise<IdentidadEnElErp> {
+    const r = await this.firme.leer((pool) =>
+      pool
+        .request()
+        .input("u", sql.VarChar(15), usuario)
+        .input("s", sql.VarChar(15), sucursal)
+        .input("a", sql.VarChar(15), agente.slice(0, 15))
+        .query<Record<string, number>>(SQL_IDENTIDAD),
+    );
+    const f = r.recordset[0] ?? {};
+    const si = (k: string) => Number(f[k] ?? 0) > 0;
+    return {
+      usuarioActivo: si("usuario_activo"),
+      sucursalConSerie: si("sucursal_con_serie"),
+      usuarioEnSucursal: si("usuario_en_sucursal"),
+      agenteActivo: si("agente_activo"),
+      agenteEnSucursal: si("agente_en_sucursal"),
+      spConSucursalReal: si("sp_real"),
+    };
+  }
+
+  async clasificacion(clave: string, sucursal?: string): Promise<ClasificacionDelCliente> {
     const r = await this.firme.leer((pool) =>
       pool
         .request()
         .input("clave", sql.VarChar(15), clave.trim())
-        .input("suc", sql.VarChar(20), SUCURSAL_DE_ENVIO)
+        .input("suc", sql.VarChar(20), (sucursal ?? SUCURSAL_DE_ENVIO).trim().toUpperCase())
         .query<{ prioridadGp: number | null; rfcAutorizados: number | null }>(SQL_CLASIFICACION),
     );
     const f = r.recordset[0];
@@ -646,6 +701,11 @@ export interface OpcionesEnvio {
   alta?: { acceso: AccesoAltaCliente | null; real: boolean };
   /** El pedido mismo es ensayo (buzón con ERP_BUZON_ENSAYO): su SP no se ejecuta. */
   ensayo?: boolean;
+  /** Con esto, cada pedido debe traer la sesión firmada de quien lo levanta y
+   *  se le pregunta al ERP si esa persona puede escribir en esa sucursal
+   *  (`autorizar`). Sin esto (pruebas viejas) vale la regla anterior: sólo
+   *  PRUEBAS y sin identidad. */
+  sesiones?: { secreto: string };
 }
 
 export interface EnvioPedidoPv {
@@ -660,7 +720,10 @@ export interface EnvioPedidoPv {
 
 /** El cuerpo de la revisión: el JSON del pedido, sin llave ni imágenes (lo
  *  demás que llegue se descarta). */
-export const CuerpoRevisionPvZ = z.object({ json: JsonPedidoPvZ });
+export const CuerpoRevisionPvZ = z.object({
+  json: JsonPedidoPvZ,
+  sesion: z.string().max(600).optional(),
+});
 
 export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
   const registro = op.registro === undefined ? rutaRegistroPedidosPv() : op.registro;
@@ -708,12 +771,81 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
   /* LO QUE SE REVISA ANTES DE ESCRIBIR, y nada más: sólo lecturas del acceso
    * (`clasificacion`, `precios`, `recargosFast`, `posicionesInvalidas`). La
    * comparten el envío y `revisar`; null = el pedido pasa. */
-  async function revisarSinEscribir(j: JsonPedidoPv): Promise<SalidaPedidoPv | null> {
-    const suc = validarSucursal(j);
+  /* QUIÉN LEVANTA Y EN QUÉ SUCURSAL (2026-12-07 · «ya todo va a ser REAL»).
+   * Sustituye el candado «sólo PRUEBAS» del 2026-10-13. Un pedido se escribe si:
+   *   1. trae la sesión firmada de quien lo levanta, y `qgenera` es esa persona;
+   *   2. el ERP dice HOY que esa persona está activa y tiene esa sucursal;
+   *   3. el vendedor es vendedor activo de esa sucursal;
+   *   4. el `Usp_InsPedidoPv` instalado ya escribe en la sucursal que se le
+   *      manda (v4.8). Mientras no, sólo se acepta PRUEBAS —que es donde el
+   *      procedimiento lo dejaría de todos modos— y no se le exige a nadie
+   *      tener PRUEBAS asignada: es el destino transitorio de todos. */
+  async function autorizar(j: JsonPedidoPv, sesion?: string): Promise<SalidaPedidoPv | null> {
+    if (!op.sesiones) return validarSucursal(j);
+    const alto = (v: string) => v.trim().toUpperCase();
+    const suc = alto(j.general.cve_sucursal);
+    const usuario = usuarioDeSesionFirmada(sesion, op.sesiones.secreto);
+    if (!usuario)
+      return falla(
+        401,
+        "sesion",
+        "Tu sesión venció o no es válida. Cierra sesión, vuelve a entrar y manda el pedido otra vez: no se duplica.",
+      );
+    if (alto(j.general.qgenera) !== usuario)
+      return falla(
+        403,
+        "sesion",
+        `El pedido viene a nombre de «${alto(j.general.qgenera)}» y la sesión es de «${usuario}». Cierra sesión y vuelve a entrar.`,
+      );
+    if (!op.acceso.identidad) return validarSucursal(j);
+    const agente = alto(j.general.agente);
+    const id = await op.acceso.identidad(usuario, suc, agente);
+    if (!id.usuarioActivo)
+      return falla(403, "sesion", `El usuario ${usuario} ya no está activo en el ERP.`);
+    if (!id.agenteActivo)
+      return falla(
+        403,
+        "sesion",
+        `«${agente}» no es vendedor activo en el ERP. Elige al vendedor en «Atiende», abajo a la derecha.`,
+      );
+    if (!id.spConSucursalReal) {
+      return suc === SUCURSAL_DE_ENVIO
+        ? null
+        : falla(
+            409,
+            "sucursal",
+            `El ERP todavía no guarda pedidos fuera de ${SUCURSAL_DE_ENVIO}: Sistemas tiene que instalar Usp_InsPedidoPv v4.8 (llegó «${suc}»).`,
+          );
+    }
+    if (!id.sucursalConSerie)
+      return falla(403, "sucursal", `La sucursal ${suc} no tiene serie de pedidos en el ERP.`);
+    if (!id.usuarioEnSucursal)
+      return falla(
+        403,
+        "sucursal",
+        `El usuario ${usuario} no tiene asignada la sucursal ${suc} en el ERP.`,
+      );
+    if (!id.agenteEnSucursal)
+      return falla(
+        403,
+        "sesion",
+        `«${agente}» no es vendedor de la sucursal ${suc}. Elige al vendedor en «Atiende», abajo a la derecha.`,
+      );
+    return null;
+  }
+
+  async function revisarSinEscribir(
+    j: JsonPedidoPv,
+    sesion?: string,
+  ): Promise<SalidaPedidoPv | null> {
+    const suc = await autorizar(j, sesion);
     if (suc) return suc;
 
     if (op.acceso.clasificacion) {
-      const fuera = listasNoPermitidas(j, await op.acceso.clasificacion(j.general.cve_cte));
+      const fuera = listasNoPermitidas(
+        j,
+        await op.acceso.clasificacion(j.general.cve_cte, j.general.cve_sucursal),
+      );
       if (fuera.length)
         return falla(
           422,
@@ -753,8 +885,10 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
 
   async function enviar(c: CuerpoPedidoPv): Promise<SalidaPedidoPv> {
     const j = c.json;
-    const rechazo = await revisarSinEscribir(j);
+    const rechazo = await revisarSinEscribir(j, c.sesion);
     if (rechazo) return rechazo;
+    /* La sucursal del pedido, ya autorizada: de aquí salen sus imágenes. */
+    const sucursalDelPedido = j.general.cve_sucursal.trim().toUpperCase();
 
     /* Cliente nuevo: primero el alta en el NT (spu_GuardaCliente), con la
      * misma llave; el pedido cuelga de la clave que quedó. */
@@ -819,15 +953,12 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
         logos.push({ ref_logo: l.ref_logo, cve_logo: cve, imagen: "sin-imagen" });
         continue;
       }
-      /* Subida real sólo a PRUEBAS, aunque la configuración diga otra cosa. */
-      const config = {
-        ...cfgImg,
-        simular:
-          cfgImg.simular || j.general.cve_sucursal.trim().toUpperCase() !== SUCURSAL_DE_ENVIO,
-      };
+      /* La imagen se sube a la carpeta de la sucursal donde quedó el pedido
+       * (antes sólo PRUEBAS; el pedido ya pasó `autorizar`). */
+      const config = cfgImg;
       try {
         const s = await subirImagenDeLogotipo(
-          { cve_sucursal: SUCURSAL_DE_ENVIO, cve_logo: cve, jpg: img.jpg },
+          { cve_sucursal: sucursalDelPedido, cve_logo: cve, jpg: img.jpg },
           config,
           op.fetch,
         );
@@ -850,12 +981,11 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
     /* v4: la imagen del recodificado se copia del original (POST sin archivo) y se comprueba. */
     const recodificados: NonNullable<Extract<RespuestaPedidoPv, { ok: true }>["recodificados"]> =
       [];
-    const simularRecod =
-      cfgImg.simular || j.general.cve_sucursal.trim().toUpperCase() !== SUCURSAL_DE_ENVIO;
+    const simularRecod = cfgImg.simular;
     for (const x of r.recodificados ?? []) {
       try {
         const s = await copiarImagenRecodificada(
-          SUCURSAL_DE_ENVIO,
+          sucursalDelPedido,
           x,
           { ...cfgImg, simular: simularRecod },
           op.fetch,
@@ -915,7 +1045,7 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
           "El pedido no tiene la forma que espera el punto de venta.",
           p.error.issues.slice(0, 12).map((i) => `${i.path.join(".")}: ${i.message}`),
         ) as SalidaRevisionPv;
-      const rechazo = await revisarSinEscribir(p.data.json);
+      const rechazo = await revisarSinEscribir(p.data.json, p.data.sesion);
       if (rechazo) return rechazo as SalidaRevisionPv;
       return { status: 200, cuerpo: { ok: true, revisado: true } };
     },

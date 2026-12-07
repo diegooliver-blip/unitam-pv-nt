@@ -39,7 +39,6 @@ import {
 import { armarFicha, fichaParaImprimir } from "@/lib/ficha-logotipo";
 import { serviciosDe } from "@/lib/calculo";
 import { CARGO_DIGITALIZACION, cargoDigitalizacionConIva } from "@/lib/bordado";
-import { ivaDeSucursal } from "@/lib/datos-reales";
 import {
   cobertura,
   maximoPara,
@@ -616,13 +615,13 @@ comprobar(
   String(cargoDigitalizacionConIva("MATRIZ")),
 );
 comprobar(
-  "en sucursal de frontera también son 160: IVA 16 % fijo (Diego, 2026-10-06)",
-  ivaDeSucursal("2MEXICALI") === 0.16 && cargoDigitalizacionConIva("2MEXICALI") === 160,
+  "en sucursal de frontera son 148.96: 137.93 con el 8 % del ERP (Diego, 2026-12-07)",
+  cargoDigitalizacionConIva("2MEXICALI") === 148.96,
   String(cargoDigitalizacionConIva("2MEXICALI")),
 );
 comprobar(
-  "el 160 se calcula igual en todas las sucursales",
-  cargoDigitalizacionConIva("MATRIZ") === cargoDigitalizacionConIva("2MEXICALI"),
+  "el 160 es de las sucursales al 16 %: PRUEBAS y NORTE también",
+  cargoDigitalizacionConIva("PRUEBAS") === 160 && cargoDigitalizacionConIva("NORTE") === 160,
 );
 comprobar(
   "el cobro sigue sumando el precio SIN IVA, para no cobrarlo dos veces",

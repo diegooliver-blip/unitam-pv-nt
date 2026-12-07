@@ -75,9 +75,15 @@ negocio ya verificadas en producción, pero **no su código**.
   cliente a huevo tiene que ver el bordado generado, NO ES DE AHUEVO ESO»): sigue disponible y
   `generado` nunca nace true, pero un bordado sin generar ya no detiene la firma ni el pedido.
   Los demás taps siguen intocables.
-- **IVA: 16 % fijo para todas las sucursales desde el 2026-10-06** (orden de Diego,
-  `IVA_FIJO` en `src/lib/erp/hardcodes.ts`). El ERP tiene dos tasas (16 % y 8 % en 11
-  sucursales fronterizas, `tasaIvaDelErp`); se conservan como dato, pero ya no deciden el cobro.
+- **IVA: el del ERP por sucursal desde el 2026-12-07** (orden de Diego, al volverse reales los
+  pedidos): 8 % en las 11 fronterizas y 16 % en las demás (`tasaIvaDeSucursal`,
+  `src/lib/erp/sucursales-del-erp.ts`). Sustituye el «16 % fijo» del 2026-10-06.
+- **La cuenta manda desde el 2026-12-07** (orden de Diego: «ya no hay NADA hardcodeado, ya todo va a
+  ser REAL»): usuario, vendedor, sucursal de consulta y sucursal del pedido salen de quien inició
+  sesión (`src/lib/erp/identidad.ts`). El bridge sólo escribe un pedido con la sesión firmada de esa
+  persona y si el ERP le tiene asignada esa sucursal (`bridge/pedido-pv.ts`, `autorizar`). Mientras el
+  ERP no tenga instalado `Usp_InsPedidoPv` v4.8 (lo instala Sistemas), el pedido cae en PRUEBAS y la
+  pantalla lo dice.
 - **No hay precio único por partida.** El precio es lista × SKU × talla; las tallas extendidas
   cuestan más en 98 de 128 combinaciones.
 - **Los montos nunca vienen del cliente.** El servidor los calcula.

@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { claveValida } from "@/lib/clave-cliente";
-import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
-import { agenteDeLaSesion, usuarioDeLaSesion } from "@/lib/erp/identidad";
+import { agenteDeLaSesion, usuarioDeLaSesion, sucursalDelEnvio } from "@/lib/erp/identidad";
 import { correoCompleto, CP_VALIDO, RFC_MOSTRADOR } from "@/lib/sat";
 import type { Pendiente, TipoDePendiente } from "@/lib/erp/pedido-pv/tipos";
 
@@ -197,7 +196,7 @@ export function altaDelClienteNuevo(
   const datos: AltaClienteNt = {
     idcliente: clave,
     nombre,
-    sucursal: SUCURSAL_DEL_ENVIO,
+    sucursal: sucursalDelEnvio(),
     nomcorto: "",
     contacto: "",
     iva: "",

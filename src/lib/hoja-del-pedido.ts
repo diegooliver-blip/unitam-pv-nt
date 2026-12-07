@@ -341,7 +341,7 @@ export function hojaDelPedido(
  *  junto a un total CON IVA y a un Fast «IVA incluido». Sin IVA el resumen se
  *  queda tal cual. Con IVA cada renglón hoja (prendas, logos, textos, cargos,
  *  digitalizaciones, otros) se lleva al total con el factor total/subtotal
- *  (IVA 16 % fijo) y el residuo de centavos va al renglón más grande, para que
+ *  (la tasa del pedido) y el residuo de centavos va al renglón más grande, para que
  *  los renglones sumen EXACTO el total del servidor. Sólo presentación: el
  *  subtotal, el IVA y el total no cambian, y nada de esto viaja al ERP (allá
  *  van precios sin IVA, `reglas-fast-en-precio-erp.ts`). */

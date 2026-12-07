@@ -2,7 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import { usePedido } from "@/lib/pedido-erp";
 import { SUCURSALES } from "@/lib/datos-reales";
 import { SUCURSALES_DEL_PILOTO } from "@/lib/erp/hardcodes";
-import { cambiarSucursalDeSesion, cerrarSesion, nombreParaMostrar, useSesion } from "@/lib/sesion";
+import {
+  cambiarSucursalDeSesion,
+  cerrarSesion,
+  elegirVendedor,
+  nombreParaMostrar,
+  useSesion,
+} from "@/lib/sesion";
+import { bridge, olvidarConsultas } from "@/lib/erp/bridge-cliente";
+import { envioEnLaSucursalDeLaCuenta, sucursalDelEnvio } from "@/lib/erp/identidad";
 import { listaInicialDelCliente, listasDelCliente } from "@/lib/erp/listas-del-cliente";
 
 /* QUIÉN ATIENDE Y EN QUÉ SUCURSAL · tocables desde cualquier pantalla.
@@ -25,7 +33,7 @@ const SUCURSALES_OFRECIDAS = SUCURSALES.filter((s) => SUCURSALES_DEL_PILOTO.incl
  *  y su perfil, y se cierra la sesión para que entre otra persona. El pedido a
  *  medias no se pierde: queda guardado en la tablet. */
 export function TarjetaDeQuienAtiende({ onElegido }: { onElegido?: () => void }) {
-  const { encabezado: e } = usePedido();
+  const { encabezado: e, setEncabezado } = usePedido();
   const sesion = useSesion();
   if (!sesion) return <span className="text-sm">{e.agente || "Sin sesión"}</span>;
   const u = sesion.usuario;
@@ -39,11 +47,39 @@ export function TarjetaDeQuienAtiende({ onElegido }: { onElegido?: () => void })
         </span>
         {u.perfil && <span>Perfil {nombreParaMostrar(u.perfil)}</span>}
       </span>
+      {/* QUIEN NO ES VENDEDOR ELIGE UNO (Diego, 2026-12-07), como en el NT:
+       * la lista es la de vendedores de SU sucursal en el ERP. Quien inició
+       * sesión queda como quien capturó. */}
+      {!u.esAgente && (
+        <label className="grid gap-1 text-sm">
+          <span className="font-semibold">Vendedor del pedido</span>
+          <select
+            data-testid="elegir-vendedor"
+            className="tela-chip text-sm"
+            value={sesion.vendedor}
+            onChange={(ev) => {
+              if (elegirVendedor(ev.target.value)) setEncabezado({});
+            }}
+          >
+            <option value="">
+              {sesion.vendedores.length
+                ? "Elige al vendedor"
+                : `Sin vendedores en ${sesion.sucursal.clave}`}
+            </option>
+            {sesion.vendedores.map((v) => (
+              <option key={v.clave} value={v.clave}>
+                {nombreParaMostrar(v.nombre)} · {v.clave}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <button
         type="button"
         data-testid="cerrar-sesion"
         onClick={() => {
           onElegido?.();
+          olvidarConsultas();
           cerrarSesion();
         }}
         className="tela-chip text-sm"
@@ -64,8 +100,18 @@ function OpcionesSucursal({ onElegido }: { onElegido?: () => void }) {
     : SUCURSALES_OFRECIDAS.map((s) => ({ clave: s.clave, serie: s.serie }));
   /* Cambiar de sucursal cambia lo que el ERP permite (PLATINO): mismo
    * recálculo que `Paso1Cliente.cambiarSucursal`. */
-  function cambiar(sucursal: string) {
-    if (sesion && !cambiarSucursalDeSesion(sucursal)) return;
+  async function cambiar(elegida: string) {
+    let sucursal = elegida;
+    if (sesion) {
+      /* Quien no es vendedor vuelve a elegir, de los vendedores de la nueva. */
+      const vendedores = sesion.usuario.esAgente ? [] : ((await bridge.vendedores(elegida)) ?? []);
+      if (!cambiarSucursalDeSesion(elegida, vendedores)) return;
+      /* Existencias, precios y clientes son de la sucursal: se piden de nuevo. */
+      olvidarConsultas();
+      /* La del PEDIDO es donde va a quedar escrito (PRUEBAS mientras el ERP
+       * no tenga el procedimiento v4.8). */
+      sucursal = sucursalDelEnvio();
+    }
     if (!e.listasHabilitadas) setEncabezado({ sucursal });
     else {
       /* Las listas ya no dependen de la sucursal del pedido (2026-10-14). */
@@ -84,13 +130,10 @@ function OpcionesSucursal({ onElegido }: { onElegido?: () => void }) {
     return (
       <select
         aria-label="Sucursal de esta tablet"
-        value={e.sucursal}
-        onChange={(ev) => cambiar(ev.target.value)}
+        value={sesion?.sucursal.clave ?? e.sucursal}
+        onChange={(ev) => void cambiar(ev.target.value)}
         className="tela-chip text-sm"
       >
-        {!ofrecidas.some((s) => s.clave === e.sucursal) && (
-          <option value={e.sucursal}>{e.sucursal}</option>
-        )}
         {ofrecidas.map((s) => (
           <option key={s.clave} value={s.clave}>
             {s.clave} · serie {s.serie}
@@ -104,8 +147,8 @@ function OpcionesSucursal({ onElegido }: { onElegido?: () => void }) {
         <button
           key={s.clave}
           type="button"
-          onClick={() => cambiar(s.clave)}
-          aria-pressed={e.sucursal === s.clave}
+          onClick={() => void cambiar(s.clave)}
+          aria-pressed={(sesion?.sucursal.clave ?? e.sucursal) === s.clave}
           className="tela-chip text-sm"
         >
           {s.clave} · serie {s.serie}
@@ -210,14 +253,22 @@ function RelojDelPedido() {
 /** Sucursal y quién atiende, en el pie. Tocar abre su selector. */
 export function AtencionEnElPie() {
   const { encabezado: e } = usePedido();
+  const sesion = useSesion();
   const agente = e.agente.trim();
+  /* La sucursal de la CUENTA; si el pedido todavía no puede quedar en ella
+   * (falta el procedimiento v4.8 en el ERP), se dice aquí mismo dónde cae. */
+  const deLaCuenta = sesion?.sucursal.clave ?? e.sucursal;
+  const textoSucursal =
+    sesion && !envioEnLaSucursalDeLaCuenta()
+      ? `Sucursal ${deLaCuenta} · el pedido se guarda en ${sucursalDelEnvio()}`
+      : `Sucursal ${deLaCuenta}`;
   return (
     <span className="armazon__pie-atenciones">
       <ChipDelPie
         testid="pie-sucursal"
         titulo="Sucursal de esta tablet"
         falta={false}
-        texto={`Sucursal ${e.sucursal}`}
+        texto={textoSucursal}
       >
         {(cerrar) => <OpcionesSucursal onElegido={cerrar} />}
       </ChipDelPie>

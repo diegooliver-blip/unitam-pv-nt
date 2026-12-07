@@ -7,6 +7,8 @@ import { crearApiV1, PREFIJO_V1, type ApiV1 } from "./api-v1";
 import { extraerLlave, SCOPES, verificarLlave, type RegistroDeLlave } from "./llaves";
 import { FallosDeFlete, LimiteDePeticiones, topeDeGetPorMinuto } from "./resiliencia";
 import { cargarEnvLocal, leerConfig, sanearMensaje, type ConfigBridge } from "./config";
+import { dirname, join } from "node:path";
+import { firmarSesion, secretoDeSesiones, usuarioDeSesionFirmada } from "./sesion";
 import { crearServicio, type Salida, type Servicio } from "./servicio";
 import { EjecutorSimulado } from "./simulado";
 import { EjecutorSql, ErrorDeRed } from "./sql";
@@ -33,6 +35,7 @@ import { AccesoAltaClienteSql, esAltaReal } from "./alta-cliente";
 import {
   AccesoPedidoPvSql,
   crearEnvioPedidoPv,
+  rutaRegistroPedidosPv,
   TOPE_CUERPO_PEDIDO,
   type EnvioPedidoPv,
 } from "./pedido-pv";
@@ -112,6 +115,9 @@ export interface OpcionesServidor {
   fallosDeFlete?: FallosDeFlete;
   /** Fallos del inicio de sesión (por quien llama y por usuario). */
   fallosDeSesion?: FallosDeFlete;
+  /** Secreto con que se firman las sesiones (`bridge/sesion.ts`). Sin él, el
+   *  inicio de sesión no entrega firma (pruebas viejas). */
+  secretoDeSesion?: string | null;
   /** GET /erp/salud-escritura (bridge/pool-firme.ts); ausente = 503 sin SQL. */
   saludEscritura?: () => Promise<{ status: number; cuerpo: unknown }>;
 }
@@ -167,6 +173,7 @@ export function crearServidor(
   limite: LimiteDePeticiones = new LimiteDePeticiones(),
   op: OpcionesServidor = {},
 ): Server {
+  const secreto = op.secretoDeSesion ?? null;
   const verificar = op.verificar ?? verificarLlave;
   const api =
     op.api ??
@@ -610,7 +617,15 @@ export function crearServidor(
                   `[bridge] ${new Date().toISOString()} iniciar-sesion desde ${ip}: ${sb.ok ? "entró" : `no entró (${String(sb.motivo)})`}`,
                 );
               }
-              enviar(s);
+              /* Al entrar, la sesión sale FIRMADA: es lo que después autoriza
+               * cada pedido (`bridge/pedido-pv.ts`, `autorizar`). */
+              const dentro = s.cuerpo as { ok?: unknown; usuario?: { clave?: string } } | null;
+              if (s.status === 200 && dentro?.ok === true && dentro.usuario?.clave && secreto)
+                enviar({
+                  ...s,
+                  cuerpo: { ...dentro, sesion: firmarSesion(dentro.usuario.clave, secreto) },
+                });
+              else enviar(s);
             },
             (e: unknown) => {
               console.error(
@@ -620,6 +635,37 @@ export function crearServidor(
             },
           );
         console.log("[bridge] POST /erp/iniciar-sesion");
+      });
+      return;
+    }
+    /* LOS VENDEDORES DE UNA SUCURSAL (2026-12-07): sólo con sesión firmada
+     * (son nombres de personas). POST para que la firma no quede en la URL. */
+    if (req.method === "POST" && (req.url ?? "").replace(/\/+$/, "") === "/erp/vendedores") {
+      let cuerpo = "";
+      req.on("data", (c: Buffer) => {
+        if (cuerpo.length < 2048) cuerpo += c.toString("utf8");
+      });
+      req.on("end", () => {
+        let d: { sesion?: unknown; sucursal?: unknown } = {};
+        try {
+          d = JSON.parse(cuerpo || "{}");
+        } catch {
+          /* cuerpo inválido → 401 abajo */
+        }
+        if (!secreto || !usuarioDeSesionFirmada(d.sesion, secreto)) {
+          enviar({ status: 401, cuerpo: { error: "Sesión vencida o inválida" }, aviso: null });
+          return;
+        }
+        servicio.vendedores(String(d.sucursal ?? "").slice(0, 32)).then(
+          (s) => enviar(s),
+          (e: unknown) => {
+            console.error(
+              `[bridge] vendedores: ${sanearMensaje(e instanceof Error ? e.message : String(e), cfg.sql)}`,
+            );
+            enviar({ status: 500, cuerpo: { error: "Error interno del bridge" }, aviso: null });
+          },
+        );
+        console.log("[bridge] POST /erp/vendedores");
       });
       return;
     }
@@ -655,6 +701,7 @@ export function crearServidor(
         salida = await servicio.clientes(
           url.searchParams.get("q") ?? "",
           url.searchParams.get("clave") ?? undefined,
+          url.searchParams.get("sucursal"),
         );
       else if (/^\/erp\/cliente\/[^/]+\/pedidos$/.test(ruta))
         salida = await servicio.pedidosDelCliente(
@@ -682,13 +729,16 @@ export function crearServidor(
         salida = await servicio.cliente(
           decodeURIComponent(ruta.slice("/erp/cliente/".length)),
           fresco,
+          url.searchParams.get("sucursal"),
         );
       else if (ruta === "/erp/sucursales") salida = await servicio.sucursales();
+      else if (ruta === "/erp/capacidades") salida = await servicio.capacidades();
       else if (ruta === "/erp/productos") salida = await servicio.productos(fresco);
       else if (ruta.startsWith("/erp/articulo/"))
         salida = await servicio.articulo(
           decodeURIComponent(ruta.slice("/erp/articulo/".length)),
           fresco,
+          url.searchParams.get("sucursal"),
         );
       else if (ruta === "/erp/familias") salida = await servicio.familias();
       else if (ruta === "/erp/tipos-prenda") salida = await servicio.tiposPrenda();
@@ -818,10 +868,16 @@ async function main() {
   console.log(
     `[bridge] alta de cliente nuevo: ${altaReal ? "REAL (spu_GuardaCliente)" : "ENSAYO (sin EXEC; un pedido real con cliente nuevo no sale)"}`,
   );
+  /* El secreto de las sesiones vive junto a los registros del bridge: un
+   * reinicio no saca a nadie. */
+  const secretoDeSesion = secretoDeSesiones(
+    join(dirname(rutaRegistroPedidosPv()), "sesion.secreto"),
+  );
   const pedidoPv =
     !accesoPv || !cfg.sql
       ? null
       : crearEnvioPedidoPv({
+          sesiones: { secreto: secretoDeSesion },
           acceso: accesoPv,
           imagen: () => configImagen(process.env, cfg.simulado),
           sql: cfg.sql,
@@ -841,6 +897,7 @@ async function main() {
     legadoSinLlave,
     pedidoPv,
     saludEscritura,
+    secretoDeSesion,
   }).listen(cfg.puerto, cfg.host, () => {
     console.log(
       `[bridge] escuchando en http://${cfg.host}:${cfg.puerto} · ${cfg.simulado ? "MODO SIMULADO (datos de ejemplo)" : "ERP en vivo, solo lectura"}`,
@@ -855,6 +912,7 @@ async function main() {
       legadoSinLlave: true,
       llaveDelPuente: llave,
       saludEscritura,
+      secretoDeSesion,
     }),
   );
 }

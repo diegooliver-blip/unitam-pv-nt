@@ -16,7 +16,6 @@ import {
   textoDelCargo,
   type Recodificar,
 } from "@/lib/erp/recodificacion";
-import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
 import { cargoDigitalizacion, formatoMXN, listaValida } from "@/lib/precios";
 import {
   recodificarDe,
@@ -24,6 +23,7 @@ import {
 } from "@/components/erp/bordado/AvisoDeRecodificacion";
 import { CargandoEnLinea } from "../../estados/Cargando";
 import { EstadoVacio } from "../../estados/EstadoVacio";
+import { sucursalDelEnvio } from "@/lib/erp/identidad";
 
 /* LOGOTIPOS POR PRENDA Y POSICIÓN EN EL RESUMEN (Diego, 2026-10-06).
  *
@@ -155,7 +155,7 @@ function SelectorDeLogotipo({
    * origen del índice, dicho en pantalla (AvisoDeRecodificacion.tsx). */
   const { evaluacion: ev } = useEvaluacionDeRecodificacion(
     elegido?.clave ?? null,
-    SUCURSAL_DEL_ENVIO,
+    sucursalDelEnvio(),
     encabezado.lista,
   );
 

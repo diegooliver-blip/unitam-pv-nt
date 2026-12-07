@@ -1,4 +1,3 @@
-import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
 import {
   claveLgDelBordado,
   listaDelErp,
@@ -36,6 +35,7 @@ import {
 } from "@/lib/texto-bordado";
 import type { Lista } from "@/lib/precios";
 import type { EntradaPedidoPv, Pendiente, Seccion, TipoDePendiente } from "./tipos";
+import { sucursalDelEnvio } from "@/lib/erp/identidad";
 
 /* PARTIDAS DEL PEDIDO PARA `Usp_InsPedidoPv` · pvpedmod[] + pvPedKitLog[] + pvpeddigit[].
  *
@@ -144,7 +144,8 @@ export function repartoTiendaAlmPt(
 }
 
 const r2 = (n: number): number => Math.round(n * 100) / 100;
-const SUC = SUCURSAL_DEL_ENVIO;
+/** La sucursal del pedido, leída al armar (no al cargar el módulo). */
+const SUC = () => sucursalDelEnvio();
 
 /** La partida de digitalización como la guarda el NT en pvpedmod: consultado
  *  en el ERP el 2026-10-08 (sólo SELECT, `SELECT clave, talla, COUNT(*) FROM
@@ -419,7 +420,7 @@ export function seccionPartidas(
       reparto = r;
     }
     pvpedmod.push({
-      cve_sucursal: SUC,
+      cve_sucursal: SUC(),
       clave: rc.modelo,
       talla: rc.talla,
       cantidad: rc.cantidad,
@@ -504,7 +505,7 @@ export function seccionPartidas(
       return;
     }
     grupos.set(id, {
-      cve_sucursal: SUC,
+      cve_sucursal: SUC(),
       clave: rc.modelo,
       cantidad: rc.cantidad,
       cve_lp: listaKit,
@@ -592,7 +593,7 @@ export function seccionPartidas(
         continue;
       }
       grupos.set(id, {
-        cve_sucursal: SUC,
+        cve_sucursal: SUC(),
         clave: rc.modelo,
         cantidad: rc.cantidad,
         cve_lp: listaKit,
@@ -668,7 +669,7 @@ export function seccionPartidas(
       return ya.num_part;
     }
     const ren: RenglonPvpedmod = {
-      cve_sucursal: SUC,
+      cve_sucursal: SUC(),
       clave: PARTIDA_DIGIT.clave,
       talla: PARTIDA_DIGIT.talla,
       cantidad: 1,
@@ -723,7 +724,7 @@ export function seccionPartidas(
         `la digitalización de «${d.logoNombre}» no se liga a un logotipo`,
       );
     pvpeddigit.push({
-      cve_sucursal: SUC,
+      cve_sucursal: SUC(),
       num_part: numPartDigit,
       ref_logo: liga.ref_logo,
       logo: liga.logo,

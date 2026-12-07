@@ -1,6 +1,5 @@
 import type { RegistroDePedido } from "@/server/pedidos/repositorio";
-import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
-import { agenteDeLaSesion, usuarioDeLaSesion } from "@/lib/erp/identidad";
+import { agenteDeLaSesion, usuarioDeLaSesion, sucursalDelEnvio } from "@/lib/erp/identidad";
 import { ID_DE_LISTA_EN_ERP, listaValida } from "@/lib/precios";
 import { claveDeTamano } from "@/lib/clave-tamano";
 import { escalonCobrado } from "@/lib/escalon-cobrado";
@@ -572,7 +571,7 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
     pFolio: v(null),
     /* Se escribe en la cuenta PRUEBAS, nunca en la sucursal de la tablet
      * (Diego, 2026-10-06, hardcodes.ts SUCURSAL_DEL_ENVIO). */
-    pCve_Sucursal: v(SUCURSAL_DEL_ENVIO),
+    pCve_Sucursal: v(sucursalDelEnvio()),
     pCve_Cte:
       cte.registrado && cte.clave.trim()
         ? v(cte.clave.trim())
@@ -669,7 +668,7 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
     pPedidoComplemento: v(""),
     /* pvpedobserv.Sucursal: «hardcodeado desde app» (Excel de Diego 2026-10-06).
      * Constante local hasta que exista SUCURSAL_DEL_ENVIO en hardcodes.ts. */
-    pSucursalEnvia: v(SUCURSAL_DEL_ENVIO),
+    pSucursalEnvia: v(sucursalDelEnvio()),
     pComplementoPropCli: v(0),
     /* Mandato de Diego 2026-10-06: SuperFast SÓLO SE MARCA. La marca de la
      * tablet (Partida.express) es la del NT: EditorPedido.cs:2048
@@ -685,7 +684,7 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
     contexto: {
       folioPvNt: registro.folio,
       idempotencia: registro.llaveIdempotencia,
-      sucursal: SUCURSAL_DEL_ENVIO,
+      sucursal: sucursalDelEnvio(),
       logos,
     },
   };

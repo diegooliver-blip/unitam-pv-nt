@@ -118,6 +118,33 @@ comprobar(
   diferenciasDeMontos(base(), PRECIOS).length === 0,
   diferenciasDeMontos(base(), PRECIOS).join(" | "),
 );
+/* IVA de la sucursal que viaja (Diego, 2026-12-07; antes 16 % fijo). */
+const frontera = base();
+frontera.general.cve_sucursal = "TIJUANA";
+comprobar(
+  "TIJUANA con IVA al 16 % → no cuadra (el ERP le tiene 8 %)",
+  diferenciasDeMontos(frontera, PRECIOS).some((d) => d.startsWith("pedidoEnc.iva")) &&
+    diferenciasDeMontos(frontera, PRECIOS).some((d) => d.startsWith("pedidoEnc.cve_iva")),
+  diferenciasDeMontos(frontera, PRECIOS).join(" | "),
+);
+frontera.pedidoEnc.cve_iva = "8";
+frontera.pedidoEnc.iva = 198.0664;
+frontera.pedidoEnc.total = 2673.9;
+frontera.pedidoEnc.monto_apartado = 1336.95;
+frontera.PedidoPartidas[0]!.iva = 160.9632;
+frontera.PedidoPartidas[1]!.iva = 11.0344;
+frontera.Pedlogos[0]!.iva = 26.0688;
+comprobar(
+  "TIJUANA con IVA al 8 % y cve_iva «8» → cuadra",
+  diferenciasDeMontos(frontera, PRECIOS).length === 0,
+  diferenciasDeMontos(frontera, PRECIOS).join(" | "),
+);
+const tasaEquivocada = base();
+tasaEquivocada.pedidoEnc.cve_iva = "8";
+comprobar(
+  "PRUEBAS con cve_iva «8» → no cuadra (le toca «16»)",
+  diferenciasDeMontos(tasaEquivocada, PRECIOS).some((d) => d.startsWith("pedidoEnc.cve_iva")),
+);
 const caro = base();
 caro.PedidoPartidas[0]!.preciou = 300;
 caro.PedidoPartidas[0]!.total = 1800;
