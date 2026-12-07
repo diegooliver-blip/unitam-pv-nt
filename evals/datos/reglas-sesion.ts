@@ -60,7 +60,16 @@ const acceso: AccesoDeSesion = {
     revisarConsulta(c);
     consultas.push(c);
     const u = String(c.parametros[0]?.valor ?? "");
-    if (c.nombre === "sesion_usuario") return USUARIOS[u] ? [USUARIOS[u]] : [];
+    if (c.nombre === "sesion_usuario") {
+      const fila = USUARIOS[u];
+      if (!fila) return [];
+      /* Como el SQL Server del ERP (CI_AS): `password = @contrasena` no
+       * distingue mayúsculas ni espacios al final. La guardada no se devuelve. */
+      const tecleada = String(c.parametros[1]?.valor ?? "");
+      const { secreto, ...resto } = fila;
+      const igual = (x: string) => x.replace(/ +$/, "").toUpperCase();
+      return [{ ...resto, coincide: igual(String(secreto)) === igual(tecleada) ? 1 : 0 }];
+    }
     if (c.nombre === "sesion_permisos")
       return [{ codigo: "PEDIDOS" }, { codigo: "CLIENTES" }, { codigo: null }];
     return [];
@@ -69,11 +78,16 @@ const acceso: AccesoDeSesion = {
 };
 
 void (async () => {
-  /* ── La contraseña ── */
-  ok(mismaContrasena("Abc12345", "Abc12345"), "contraseña igual pasa");
-  ok(!mismaContrasena("abc12345", "Abc12345"), "distingue mayúsculas");
-  ok(!mismaContrasena("Abc1234", "Abc12345"), "largo distinto no pasa");
-  ok(!mismaContrasena("", ""), "vacía nunca pasa");
+  /* ── La contraseña: la compara la base, como el punto de venta ── */
+  const conOtraCaja = await iniciarSesion(acceso, {
+    usuario: "ana",
+    contrasena: "abc12345",
+    sucursal: "PRUEBAS",
+  });
+  ok(conOtraCaja.ok, "contraseña en minúsculas entra (el ERP no distingue mayúsculas)");
+  const vacia = await iniciarSesion(acceso, { usuario: "ANA", contrasena: "", sucursal: "" });
+  ok(!vacia.ok && vacia.motivo === "credenciales", "vacía nunca pasa");
+  ok(mismaContrasena("x", "x") && !mismaContrasena("", ""), "mismaContrasena sigue siendo exacta");
 
   /* ── Entrar ── */
   const bien = await iniciarSesion(acceso, {
@@ -91,6 +105,10 @@ void (async () => {
   }
   ok(!JSON.stringify(bien).includes("Abc12345"), "la contraseña NO viaja en la respuesta");
   ok(!("secreto" in ((bien as { usuario?: object }).usuario ?? {})), "ni como campo del usuario");
+  ok(
+    consultas.every((c) => !/AS secreto|\[password\]\s*(,|AS)/i.test(c.texto)),
+    "la contraseña guardada no sale de la base: el SELECT sólo dice si coincide",
+  );
 
   const mal = await iniciarSesion(acceso, { usuario: "ANA", contrasena: "x", sucursal: "PRUEBAS" });
   ok(!mal.ok && mal.motivo === "credenciales", "contraseña equivocada: credenciales");
@@ -134,7 +152,7 @@ void (async () => {
     "no llama a spu_Login_Sel (ese SP escribe en IngresoSistema)",
   );
   ok(
-    consultas.every((c) => !c.texto.includes("Abc12345") && !c.texto.includes("ANA")),
+    consultas.every((c) => !/abc12345/i.test(c.texto) && !c.texto.includes("ANA")),
     "ni usuario ni contraseña se concatenan al SQL",
   );
   ok(

@@ -26,7 +26,10 @@ lo que depende de él va marcado «no consta».
 
 - No ejecuta `spu_Login_Sel` (regla 4: escribe). Lee usuario, perfil y opciones con SELECT y las sucursales con
   `spu_pvCatSucursal_Usuario_Lkp`.
-- Compara la contraseña EXACTA, en el bridge y en tiempo constante. Exige `status='S'`.
+- La contraseña la compara la BASE (`password = @contrasena` dentro del SELECT), con la intercalación del ERP
+  (`CI_AS`: no distingue mayúsculas), igual que `spu_AutorizaDescuento_Sel`. La guardada no sale del SQL Server.
+  Exige `status='S'`. (La primera versión comparaba exacta en el bridge y rechazó a un colaborador con su
+  contraseña buena, 2026-12-07: 872 de 885 contraseñas están guardadas en mayúsculas.)
 - Limita los intentos (el ERP no lo hace): 8 fallos por tablet o 20 por usuario en 15 minutos.
 - No dice a qué sucursales entra un usuario sin su contraseña.
 

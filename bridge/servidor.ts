@@ -604,7 +604,11 @@ export function crearServidor(
                  * contraseña buena (aunque falte elegir sucursal) se limpia. */
                 const acerto = sb.ok || sb.motivo !== "credenciales";
                 fallos.anotar(ip, usuario, acerto);
-                if (!acerto) console.warn(`[bridge] iniciar-sesion: fallo desde ${ip}`);
+                /* Para poder decir POR QUÉ alguien no entró: hora, origen y
+                 * motivo. Nunca el usuario ni la contraseña. */
+                console.warn(
+                  `[bridge] ${new Date().toISOString()} iniciar-sesion desde ${ip}: ${sb.ok ? "entró" : `no entró (${String(sb.motivo)})`}`,
+                );
               }
               enviar(s);
             },

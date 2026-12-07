@@ -21,15 +21,21 @@ import type { ConsultaSql, Consultor, FilaSql } from "./consultar-catalogo";
  * LO QUE HACE EL BRIDGE:
  *  · NO ejecuta `spu_Login_Sel`: la plataforma sólo LEE el ERP (regla de Diego,
  *    2026-12-05) y ese SP escribe. Lee lo mismo con SELECT.
- *  · La contraseña tecleada llega por POST, se compara AQUÍ en tiempo constante
- *    y no se devuelve, no se cachea y no se registra. La del ERP nunca sale de
- *    esta función.
+ *  · La contraseña tecleada llega por POST y viaja como PARÁMETRO al SELECT,
+ *    que contesta sólo si coincide; no se devuelve, no se cachea y no se
+ *    registra. La del ERP nunca sale de la base.
  *  · Exige `status = 'S'` (el SP del NT no lo filtra; un usuario de baja no
  *    debe entrar a la plataforma).
  *  · La sucursal elegida tiene que estar entre las del usuario.
  *
- * NO CONSTA (el checkout del NT no trae el formulario de login): si el
- * escritorio distingue mayúsculas en la contraseña. Aquí se compara EXACTA. */
+ * LA CONTRASEÑA LA COMPARA LA BASE, NO EL BRIDGE (corrección del 2026-12-07).
+ * La primera versión la traía y la comparaba aquí, EXACTA, y rechazó a un
+ * colaborador con su contraseña buena: el ERP no distingue mayúsculas
+ * (intercalación `SQL_Latin1_General_CP1_CI_AS`; así comparan sus propios SP,
+ * `spu_AutorizaDescuento_Sel` y `spAP_ValidarUsuario`: `password = @p`), y 872
+ * de 885 contraseñas están guardadas en mayúsculas. Ahora el SELECT devuelve
+ * sólo si coincide, con la misma regla que el punto de venta, y la contraseña
+ * guardada ya ni siquiera sale del SQL Server. */
 
 export const MAX_USUARIO = 15; // pvCatUsuarios.cve_usuario varchar(15)
 export const MAX_CONTRASENA_TECLEADA = 64; // la del ERP es varchar(8); el tope sólo acota el cuerpo
@@ -38,7 +44,8 @@ const TIMEOUT_MS = 10_000;
 
 const SQL_USUARIO = `
 SELECT TOP (1)
-  u.cve_usuario, u.nombre, u.[password] AS secreto, u.status, u.agente,
+  u.cve_usuario, u.nombre, u.status, u.agente,
+  CASE WHEN u.[password] = @contrasena THEN 1 ELSE 0 END AS coincide,
   u.cve_puesto, p.puesto AS nombre_puesto,
   up.IdGrupoUsuarios AS id_perfil, g.Descripcion AS perfil
 FROM pvcatusuarios u
@@ -132,10 +139,27 @@ export function mismaContrasena(tecleada: string, real: string): boolean {
   return b.length > 0 && timingSafeEqual(a, b);
 }
 
-const consulta = (nombre: string, texto: string, usuario: string): ConsultaSql => ({
+const consulta = (
+  nombre: string,
+  texto: string,
+  usuario: string,
+  contrasena?: string,
+): ConsultaSql => ({
   nombre,
   texto,
-  parametros: [{ nombre: "usuario", tipo: "varchar", largo: MAX_USUARIO, valor: usuario }],
+  parametros: [
+    { nombre: "usuario", tipo: "varchar", largo: MAX_USUARIO, valor: usuario },
+    ...(contrasena === undefined
+      ? []
+      : [
+          {
+            nombre: "contrasena",
+            tipo: "varchar" as const,
+            largo: MAX_CONTRASENA_TECLEADA,
+            valor: contrasena,
+          },
+        ]),
+  ],
   timeoutMs: TIMEOUT_MS,
 });
 
@@ -153,12 +177,11 @@ export async function iniciarSesion(
 ): Promise<RespuestaDeSesion> {
   const usuario = clave(d.usuario);
   const [fila] = (await acceso.consultar(
-    consulta("sesion_usuario", SQL_USUARIO, usuario),
+    consulta("sesion_usuario", SQL_USUARIO, usuario, d.contrasena),
   )) as FilaSql[];
-  /* Usuario inexistente: se compara de todos modos, para tardar lo mismo. */
-  const real = fila ? String(fila["secreto"] ?? "") : "";
-  const coincide = mismaContrasena(d.contrasena, real);
-  if (!fila || !coincide) return { ok: false, motivo: "credenciales" };
+  /* Vacía nunca vale, diga lo que diga la base. */
+  if (!fila || d.contrasena === "" || Number(fila["coincide"]) !== 1)
+    return { ok: false, motivo: "credenciales" };
   if (clave(fila["status"]) !== "S") return { ok: false, motivo: "baja" };
 
   const canonico = clave(fila["cve_usuario"]);
