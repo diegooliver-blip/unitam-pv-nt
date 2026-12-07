@@ -290,9 +290,16 @@ $fisica = Join-Path $Ruta "sitio"
 if (Test-Path "IIS:\Sites\$NombreSitio") {
   Set-ItemProperty "IIS:\Sites\$NombreSitio" -Name physicalPath -Value $fisica
   Set-ItemProperty "IIS:\Sites\$NombreSitio" -Name applicationPool -Value $NombrePool
-  # Enlace HTTP: el de esta instalacion (se reemplazan los http anteriores de ESTE sitio).
-  Get-WebBinding -Name $NombreSitio -Protocol http | ForEach-Object { $_ | Remove-WebBinding }
-  New-WebBinding -Name $NombreSitio -Protocol http -Port $Puerto -HostHeader $NombreHost
+  # Enlace HTTP: el de esta instalacion. V9b (7-dic-2026): SOLO se toca si cambio.
+  # Antes se quitaba y se volvia a poner en cada actualizacion; por un instante el
+  # sitio quedaba sin enlace y, si IIS aun no terminaba de aplicarlo, el arranque de
+  # abajo tronaba con 0x800710D8 y cortaba la instalacion antes del paso 6.
+  $enlaceQuerido = "*:${Puerto}:$NombreHost"
+  $enlacesHttp = @(Get-WebBinding -Name $NombreSitio -Protocol http)
+  if (-not ($enlacesHttp.Count -eq 1 -and $enlacesHttp[0].bindingInformation -eq $enlaceQuerido)) {
+    $enlacesHttp | ForEach-Object { $_ | Remove-WebBinding }
+    New-WebBinding -Name $NombreSitio -Protocol http -Port $Puerto -HostHeader $NombreHost
+  }
 } else {
   New-Website -Name $NombreSitio -PhysicalPath $fisica -ApplicationPool $NombrePool -Port $Puerto -HostHeader $NombreHost | Out-Null
 }
@@ -308,9 +315,28 @@ if ($Thumbprint) {
 } else {
   Aviso "Sin HTTPS: la huella de evidencia de la firma y copiar al portapapeles NO funcionan por http (ver LEEME)."
 }
-Start-WebAppPool -Name $NombrePool -ErrorAction SilentlyContinue
-Start-Website -Name $NombreSitio -ErrorAction SilentlyContinue
-Ok "Sitio '$NombreSitio' en el puerto $Puerto$(if ($NombreHost) { " con host $NombreHost" })"
+# V9b (7-dic-2026): arrancar el sitio NUNCA corta la instalacion. `Start-Website` lanza
+# una excepcion COM (0x800710D8, "The object identifier does not represent a valid
+# object") cuando IIS todavia esta aplicando un cambio del sitio; con
+# $ErrorActionPreference = "Stop" eso detenia todo aunque dijera SilentlyContinue.
+# Se reintenta hasta 30 s, se cae a appcmd y, si aun asi no arranca, se avisa y se sigue:
+# la comprobacion del paso 8 dice si el sitio responde.
+try { Start-WebAppPool -Name $NombrePool -ErrorAction Stop } catch { }
+$sitioArriba = $false
+for ($i = 0; $i -lt 10 -and -not $sitioArriba; $i++) {
+  try {
+    $estado = (Get-Website -Name $NombreSitio).State
+    if ($estado -ne "Started") { Start-Website -Name $NombreSitio -ErrorAction Stop }
+    $sitioArriba = ((Get-Website -Name $NombreSitio).State -eq "Started")
+  } catch { $sitioArriba = $false }
+  if (-not $sitioArriba) { Start-Sleep -Seconds 3 }
+}
+if (-not $sitioArriba) {
+  try { & $appcmd start site "/site.name:$NombreSitio" | Out-Null } catch { }
+  try { $sitioArriba = ((Get-Website -Name $NombreSitio).State -eq "Started") } catch { }
+}
+if ($sitioArriba) { Ok "Sitio '$NombreSitio' en el puerto $Puerto$(if ($NombreHost) { " con host $NombreHost" })" }
+else { Aviso "IIS no confirmo el arranque del sitio '$NombreSitio'; se sigue con la instalacion. Si la comprobacion del paso 8 falla, en IIS: clic derecho al sitio > Iniciar." }
 
 # ── 6. Servicios de Node ────────────────────────────────────────────────────
 Paso "6. Servicios de Node"
