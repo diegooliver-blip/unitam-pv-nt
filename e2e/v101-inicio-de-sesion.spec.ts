@@ -52,3 +52,15 @@ test("con sesión: saludo, pie con su usuario, y cerrar sesión vuelve al acceso
   await expect(page.getByTestId("inicio-de-sesion")).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("unitam:sesion"))).toBeNull();
 });
+
+test("el botón «Cerrar sesión» está a la vista en el encabezado y regresa al acceso", async ({
+  page,
+}) => {
+  await entrar(page);
+  const salir = page.getByTestId("cerrar-sesion-cabeza");
+  await expect(salir).toBeVisible();
+  await page.evaluate(() => localStorage.setItem("unitam:sin-sesion", "1"));
+  await salir.click();
+  await expect(page.getByTestId("inicio-de-sesion")).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("unitam:sesion"))).toBeNull();
+});

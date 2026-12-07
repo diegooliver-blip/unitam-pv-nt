@@ -294,6 +294,15 @@ html:has(.armazon) {
   background: var(--tela-fondo);
 }
 
+/* Cerrar sesión: la misma píldora del carrete, con su ícono. */
+.armazon-salir {
+  padding: 0 16px 0 14px;
+  cursor: pointer;
+}
+.armazon-salir:hover {
+  border-color: var(--tela-azure);
+}
+
 /* ---- El carrito como carrete con su etiqueta ---- */
 .armazon-carrete {
   display: flex;

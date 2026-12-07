@@ -1,9 +1,11 @@
 import { useState, type ReactNode } from "react";
-import { ArrowLeft, Home } from "lucide-react";
+import { ArrowLeft, Home, LogOut } from "lucide-react";
 import { SUCURSALES } from "@/lib/datos-reales";
 import { usePedido } from "@/lib/pedido-erp";
 import { useLlaveDeCambio } from "@/lib/motion";
 import { CarritoHoja } from "@/components/CarritoHoja";
+import { ConfirmarAccion } from "@/components/ConfirmarAccion";
+import { cerrarSesion, useSesion } from "@/lib/sesion";
 import { MarcaUnitam } from "@/components/MarcaUnitam";
 import { TEXTOS } from "@/lib/textos";
 
@@ -62,6 +64,8 @@ export function Header({
   enMedio?: ReactNode;
 }) {
   const { encabezado, totales, folio } = usePedido();
+  const sesion = useSesion();
+  const [saliendo, setSaliendo] = useState(false);
   const suc = SUCURSALES.find((s) => s.clave === encabezado.sucursal);
   const llaveCarrito = useLlaveDeCambio(totales.prendas);
   /* El carrito se consulta desde cualquier pantalla. Si la ruta lo controla
@@ -131,7 +135,37 @@ export function Header({
               : `${totales.prendas} ${totales.prendas === 1 ? "pieza" : "piezas"}`}
           </span>
         </button>
+        {/* CERRAR SESIÓN, A LA VISTA (Diego, 2026-12-07: «una vez que entre, ya
+         * no me deja regresar o cerrar sesión»). Estaba sólo dentro de «Atiende»
+         * en el pie y nadie lo encontraba. Con pedido a medias pregunta antes;
+         * el pedido no se pierde, queda guardado en la tablet. */}
+        {sesion && (
+          <button
+            type="button"
+            onClick={() => (totales.prendas > 0 ? setSaliendo(true) : cerrarSesion())}
+            title={`Cerrar la sesión de ${sesion.usuario.clave}`}
+            data-testid="cerrar-sesion-cabeza"
+            className="armazon-carrete armazon-salir"
+          >
+            <LogOut aria-hidden className="size-5" />
+            <span className="armazon-carrete__rotulo">Cerrar sesión</span>
+          </button>
+        )}
       </div>
+      {saliendo && (
+        <ConfirmarAccion
+          titulo="¿Cerrar sesión?"
+          detalle="El pedido a medias no se pierde: queda guardado en esta tablet para quien entre después."
+          destruir="Cerrar sesión"
+          destruye={false}
+          onCancelar={() => setSaliendo(false)}
+          onConfirmar={() => {
+            setSaliendo(false);
+            cerrarSesion();
+          }}
+          destruirTestId="confirmar-cerrar-sesion"
+        />
+      )}
 
       <CarritoHoja
         abierto={carritoAbierto}
