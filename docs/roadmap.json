@@ -955,6 +955,10 @@
     {
       "fecha": "2026-12-07T19:00:00-06:00",
       "texto": "Rediseño del acceso. Izquierda: foto de carretes de hilo (Unsplash) con el lema; derecha: logotipo arriba y el acceso, con luces de color, campos con brillo al enfocar y botón del navy al azul. Telón de carga: el reno y cada letra de la marca entran una por una y un hilo se cose debajo (una vez por pestaña). Al entrar, telón de saludo con el nombre. Comprobado en navegador con cuadros a 1536×730 y e2e v101. La suite completa se detuvo en 426 de 519 para poder compilar: 57 fallas, ninguna en la entrada (todas buscan controles que ya no existen, como «Un texto» o «Este pedido lleva bordado»)."
+    },
+    {
+      "fecha": "2026-12-07T20:30:00-06:00",
+      "texto": "Dos defectos del inicio de sesión, reportados por Diego con un colaborador real. 1) No le daba acceso: el bridge comparaba la contraseña distinguiendo mayúsculas y el ERP no las distingue (872 de 885 están guardadas en mayúsculas); ahora la compara la base dentro del SELECT. 2) Se quedaba en el acceso tras validar: el almacenamiento del navegador estaba lleno de copias del ERP y la sesión no se podía guardar, en silencio; ahora se liberan copias hasta que quepa y, si no, la sesión vive en memoria. Reproducido antes y después llenando el almacenamiento. Se quitó la leyenda «Validando con el ERP…». El bridge registra hora y motivo de cada intento."
     }
   ]
 }

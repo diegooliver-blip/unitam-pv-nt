@@ -11,7 +11,14 @@ import { revisarConsulta, type ConsultaSql } from "../../bridge/consultar-catalo
 import { caminoDelPuentePermitido } from "@/lib/erp/puente-remoto";
 import { agenteDeLaSesion, fijarIdentidad, usuarioDeLaSesion } from "@/lib/erp/identidad";
 import { AGENTE_FIJO, USUARIO_DEL_ERP } from "@/lib/erp/hardcodes";
-import { DURACION_MS, interpretarSesion, nombreParaMostrar } from "@/lib/sesion";
+import {
+  abrirSesion,
+  cerrarSesion,
+  DURACION_MS,
+  interpretarSesion,
+  leerSesion,
+  nombreParaMostrar,
+} from "@/lib/sesion";
 import { seccionEncabezado } from "@/lib/erp/pedido-pv/encabezado";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -196,6 +203,17 @@ void (async () => {
     nombreParaMostrar("SISTEMAS-MERCADOTECNIA") === "Sistemas-Mercadotecnia",
     "también con guiones",
   );
+
+  /* ── Sin almacenamiento (lleno o bloqueado) se entra igual: en memoria ── */
+  const datos = JSON.parse(guardada) as Parameters<typeof abrirSesion>[0];
+  abrirSesion(datos);
+  ok(
+    leerSesion()?.usuario.clave === "ANA",
+    "si el navegador no deja guardar, la sesión vive en memoria y se entra",
+  );
+  ok(agenteDeLaSesion() === "ANA", "y quien firma es quien entró");
+  cerrarSesion();
+  ok(leerSesion() === null, "cerrar sesión también la quita de la memoria");
 
   /* ── Quién firma lo que se manda ── */
   fijarIdentidad(null);

@@ -275,7 +275,7 @@ export function InicioDeSesion({ revelado = true }: { revelado?: boolean }) {
           </div>
 
           <button type="submit" className="acceso__entrar" disabled={ocupado}>
-            <span>{ocupado ? "Validando con el ERP…" : "Entrar"}</span>
+            <span>Entrar</span>
             {ocupado ? (
               <LoaderCircle aria-hidden className="size-5 animate-spin" />
             ) : (

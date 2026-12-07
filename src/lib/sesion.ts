@@ -84,8 +84,53 @@ function leerCrudo(): string | null {
   }
 }
 
+/* SI EL NAVEGADOR NO DEJA GUARDAR, LA SESIÓN VIVE EN MEMORIA (2026-12-07).
+ * El primer día un colaborador no pudo entrar con su contraseña buena: el ERP
+ * lo validaba y la pantalla volvía al acceso sin decir nada. El almacenamiento
+ * de ese navegador estaba lleno (meses de copias del catálogo del ERP,
+ * `unitam:erp:*`), `setItem` fallaba y ese fallo se callaba. Ahora:
+ *   1. si no cabe, se borran copias del ERP (se vuelven a bajar solas) hasta
+ *      que quepa;
+ *   2. si ni así, la sesión se queda en memoria: se entra igual y dura hasta
+ *      cerrar o recargar la pestaña. */
+let enMemoria: Sesion | null = null;
+
+const PREFIJO_COPIAS_DEL_ERP = "unitam:erp:";
+
+/** Intenta guardar; si el almacenamiento está lleno, libera copias del ERP
+ *  (de la más pesada a la más ligera) y reintenta. `true` = quedó guardada. */
+function guardarLiberando(valor: string): boolean {
+  const intentar = () => {
+    try {
+      localStorage.setItem(LLAVE_SESION, valor);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  if (intentar()) return true;
+  try {
+    const copias = Object.keys(localStorage)
+      .filter((k) => k.startsWith(PREFIJO_COPIAS_DEL_ERP))
+      .map((k) => ({ k, peso: localStorage.getItem(k)?.length ?? 0 }))
+      .sort((x, y) => y.peso - x.peso);
+    for (const c of copias) {
+      localStorage.removeItem(c.k);
+      if (intentar()) return true;
+    }
+  } catch {
+    /* sin almacenamiento: queda en memoria */
+  }
+  return false;
+}
+
 /** La sesión vigente (sólo navegador). Misma referencia mientras no cambie. */
 export function leerSesion(): Sesion | null {
+  if (enMemoria) {
+    if (enMemoria.vence > Date.now()) return enMemoria;
+    enMemoria = null;
+    fijarIdentidad(null);
+  }
   const crudo = leerCrudo();
   if (crudo !== ultimoCrudo) {
     ultimoCrudo = crudo;
@@ -105,13 +150,18 @@ function avisar() {
 }
 
 function escribir(s: Sesion | null) {
-  try {
-    if (s) localStorage.setItem(LLAVE_SESION, JSON.stringify(s));
-    else localStorage.removeItem(LLAVE_SESION);
-  } catch {
-    /* sin almacenamiento la sesión dura lo que la pestaña */
+  if (s) {
+    enMemoria = guardarLiberando(JSON.stringify(s)) ? null : s;
+    fijarIdentidad(s.usuario.clave);
+    guardarSucursal(s.sucursal.clave);
+  } else {
+    enMemoria = null;
+    try {
+      localStorage.removeItem(LLAVE_SESION);
+    } catch {
+      /* nada que borrar */
+    }
   }
-  if (s) guardarSucursal(s.sucursal.clave);
   avisar();
 }
 
