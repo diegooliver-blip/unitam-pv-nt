@@ -397,6 +397,13 @@ void (async () => {
     sucursalDelEnvio() === "ACAPULCO" && envioEnLaSucursalDeLaCuenta() && firmaDeLaSesion() === "f",
     "con v4.8 el pedido queda en la sucursal de la cuenta",
   );
+  fijarIdentidad({ usuario: "JBARRIOS", esAgente: true, sucursal: "PRUEBAS", envioReal: false });
+  ok(
+    sucursalDeConsulta() === "NORTE" &&
+      sucursalDelEnvio() === "PRUEBAS" &&
+      envioEnLaSucursalDeLaCuenta(),
+    "una cuenta en PRUEBAS consulta en NORTE (PRUEBAS no tiene inventario) y escribe en PRUEBAS",
+  );
   fijarIdentidad({ usuario: "GERENTE", esAgente: false, sucursal: "MATRIZ" });
   ok(
     agenteDeLaSesion() === "" && usuarioDeLaSesion() === "GERENTE",

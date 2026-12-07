@@ -79,7 +79,14 @@ export const usuarioDeLaSesion = (): string => actual?.usuario ?? USUARIO_DEL_ER
 
 /** La sucursal de la cuenta: con ella se consultan existencias, precios,
  *  clientes y listas. */
-export const sucursalDeConsulta = (): string => actual?.sucursal || SUCURSAL_DE_CONSULTA;
+export const sucursalDeConsulta = (): string =>
+  /* PRUEBAS es una cuenta de pruebas sin inventario: el ERP no le tiene
+   * existencias ni precios (comprobado 2026-12-07: `spu_ConsultaArticulo` y
+   * `spu_PedidoPartida_Sel` devuelven cero tallas). Quien entra en PRUEBAS
+   * consulta en la sucursal del piloto, como desde el 2026-10-06. */
+  !actual?.sucursal || actual.sucursal === SUCURSAL_DEL_ENVIO
+    ? SUCURSAL_DE_CONSULTA
+    : actual.sucursal;
 
 /** La sucursal donde queda ESCRITO el pedido (y de la que sale su IVA, su
  *  serie y sus plazos). */
@@ -89,7 +96,7 @@ export const sucursalDelEnvio = (): string =>
 /** ¿El pedido va a quedar en la sucursal de la cuenta? `false` = todavía cae
  *  en PRUEBAS porque el ERP no tiene instalado el procedimiento v4.8. */
 export const envioEnLaSucursalDeLaCuenta = (): boolean =>
-  !actual || sucursalDelEnvio() === sucursalDeConsulta();
+  !actual || sucursalDelEnvio() === actual.sucursal;
 
 /** La sesión firmada que acompaña a cada pedido ("" = sin sesión). */
 export const firmaDeLaSesion = (): string => actual?.firma ?? "";
