@@ -951,6 +951,10 @@
     {
       "fecha": "2026-12-07T17:30:00-06:00",
       "texto": "Inicio de sesión. La plataforma ya no abre en la bienvenida: primero pide usuario, contraseña y sucursal (PRUEBAS por omisión; la lista son las sucursales del usuario en el ERP). El bridge valida contra pvCatUsuarios con SELECT y compara la contraseña ahí; no ejecuta spu_Login_Sel porque ese SP escribe en IngresoSistema. Quien atiende, agente y qgenera salen de la sesión (antes JBARRIOS fijo); el pie muestra nombre, puesto y perfil con «Cerrar sesión». Comprobado: 44 reglas de reglas-sesion (incluida la ruta HTTP y el tope de intentos), las consultas contra el ERP vivo con contraseña equivocada, e2e v101 del acceso en iPad y 1920. No verificado: un ingreso con contraseña real (sólo Diego la tiene) ni el servidor IIS, que sigue con el bridge anterior. Todo lo que se escribe en el NT sigue yendo a PRUEBAS."
+    },
+    {
+      "fecha": "2026-12-07T19:00:00-06:00",
+      "texto": "Rediseño del acceso. Izquierda: foto de carretes de hilo (Unsplash) con el lema; derecha: logotipo arriba y el acceso, con luces de color, campos con brillo al enfocar y botón del navy al azul. Telón de carga: el reno y cada letra de la marca entran una por una y un hilo se cose debajo (una vez por pestaña). Al entrar, telón de saludo con el nombre. Comprobado en navegador con cuadros a 1536×730 y e2e v101. La suite completa se detuvo en 426 de 519 para poder compilar: 57 fallas, ninguna en la entrada (todas buscan controles que ya no existen, como «Un texto» o «Este pedido lleva bordado»)."
     }
   ]
 }

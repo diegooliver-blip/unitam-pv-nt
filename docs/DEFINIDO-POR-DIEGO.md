@@ -3454,3 +3454,14 @@ a la persona con la que está trabajando… con TODO personalizado para ese usua
 - **El bridge no ejecuta `spu_Login_Sel`** (el login del NT): ese SP escribe en `IngresoSistema` y la plataforma
   sólo lee el ERP (regla del 2026-12-05). Lee lo mismo con SELECT. Que la plataforma deje rastro de ingreso queda
   por decidir con Diego y Sistemas.
+- **Rediseño del acceso, mismo día** (Diego: «más color, más vividez, más minimalista… ULTRA high end… la imagen
+  de la izquierda… de unsplash relacionada a bordado y del lado derecho… el logo de unitam en la parte de arriba
+  centrado»). Sustituye «mitad izquierda: la marca»: a la izquierda va la foto de carretes de hilo
+  (`public/inicio/acceso-hilos.*`, Unsplash) con el lema encima; a la derecha, el logotipo arriba y centrado, y
+  debajo el acceso. Botón «Entrar» del navy al azul con flecha.
+- **Telón de carga** (Diego: «que las letras se vean como se van cargando, poco a poco… como una app súper
+  cara»): al abrir la plataforma el reno y cada letra de la marca entran una por una, se cose un hilo debajo y el
+  telón sube. Sale una vez por pestaña: «Siguiente cliente» no lo repite.
+- **Movimiento al cambiar de pantalla** (Diego: «cuando vaya pasando de pantalla, se apliquen animaciones de
+  movimiento»): al entrar, un telón navy-azul saluda «Hola, <nombre>» y sube para dejar ver la plataforma; el
+  acceso entra escalonado. Con movimiento reducido no hay telones.

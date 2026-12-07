@@ -1,16 +1,23 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Eye, EyeOff, LoaderCircle } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { MarcaUnitam } from "@/components/MarcaUnitam";
 import { Aviso } from "@/components/ficha/Aviso";
 import { bridge, type RespuestaDeInicio } from "@/lib/erp/bridge-cliente";
 import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
-import { abrirSesion, useSesion, type SucursalDeSesion } from "@/lib/sesion";
+import {
+  abrirSesion,
+  nombreParaMostrar,
+  useSesion,
+  type EstadoDeSesion,
+  type SucursalDeSesion,
+} from "@/lib/sesion";
 
 /* EL ACCESO · la primera pantalla de la plataforma (Diego, 2026-12-07).
  *
  * Los mismos tres campos del punto de venta: USUARIO, CONTRASEÑA y SUCURSAL.
- * A la izquierda la marca, a toda la altura y hasta la mitad del ancho; a la
- * derecha el acceso.
+ * A la izquierda, a toda la altura y media pantalla, la foto de los hilos; a
+ * la derecha la marca arriba y el acceso (rediseño del 2026-12-07, mismo día:
+ * «más color, más vividez, más minimalista… ultra high end»).
  *
  * LA SUCURSAL sale puesta en PRUEBAS (orden de Diego). La lista real es la del
  * usuario en el ERP (`spu_pvCatSucursal_Usuario_Lkp`) y sólo se conoce cuando
@@ -44,7 +51,7 @@ function leerUltimoUsuario(): string {
   }
 }
 
-export function InicioDeSesion() {
+export function InicioDeSesion({ revelado = true }: { revelado?: boolean }) {
   const [usuario, setUsuario] = useState("");
   const [contrasena, setContrasena] = useState("");
   const [sucursal, setSucursal] = useState<string>(SUCURSAL_DEL_ENVIO);
@@ -142,22 +149,42 @@ export function InicioDeSesion() {
   ];
 
   return (
-    <div className="tela-mundo acceso" data-testid="inicio-de-sesion">
+    <div
+      className="tela-mundo acceso"
+      data-testid="inicio-de-sesion"
+      data-revelado={revelado ? "si" : "no"}
+    >
+      {/* La foto: carretes de hilo de bordar. Unsplash (licencia Unsplash),
+       * photo-1775476794603-28b01a911958; el archivo vive en /public/inicio. */}
       <aside className="acceso__marca" aria-hidden="true">
-        <img
-          src="/logo-unitam-ajustado.png"
-          alt=""
-          width={1061}
-          height={247}
-          draggable={false}
-          className="acceso__logo"
-        />
+        <picture>
+          <source srcSet="/inicio/acceso-hilos.avif" type="image/avif" />
+          <img
+            src="/inicio/acceso-hilos.webp"
+            alt=""
+            width={1400}
+            height={2100}
+            draggable={false}
+            className="acceso__foto"
+          />
+        </picture>
+        <span className="acceso__velo" />
+        <span className="acceso__insignia">
+          <span className="acceso__punto" />
+          Punto de venta
+        </span>
+        <p className="acceso__lema">
+          <span>Cada pedido,</span> <span>bien</span> <span>cosido.</span>
+        </p>
       </aside>
       <main className="acceso__panel">
+        <span className="acceso__luz acceso__luz--a" aria-hidden="true" />
+        <span className="acceso__luz acceso__luz--b" aria-hidden="true" />
         <form className="acceso__hoja" onSubmit={alEnviar} noValidate>
+          <MarcaUnitam tamano="portada" className="acceso__logo" />
           <header className="acceso__titulos">
             <h1 className="acceso__titulo">Inicia sesión</h1>
-            <p className="acceso__ayuda">Entra con tu usuario y contraseña del punto de venta.</p>
+            <p className="acceso__ayuda">Con tu usuario y contraseña del punto de venta.</p>
           </header>
 
           <label className="acceso__campo">
@@ -247,9 +274,13 @@ export function InicioDeSesion() {
             {error && <Aviso tono="error">{error}</Aviso>}
           </div>
 
-          <button type="submit" className="tela-boton-hilo acceso__entrar" disabled={ocupado}>
-            {ocupado && <LoaderCircle aria-hidden className="size-5 animate-spin" />}
-            {ocupado ? "Validando con el ERP…" : "Entrar"}
+          <button type="submit" className="acceso__entrar" disabled={ocupado}>
+            <span>{ocupado ? "Validando con el ERP…" : "Entrar"}</span>
+            {ocupado ? (
+              <LoaderCircle aria-hidden className="size-5 animate-spin" />
+            ) : (
+              <ArrowRight aria-hidden className="acceso__flecha size-5" />
+            )}
           </button>
         </form>
       </main>
@@ -257,16 +288,155 @@ export function InicioDeSesion() {
   );
 }
 
+/* ── LOS TELONES ─────────────────────────────────────────────────────────────
+ * Diego, 2026-12-07: «una animación bonita… que las letras se vean como se van
+ * cargando, poco a poco… como si fuera una app súper cara» y «cuando vaya
+ * pasando de pantalla, se apliquen animaciones de movimiento».
+ *
+ *  · Telón de carga: el reno y las letras de la marca entran una por una
+ *    mientras la plataforma carga; un hilo se cose debajo y el telón sube.
+ *  · Telón de bienvenida: al entrar, un saludo con su nombre cubre el cambio
+ *    de pantalla y sube para dejar ver la plataforma.
+ *
+ * El logotipo es el archivo de siempre: se muestra en siete recortes (el reno
+ * y cada letra, medidos sobre el PNG), no se redibuja. */
+
+/** Dónde empieza y termina cada pieza del logotipo, en % de su ancho. */
+const PIEZAS: readonly (readonly [number, number])[] = [
+  [0, 18.1], // el reno
+  [18.1, 33.65], // u
+  [33.65, 49.06], // n
+  [49.06, 56.36], // i
+  [56.36, 64.84], // t
+  [64.84, 76.11], // a
+  [76.11, 100], // m
+];
+
+/** Lo que dura el telón de carga, contado desde que la página SE PINTÓ (ahí
+ *  arrancan las letras): entran todas, se cose el hilo y se sostiene un momento. */
+const TELON_MS = 2700;
+const TELON_SALE_MS = 750;
+const SALUDO_MS = 1900;
+
+/** El telón de carga sale una vez por pestaña: «Siguiente cliente» recarga la
+ *  portada y no debe costar dos segundos cada vez. No lleva el prefijo
+ *  `unitam`, que es el que esa recarga limpia. */
+const TELON_VISTO = "acceso:telon-visto";
+let conTelon: boolean | null = null;
+function tocaTelon(): boolean {
+  if (conTelon !== null) return conTelon;
+  let visto = false;
+  try {
+    visto = sessionStorage.getItem(TELON_VISTO) === "1";
+    sessionStorage.setItem(TELON_VISTO, "1");
+  } catch {
+    /* sin almacenamiento: sale cada vez */
+  }
+  conTelon = !visto && !movimientoReducido();
+  return conTelon;
+}
+const movimientoReducido = () =>
+  typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function TelonDeCarga({ saliendo }: { saliendo: boolean }) {
+  return (
+    <div className="telon" data-saliendo={saliendo ? "si" : "no"} aria-hidden="true">
+      <span className="telon__luz" />
+      <div className="telon__centro">
+        <div className="telon__marca">
+          {PIEZAS.map(([de, a], i) => (
+            <img
+              key={de}
+              src="/logo-unitam-ajustado.png"
+              alt=""
+              width={1061}
+              height={247}
+              draggable={false}
+              className={i === 0 ? "telon__pieza telon__pieza--reno" : "telon__pieza"}
+              style={{
+                clipPath: `inset(-20% ${100 - a}% -20% ${de}%)`,
+                ["--i" as string]: i,
+              }}
+            />
+          ))}
+        </div>
+        <span className="telon__hilo" />
+        <span className="telon__rotulo">Levantamiento de pedidos</span>
+      </div>
+    </div>
+  );
+}
+
+function TelonDeBienvenida({ nombre, sucursal }: { nombre: string; sucursal: string }) {
+  return (
+    <div className="telon telon--bienvenida" role="status">
+      <span className="telon__luz" />
+      <div className="telon__centro">
+        <p className="telon__saludo">
+          {`Hola, ${nombre}`.split(" ").map((palabra, i) => (
+            <span key={i} style={{ ["--i" as string]: i }}>
+              {palabra}
+            </span>
+          ))}
+        </p>
+        <span className="telon__hilo" />
+        <span className="telon__rotulo">Sucursal {sucursal}</span>
+      </div>
+    </div>
+  );
+}
+
 /** Nada de la plataforma se monta sin saber quién está trabajando. */
 export function CompuertaDeSesion({ children }: { children: ReactNode }) {
   const sesion = useSesion();
-  /* En el servidor y mientras hidrata no se sabe: sólo la marca, quieta. */
-  if (sesion === undefined)
-    return (
-      <div className="tela-mundo acceso acceso--espera" aria-busy="true">
-        <MarcaUnitam tamano="portada" />
-      </div>
-    );
-  if (sesion === null) return <InicioDeSesion />;
-  return <>{children}</>;
+  const [telon, setTelon] = useState<"puesto" | "sale" | "fuera">("puesto");
+  const [saludo, setSaludo] = useState<{ nombre: string; sucursal: string } | null>(null);
+  const antes = useRef<EstadoDeSesion>(undefined);
+
+  /* El telón de carga: se queda lo que tarden las letras y luego sube. */
+  useEffect(() => {
+    if (!tocaTelon()) {
+      setTelon("fuera");
+      return;
+    }
+    const pintada = performance
+      .getEntriesByType("paint")
+      .find((e) => e.name === "first-contentful-paint")?.startTime;
+    const falta = Math.max(0, (pintada ?? performance.now()) + TELON_MS - performance.now());
+    const a = window.setTimeout(() => setTelon("sale"), falta);
+    const b = window.setTimeout(() => setTelon("fuera"), falta + TELON_SALE_MS);
+    return () => {
+      window.clearTimeout(a);
+      window.clearTimeout(b);
+    };
+  }, []);
+
+  /* El telón de bienvenida: sólo cuando ALGUIEN ACABA DE ENTRAR (de «sin
+   * sesión» a «con sesión»), no al recargar con la sesión ya abierta. */
+  useEffect(() => {
+    const acabaDeEntrar = antes.current === null && !!sesion;
+    antes.current = sesion;
+    if (!acabaDeEntrar || !sesion || movimientoReducido()) return;
+    setSaludo({
+      nombre: nombreParaMostrar(sesion.usuario.nombre),
+      sucursal: sesion.sucursal.clave,
+    });
+  }, [sesion]);
+  useEffect(() => {
+    if (!saludo) return;
+    const t = window.setTimeout(() => setSaludo(null), SALUDO_MS);
+    return () => window.clearTimeout(t);
+  }, [saludo]);
+
+  return (
+    <>
+      {sesion === undefined ? null : sesion === null ? (
+        <InicioDeSesion revelado={telon !== "puesto"} />
+      ) : (
+        children
+      )}
+      {telon !== "fuera" && <TelonDeCarga saliendo={telon === "sale"} />}
+      {saludo && <TelonDeBienvenida nombre={saludo.nombre} sucursal={saludo.sucursal} />}
+    </>
+  );
 }
