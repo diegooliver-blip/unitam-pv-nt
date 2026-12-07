@@ -77,6 +77,12 @@ foreach ($f in "servidor.env", "bridge.env") {
   if (Test-Path (Join-Path $Raiz "config\$f")) { Ok "config\$f existe" } else { Falla "falta config\$f" "copialo de config\$f.ejemplo y llenalo" }
 }
 
+$usuarioSql = ""
+$lineaUsuario = Select-String -Path (Join-Path $Raiz "config\bridge.env") -Pattern "^\s*UNITAM_SQL_USER\s*=(.*)$" -ErrorAction SilentlyContinue | Select-Object -Last 1
+if ($lineaUsuario) { $usuarioSql = $lineaUsuario.Matches[0].Groups[1].Value.Trim() }
+if ($usuarioSql -eq "sa") { Falla "El bridge entra al SQL como 'sa'" "pon el usuario propio de la plataforma en config\bridge.env y corre COMPROBAR.cmd -Reiniciar bridge" }
+elseif ($usuarioSql) { Ok "Usuario del SQL en bridge.env: $usuarioSql" }
+
 # Tareas y procesos
 foreach ($s in $servicios) {
   $t = Get-ScheduledTask -TaskName "UNITAM PV-NT $($s.n)" -ErrorAction SilentlyContinue

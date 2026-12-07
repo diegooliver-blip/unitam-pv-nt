@@ -211,6 +211,22 @@ function ValorEnv($archivo, $nombre) {
   $m = Select-String -Path $archivo -Pattern ("^\s*{0}\s*=(.*)$" -f $nombre) -ErrorAction SilentlyContinue | Select-Object -Last 1
   if ($m) { return $m.Matches[0].Groups[1].Value.Trim() } else { return "" }
 }
+# V9.2: si el paquete trae config\bridge.env lleno, su usuario y contrasena del SQL
+# mandan sobre los del servidor (lo demas del archivo del servidor se conserva).
+# Hasta la V9.1 el archivo del servidor nunca se tocaba y se quedo con el usuario
+# de la primera instalacion.
+$benvPaquete = if ($Paquete) { Join-Path $Paquete "config\bridge.env" } else { "" }
+if ($benvPaquete -and (Test-Path $benvPaquete) -and ((Resolve-Path $benvPaquete).Path -ne (Resolve-Path $benv).Path)) {
+  $usuarioNuevo = ValorEnv $benvPaquete "UNITAM_SQL_USER"
+  $claveNueva = ValorEnv $benvPaquete "UNITAM_SQL_PASSWORD"
+  $usuarioViejo = ValorEnv $benv "UNITAM_SQL_USER"
+  if ($usuarioNuevo -and $claveNueva -and ($usuarioNuevo -ne $usuarioViejo -or $claveNueva -ne (ValorEnv $benv "UNITAM_SQL_PASSWORD"))) {
+    Fijar-VariableEnv $benv "UNITAM_SQL_USER" $usuarioNuevo
+    Fijar-VariableEnv $benv "UNITAM_SQL_PASSWORD" $claveNueva
+    Ok "bridge.env: usuario del SQL actualizado de '$usuarioViejo' a '$usuarioNuevo' (lo trae el paquete)"
+  } elseif ($usuarioNuevo) { Ok "bridge.env: el usuario del SQL ya es '$usuarioViejo'" }
+}
+if ((ValorEnv $benv "UNITAM_SQL_USER") -eq "sa") { Aviso "bridge.env: el bridge entra al SQL como 'sa'. Debe ser el usuario propio de la plataforma: cambialo en config\bridge.env y corre COMPROBAR.cmd -Reiniciar bridge." }
 if ((ValorEnv $benv "ERP_BRIDGE_SIMULADO") -notin @("", "0")) { Aviso "bridge.env: ERP_BRIDGE_SIMULADO esta prendido -> el bridge da DATOS DE EJEMPLO, no los del ERP." }
 if ((ValorEnv $benv "ERP_LOGOTIPOS_SIMULAR") -notin @("", "0")) { Aviso "bridge.env: ERP_LOGOTIPOS_SIMULAR no es 0 -> los logotipos NO se dan de alta de verdad." }
 if ((ValorEnv $benv "ERP_ALTA_CLIENTE_REAL") -ne "1") { Aviso "bridge.env: ERP_ALTA_CLIENTE_REAL no es 1 -> los clientes nuevos no se dan de alta en el ERP." }

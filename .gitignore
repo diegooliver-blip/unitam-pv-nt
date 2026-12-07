@@ -114,3 +114,6 @@ datos-reales/derivados/nt-dibujos/**/*.jpg
 # Descargas del modelo de embeddings (se regeneran con npm run modelo:embeddings)
 modelos/embeddings/.descarga/
 GERMAN.env
+
+# Credenciales del servidor: nunca al repo (solo viajan en el paquete del Escritorio)
+instalador-iis/config/*.env
