@@ -150,6 +150,53 @@
   letter-spacing: 0.005em;
   color: var(--tela-tinta);
 }
+/* COLOR Y TELA EXACTOS DEL ERP (Diego, 2026-12-09): dos renglones fijos entre
+ * el nombre y el precio. El color manda y nunca se corta a media palabra (dos
+ * renglones como tope); la tela, un renglón con puntos suspensivos y el texto
+ * completo en `title`. El alto de la tarjeta no cambia: cede la foto. */
+.prendas-tarjeta__color-tela {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.prendas-tarjeta__color-tela > b {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.03em;
+  color: var(--tela-navy);
+}
+.prendas-tarjeta__color-tela > span {
+  overflow: hidden;
+  font-size: 0.62rem;
+  font-weight: 500;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--tela-texto-2);
+}
+@media (min-width: 1600px) {
+  .prendas-tarjeta__color-tela > b {
+    font-size: 0.76rem;
+  }
+  .prendas-tarjeta__color-tela > span {
+    font-size: 0.68rem;
+  }
+}
+/* «Los colores pueden variar…»: al pie de la foto de la prenda ABIERTA, chica
+ * y discreta; nunca en la tarjeta de la rejilla (Diego, 2026-12-09). */
+.prendas-aviso-color {
+  flex: none;
+  margin: 0;
+  font-size: 0.68rem;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--tela-texto-2);
+}
 .prendas-tarjeta__pie {
   display: flex;
   align-items: baseline;

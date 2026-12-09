@@ -5,6 +5,7 @@ import { BordadoCompuesto } from "@/components/flujo/paso3/BordadoCompuesto";
 import { VisorDeVistas, vistasDeLaVuelta } from "@/components/flujo/paso3/VisorDeVistas";
 import { bordadosDeRenglon, type Partida } from "@/lib/calculo";
 import type { FotoModelo } from "@/lib/fotos";
+import { renglonesPorGrupo } from "@/lib/personalizacion/grupos-de-piezas";
 
 /* LAS 4 VISTAS CON SUS LOGOTIPOS · función premium del resumen (Diego, 2026-10-13).
  *
@@ -26,7 +27,8 @@ type Renglon = Partida["renglones"][number];
 /** Las tallas agrupadas por lo que llevan bordado: una opción por combinación. */
 function gruposPorBordado(p: Partida): { tallas: string[]; renglon: Renglon }[] {
   const grupos = new Map<string, { tallas: string[]; renglon: Renglon }>();
-  for (const r of p.renglones) {
+  /* Cada grupo de piezas de la talla (2026-12-09), no sólo el activo. */
+  for (const r of renglonesPorGrupo(p.renglones)) {
     if (bordadosDeRenglon(r).length === 0) continue;
     const llave = JSON.stringify(
       Object.entries(r.elecciones)
@@ -34,7 +36,9 @@ function gruposPorBordado(p: Partida): { tallas: string[]; renglon: Renglon }[] 
         .sort(),
     );
     const g = grupos.get(llave);
-    if (g) g.tallas.push(r.talla);
+    if (g) {
+      if (!g.tallas.includes(r.talla)) g.tallas.push(r.talla);
+    }
     else grupos.set(llave, { tallas: [r.talla], renglon: r });
   }
   return [...grupos.values()];

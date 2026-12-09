@@ -254,6 +254,14 @@ test("barrido: logotipos y textos en la camisa", async ({ page }) => {
   /* v51 (Diego, 2026-12-02): «Texto» en la ventana la cierra y el texto se
    * escribe en el panel del estudio, ya en una clave de texto libre del pecho. */
   await expect(page.getByTestId("ventana-reemplazar-archivo")).toHaveCount(0);
+  /* 2026-12-09 (Diego): el lugar se pregunta antes de escribir (y arriba/abajo
+   * si ese pecho ya lleva logotipo). */
+  const lugar8 = page.locator('[data-testid="ubicar-texto-lugar"]:enabled').first();
+  if (await lugar8.isVisible().catch(() => false)) {
+    await lugar8.click();
+    const lado8 = page.locator('[data-testid="ubicar-texto-abajo"]:enabled').first();
+    if (await lado8.isVisible().catch(() => false)) await lado8.click();
+  }
   await page.getByTestId("texto-renglon-1").fill("JUAN PEREZ");
   const clave8 = (await page
     .getByTestId("posicion-enfocada-en-la-prenda")

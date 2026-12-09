@@ -571,10 +571,25 @@ export async function tocarPunto(page: Page, parte?: string): Promise<void> {
     const r = menu.locator(
       '[data-testid="menu-del-punto-renglon"]:enabled, [data-testid="menu-del-punto-texto"]:enabled',
     );
-    if (await r.count()) await r.first().click();
-    else await page.keyboard.press("Escape");
+    if (await r.count()) {
+      await r.first().click();
+      await confirmarPosicionPocoUsada(page);
+    } else await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
   }
+}
+
+/** ALARMA DE POSICIÓN POCO USADA (Diego, 9-dic-2026): si al elegir una posición
+ *  sale «Posición poco usada: revísala», se confirma («Sí, es esta posición»).
+ *  Devuelve si hubo alarma. */
+export async function confirmarPosicionPocoUsada(page: Page): Promise<boolean> {
+  const si = page.getByTestId("alarma-posicion-confirmar");
+  const hubo = await si
+    .waitFor({ state: "visible", timeout: 600 })
+    .then(() => true)
+    .catch(() => false);
+  if (hubo) await si.click();
+  return hubo;
 }
 
 /** Abre el menú del punto (clic derecho) y elige el renglón de `clave` (o el
@@ -595,6 +610,7 @@ export async function elegirEnElMenuDelPunto(
     ? menu.locator(`[data-clave="${clave}"]`)
     : menu.locator('[data-testid="menu-del-punto-renglon"], [data-testid="menu-del-punto-texto"]');
   await r.first().click();
+  await confirmarPosicionPocoUsada(page);
   await expect(menu).toBeHidden();
 }
 
@@ -624,8 +640,10 @@ export async function elegirAlSoltar(
   const r = clave
     ? menu.locator(`[data-testid="menu-del-punto-renglon"][data-clave="${clave}"]`).first()
     : menu.locator('[data-testid="menu-del-punto-renglon"]:enabled').first();
-  if ((await r.count()) && (await r.isEnabled())) await r.click();
-  else await page.keyboard.press("Escape");
+  if ((await r.count()) && (await r.isEnabled())) {
+    await r.click();
+    await confirmarPosicionPocoUsada(page);
+  } else await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
   return true;
 }
@@ -850,6 +868,8 @@ export async function colocarTexto(
   page: Page,
   donde: { pecho?: "izquierdo" | "derecho"; delLogo?: "arriba" | "abajo" } = {},
 ): Promise<void> {
+  /* 2026-12-09: en el estudio el lugar se pregunta en el panel («ubicar-texto»). */
+  if (await ubicarElTexto(page, donde)) return;
   const prenda = page.getByTestId("prenda-del-texto");
   await expect(prenda).toBeVisible();
   if ((await prenda.getAttribute("data-elegido")) === "si") {
@@ -867,6 +887,47 @@ export async function colocarTexto(
     ":enabled";
   await page.locator(sel).first().click();
   await expect(prenda).toHaveAttribute("data-elegido", "si");
+}
+
+/** «¿DÓNDE VA EL TEXTO?» EN EL ESTUDIO (Diego, 2026-12-09): tras la clave, todo
+ *  texto nuevo del estudio («Subir LOGOTIPO o TEXTO» y «+ Texto en el pecho»)
+ *  pregunta el lugar y, con logotipo ahí, arriba o abajo. Contesta si la
+ *  pregunta está en pantalla (y la alarma de posición poco usada, si sale);
+ *  devuelve `false` si no se preguntó (p. ej. el paso «Logotipo», que usa la
+ *  prenda). Sin `donde`: el primer lugar libre y «abajo» del logotipo. */
+export async function ubicarElTexto(
+  page: Page,
+  donde: { pecho?: "izquierdo" | "derecho"; delLogo?: "arriba" | "abajo" } = {},
+): Promise<boolean> {
+  const panel = page.getByTestId("ubicar-texto");
+  const salio = await panel
+    .waitFor({ state: "visible", timeout: 3_000 })
+    .then(() => true)
+    .catch(() => false);
+  if (!salio) return false;
+  if ((await panel.getAttribute("data-estado")) === "puesto") return true;
+  const confirmarAlarma = async () => {
+    const si = page.getByTestId("alarma-posicion-confirmar");
+    if (await si.isVisible().catch(() => false)) await si.click();
+  };
+  if ((await panel.getAttribute("data-estado")) === "lugar") {
+    const sel = `[data-testid="ubicar-texto-lugar"]${donde.pecho ? `[data-lado="${donde.pecho}"]` : ""}:enabled`;
+    if ((await page.locator(sel).count()) === 0) {
+      const mas = page.getByTestId("ubicar-texto-mas-lugares");
+      if (await mas.isVisible().catch(() => false)) await mas.click();
+    }
+    await page.locator(sel).first().click();
+    await confirmarAlarma();
+  }
+  if ((await panel.getAttribute("data-estado")) === "arriba-o-abajo") {
+    const lado = donde.delLogo ?? "abajo";
+    const boton = page.getByTestId(`ubicar-texto-${lado}`);
+    if (await boton.isEnabled()) await boton.click();
+    else await page.locator('[data-testid^="ubicar-texto-a"]:enabled').first().click();
+    await confirmarAlarma();
+  }
+  await expect(panel).toHaveAttribute("data-estado", "puesto");
+  return true;
 }
 
 /** «MÁS OPCIONES» DEL TAMAÑO (v44 · P6, estudio limpio): técnica, nota para el

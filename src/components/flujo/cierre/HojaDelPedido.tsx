@@ -19,6 +19,11 @@ import {
   type VarianteDeLaHoja,
 } from "@/lib/hoja-del-pedido";
 import { seRecortaLaManga } from "@/lib/manga-del-renglon";
+import {
+  previasPorGrupo,
+  resumenDeGrupos,
+  tieneGrupos,
+} from "@/lib/personalizacion/grupos-de-piezas";
 import { leyendaDeRestriccion } from "@/lib/bordado-para-todas";
 import { usePedido } from "@/lib/pedido-erp";
 import { listasParaElSelector } from "@/lib/edicion-pedido";
@@ -34,6 +39,7 @@ import { TEXTO_PERSONALIZAR_LOGOTIPO } from "@/lib/estado-del-logotipo";
 import { CortarManga, QuitarPrenda } from "./DesglosePartidas";
 import { LogotiposPorPrenda } from "./LogotiposPorPrenda";
 import { HilosDeLaPrenda } from "./HilosDeLaPrenda";
+import { AvisoHiloContraPrenda } from "@/components/flujo/paso3/AvisoHiloContraPrenda";
 import { PersonalizacionesDeLaPrenda } from "./PersonalizacionesDeLaPrenda";
 import { personalizacionesDelPedido } from "@/lib/personalizaciones-del-pedido";
 import { arteConHilos, useArtesConHilos } from "@/lib/arte-con-hilos";
@@ -248,6 +254,11 @@ export function HojaDelPedido() {
                 ? { elecciones: renglonConBordado.elecciones, sku: renglonConBordado.sku }
                 : { elecciones: {}, sku: v.partida.modelo };
               const conArte = v.personalizaciones.some((f) => f.logo?.arteSrc);
+              /* GRUPOS DE PIEZAS (2026-12-09): una previa por cada
+               * personalización distinta, rotulada con sus piezas y tallas. Una
+               * sola previa haría creer que todas las piezas van igual, y esto
+               * es lo que se firma. Sin grupos: [] y la previa de siempre. */
+              const previas = previasPorGrupo(v.partida);
               return (
                 <li
                   key={v.partida.id}
@@ -256,7 +267,37 @@ export function HojaDelPedido() {
                   data-partida={v.partida.id}
                 >
                   <div className="hoja-imagenes">
-                    {foto ? (
+                    {foto && previas.length > 0 ? (
+                      previas.map((g) => (
+                        <figure
+                          key={g.firma}
+                          className="m-0 grid gap-1"
+                          data-testid="hoja-previa-de-grupo"
+                          data-piezas={g.piezas}
+                        >
+                          <figcaption className="text-xs font-semibold">
+                            {g.rotulo}
+                            <span className="font-normal text-muted-foreground"> · {g.que}</span>
+                          </figcaption>
+                          {vistas.map((vista) => (
+                            <ZoomAlCursor
+                              key={vista}
+                              aria={`${v.partida.descripcion} ${v.color}, ${g.rotulo}, ${vista.toLowerCase()}: ver las 4 vistas`}
+                              testId="abrir-cuatro-vistas"
+                              className="hoja-imagen"
+                              onAmpliar={() => setVistasDe(v.partida.id)}
+                            >
+                              <BordadoCompuesto
+                                foto={foto}
+                                vista={vista}
+                                renglon={{ elecciones: g.elecciones, sku: g.sku }}
+                                completa
+                              />
+                            </ZoomAlCursor>
+                          ))}
+                        </figure>
+                      ))
+                    ) : foto ? (
                       vistas.map((vista) => (
                         <ZoomAlCursor
                           key={vista}
@@ -283,6 +324,15 @@ export function HojaDelPedido() {
                       {n(v.piezas)} {v.piezas === 1 ? "prenda" : "prendas"}
                       <span className="hoja-variante__modelo">{v.partida.modelo}</span>
                     </p>
+                    {/* Grupos de piezas (2026-12-09): qué lleva cada grupo de cada talla. */}
+                    {v.partida.renglones.some(tieneGrupos) && (
+                      <p
+                        className="text-xs text-muted-foreground"
+                        data-testid="hoja-resumen-de-grupos"
+                      >
+                        {resumenDeGrupos(v.partida)}
+                      </p>
+                    )}
 
                     <table className="hoja-tabla" data-testid="hoja-tallas">
                       <thead>
@@ -407,6 +457,8 @@ export function HojaDelPedido() {
                         </button>
                       </div>
                     )}
+                    {/* 9-dic-2026 · hilo que se pierde sobre la prenda: sólo aviso. */}
+                    <AvisoHiloContraPrenda partida={v.partida} />
 
                     {editable && (
                       <details className="hoja-editar" data-testid="cierre-prenda-editar">

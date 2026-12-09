@@ -31,6 +31,8 @@ import { PosicionSinLogotipo } from "./paso3/PosicionSinLogotipo";
 import { logotipoParaAsignar, posicionesVacias, type PosicionVacia } from "@/lib/posiciones-vacias";
 import { bancoDelPedido, huellaDeLogotipo } from "@/lib/banco-de-logotipos";
 import type { Partida } from "@/lib/calculo";
+import { PersonalizarPorGrupos } from "./paso3/PersonalizarPorGrupos";
+import { claveDeEdicion } from "@/lib/personalizacion/grupos-de-piezas";
 
 /** Los logotipos distintos ya asignados a una posición en esta prenda. */
 const logosAsignados = (p: Partida): number =>
@@ -447,9 +449,10 @@ export function Paso3Bordado({
               onConfirmar={() => irAPrenda(porCambiar, true)}
             />
           )}
+          <PersonalizarPorGrupos partida={partida} onVerTalla={setSkuVisto} />
           <ProveedorArteEnCurso value={reportarArte}>
             <Editor
-              key={partida.id}
+              key={partida.id + claveDeEdicion(partida)}
               partida={partida}
               onSubpaso={setSubpaso}
               skuVisto={skuVisto}

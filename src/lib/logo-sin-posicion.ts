@@ -1,5 +1,6 @@
 import { huellaDeLogotipo } from "@/lib/banco-de-logotipos";
 import type { Eleccion, Partida } from "@/lib/calculo";
+import { partidasPorGrupos } from "@/lib/personalizacion/grupos-de-piezas";
 
 /* EL LOGOTIPO ESTACIONADO EN 4.1 (Diego, 2026-10-15, «logotipo primero»).
  *
@@ -59,6 +60,7 @@ function tieneContenido(e: Eleccion): boolean {
 /** Todos los logotipos estacionados del pedido, uno por partida y clave
  *  (las tallas de una partida comparten el juego: no se repite por talla). */
 export function logosSinPosicion(partidas: readonly Partida[]): LogoSinPosicion[] {
+  partidas = partidasPorGrupos(partidas); // todos los grupos de piezas, no sólo el activo
   const out: LogoSinPosicion[] = [];
   const vistos = new Set<string>();
   /* UN LOGOTIPO YA PUESTO EN OTRA PRENDA NO FALTA (v46, 1-dic). «Usar todos»

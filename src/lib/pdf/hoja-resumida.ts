@@ -18,6 +18,7 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import type { Encabezado, Opciones, Partida, Totales } from "@/lib/calculo";
 import { bordadosDeRenglon, importeDe, piezasDe } from "@/lib/calculo";
+import { partidasPorGrupos } from "@/lib/personalizacion/grupos-de-piezas";
 import { nombreDeLogo, esArteIncrustado, urlArteLogo } from "@/lib/logos-norte-url";
 import { pesos, tasaEnPorCiento } from "./dinero";
 import { ALERTA, ANCHO_PAGINA, ANCHO_UTIL, Hoja, LINEA, MARGEN, TENUE, aWinAnsi } from "./hoja";
@@ -77,6 +78,7 @@ function fuenteDeMiniatura(logo: string, logoNombre: string): string | null {
 }
 
 export async function generarHojaResumida(e: EntradaHojaResumida): Promise<Uint8Array> {
+  e = { ...e, partidas: partidasPorGrupos(e.partidas) }; // cada grupo de piezas, su renglón
   const doc = await PDFDocument.create();
   const fuentes = {
     normal: await doc.embedFont(StandardFonts.Helvetica),

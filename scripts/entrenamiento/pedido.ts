@@ -86,7 +86,7 @@ export async function bordar(
   }
   for (const [i, n] of b.nuevos.entries()) {
     if (enVentana) {
-      await page.getByRole("button", { name: /Subir nuevo bordado/ }).click();
+      await page.getByRole("button", { name: /Subir (LOGOTIPO o TEXTO|nuevo bordado)/ }).click();
       await page.waitForTimeout(1200);
       await page.locator('input[type="file"]').last().setInputFiles(h.rutaDelLogo(n));
       await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });

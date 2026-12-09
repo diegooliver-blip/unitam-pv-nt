@@ -11,6 +11,7 @@ import {
   type Partida,
   type Totales,
 } from "@/lib/calculo";
+import { renglonesPorGrupo } from "@/lib/personalizacion/grupos-de-piezas";
 import { cmDeTamano } from "@/lib/bordado";
 import { logoDelCargo, type Digitalizacion } from "@/lib/digitalizacion";
 import { nombreDeLogo } from "@/lib/logos-norte-url";
@@ -175,7 +176,9 @@ function prendaDe(p: Partida, incluirLogo: boolean): RenglonDePrenda {
    * el mismo logo en el pecho son UNA línea con sus piezas sumadas. */
   const lista = p.listaBordado ?? p.lista;
   const grupos = new Map<string, LineaDeBordado>();
-  for (const r of vivos)
+  /* GRUPOS DE PIEZAS (2026-12-09): cada grupo de la talla con SUS piezas y SU
+   * bordado, no sólo el grupo activo (las tallas de arriba siguen por talla). */
+  for (const r of renglonesPorGrupo(p.renglones).filter((x) => x.cantidad > 0))
     for (const [clave, e] of Object.entries(r.elecciones)) {
       /* Lo estacionado («sin posición») no se cobra ni se dibuja: la misma regla
        * que los totales y el NT (`cuentaComoBordado`, v46 1-dic: la hoja lo cobraba). */
@@ -264,7 +267,7 @@ function digitalizacionesDeLaNota(
    * digitalización la vez pasada merece leer que esta vez no se le cobra. */
   const vistos = new Set<string>();
   for (const p of partidas)
-    for (const r of p.renglones) {
+    for (const r of renglonesPorGrupo(p.renglones)) {
       if (r.cantidad <= 0) continue;
       for (const e of Object.values(r.elecciones)) {
         if (e.modo !== "imagen" || !e.logo || e.arteDelCliente) continue;

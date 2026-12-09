@@ -25,6 +25,7 @@ import { VISTAS_ORDEN } from "@/components/flujo/paso3/vistas";
 import type { Escena } from "@/lib/escena-de-prenda";
 import type { VistaDeLaPrenda } from "@/lib/mapa-de-posiciones";
 import { cuentaDeBordados, escenasDelRenglon, textoABordarDelPdf } from "@/lib/pdf/escena-del-pdf";
+import { renglonesPorGrupo } from "@/lib/personalizacion/grupos-de-piezas";
 import { lienzoDelTexto, type TextoABordar } from "@/lib/texto-a-bordado";
 import { textoABordado, urlDelTexto } from "@/lib/texto-a-bordado-navegador";
 import { mejorVistaBordadaLista } from "@/lib/bordado/vista-bordada";
@@ -43,7 +44,8 @@ type Renglon = Partida["renglones"][number];
 /** Las tallas agrupadas por lo que llevan bordado (como las 4 vistas). */
 export function gruposPorBordado(p: Partida): { tallas: string[]; renglon: Renglon }[] {
   const grupos = new Map<string, { tallas: string[]; renglon: Renglon }>();
-  for (const r of p.renglones) {
+  /* Cada grupo de piezas de la talla (2026-12-09), no sólo el activo. */
+  for (const r of renglonesPorGrupo(p.renglones)) {
     if (bordadosDeRenglon(r).length === 0) continue;
     const llave = JSON.stringify(
       Object.entries(r.elecciones)
@@ -51,7 +53,9 @@ export function gruposPorBordado(p: Partida): { tallas: string[]; renglon: Rengl
         .sort(),
     );
     const g = grupos.get(llave);
-    if (g) g.tallas.push(r.talla);
+    if (g) {
+      if (!g.tallas.includes(r.talla)) g.tallas.push(r.talla);
+    }
     else grupos.set(llave, { tallas: [r.talla], renglon: r });
   }
   return [...grupos.values()];

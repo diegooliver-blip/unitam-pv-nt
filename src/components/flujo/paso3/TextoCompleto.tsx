@@ -34,6 +34,7 @@ import {
 import { type Eleccion, usePedido } from "@/lib/pedido-erp";
 import { cveColorDelErp, nombreDelHilo } from "@/lib/catalogo-hilos";
 import { HILOS_DEL_ESTUDIO } from "@/lib/hilos-mapa";
+import { HiloDelTexto } from "./texto/HiloDelTexto";
 import {
   FUENTES_PARA_PRENDA,
   FUENTE_POR_OMISION,
@@ -832,31 +833,13 @@ export function TextoCompleto({
                 {/* HILO COMO PASTILLAS (23-nov tarde): el color real del catálogo,
                  * en el orden del catálogo (no hay dato de uso por hilo: no se
                  * inventa un «más usados»); el elegido, primero y con anillo. */}
-                <div
-                  role="radiogroup"
-                  aria-label={`Color del renglón ${n}`}
-                  data-testid={`hilo-renglon-${n}`}
-                  data-valor={e.hiloClave ?? ""}
-                  className="tc-hilos mt-2 flex w-0 min-w-full gap-1 overflow-x-auto overscroll-x-contain p-1"
-                >
-                  {HILOS_DEL_ESTUDIO.map((h) => (
-                    <button
-                      key={h.clave}
-                      type="button"
-                      role="radio"
-                      aria-checked={h.clave === e.hiloClave}
-                      aria-label={`${nombreDelHilo(h)} · ${h.clave}`}
-                      title={`${nombreDelHilo(h)} · ${h.clave}`}
-                      data-clave={h.clave}
-                      data-nombre={nombreDelHilo(h)}
-                      disabled={!sePuedeElegir(h)}
-                      onClick={() => cambiaRenglon(i, { hiloClave: h.clave })}
-                      className="press tc-pastilla-hilo"
-                    >
-                      <span aria-hidden style={{ background: h.rgb }} />
-                    </button>
-                  ))}
-                </div>
+                {/* 2026-12-09 (Diego): buscador como el ERP, «los que más usa este
+                 * cliente» y cada color con su clave y nombre: `texto/HiloDelTexto`. */}
+                <HiloDelTexto
+                  n={n}
+                  valor={e.hiloClave}
+                  onElegir={(clave) => cambiaRenglon(i, { hiloClave: clave })}
+                />
                 <p
                   className="tc-hilo-nombre mt-0.5 truncate text-[12px] font-semibold text-foreground"
                   data-testid={`hilo-nombre-${n}`}

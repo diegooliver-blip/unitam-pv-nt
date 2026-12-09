@@ -2,6 +2,7 @@ import { hilosParaElNt } from "@/lib/hilos-mapa";
 import type { Eleccion, Partida } from "@/lib/calculo";
 import { PRENDAS } from "@/lib/catalogo-oficial";
 import { tecnicaDelCompilador } from "@/lib/tecnica-del-compilador";
+import { renglonesPorGrupo } from "@/lib/personalizacion/grupos-de-piezas";
 import {
   esLogoNuevo,
   llaveDelLogoNuevo,
@@ -36,7 +37,7 @@ export type ConfirmacionDeTelas = {
 /** Las prendas del pedido donde va ese logotipo nuevo. */
 export function prendasDelLogo(partidas: readonly Partida[], llave: string): Partida[] {
   return partidas.filter((p) =>
-    p.renglones.some((r) =>
+    renglonesPorGrupo(p.renglones).some((r) =>
       Object.values(r.elecciones).some((x) => esLogoNuevo(x) && llaveDelLogoNuevo(x) === llave),
     ),
   );

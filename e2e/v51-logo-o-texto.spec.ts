@@ -1,6 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import { pngDeLogo } from "./logo-de-prueba";
-import { alCarrito, clienteNuevo, cruzarElMarcado, marcarDesdeElCarrito } from "./entrar";
+import {
+  alCarrito,
+  clienteNuevo,
+  cruzarElMarcado,
+  marcarDesdeElCarrito,
+  ubicarElTexto,
+} from "./entrar";
 
 /* v51 · LOGOTIPO O TEXTO, SIEMPRE (Diego, 2026-12-02).
  *
@@ -92,6 +98,8 @@ test("recodificado + subido: todavía se puede agregar un texto antes del estudi
   await expect(texto).toBeEnabled();
   await texto.click();
   await page.getByTestId("clave-texto-LG006A").click();
+  /* 2026-12-09: «+ Texto en el pecho» también pregunta dónde va. */
+  await ubicarElTexto(page);
   await page.getByTestId("texto-renglon-1").fill("JUAN PEREZ");
   if (DIR)
     await page.screenshot({
@@ -141,6 +149,15 @@ test("estudio: «Subir nuevo bordado» pregunta Logotipo o Texto; el texto cae e
   await expect(page.getByTestId("ventana-reemplazar-archivo")).toHaveCount(0);
   await expect(page.getByTestId("texto-en-el-estudio")).toBeVisible();
   await page.getByTestId("clave-texto-LG006A").click();
+  /* 2026-12-09 (Diego): tras la clave se PREGUNTA dónde va; hasta contestar no
+   * hay campo para escribir. Con logotipo en ese pecho, arriba o abajo. */
+  const lugar = page.locator('[data-testid="ubicar-texto-lugar"]:enabled').first();
+  await expect(lugar).toBeVisible();
+  await expect(page.getByTestId("texto-renglon-1")).toHaveCount(0);
+  await lugar.click();
+  const lado = page.locator('[data-testid="ubicar-texto-abajo"]:enabled').first();
+  if (await lado.isVisible().catch(() => false)) await lado.click();
+  await expect(page.getByTestId("ubicar-texto")).toHaveAttribute("data-estado", "puesto");
   await page.getByTestId("texto-renglon-1").fill("JUAN PEREZ");
   await page.getByTestId("hilo-renglon-1").locator('[role="radio"]:enabled').nth(1).click();
   await page.getByTestId("texto-listo").click();

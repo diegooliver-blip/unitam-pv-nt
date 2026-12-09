@@ -7,6 +7,7 @@ import {
 } from "@/lib/solicitud-de-logotipo";
 import type { Eleccion, Partida } from "@/lib/calculo";
 import { usePedido } from "@/lib/pedido-erp";
+import { juegosDe } from "@/lib/personalizacion/grupos-de-piezas";
 import { tecnicaDelCompilador } from "@/lib/tecnica-del-compilador";
 import {
   esLogoNuevo,
@@ -80,16 +81,16 @@ export function DatosDelAltaEnElCierre({
    *  «Telas de muestra» (2026-10-13). */
   tela?: "tarjeta" | "aviso";
 }) {
-  const { encabezado, partidasDelArte: partidas, setEleccion } = usePedido();
+  const { encabezado, parcharLogotipo } = usePedido();
   const { partida, eleccion: e, llave } = logo;
   const src = e.logoNombre.startsWith("data:") ? e.logoNombre : "";
-  const guardar = (parche: Partial<Eleccion>) => {
-    for (const p of partidas)
-      for (const r of p.renglones)
-        for (const [clave, x] of Object.entries(r.elecciones))
-          if (esLogoNuevo(x) && llaveDelLogoNuevo(x) === llave)
-            setEleccion(p.id, r.sku, clave, parche, true);
-  };
+  /* Los datos del alta son del LOGOTIPO: van a todos sus usos, también en los
+   * grupos de piezas apartados (`parcharLogotipo`, 2026-12-09). */
+  const guardar = (parche: Partial<Eleccion>) =>
+    parcharLogotipo(
+      (x) => esLogoNuevo(x) && llaveDelLogoNuevo(x) === llave,
+      () => parche,
+    );
   return (
     <li
       className="rounded-lg border border-border bg-card p-2"
@@ -146,8 +147,13 @@ export function DatosDelAltaDeLaPartida({ partida }: { partida: Partida }) {
   const deEsta = logos
     .map((l, i) => ({ l, numero: i + 1, faltas: faltasDe(l.eleccion) }))
     .filter(({ l, faltas }) => {
+      /* En cualquier grupo de piezas de la prenda, no sólo en el activo. */
       const lleva = partida.renglones.some((r) =>
-        Object.values(r.elecciones).some((x) => esLogoNuevo(x) && llaveDelLogoNuevo(x) === l.llave),
+        juegosDe(r).some((j) =>
+          Object.values(j.elecciones).some(
+            (x) => esLogoNuevo(x) && llaveDelLogoNuevo(x) === l.llave,
+          ),
+        ),
       );
       if (!lleva) return false;
       if (faltas.length > 0) mostrados.current.add(l.llave);
@@ -185,17 +191,16 @@ export function DatosDelAltaDeLaPartida({ partida }: { partida: Partida }) {
  * La captura del alta (descripción, tela) sigue siendo la de arriba; aquí
  * sólo el resumen y el botón. Lógica en `lib/solicitud-de-logotipo.ts`. */
 export function SolicitudesDeLogotipo() {
-  const { partidasDelArte: partidas, setEleccion } = usePedido();
+  const { partidasDelArte: partidas, parcharLogotipo } = usePedido();
   const logos = useMemo(() => logosNuevosDelPedido(partidas), [partidas]);
   const [porReabrir, setPorReabrir] = useState<string | null>(null);
   if (logos.length === 0) return null;
-  const marcar = (llave: string, valor: string | undefined) => {
-    for (const p of partidas)
-      for (const r of p.renglones)
-        for (const [clave, x] of Object.entries(r.elecciones))
-          if (esLogoNuevo(x) && llaveDelLogoNuevo(x) === llave)
-            setEleccion(p.id, r.sku, clave, { solicitudCerrada: valor }, true);
-  };
+  /* La solicitud se cierra para el LOGOTIPO: en todos sus usos y grupos. */
+  const marcar = (llave: string, valor: string | undefined) =>
+    parcharLogotipo(
+      (x) => esLogoNuevo(x) && llaveDelLogoNuevo(x) === llave,
+      () => ({ solicitudCerrada: valor }),
+    );
   return (
     <section
       className="mt-4 rounded-xl border border-border bg-secondary p-3"

@@ -20,6 +20,7 @@ import {
   PedidoDelErp,
   PedidoEnLista,
   PrendaCompradaDelErp,
+  HiloDeTextoDelCliente,
   respuesta,
 } from "@/lib/erp/contrato-bridge";
 import { fuenteDeServerFns, type FuenteDelErp, type RecursoDelErp } from "@/lib/erp/fuente-del-erp";
@@ -184,6 +185,7 @@ export const TIMEOUT_POR_RECURSO_MS: Record<RecursoDelErp, number> = {
   pedidosDelCliente: DETALLE,
   historialDelCliente: DETALLE,
   prendasDelCliente: DETALLE,
+  hilosDeTextoDelCliente: DETALLE,
   pedido: DETALLE,
   /* Siete SELECT en paralelo (~1,2 s medido en PRUEBAS). */
   hojaDelPedido: CATALOGO,
@@ -303,7 +305,11 @@ function almacenPorOmision(): Almacen | null {
 
 /** v44 · Recursos cuyo fallo no cambia el estado del bridge (la pastilla):
  *  tienen respaldo propio. «Lo que suele comprar» cae a los resúmenes. */
-const RECURSOS_OPCIONALES: ReadonlySet<RecursoDelErp> = new Set(["prendasDelCliente"]);
+const RECURSOS_OPCIONALES: ReadonlySet<RecursoDelErp> = new Set([
+  "prendasDelCliente",
+  /* 2026-12-09 · un bridge sin la ruta (404) sólo deja la fila sin mostrar. */
+  "hilosDeTextoDelCliente",
+]);
 
 /** `/erp/clientes` y `/erp/cliente/:clave` nunca se copian a la tablet. El
  *  buscador de logotipos tampoco: hasta 300 renglones por término llenarían el
@@ -624,6 +630,14 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
         `/erp/cliente/${encodeURIComponent(clave.trim())}/prendas?meses=${meses}`,
         z.array(PrendaCompradaDelErp),
         "prendasDelCliente",
+        { clave: clave.trim(), meses },
+      ),
+    /** 2026-12-09 · «Hilos que más usa este cliente»: colores de sus textos. */
+    hilosDeTextoDelCliente: (clave: string, meses = 24) =>
+      pedir(
+        `/erp/cliente/${encodeURIComponent(clave.trim())}/hilos-de-texto?meses=${meses}`,
+        z.array(HiloDeTextoDelCliente),
+        "hilosDeTextoDelCliente",
         { clave: clave.trim(), meses },
       ),
     /** v45 · El detalle de una compra para «Comprar otra vez». */
@@ -1265,6 +1279,34 @@ export function useComprasDelCliente(cliente: string | null): {
   const listo = !!llave && estado?.llave === llave;
   return { datos: listo ? estado.datos : null, cargando: !!llave && !listo };
 }
+
+/** 2026-12-09 · «Hilos que más usa este cliente» (Diego): los colores de sus
+ *  textos bordados, por `cve_color`. Caché de 10 min por cliente, atada a la
+ *  clave. Sin bridge, sin la ruta (bridge viejo: 404) o sin historial, `[]`:
+ *  la pantalla simplemente no enseña la fila. `null` = no consultar. */
+export function useHilosDeTextoDelCliente(cliente: string | null): HiloDeTextoDelCliente[] {
+  const c = (cliente ?? "").trim().toUpperCase();
+  const llave = c && bridge.activo ? c : null;
+  const [estado, setEstado] = useState<{ llave: string; datos: HiloDeTextoDelCliente[] } | null>(
+    null,
+  );
+  useEffect(() => {
+    if (!llave) return;
+    let vivo = true;
+    void consultar(
+      `cliente-hilos-de-texto:${llave}`,
+      () => bridge.hilosDeTextoDelCliente(llave),
+      CACHE_HABITUALES_MS,
+    )
+      .then((r) => vivo && setEstado({ llave, datos: r?.datos ?? [] }))
+      .catch(() => vivo && setEstado({ llave, datos: [] }));
+    return () => {
+      vivo = false;
+    };
+  }, [llave]);
+  return llave && estado?.llave === llave ? estado.datos : SIN_HILOS_DE_TEXTO;
+}
+const SIN_HILOS_DE_TEXTO: HiloDeTextoDelCliente[] = [];
 
 /** Las claves de tamaño que el ERP acepta; `null` = no consultar. */
 export function useTamanoLogoDelErp(c: ConsultaDeTamanoLogo | null) {

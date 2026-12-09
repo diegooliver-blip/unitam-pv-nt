@@ -26,6 +26,7 @@ const posicionesDeLaPartida = (modelo: string | undefined) =>
   modelo ? posicionesDelMapa(modelo) : [];
 import { formatoMXN, listaValida } from "@/lib/precios";
 import { calcularTotales, piezasDe, type Opciones, type Partida } from "@/lib/calculo";
+import { renglonesPorGrupo } from "@/lib/personalizacion/grupos-de-piezas";
 import { conPreciosOficiales, validarPedido } from "@/lib/reno/validacion";
 import { HERRAMIENTAS, MAX_ITERACIONES } from "@/lib/reno/herramientas";
 import {
@@ -213,7 +214,7 @@ function resumenPedido(ctx: Contexto) {
       descripcion: p.descripcion,
       color: p.color,
       piezas: piezasDe(p),
-      tallas: p.renglones
+      tallas: renglonesPorGrupo(p.renglones) // cada grupo de piezas, su renglón
         .filter((r) => r.cantidad > 0)
         .map((r) => ({
           talla: r.talla,
@@ -517,7 +518,7 @@ export async function turno(
      * esto, la mayoría de los turnos se contestan en UNA vuelta. */
     const detalle = ctx.partidas
       .map((p) => {
-        const renglones = p.renglones
+        const renglones = renglonesPorGrupo(p.renglones) // cada grupo de piezas
           .filter((r) => r.cantidad > 0)
           .map((r) => {
             const bordados = Object.entries(r.elecciones)

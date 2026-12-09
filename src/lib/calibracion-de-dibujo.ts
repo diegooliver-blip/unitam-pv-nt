@@ -1223,14 +1223,29 @@ export function calibradasSueltas(
  *  pantalla calibraba; el PDF y la lupa seguían en las coordenadas de la polo.
  *  Las que la prenda no tiene (puño en manga corta) no se dibujan:
  *  `sinLugarEnLaPrenda` las da para decirlo. */
+/** Las elecciones sin las estacionadas (`sinPosicion`); la misma referencia si no hay ninguna. */
+function sinEstacionadas(
+  elecciones: Readonly<Record<string, unknown>>,
+): Readonly<Record<string, unknown>> {
+  const fuera = (e: unknown) => Boolean((e as { sinPosicion?: boolean } | null)?.sinPosicion);
+  if (!Object.values(elecciones).some(fuera)) return elecciones;
+  return Object.fromEntries(Object.entries(elecciones).filter(([, e]) => !fuera(e)));
+}
+
 export function posicionesParaDibujar(
   elecciones: Readonly<Record<string, unknown>>,
   sku: string | undefined,
 ): (PosicionPrevia & AlineadaAlModelo & { vista?: VistaDeLaPrenda; calibradaPara?: string })[] {
-  const marcadas = posicionesMarcadas(elecciones, sku).map((p) => dibujarEnSuFamilia(p, sku));
+  /* UN LOGOTIPO «SIN POSICIÓN» NO SE PINTA (`Eleccion.sinPosicion`, calculo.ts:
+   * «no se cobra, no se pinta ni sale al NT»). Su casilla es sólo donde se
+   * guarda mientras se le elige lugar. Sin este filtro, la previa del grupo
+   * «sin bordado» de la hoja que se firma enseñaba el logotipo estacionado
+   * (2026-12-09). */
+  const puestas = sinEstacionadas(elecciones);
+  const marcadas = posicionesMarcadas(puestas, sku).map((p) => dibujarEnSuFamilia(p, sku));
   return [
     ...marcadas,
-    ...calibradasSueltas(elecciones, new Set(marcadas.map((p) => p.clave)), sku),
+    ...calibradasSueltas(puestas, new Set(marcadas.map((p) => p.clave)), sku),
   ].filter((p) => !(p as AlineadaAlModelo).sinLugarEnElModelo);
 }
 

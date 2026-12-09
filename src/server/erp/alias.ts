@@ -10,6 +10,7 @@ import {
   PosicionAgregadaDelErp,
   PosicionesDelErp,
   PrendaCompradaDelErp,
+  HiloDeTextoDelCliente,
   ProductoDelErp,
   TamanoLogoDelErp,
   TipoPrendaDeSku,
@@ -222,6 +223,21 @@ export const prendasDelCliente = createServerFn({ method: "GET" })
     return llamarApi(`/clientes/${seg(data.clave)}/prendas`, {
       query: { meses: data.meses ?? 24, ...consultaConSucursal("pedidosDelCliente") },
       esquema: sobre(z.array(PrendaCompradaDelErp)),
+      timeoutMs: TIMEOUTS_MS.detalle,
+      nullSi404: true,
+    });
+  });
+
+/** 2026-12-09 · `GET /clientes/:clave/hilos-de-texto?meses=` — los colores de
+ *  hilo de texto que más usa el cliente. Misma entrada que las prendas. */
+export const hilosDeTextoDelCliente = createServerFn({ method: "GET" })
+  .middleware([contextoDePlataforma])
+  .inputValidator(validarCon(EntradaPrendasDelCliente))
+  .handler(async ({ data }) => {
+    const { llamarApi, sobre, seg, TIMEOUTS_MS } = await api();
+    return llamarApi(`/clientes/${seg(data.clave)}/hilos-de-texto`, {
+      query: { meses: data.meses ?? 24, ...consultaConSucursal("pedidosDelCliente") },
+      esquema: sobre(z.array(HiloDeTextoDelCliente)),
       timeoutMs: TIMEOUTS_MS.detalle,
       nullSi404: true,
     });

@@ -1,0 +1,507 @@
+/* EL PEDIDO COMO TABLA (Diego, 2026-12-09): «extender el ancho del carrito…
+ * que se pueda ver todo el pedido en una sola previsualización… un formato de
+ * tabla minimalista, sencilla pero súper high end, como de iOS».
+ *
+ * Una fila compacta por prenda sobre el vidrio de menú: miniatura, prenda,
+ * tallas (cada una con su − / +), logotipo, importe y acciones. Rótulos y
+ * totales fijos; la lista en medio. Todo sale de tokens (`--vidrio-menu-*`,
+ * `--radius-*`, `--elevacion-*`, `--duration-*`, `--ease-*`). El movimiento es
+ * sólo `transform`/`opacity` (salvo el colapso de UNA fila al quitarla) y se
+ * apaga con `prefers-reduced-motion`.
+ *
+ * Las clases `ep-*` son los ganchos de `EditorDePartida.tsx`: aquí se vuelven
+ * fichas compactas; en el cierre el editor se ve como siempre. */
+
+/* ── La hoja: casi todo el ancho ───────────────────────────────────────── */
+.prendas-hoja.carrito-hoja.carrito-tabla {
+  max-width: min(1680px, 100%);
+}
+.carrito-tabla__cuerpo {
+  overscroll-behavior: contain;
+}
+.carrito-tabla__resto > :last-child:not(:empty) {
+  margin-bottom: 12px;
+}
+
+/* ── La rejilla que comparten los rótulos y cada fila ──────────────────── */
+.carrito-tabla__rejilla {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "foto info acciones"
+    "tallas tallas tallas"
+    "bordado bordado importe";
+  column-gap: 14px;
+  row-gap: 6px;
+  align-items: center;
+  padding: 8px 16px;
+}
+.carrito-tabla__rotulos {
+  display: none;
+}
+@media (min-width: 1000px) {
+  .carrito-tabla__rejilla {
+    /* EL ANCHO SE REPARTE (2026-12-09): las tallas ocupan lo que necesitan
+     * (`--carrito-tallas` = la prenda con más tallas, lo pone CarritoHoja) y lo
+     * demás es de la PRENDA, para leer el nombre y «clave · color · lista ·
+     * piezas» completos. Ninguna columna depende del contenido de SU fila: así
+     * todas las filas y los rótulos quedan alineados. */
+    grid-template-columns:
+      44px minmax(clamp(150px, 14vw, 210px), 1fr)
+      minmax(0, max(calc(var(--carrito-tallas, 6) * 136px), 290px))
+      clamp(120px, 12vw, 190px) clamp(150px, 15vw, 240px) 92px;
+    grid-template-areas: "foto info tallas bordado importe acciones";
+    row-gap: 0;
+    padding: 6px 20px;
+  }
+  .carrito-tabla__rotulos {
+    display: grid;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    padding-block: 7px;
+    background: var(--vidrio-menu-solido);
+    border-bottom: 1px solid var(--vidrio-menu-borde);
+    color: var(--vidrio-menu-tinta-2);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+  /* Los rótulos van en orden de columna, sin áreas. */
+  .carrito-tabla__rotulos > * {
+    grid-area: auto;
+  }
+  .carrito-tabla__rotulo-prenda {
+    grid-column: 1 / 3;
+  }
+}
+
+/* ── La fila ───────────────────────────────────────────────────────────── */
+.carrito-tabla__lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.carrito-fila {
+  display: grid;
+  grid-template-rows: 1fr;
+  border-bottom: 1px solid var(--vidrio-menu-borde);
+}
+.carrito-fila__cuerpo {
+  position: relative;
+  transition: background-color var(--duration-fast) var(--ease-out-expo);
+}
+@media (hover: hover) {
+  .carrito-fila__cuerpo:hover {
+    background: var(--vidrio-menu-capa);
+  }
+}
+.carrito-fila[data-abierta="si"] > .carrito-fila__cuerpo {
+  background: var(--vidrio-menu-capa);
+}
+/* Quitar: la fila se cierra sobre sí misma y se apaga. */
+.carrito-fila[data-saliendo="si"] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  border-bottom-color: transparent;
+  pointer-events: none;
+}
+.carrito-fila[data-saliendo="si"] > .carrito-fila__cuerpo {
+  min-height: 0;
+  overflow: hidden;
+  padding-block: 0;
+  transform: translate3d(-24px, 0, 0);
+}
+
+/* La miniatura, con profundidad: se levanta y se inclina hacia el dedo. */
+.carrito-fila__foto {
+  grid-area: foto;
+  display: block;
+  width: 44px;
+  height: 44px;
+  perspective: 320px;
+  touch-action: manipulation;
+}
+.carrito-fila__foto > * {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--vidrio-menu-borde);
+  box-shadow: var(--elevacion-1);
+  transform-origin: 20% 50%;
+  transform: rotateX(var(--giro-x, 0deg)) rotateY(var(--giro-y, 0deg)) scale(var(--alza, 1));
+}
+.carrito-fila__sin-foto {
+  background: var(--vidrio-menu-capa);
+}
+.carrito-fila__foto > .carrito-renglon__foto.carrito-renglon__foto {
+  width: 44px;
+  height: 44px;
+  padding: 3px;
+  border-radius: var(--radius-lg);
+  object-fit: contain;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .carrito-fila__foto > * {
+    transition:
+      transform var(--duration-base) var(--ease-out-expo),
+      box-shadow var(--duration-base) var(--ease-out-expo);
+  }
+  .carrito-fila__foto:active {
+    --alza: 2.1;
+    position: relative;
+    z-index: 4;
+  }
+  .carrito-fila__foto:active > * {
+    box-shadow: var(--elevacion-4);
+  }
+  @media (hover: hover) {
+    .carrito-fila__foto:hover {
+      --alza: 2.1;
+      position: relative;
+      z-index: 4;
+    }
+    .carrito-fila__foto:hover > * {
+      box-shadow: var(--elevacion-4);
+    }
+  }
+}
+
+/* Prenda: el nombre manda; la clave, el color, la lista y las piezas bajan de voz. */
+.carrito-fila__info {
+  grid-area: info;
+}
+.carrito-fila__nombre {
+  overflow: hidden;
+  color: var(--vidrio-menu-tinta);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.carrito-fila__datos {
+  overflow: hidden;
+  color: var(--vidrio-menu-tinta-2);
+  font-size: var(--font-size-xs);
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.carrito-fila__fast {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 6px;
+  color: var(--vidrio-menu-aviso);
+  font-weight: 700;
+}
+
+/* ── Tallas: el editor de siempre, vuelto fichas ───────────────────────── */
+.carrito-fila .ep {
+  display: contents;
+}
+.carrito-fila .ep-tallas,
+.carrito-fila__tallas-fijas {
+  grid-area: tallas;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+.carrito-fila__tallas-fijas {
+  column-gap: 14px;
+  font-size: var(--font-size-xs);
+}
+.carrito-fila .ep-talla {
+  display: grid;
+  grid-template-columns: 36px minmax(44px, auto) 36px;
+  grid-auto-columns: 36px;
+  grid-template-rows: 13px 16px 13px;
+  align-items: center;
+  justify-items: center;
+  gap: 0;
+  margin: 0;
+  min-height: 44px;
+  border: 1px solid var(--vidrio-menu-borde);
+  border-radius: var(--radius-lg);
+  background: var(--vidrio-menu-capa);
+  box-shadow: inset 0 1px 0 var(--vidrio-menu-luz);
+}
+.carrito-fila .ep-paso {
+  display: contents;
+}
+.carrito-fila .ep-paso > button {
+  grid-row: 1 / 4;
+  width: 36px;
+  height: 100%;
+  min-height: 42px;
+  border-radius: var(--radius-lg);
+  color: var(--vidrio-menu-tinta);
+}
+.carrito-fila .ep-paso > button:first-of-type {
+  grid-column: 1;
+}
+.carrito-fila .ep-paso > button:last-of-type {
+  grid-column: 3;
+  color: var(--vidrio-menu-acento);
+}
+.carrito-fila .ep-talla__nombre {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  width: auto;
+  color: var(--vidrio-menu-tinta-2);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1;
+}
+.carrito-fila .ep-cant {
+  grid-column: 2;
+  grid-row: 2;
+  width: auto;
+  font-family: inherit;
+  font-size: var(--font-size-base);
+  line-height: 1;
+}
+.carrito-fila .ep-precio {
+  grid-column: 2;
+  grid-row: 3;
+  align-self: start;
+  padding-inline: 2px;
+  font-family: inherit;
+  font-size: var(--font-size-xs);
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+}
+/* «c/u + IVA» lo dice el rótulo de la columna; plegada, la ficha sólo trae la cifra. */
+.carrito-fila:not([data-abierta="si"]) .ep-sufijo {
+  display: none;
+}
+@media (max-width: 999.98px) {
+  .carrito-fila .ep-sufijo {
+    display: inline;
+  }
+}
+.carrito-fila .ep-quitar {
+  grid-column: 4;
+  grid-row: 1 / 4;
+  width: 36px;
+  min-height: 42px;
+}
+.carrito-fila:not([data-abierta="si"]) .ep-quitar {
+  display: none;
+}
+.carrito-fila .ep-aviso {
+  grid-column: 1 / -1;
+  grid-row: 4;
+  justify-self: start;
+  padding: 0 8px 5px;
+}
+
+/* Lo demás de la edición (agregar talla, modelo/color, listas, bitácora) se
+ * despliega por fila; los avisos de la línea NUNCA se pliegan. */
+.carrito-fila .ep-extras,
+.carrito-fila .ep-nota {
+  grid-column: 1 / -1;
+  margin: 8px 0 4px;
+}
+.carrito-fila .ep-extras {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--vidrio-menu-borde);
+}
+.carrito-fila .ep-extras > * {
+  margin: 0;
+}
+.carrito-fila .ep-extras:not(:has(*)),
+.carrito-fila:not([data-abierta="si"]) .ep-extras {
+  display: none;
+}
+@media (min-width: 1000px) {
+  .carrito-fila .ep-extras,
+  .carrito-fila .ep-nota {
+    grid-column: 2 / -1;
+  }
+}
+
+/* ── Logotipo ──────────────────────────────────────────────────────────── */
+.carrito-fila__bordado {
+  grid-area: bordado;
+}
+.carrito-fila__bordado > div {
+  margin-top: 0;
+}
+
+/* ── Importe: cifras tabulares a la derecha ────────────────────────────── */
+.carrito-fila__importe {
+  grid-area: importe;
+  overflow: hidden;
+  text-align: right;
+}
+.carrito-fila__importe .carrito-renglon__importe.carrito-renglon__importe {
+  font-size: var(--font-size-lg);
+  line-height: 1.2;
+  color: var(--vidrio-menu-tinta);
+}
+.carrito-fila__desglose {
+  color: var(--vidrio-menu-tinta-2);
+  font-size: var(--font-size-xs);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+/* ── Acciones de la fila ───────────────────────────────────────────────── */
+.carrito-fila__acciones {
+  grid-area: acciones;
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.carrito-fila__boton {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  color: var(--vidrio-menu-tinta-2);
+  transition:
+    transform var(--duration-fast) var(--ease-spring-press),
+    background-color var(--duration-fast) var(--ease-out-expo),
+    color var(--duration-fast) var(--ease-out-expo);
+}
+.carrito-fila__boton > svg {
+  transition: transform var(--duration-base) var(--ease-out-expo);
+}
+.carrito-fila__boton[aria-expanded="true"] {
+  background: var(--vidrio-menu-capa-activa);
+  color: var(--vidrio-menu-tinta);
+}
+.carrito-fila__boton[aria-expanded="true"] > svg {
+  transform: rotate(180deg);
+}
+@media (hover: hover) {
+  .carrito-fila__boton:hover {
+    background: var(--vidrio-menu-capa-activa);
+    color: var(--vidrio-menu-tinta);
+  }
+  .carrito-fila__boton--quitar:hover {
+    color: var(--vidrio-menu-peligro);
+  }
+}
+.carrito-fila__boton:focus-visible {
+  outline: 2px solid var(--vidrio-menu-acento);
+  outline-offset: 2px;
+}
+
+/* ── El pie: la cuenta en una línea y las acciones a su lado ───────────── */
+@media (min-width: 1000px) {
+  .prendas-hoja.carrito-tabla > .carrito-pie {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 28px;
+  }
+  .carrito-pie > .carrito-pie__cuenta {
+    display: flex;
+    flex: 1 1 420px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 4px 26px;
+    margin: 0;
+  }
+  .carrito-pie__cuenta > div {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 2px;
+    margin: 0;
+  }
+  .carrito-pie__cuenta > div > dt {
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+  .carrito-pie__cuenta > div > dd {
+    font-size: var(--font-size-sm);
+    line-height: 1.15;
+  }
+  .carrito-pie__cuenta > .carrito-pie__total {
+    margin-left: auto;
+    padding-top: 0;
+    border-top: 0;
+    align-items: flex-end;
+  }
+  .carrito-pie__cuenta > .carrito-pie__total > dt {
+    font-size: var(--font-size-xs);
+  }
+  .carrito-pie__cuenta > .carrito-pie__total > dd {
+    font-size: var(--font-size-2xl);
+    line-height: 1;
+  }
+  /* «Personalizar…» conserva su tamaño; sólo deja de ocupar un renglón propio. */
+  .carrito-pie > .carrito-pie__personalizar,
+  .carrito-pie > .carrito-pie__logotipo {
+    order: 2;
+    flex: 0 1 30rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .carrito-pie > .carrito-pie__acciones {
+    order: 3;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    margin: 0;
+  }
+}
+
+/* ── Movimiento ────────────────────────────────────────────────────────── */
+@keyframes carrito-rueda {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 70%, 0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* La cifra que cambia entra rodando desde abajo. */
+  .carrito-rueda,
+  .carrito-fila .ep-cant {
+    animation: carrito-rueda var(--duration-base) var(--ease-spring) both;
+  }
+  .carrito-fila {
+    transition:
+      grid-template-rows var(--duration-base) var(--ease-out-expo),
+      opacity var(--duration-fast) var(--ease-out-expo);
+  }
+  .carrito-fila[data-saliendo="si"] > .carrito-fila__cuerpo {
+    transition:
+      transform var(--duration-base) var(--ease-out-expo),
+      padding var(--duration-base) var(--ease-out-expo);
+  }
+  /* Respuesta al presionar: los botones de la fila y los de − / + se hunden. */
+  .carrito-fila__boton:active,
+  .carrito-fila .ep-paso > button:active:not(:disabled) {
+    transform: scale(0.86);
+  }
+  .carrito-tabla .carrito-pie__acciones .tela-boton-hilo:active {
+    transform: scale(0.97);
+  }
+  .carrito-fila .ep-extras {
+    animation: mov-aparece var(--duration-base) var(--ease-out-expo) both;
+  }
+}

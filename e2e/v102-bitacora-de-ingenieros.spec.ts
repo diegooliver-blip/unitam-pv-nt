@@ -8,6 +8,7 @@ import {
   cruzarElMarcado,
   entrar,
   logotipoListo,
+  ubicarElTexto,
 } from "./entrar";
 
 /* v102 · LA BITÁCORA DE LOS INGENIEROS (4-dic-2026), en pantalla, a 1536×730.
@@ -129,7 +130,7 @@ for (const [ancho, alto] of [
       expect(await descripciones.count()).toBeGreaterThan(0);
       await page.screenshot({ path: `${CAP}/4-${ancho}x${alto}-posiciones.png` });
       await page.locator('[data-testid="donde-opcion"]:enabled').first().click();
-    }
+    } else await ubicarElTexto(page); /* 2026-12-09: en el estudio se pregunta en el panel. */
     const campo = page.getByTestId("texto-renglon-1");
     await expect(campo).toBeVisible();
     await campo.fill("sistemas5689d");

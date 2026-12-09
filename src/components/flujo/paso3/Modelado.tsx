@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { renglonesPorGrupo, resumenDeGrupos, tieneGrupos } from "@/lib/personalizacion/grupos-de-piezas";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { fotoDe } from "@/lib/fotos";
@@ -78,7 +79,11 @@ function firmaDelBordado(r: RenglonTalla): string {
 function agrupar(partidas: Partida[]): Grupo[] {
   const grupos = new Map<string, Grupo>();
   for (const p of partidas) {
-    const r = p.renglones.find((x) => x.cantidad > 0 && bordadosDeRenglon(x).length > 0);
+    /* Con grupos de piezas (2026-12-09) el bordado puede estar en un grupo
+     * apartado: se busca en todos, no sólo en el activo. */
+    const r = renglonesPorGrupo(p.renglones).find(
+      (x) => x.cantidad > 0 && bordadosDeRenglon(x).length > 0,
+    );
     if (!r) continue;
     const llave = `${genericoDeSku(r.sku || p.modelo)}|${firmaDelBordado(r)}`;
     const g = grupos.get(llave);
@@ -104,6 +109,10 @@ function vistaPrincipal(r: RenglonTalla): string {
 
 /** «CH 2 · M 3 · L 1», sumando los colores del grupo, en el orden capturado. */
 function tallasEnTexto(partidas: Partida[]): string {
+  /* Con grupos, «32 10» haría creer que las 10 van como la previa: se dice
+   * cuántas van con qué («32: 7 sin bordado · 3 con logotipo A»). */
+  if (partidas.some((p) => p.renglones.some(tieneGrupos)))
+    return partidas.map((p) => resumenDeGrupos(p)).join(" · ");
   const piezas = new Map<string, number>();
   for (const p of partidas)
     for (const r of p.renglones)

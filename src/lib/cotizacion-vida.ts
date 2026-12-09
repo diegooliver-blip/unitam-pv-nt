@@ -7,6 +7,7 @@ import {
   type Partida,
   type Totales,
 } from "@/lib/calculo";
+import { partidasPorGrupos } from "@/lib/personalizacion/grupos-de-piezas";
 import { NOMBRE_TAMANO, sinPrecio } from "@/lib/variantes-logo";
 import { precioBordado } from "@/lib/bordado";
 import { escalonCobrado } from "@/lib/escalon-cobrado";
@@ -131,7 +132,7 @@ export type LogotipoSinPrecio = {
  *   - importe en cero: la técnica no existe o no se eligió ninguna. */
 export function logotiposSinPrecio(partidas: Partida[]): LogotipoSinPrecio[] {
   const out: LogotipoSinPrecio[] = [];
-  for (const p of partidas) {
+  for (const p of partidasPorGrupos(partidas)) {
     const lista = listaValida(p.lista);
     for (const r of p.renglones) {
       const conBordado = new Set(bordadosDeRenglon(r));

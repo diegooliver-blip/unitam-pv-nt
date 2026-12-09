@@ -20,6 +20,7 @@ import { PDFDocument, StandardFonts } from "pdf-lib";
 import { cmDeTamano, renglonEfectivo } from "@/lib/bordado";
 import type { Eleccion } from "@/lib/calculo";
 import { cuentaComoBordado } from "@/lib/calculo";
+import { partidasPorGrupos } from "@/lib/personalizacion/grupos-de-piezas";
 import { agenteDeLaSesion } from "@/lib/erp/identidad";
 import { fichaParaImprimir } from "@/lib/ficha-logotipo";
 import { arteAlNtDe } from "@/lib/imagen-al-nt";
@@ -100,6 +101,7 @@ function telaDe(e: Eleccion): Renglon {
 
 /** El contenido de la orden. Puro. */
 export function armarOrdenDeProduccion(e: EntradaDelPdf): SeccionDeLaOrden[] {
+  e = { ...e, partidas: partidasPorGrupos(e.partidas) }; // cada grupo de piezas, su renglón
   const secciones: SeccionDeLaOrden[] = [];
 
   secciones.push({

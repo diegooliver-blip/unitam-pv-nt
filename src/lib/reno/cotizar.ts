@@ -1,3 +1,4 @@
+import { renglonesPorGrupo } from "@/lib/personalizacion/grupos-de-piezas";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { FUENTES_TEXTO } from "@/lib/bordado";
@@ -223,7 +224,8 @@ export function soloLoQueSeCotiza(e: Escenario): z.input<typeof EsquemaEscenario
       mc: p.mc,
       express: p.express,
       ...(p.llevaBordado === undefined ? {} : { llevaBordado: p.llevaBordado }),
-      renglones: p.renglones.map((r) => ({
+      /* Cada grupo de piezas, su renglón (2026-12-09): se cotiza lo mismo que se cobra. */
+      renglones: renglonesPorGrupo(p.renglones).map((r) => ({
         sku: r.sku,
         talla: r.talla,
         cantidad: r.cantidad,

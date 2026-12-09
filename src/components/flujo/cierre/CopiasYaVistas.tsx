@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
 import type { Partida } from "@/lib/calculo";
 import { usePedido } from "@/lib/pedido-erp";
-import { copiasQueSeGeneranSolas } from "@/lib/copias-ya-vistas";
+import { conCopiasGeneradas, copiasQueSeGeneranSolas } from "@/lib/copias-ya-vistas";
 
 /* LA PLATAFORMA GENERA SOLA LAS COPIAS DE UN ARTE YA VISTO (Diego, 2026-10-16).
  *
@@ -23,9 +23,19 @@ import { copiasQueSeGeneranSolas } from "@/lib/copias-ya-vistas";
  * su `generado` también (`pedido-erp.tsx`, `desgenerar`). El tap «Generar» del
  * bordado original sigue en el estudio: esto sólo cubre las copias. */
 export function useCopiasYaVistas(partidas: readonly Partida[]): void {
-  const { setEleccion } = usePedido();
+  const { setEleccion, actualizarPartida } = usePedido();
   const nuevas = useMemo(() => copiasQueSeGeneranSolas(partidas), [partidas]);
   useEffect(() => {
-    for (const c of nuevas) setEleccion(c.partida, c.sku, c.posicion, { generado: true }, true);
-  }, [nuevas, setEleccion]);
+    /* Grupos de piezas (2026-12-09): `setEleccion` sólo llega al grupo activo.
+     * La partida con una copia en un grupo APARTADO se marca entera de una vez
+     * (`conCopiasGeneradas`); las demás, como siempre. */
+    const conApartado = new Set(nuevas.filter((c) => c.apartado).map((c) => c.partida));
+    for (const c of nuevas)
+      if (!conApartado.has(c.partida))
+        setEleccion(c.partida, c.sku, c.posicion, { generado: true }, true);
+    for (const id of conApartado) {
+      const p = partidas.find((x) => x.id === id);
+      if (p) actualizarPartida(id, { renglones: conCopiasGeneradas(p, nuevas).renglones });
+    }
+  }, [nuevas, partidas, setEleccion, actualizarPartida]);
 }

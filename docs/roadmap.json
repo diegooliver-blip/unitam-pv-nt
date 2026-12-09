@@ -974,6 +974,10 @@
     {
       "fecha": "2026-12-07T23:30:00-06:00",
       "texto": "Todo real. Existencias, precios, clientes y listas se consultan en la sucursal de la cuenta. El pedido lleva la sesión firmada por el bridge (HMAC) y sólo se escribe si quien captura es quien inició sesión, está activo, tiene esa sucursal y el vendedor lo es de esa sucursal. IVA del ERP por sucursal (8 % en 11 fronterizas). Quien no es vendedor elige uno de su sucursal. La v4.8 de Usp_InsPedidoPv quedó escrita para Sistemas (hoy corre la v4.6, que fija PRUEBAS); mientras no se instale el pedido cae en PRUEBAS y el pie lo dice. Riesgo abierto: folio compartido con el escritorio en sucursales reales."
+    },
+    {
+      "fecha": "2026-12-09T13:00:00-06:00",
+      "texto": "V10 · nueve comentarios de Diego: aviso de hilo contra el color de la prenda (sólo avisa); «Subir LOGOTIPO o TEXTO» y el texto pregunta dónde va (arriba/abajo del logotipo) con la previa animada; color exacto y tela del ERP en la tarjeta del catálogo (603 de 606); personalizar por grupos de piezas dentro de una talla (cada grupo en su partida al NT; falta probarlo con un pedido en PRUEBAS); buscador de hilos de texto con la regla del ERP, clave y nombre en cada color y «los que más usa este cliente» (lectura nueva del bridge); «Los colores pueden variar» al abrir la prenda; alarma de posición poco usada con doble confirmación; sólo 3 subposiciones resaltadas al soltar y «Más posiciones»; carrito en tabla ancha (9 prendas sin scroll a 1536×730). Recorrido en pantalla e2e/v110: 9 de 9."
     }
   ]
 }

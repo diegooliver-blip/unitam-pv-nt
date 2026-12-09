@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { gruposDe, idDelActivo } from "@/lib/personalizacion/grupos-de-piezas";
 import { useRanuraPrincipal } from "./useRanuraPrincipal";
 import type { PointerEvent as PunteroReact, ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -68,6 +69,8 @@ import { useLogotiposDelCliente } from "@/lib/erp/bridge-cliente";
 import { usePosicionesDelCliente } from "./usePosicionesDelCliente";
 import { rankingDePosiciones } from "@/lib/posiciones-mas-usadas";
 import { HojaDeMasPosiciones, PARTE_MAS, ZonasRapidas, claveDeParteTop } from "./PosicionesRapidas";
+import { useAlarmaDePosicion } from "./AlarmaDePosicion";
+import { tresAlSoltar } from "@/lib/bordado/posicion-poco-usada";
 import { logoDelPedidoDe, yaOcupada } from "@/lib/erp/restricciones-posiciones";
 import { ladoMayorCm as maxCmDeLaMedida } from "@/lib/erp/posiciones-del-erp";
 import { OrigenDelErp } from "@/components/AvisoDelErp";
@@ -163,6 +166,8 @@ import { ARTE_SIN_CONTORNO, arteConMedidaDeTamano } from "./camino-automatico";
 import { Logo } from "./Logo";
 import { TextoCompleto } from "./TextoCompleto";
 import { ClaveDelTexto } from "./ClaveDelTexto";
+import { DondeVaElTexto, FantasmaDelTexto, type UbicandoTexto } from "./texto/DondeVaElTexto";
+import { lugaresDelTexto, textoDeMuestra, type DestinoDelTexto } from "@/lib/posicion-del-texto";
 import {
   MAX_RENGLONES_POR_PRENDA,
   clavesQueCaben,
@@ -177,6 +182,7 @@ import {
 import { cambioATexto } from "@/lib/texto-sobre-logo";
 import { bloqueoPorMedida } from "@/lib/limite-de-medida";
 import { ZonaDeAvisos, type PosicionParaAvisos } from "./ZonaDeAvisos";
+import { AvisoHiloContraPrenda } from "./AvisoHiloContraPrenda";
 import {
   deBloqueoDeMedida,
   deDigitalizaciones,
@@ -185,6 +191,7 @@ import {
 } from "@/lib/avisos-prenda/cola";
 import { avisoDeNuevaRecodificacion } from "@/lib/erp/recodificacion-por-cambio";
 import { escalaDeLaPosicion } from "@/lib/escena-de-prenda";
+import { SEPARACION_MINIMA_ESTIMADA_CM } from "@/lib/texto-junto-al-logo";
 import { medirBloquePorRenglon } from "@/lib/texto-junto-al-logo";
 import { renglonesDeTexto } from "@/lib/texto-bordado";
 import { enMostrador as nombreEnMostrador } from "@/lib/bordado";
@@ -1112,6 +1119,16 @@ export function Editor({
   /** El texto que se escribe en el panel del estudio (v46, 1-dic): con él enfocado el
    *  paso es el estudio (4) aunque el texto aún esté vacío. */
   const [textoEnEstudio, setTextoEnEstudio] = useState<string | null>(null);
+  /** «¿Dónde va el texto?» (Diego, 2026-12-09): el texto nuevo de «Subir LOGOTIPO o
+   *  TEXTO» no se coloca solo; tras la clave se pregunta el lugar y, si ahí hay
+   *  logotipo, arriba o abajo. Sólo entonces se escribe. `texto/DondeVaElTexto`. */
+  const [ubicandoTexto, setUbicandoTexto] = useState<UbicandoTexto | null>(null);
+  /** El lado («arriba»/«abajo») cuyo botón se señala: la previa resalta su caja. */
+  const [ladoSenalado, setLadoSenalado] = useState<"arriba" | "abajo" | null>(null);
+  /** De dónde sale la marca real del texto que se acaba de cambiar de lugar. */
+  const viajeDelTexto = useRef<{ clave: string; cx: number; cy: number; hasta: number } | null>(
+    null,
+  );
   /* DOS SECCIONES, NO UNA (pedido de Diego, 2026-10-04): primero «¿Dónde va
    * el bordado?» —las partes y su posición exacta— y, al tocar «Listo», «¿Qué
    * va?» en su propia pantalla. Juntas en una sola columna obligaban a bajar
@@ -1296,6 +1313,16 @@ export function Editor({
   const presionPrenda = useRef<{ t: number; x: number; y: number } | null>(null);
   /** «Ver todas (N)» del menú del punto (Diego, 2026-11-24: las 6 más usadas). */
   const [menuTodas, setMenuTodas] = useState(false);
+  /** Alarma de posición poco usada (Diego, 9-dic-2026): freno extra, aparte de
+   *  los 6 taps. `AlarmaDePosicion.tsx` + `lib/bordado/posicion-poco-usada.ts`. */
+  const {
+    conAlarma,
+    darPorBuena,
+    alarma: alarmaDePosicion,
+  } = useAlarmaDePosicion(`${partida.id}:${sku}`, sku);
+  /** El nombre de la posición para la alarma: la descripción del ERP. */
+  const nombreParaAlarma = (clave: string, respaldo = "") =>
+    posicionDeClave(clave, sku)?.descripcion?.trim() || respaldo;
   /** Mantener presionado en la tablet = clic derecho (el `contextmenu` de iOS
    *  no llega). `hecho` evita que el toque que abrió el menú sea también clic. */
   const presionPunto = useRef<{ t: number; x: number; y: number; hecho: boolean } | null>(null);
@@ -2237,8 +2264,14 @@ export function Editor({
     setQueVaElegido((m) => ({ ...m, [`${partida.id}:${renglon.sku}:${destino.clave}`]: true }));
     setVistaAMano(null);
     setLogoSel(null);
-    /* v46 (Diego, 1-dic): desde el estudio el texto se escribe en su panel. */
-    if (paso === 4) return escribirEnElEstudio(destino.clave);
+    /* v46 (Diego, 1-dic): desde el estudio el texto se escribe en su panel.
+     * 2026-12-09: «+ Texto en el pecho» no dice cuál pecho ni el lado del
+     * logotipo: `destino` es sólo la casilla interna y el lugar se PREGUNTA,
+     * igual que desde «Subir LOGOTIPO o TEXTO». */
+    if (paso === 4) {
+      setUbicandoTexto({ clave: destino.clave, puesto: false, fila: null });
+      return escribirEnElEstudio(destino.clave);
+    }
     abrirLogotipoEn(destino.clave);
     setAMano(3);
   };
@@ -2249,6 +2282,68 @@ export function Editor({
     setEnfocada(clave);
     setAMano(null);
     setTextoEnEstudio(clave);
+  };
+  /** El texto que se está ubicando, si es el enfocado (2026-12-09). */
+  const ubicando: UbicandoTexto | null =
+    el?.modo !== "texto"
+      ? null
+      : ubicandoTexto && ubicandoTexto.clave === enfocada
+        ? ubicandoTexto
+        : /* Un texto YA escrito que se edita en el estudio: «Va en … · Cambiar». */
+          textoEnEstudio === enfocada && el.texto.texto.trim() && !el.sinPosicion
+          ? { clave: enfocada, puesto: true, fila: null }
+          : null;
+  /* LA MARCA REAL VIAJA (2026-12-09): al cambiar de lugar un texto ya escrito,
+   * su marca en la previa va de donde estaba a donde queda (left/top, a escala
+   * real), no salta. `prefers-reduced-motion` la deja sin viaje. */
+  const llegaElTexto = (nodo: HTMLButtonElement | null) => {
+    const v = viajeDelTexto.current;
+    if (!nodo || !v || nodo.dataset["clave"] !== v.clave) return;
+    if (Date.now() > v.hasta) {
+      viajeDelTexto.current = null;
+      return;
+    }
+    const cx = parseFloat(nodo.style.left);
+    const cy = parseFloat(nodo.style.top);
+    /* Aún pintada donde estaba (misma clave, el lado todavía no llega). */
+    if (Math.abs(cx - v.cx) < 0.01 && Math.abs(cy - v.cy) < 0.01) return;
+    viajeDelTexto.current = null;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    nodo.animate?.(
+      [
+        { left: `${v.cx}%`, top: `${v.cy}%` },
+        { left: nodo.style.left, top: nodo.style.top },
+      ],
+      { duration: 520, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+    );
+  };
+  /** Contestado «¿Dónde va el texto?»: el texto se muda a la clave del ERP de ese
+   *  lugar (y lado del logotipo). Nunca pisa otra posición. */
+  const ubicarTextoEn = (d: DestinoDelTexto) => {
+    const desde = enfocada;
+    const e = renglon.elecciones[desde];
+    if (!e || e.modo !== "texto") return;
+    if (d.clave !== desde && renglon.elecciones[d.clave]) return;
+    const antes = e.texto.texto.trim() ? escenaEstudio.get(desde) : undefined;
+    viajeDelTexto.current = antes
+      ? { clave: d.clave, cx: antes.cajaPct.cx, cy: antes.cajaPct.cy, hasta: Date.now() + 1500 }
+      : null;
+    setEleccion(partida.id, renglon.sku, d.clave, {
+      ...e,
+      sinPosicion: undefined,
+      texto: {
+        ...e.texto,
+        lado: d.lado ?? undefined,
+        separacionCm: d.separacionCm ?? undefined,
+      },
+    });
+    if (d.clave !== desde) {
+      quitarPosicion(partida.id, renglon.sku, desde);
+      moverDecisiones(partida.id, desde, d.clave);
+    }
+    setQueVaElegido((m) => ({ ...m, [`${partida.id}:${renglon.sku}:${d.clave}`]: true }));
+    setUbicandoTexto({ clave: d.clave, puesto: true, fila: null });
+    escribirEnElEstudio(d.clave);
   };
   /* EL TEXTO EN EL MENÚ Y EL ARRASTRE DE LA ZONA (Diego, 2026-11-23). La zona
    * ya no es una sola celda para el texto: en un pecho con logotipo el texto
@@ -2380,7 +2475,12 @@ export function Editor({
     );
     setLogoSel(null);
     if (paso === 4) {
-      if (puesta) escribirEnElEstudio(puesta);
+      /* El gesto ya dijo la posición exacta (clave del ERP, con su lado del
+       * logotipo): no se vuelve a preguntar; queda «Va en … · Cambiar». */
+      if (puesta) {
+        setUbicandoTexto({ clave: puesta, puesto: true, fila: null });
+        escribirEnElEstudio(puesta);
+      }
       return;
     }
     abrirLogotipoEn(clave);
@@ -2454,8 +2554,14 @@ export function Editor({
         role="radio"
         aria-checked={kf === x.clave}
         onClick={() => {
-          elegirEspecifica(p0, x.clave);
-          setDesplegada(null);
+          const poner = () => {
+            elegirEspecifica(p0, x.clave);
+            setDesplegada(null);
+          };
+          /* Poco usada = se confirma dos veces (9-dic-2026); la lista sigue
+           * abierta si se contesta «Cambiar posición». El texto no pasa por aquí. */
+          if (x.clave === kf || (kf && renglon.elecciones[kf]?.modo === "texto")) poner();
+          else conAlarma(x.clave, x.descripcion, poner);
         }}
         disabled={ocupada}
         title={ocupada ? MOTIVO_OCUPADA : undefined}
@@ -2712,7 +2818,32 @@ export function Editor({
   };
   /** Encender una parte: se crea su elección con la posición de siempre (o la
    *  exacta que se eligió en «+posiciones») y queda enfocada. */
+  /* LA ALARMA EN EL PASO OBLIGADO (9-dic-2026, cierre): todo camino que deja un
+   * LOGOTIPO en una posición nueva termina aquí (`activar`) o en `moverA`:
+   * soltar directo en un punto, la zona de una sola subposición, «+ posiciones»,
+   * el interruptor de la fila, las zonas rápidas. Si la posición es poco usada
+   * se confirma antes de escribir nada; lo ya confirmado (p. ej. en el menú del
+   * punto) pasa derecho. Un TEXTO tomado no pasa por esta alarma, y una clave
+   * que ya lleva algo tampoco (asignar nunca pisa: sólo se enfoca). */
   const activar = (
+    p: PosicionDelMapa,
+    claveExacta?: string,
+    tomado: (typeof logotipos)[number] | null = logoActivo,
+  ) => {
+    const clave = claveExacta ?? principalDeLaZona(p, null, tomado?.e?.modo)?.clave ?? null;
+    /* Sin clave exacta, la posición la puso la PANTALLA (la principal de la
+     * zona): lo que la pantalla propone sola no se marca como raro, igual que
+     * las 3 resaltadas del menú. La alarma queda para lo que la persona elige. */
+    if (
+      !clave ||
+      !claveExacta ||
+      tomado?.e?.modo === "texto" ||
+      (!estacionadas.has(clave) && conContenido(renglon.elecciones[clave]))
+    )
+      return activarYa(p, claveExacta, tomado);
+    conAlarma(clave, nombreParaAlarma(clave, p.nombre), () => activarYa(p, clave, tomado));
+  };
+  const activarYa = (
     p: PosicionDelMapa,
     claveExacta?: string,
     tomado: (typeof logotipos)[number] | null = logoActivo,
@@ -3122,7 +3253,9 @@ export function Editor({
                 data-relacion={o.relacionConLogo}
                 onClick={() => {
                   cerrarMenus();
-                  agregarTextoEn(zona, o.clave);
+                  conAlarma(o.clave, `Texto ${etiquetaDeTexto(o).split(" · ")[1] ?? ""}`, () =>
+                    agregarTextoEn(zona, o.clave),
+                  );
                 }}
               >
                 <PenLine className="size-4" aria-hidden />+ Texto{" "}
@@ -3509,6 +3642,14 @@ export function Editor({
   const moverA = (desde: string, hacia: string) => {
     const e = renglon.elecciones[desde];
     if (!e || hacia === desde) return;
+    /* Mudar un LOGOTIPO a una posición poco usada se confirma (9-dic-2026); el
+     * texto lleva su propia alarma en sus caminos. */
+    if (e.modo === "texto") return moverAYa(desde, hacia);
+    conAlarma(hacia, nombreParaAlarma(hacia), () => moverAYa(desde, hacia));
+  };
+  const moverAYa = (desde: string, hacia: string) => {
+    const e = renglon.elecciones[desde];
+    if (!e || hacia === desde) return;
     /* El cajón de un logotipo «sin posición» no es ocupado: se desaloja. */
     if (renglon.elecciones[hacia] && !(estacionadas.has(hacia) && desalojarCajon(hacia, desde)))
       return;
@@ -3856,7 +3997,15 @@ export function Editor({
     setSelector(null);
     setMenuCtx(null);
     setNuevoBordado({ clave: libre, enfocada, seccion, aMano });
-    /* v51 (Diego, 2026-12-02: «nunca me pregunta si es logotipo o texto»): la
+    /* 2026-12-09 · el cajón libre puede ser el MISMO donde nació un logotipo
+     * que ya se movió a su posición: su «Logotipo» de entonces no cuenta como
+     * respuesta de ahora (la ventana abría directo en las 3 maneras del
+     * logotipo, sin ofrecer «Texto»). La pregunta empieza sin contestar. */
+    setQueVaElegido((m) => {
+      const { [`${partida.id}:${renglon.sku}:${libre}`]: _antes, ...resto } = m;
+      return resto;
+    });
+    /* v51(Diego, 2026-12-02: «nunca me pregunta si es logotipo o texto»): la
      * ventana EMPIEZA en «¿Qué lleva?». El botón dice «bordado», no
      * «logotipo»: aquí la compuerta no se contesta sola. */
     agregarOtroLogotipo(false);
@@ -3897,6 +4046,9 @@ export function Editor({
     setVistaAMano(null);
     setLogoSel(null);
     setSeccion("que");
+    /* 2026-12-09: `destino` es sólo la casilla donde vive el texto mientras se
+     * pregunta; vacío no se pinta, no se cobra ni viaja. El lugar se PREGUNTA. */
+    setUbicandoTexto({ clave: destino.clave, puesto: false, fila: null });
     escribirEnElEstudio(destino.clave);
   };
   /** Cierra la ventana del archivo y regresa a los ajustes de esa posición. */
@@ -4256,7 +4408,39 @@ export function Editor({
               </div>
             );
           })()}
-        {el.texto.clave && (
+        {/* «¿DÓNDE VA EL TEXTO?» (Diego, 2026-12-09): tras la clave se pregunta el
+         * lugar y, con logotipo ahí, arriba o abajo. Hasta contestar no se escribe. */}
+        {enEstudio &&
+          ubicando &&
+          el.texto.clave &&
+          (() => {
+            const zonas = posicionesDeTextoPermitidas(candidatasDeTexto(), el.texto.clave).map(
+              (o) => ({
+                clave: o.clave,
+                descripcion: o.descripcion,
+                fila: o.fila,
+                lado: o.lado,
+                relacion: o.relacionConLogo,
+                ocupada: o.clave !== enfocada && Boolean(renglon.elecciones[o.clave]),
+              }),
+            );
+            return (
+              <DondeVaElTexto
+                zonas={zonas}
+                lugares={lugaresDelTexto(zonas, logoDeLaZona, enfocada)}
+                estado={ubicando}
+                ladoActual={el.texto.lado ?? null}
+                separacionActualCm={el.texto.separacionCm ?? null}
+                usos={popularidad.usos}
+                onFila={(fila) => setUbicandoTexto({ clave: enfocada, puesto: false, fila })}
+                /* Poco usada = se confirma dos veces (9-dic-2026). */
+                onUbicar={(d) => conAlarma(d.clave, d.nombre, () => ubicarTextoEn(d))}
+                onCambiar={() => setUbicandoTexto({ clave: enfocada, puesto: false, fila: null })}
+                onSenalar={setLadoSenalado}
+              />
+            );
+          })()}
+        {el.texto.clave && !(enEstudio && ubicando && !ubicando.puesto) && (
           <TextoCompleto
             asignacion={repartoDeLaPrenda.asignaciones.find((a) => a.posicion === enfocada) ?? null}
             usadosEnLaPrenda={repartoDeLaPrenda.usados}
@@ -4278,7 +4462,14 @@ export function Editor({
             el={el}
             pos={pos}
             lista={lista}
-            piezasPorTalla={Object.fromEntries(renglones.map((r) => [r.talla, r.cantidad]))}
+            /* Con grupos (9-dic-2026), los nombres por pieza son del grupo que
+             * se edita: se piden tantos como piezas tiene ESE grupo, no la talla. */
+            piezasPorTalla={Object.fromEntries(
+              renglones.map((r) => [
+                r.talla,
+                gruposDe(r).find((g) => g.id === idDelActivo(r))?.cantidad ?? r.cantidad,
+              ]),
+            )}
             anchoPorTallaCm={Object.fromEntries(
               renglones.map((r) => {
                 const m = delErp.origen ? delErp.medidaEnTalla(enfocada, r.talla) : null;
@@ -4306,14 +4497,19 @@ export function Editor({
     el?.modo === "texto" ? (
       <div className="menu-tam__texto mt-1" data-testid="texto-en-el-estudio">
         <div className="menu-tam__cabeza">
-          <span className="menu-tam__etiqueta">Texto · {pos.nombre}</span>
+          <span className="menu-tam__etiqueta">
+            {ubicando && !ubicando.puesto ? "Texto nuevo" : `Texto · ${pos.nombre}`}
+          </span>
           <button
             type="button"
             className="tela-boton-hilo"
             data-variante="suave"
             data-testid="texto-listo"
             onClick={() => {
-              if (!el.texto.texto.trim()) quitarPosicion(partida.id, renglon.sku, enfocada);
+              if (!el.texto.texto.trim()) {
+                quitarPosicion(partida.id, renglon.sku, enfocada);
+                setUbicandoTexto(null);
+              }
               setTextoEnEstudio(null);
             }}
           >
@@ -4347,11 +4543,17 @@ export function Editor({
       const e = renglon.elecciones[p.clave];
       if (!e) continue;
       if (e.modo === "texto") {
-        if (e.texto.texto.trim())
+        /* El texto que se está ubicando (2026-12-09) entra a la escena con una
+         * muestra aunque aún no se escriba: de ahí sale la caja del fantasma. */
+        const deMuestra =
+          !e.texto.texto.trim() && ubicando?.clave === p.clave && e.texto.clave != null;
+        if (e.texto.texto.trim() || deMuestra)
           bordados.push({
             tipo: "texto",
             clave: p.clave,
-            texto: e.texto,
+            texto: deMuestra
+              ? { ...e.texto, texto: textoDeMuestra(renglonesDeClave(e.texto.clave!)) }
+              : e.texto,
             lado: e.texto.lado ?? null,
             separacionCm: e.texto.separacionCm ?? null,
           });
@@ -4726,7 +4928,13 @@ export function Editor({
                             : g.e.logoNombre || g.e.logo,
                           detalle:
                             i >= logotipos.length
-                              ? "De otra prenda · no va en ésta"
+                              ? /* 2026-12-09 · grupos de piezas: el logotipo de OTRO
+                                 * grupo de esta misma prenda se reutiliza igual. */
+                                banco
+                                  .find((b) => b.huella === g.huella)
+                                  ?.partidas.includes(partida.id)
+                                ? "De otro grupo · tócalo y elige dónde va"
+                                : "De otra prenda · no va en ésta"
                               : puestas.length === 0
                                 ? "Sin posición"
                                 : `${puestas.length === 1 ? "En" : `En ${puestas.length}:`} ${puestas
@@ -4811,7 +5019,7 @@ export function Editor({
                       onClick={subirNuevoBordado}
                     >
                       <Upload className="size-4" aria-hidden />
-                      Subir nuevo bordado
+                      Subir LOGOTIPO o TEXTO
                     </button>
                   ) : (
                     !caben && (
@@ -5534,6 +5742,13 @@ export function Editor({
                   data-estado="abierto"
                   data-paso={4}
                 >
+                  {/* 9-dic-2026 · hilo que se pierde sobre la prenda: sólo aviso. */}
+                  {/* Mientras se contesta «¿Dónde va el texto?» va en un renglón
+                   * plegable: la pregunta cabe sin scroll a 1536×730. */}
+                  <AvisoHiloContraPrenda
+                    partida={partida}
+                    compacto={Boolean(ubicando && !ubicando.puesto)}
+                  />
                   {/* v44 · P7 · LA ZONA ÚNICA DE AVISOS: un aviso a la vez, por prioridad. */}
                   {enEstudio && (
                     <ZonaDeAvisos
@@ -6122,6 +6337,52 @@ export function Editor({
                         </span>
                       );
                     })()}
+                  {/* EL TEXTO VIAJA A SU LUGAR (Diego, 2026-12-09): una sola caja, con las
+                   * coordenadas de la escena, que se mueve al elegir pecho y arriba/abajo. */}
+                  {ubicandoTexto &&
+                    ubicando &&
+                    el &&
+                    (() => {
+                      const it = escenaEstudio.get(ubicando.clave);
+                      if (!it) return null;
+                      const logo =
+                        !ubicando.puesto && ubicando.fila ? logoDeLaZona(ubicando.fila) : null;
+                      const sobre = logo ? escenaEstudio.get(logo) : undefined;
+                      const escrito = el.texto.texto.trim();
+                      /* Las dos candidatas: la caja REAL del texto, arriba y abajo
+                       * del logotipo, con el hueco de la escena (el de la
+                       * colaboradora si ya lo dio; si no, el mínimo estimado). */
+                      const porCm = it.cajaCm.alto > 0 ? it.cajaPct.alto / it.cajaCm.alto : 0;
+                      const hueco =
+                        (el.texto.separacionCm ?? SEPARACION_MINIMA_ESTIMADA_CM) * porCm;
+                      const junto = (signo: 1 | -1) =>
+                        sobre
+                          ? {
+                              ...it.cajaPct,
+                              cx: sobre.cajaPct.cx,
+                              cy:
+                                sobre.cajaPct.cy +
+                                signo * (sobre.cajaPct.alto / 2 + hueco + it.cajaPct.alto / 2),
+                            }
+                          : null;
+                      return (
+                        <FantasmaDelTexto
+                          definitiva={it.cajaPct}
+                          arriba={junto(-1)}
+                          abajo={junto(1)}
+                          senalado={ladoSenalado}
+                          estado={
+                            sobre
+                              ? "preguntando"
+                              : !ubicando.puesto
+                                ? "oculto"
+                                : escrito
+                                  ? "llego"
+                                  : "puesto"
+                          }
+                        />
+                      );
+                    })()}
                   {enLaPrenda.map((p) => {
                     const e = renglon.elecciones[p.clave]!;
                     const pt = enTalla(p);
@@ -6145,10 +6406,21 @@ export function Editor({
                       it?.cajaPct.ancho ??
                       (e.modo === "texto" ? anchoTextoPct(pt, e.texto, vistaMostrada) : null) ??
                       anchoDelBordadoPct(pt, e, vistaMostrada);
+                    /* EL TEXTO QUE SE ESTÁ UBICANDO, AÚN SIN ESCRIBIR (2026-12-09): su
+                     * casilla es interna; en la previa sólo se ve el fantasma, nunca
+                     * un punto verde donde todavía no se eligió nada. */
+                    if (
+                      vacio &&
+                      e.modo === "texto" &&
+                      ubicando?.clave === p.clave &&
+                      (!ubicando.puesto || it)
+                    )
+                      return null;
                     return (
                       <Fragment key={p.clave}>
                         <button
                           type="button"
+                          ref={e.modo === "texto" ? llegaElTexto : undefined}
                           onClick={() => {
                             /* El clic que cierra un arrastre no es un toque. */
                             if (movimiento.fueArrastre()) return;
@@ -7010,6 +7282,7 @@ export function Editor({
         </SobreLaPantalla>
       )}
 
+      {alarmaDePosicion}
       {/* EL MENÚ DEL PUNTO VERDE (Diego, 2026-10-26): como el clic derecho del
        * punto de venta, las subposiciones de la región, la más usada primero. */}
       {menuPunto &&
@@ -7037,9 +7310,19 @@ export function Editor({
             region: region0?.nombre,
             modo: "logo",
           });
-          const renglones = top.fuente === "clave" ? todosLosRenglones.slice(0, 6) : top.seis;
           const ordenTodas = top.fuente === "clave" ? todosLosRenglones : top.todas;
-          const aLaVista = menuTodas ? ordenTodas : renglones;
+          /* AL SOLTAR UN LOGOTIPO, SÓLO LAS 3 PRIMERAS (Diego, 9-dic-2026), en
+           * azul claro; el resto tras «Más posiciones», que se vuelve a plegar.
+           * Nace desplegado si la posición actual está entre las ocultas. */
+          const alSoltar =
+            menuPunto.soltado === "logo" ? tresAlSoltar(ordenTodas, menuPunto.desde) : null;
+          const renglones = alSoltar
+            ? alSoltar.visibles
+            : top.fuente === "clave"
+              ? todosLosRenglones.slice(0, 6)
+              : top.seis;
+          const desplegado = menuTodas !== (alSoltar?.naceDesplegado ?? false);
+          const aLaVista = desplegado ? ordenTodas : renglones;
           /* El TEXTO también por uso (Diego, 2026-11-24): las 6 de texto más usadas
            * de esa región para ese tipo de prenda; sin historial, el orden de la zona. */
           const eTextoPuesto = textoPuesto ? renglon.elecciones[textoPuesto] : undefined;
@@ -7122,6 +7405,7 @@ export function Editor({
                         data-clave={r.clave}
                         data-actual={actual ? "si" : undefined}
                         data-mas-usada={i === 0 ? "si" : undefined}
+                        data-resaltada={alSoltar && i < alSoltar.visibles.length ? "si" : undefined}
                         title={
                           top.usos(r.clave) != null
                             ? `${top.usos(r.clave)} usos en 12 meses`
@@ -7130,9 +7414,18 @@ export function Editor({
                               : undefined
                         }
                         onClick={() => {
-                          if (!desde) return elegirDelMenuDelPunto(menuPunto.parte, r.clave);
-                          cerrar();
-                          moverA(desde, r.clave);
+                          const poner = () => {
+                            if (!desde) return elegirDelMenuDelPunto(menuPunto.parte, r.clave);
+                            cerrar();
+                            moverA(desde, r.clave);
+                          };
+                          /* Poco usada = se confirma dos veces (9-dic-2026). */
+                          /* Las 3 resaltadas al soltar son la recomendación de la
+                           * pantalla: no suenan, y quedan dadas por buenas. */
+                          const resaltada = Boolean(alSoltar && i < alSoltar.visibles.length);
+                          if (resaltada) darPorBuena(r.clave);
+                          if (actual || resaltada) poner();
+                          else conAlarma(r.clave, t.nombre, poner);
                         }}
                       >
                         <span className="estudio-ctx__renglon">
@@ -7145,18 +7438,31 @@ export function Editor({
                       </button>
                     );
                   })}
-                  {!menuTodas && ordenTodas.length > renglones.length && (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      data-testid="menu-del-punto-ver-todas"
-                      onClick={() => setMenuTodas(true)}
-                    >
-                      <span className="estudio-ctx__renglon">
-                        <span className="estudio-ctx__nombre">Ver todas ({ordenTodas.length})</span>
-                      </span>
-                    </button>
-                  )}
+                  {(alSoltar ? alSoltar.ocultas.length > 0 : !menuTodas) &&
+                    ordenTodas.length > renglones.length && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        aria-expanded={alSoltar ? desplegado : undefined}
+                        data-mas-posiciones={alSoltar ? (desplegado ? "abierto" : "plegado") : undefined}
+                        data-testid={
+                          alSoltar && desplegado
+                            ? "menu-del-punto-menos-posiciones"
+                            : "menu-del-punto-ver-todas"
+                        }
+                        onClick={() => (alSoltar ? setMenuTodas((v) => !v) : setMenuTodas(true))}
+                      >
+                        <span className="estudio-ctx__renglon">
+                          <span className="estudio-ctx__nombre">
+                            {!alSoltar
+                              ? `Ver todas (${ordenTodas.length})`
+                              : desplegado
+                                ? "Menos posiciones"
+                                : `Más posiciones (${alSoltar.ocultas.length})`}
+                          </span>
+                        </span>
+                      </button>
+                    )}
                   {deTexto.map((o, i) => {
                     /* Un logotipo (o un texto) puesto nunca se pisa: ocupada. */
                     const actual = textoPuesto === o.clave;
@@ -7179,6 +7485,8 @@ export function Editor({
                         data-clave={o.clave}
                         data-relacion={o.relacionConLogo}
                         onClick={() => {
+                          /* Poco usada = se confirma dos veces (9-dic-2026). */
+                          const poner = () => {
                           cerrar();
                           if (textoPuesto && eTextoPuesto) {
                             if (!actual)
@@ -7196,6 +7504,9 @@ export function Editor({
                               o.clave,
                             );
                           else agregarTextoEn(menuPunto.parte, o.clave);
+                          };
+                          if (actual) poner();
+                          else conAlarma(o.clave, `Texto ${rel}`, poner);
                         }}
                       >
                         <span className="estudio-ctx__renglon">
@@ -7284,7 +7595,7 @@ export function Editor({
         <div className="estudio-ventana-logo__barra" data-testid="ventana-reemplazar-archivo">
           {nuevoBordado?.clave === ventanaLogo ? (
             <span data-testid="ventana-subir-nuevo-bordado">
-              Subir nuevo bordado · se agrega a los logotipos del pedido
+              Subir LOGOTIPO o TEXTO · se agrega a los logotipos del pedido
             </span>
           ) : (
             <span>

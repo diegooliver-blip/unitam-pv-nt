@@ -1,5 +1,6 @@
 import { encuadreDe } from "@/lib/bordado";
 import type { Eleccion, Manga, Partida, RenglonTalla } from "@/lib/calculo";
+import { renglonesPorGrupo } from "@/lib/personalizacion/grupos-de-piezas";
 import { bordadosEnZonaDeCorte, type RevisionDelCorte } from "@/lib/erp/corte-de-manga";
 import { PRENDAS } from "@/lib/catalogo-oficial";
 import { POSICIONES_BORDADO } from "@/lib/datos-reales";
@@ -62,7 +63,7 @@ export function esPosicionDeManga(clave: string): boolean {
 
 /** ¿Algún renglón de la partida lleva un bordado en la manga? */
 export function bordaLaManga(p: Partida): boolean {
-  return p.renglones.some((r) =>
+  return renglonesPorGrupo(p.renglones).some((r) =>
     Object.entries(r.elecciones).some(
       ([clave, e]) => (e.logo || e.texto.texto.trim()) && esPosicionDeManga(clave),
     ),

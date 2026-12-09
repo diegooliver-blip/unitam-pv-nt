@@ -38,6 +38,7 @@ import { escalonCobrado } from "@/lib/escalon-cobrado";
 import { posicionDeClave } from "@/lib/mapa-de-posiciones";
 import type { ArteAjustado, Eleccion, Partida, RenglonTalla } from "@/lib/calculo";
 import { digitalizacionesDe } from "@/lib/digitalizacion";
+import { renglonesPorGrupo } from "@/lib/personalizacion/grupos-de-piezas";
 import {
   armarFicha,
   type EntradaDeFicha,
@@ -336,7 +337,10 @@ export { arteAlNtDe };
 export function logotiposDelPedido(partidas: readonly Partida[]): LogotipoDelPedido[] {
   const porLlave = new Map<string, LogotipoDelPedido>();
   for (const partida of partidas) {
-    for (const renglon of partida.renglones) {
+    /* Grupos de piezas (2026-12-09): un logotipo que sólo va en un grupo
+     * apartado también es del pedido y lleva su ficha. Sin grupos, los mismos
+     * renglones. */
+    for (const renglon of renglonesPorGrupo(partida.renglones)) {
       if (renglon.cantidad <= 0) continue;
       for (const [posicion, eleccion] of Object.entries(renglon.elecciones)) {
         if (eleccion.modo !== "imagen" || !eleccion.logo) continue;

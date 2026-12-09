@@ -51,6 +51,8 @@
  *
  * Todo lo de este archivo es puro. Eval: evals/datos/reglas-recodificacion.ts. */
 
+import type { RenglonTalla } from "@/lib/calculo";
+import { renglonesPorGrupo } from "@/lib/personalizacion/grupos-de-piezas";
 import { pendiente, conValor, type Campo } from "@/lib/alta-nt/contrato";
 import { usuarioDeLaSesion, sucursalDelEnvio } from "@/lib/erp/identidad";
 import type { TamanoBordado } from "@/lib/bordado";
@@ -182,8 +184,18 @@ export function cargosDeRecodificacion(
 export function recodificacionesDelPedido(
   partidas: readonly { renglones: readonly { elecciones: Record<string, ConRecodificar> }[] }[],
 ): CargoDeRecodificacion[] {
+  /* GRUPOS DE PIEZAS (2026-12-09): la recodificación es del LOGOTIPO; uno que
+   * sólo vive en un grupo apartado de la talla cuenta igual que en el activo
+   * (es lo que viaja al PV: `renglonesPorGrupo`). Sin grupos, los mismos
+   * renglones (la misma referencia) y la misma lista de siempre. */
   return cargosDeRecodificacion(
-    partidas.flatMap((p) => p.renglones.flatMap((r) => Object.values(r.elecciones))),
+    partidas.flatMap((p) =>
+      (
+        renglonesPorGrupo(p.renglones as unknown as RenglonTalla[]) as unknown as {
+          elecciones: Record<string, ConRecodificar>;
+        }[]
+      ).flatMap((r) => Object.values(r.elecciones)),
+    ),
   );
 }
 

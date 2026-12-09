@@ -98,15 +98,15 @@ export function EditorDePartida({ partida: p }: { partida: Partida }) {
     "min-h-11 rounded-lg border border-border bg-card px-2 text-xs font-semibold text-foreground";
 
   return (
-    <div className="mt-2 space-y-2" data-testid="editor-partida">
-      <ul className="space-y-1">
+    <div className="ep mt-2 space-y-2" data-testid="editor-partida">
+      <ul className="ep-tallas space-y-1">
         {p.renglones.map((r) => {
           const tope = captura(r.talla)?.tope ?? null;
           const enTope = r.cantidad >= (tope ?? CANTIDAD_MAXIMA_DEL_CAMPO);
           return (
-            <li key={r.sku} className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="w-12 font-bold text-foreground">{r.talla}</span>
-              <div className="flex items-center rounded-lg border border-border bg-card">
+            <li key={r.sku} className="ep-talla flex flex-wrap items-center gap-2 text-xs">
+              <span className="ep-talla__nombre w-12 font-bold text-foreground">{r.talla}</span>
+              <div className="ep-paso flex items-center rounded-lg border border-border bg-card">
                 <button
                   type="button"
                   aria-label={`Una pieza menos de la talla ${r.talla}`}
@@ -116,9 +116,11 @@ export function EditorDePartida({ partida: p }: { partida: Partida }) {
                 >
                   <Minus className="size-4" />
                 </button>
+                {/* La llave hace que la cifra «ruede» al cambiar (sólo en el carrito). */}
                 <span
+                  key={r.cantidad}
                   aria-label={`Piezas de la talla ${r.talla}`}
-                  className="w-8 text-center font-mono font-bold tabular-nums text-foreground"
+                  className="ep-cant w-8 text-center font-mono font-bold tabular-nums text-foreground"
                 >
                   {r.cantidad}
                 </span>
@@ -132,8 +134,9 @@ export function EditorDePartida({ partida: p }: { partida: Partida }) {
                   <Plus className="size-4" />
                 </button>
               </div>
-              <span className="flex-1 text-right font-mono tabular-nums text-muted-foreground">
-                {formatoMXN(r.precio)} c/u + IVA
+              <span className="ep-precio flex-1 text-right font-mono tabular-nums text-muted-foreground">
+                {formatoMXN(r.precio)}
+                <span className="ep-sufijo"> c/u + IVA</span>
                 {r.recorte ? " · manga corta" : ""}
                 {tope != null && (
                   <span
@@ -156,14 +159,14 @@ export function EditorDePartida({ partida: p }: { partida: Partida }) {
                       bordados: bordadosDeRenglon(r).length,
                     })
                   }
-                  className="press grid size-11 place-items-center rounded-lg text-muted-foreground"
+                  className="ep-quitar press grid size-11 place-items-center rounded-lg text-muted-foreground"
                 >
                   <X className="size-4" />
                 </button>
               )}
               {/* R12 (estado-de-talla.ts) · una línea discreta, sin conteos. */}
               {(r.soloCotizacion || avisosDeTalla(captura(r.talla), r.cantidad).excede) && (
-                <p className="basis-full pl-14 text-[11px] leading-snug font-semibold text-destructive">
+                <p className="ep-aviso basis-full pl-14 text-[11px] leading-snug font-semibold text-destructive">
                   {r.soloCotizacion ? (
                     <span data-testid="renglon-solo-cotizacion">
                       Sólo cotización: sin existencia
@@ -180,116 +183,119 @@ export function EditorDePartida({ partida: p }: { partida: Partida }) {
         })}
       </ul>
 
-      {libres.length > 0 && (
-        <div>
-          <button
-            type="button"
-            aria-expanded={agregando}
-            onClick={() => setAgregando((v) => !v)}
-            className="press inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-dashed border-border px-3 text-xs font-semibold text-primary"
-          >
-            <Plus className="size-3.5" />
-            Agregar talla
-          </button>
-          {agregando && (
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {libres.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  aria-label={`Agregar la talla ${t}`}
-                  onClick={() => {
-                    actualizarPartida(p.id, conTalla(p, t, 1));
-                    setAgregando(false);
-                  }}
-                  className="press inline-grid min-h-11 min-w-11 place-items-center rounded-lg border border-border bg-card px-2 text-xs font-semibold"
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      <div className="flex flex-wrap gap-2">
-        {variantes.length > 1 && (
-          <label className="flex flex-col gap-0.5 text-[10px] font-semibold text-muted-foreground">
-            Modelo · color
-            <select
-              aria-label="Modelo o color de la prenda"
-              value={p.modelo}
-              onChange={(ev) => {
-                const nueva = variantes.find((v) => v.sku === ev.target.value);
-                if (!nueva) return;
-                const { partida, tallasSinLugar } = conModeloNuevo(p, nueva);
-                setSinLugar(tallasSinLugar);
-                actualizarPartida(p.id, partida);
-              }}
-              className={selector}
+      {/* En el carrito lo de abajo se pliega por fila (`.ep-extras`). */}
+      <div className="ep-extras space-y-2">
+        {libres.length > 0 && (
+          <div>
+            <button
+              type="button"
+              aria-expanded={agregando}
+              onClick={() => setAgregando((v) => !v)}
+              className="press inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-dashed border-border px-3 text-xs font-semibold text-primary"
             >
-              {variantes.map((v) => (
-                <option key={v.sku} value={v.sku}>
-                  {v.sku} · {nombreDeVariante(v)}
-                </option>
-              ))}
-            </select>
-          </label>
+              <Plus className="size-3.5" />
+              Agregar talla
+            </button>
+            {agregando && (
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {libres.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    aria-label={`Agregar la talla ${t}`}
+                    onClick={() => {
+                      actualizarPartida(p.id, conTalla(p, t, 1));
+                      setAgregando(false);
+                    }}
+                    className="press inline-grid min-h-11 min-w-11 place-items-center rounded-lg border border-border bg-card px-2 text-xs font-semibold"
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         )}
-        <label className="flex flex-col gap-0.5 text-[10px] font-semibold text-muted-foreground">
-          Lista de la prenda
-          <select
-            aria-label="Lista de precios de la prenda"
-            value={p.lista}
-            onChange={(ev) => {
-              anotar("prenda", p.lista, ev.target.value);
-              actualizarPartida(p.id, conLista([p], ev.target.value)[0]!);
-            }}
-            className={selector}
-          >
-            {listas.map((l) => (
-              <option key={l} value={l}>
-                {l}
-              </option>
-            ))}
-          </select>
-        </label>
-        {llevaBordado && (
+
+        <div className="flex flex-wrap gap-2">
+          {variantes.length > 1 && (
+            <label className="flex flex-col gap-0.5 text-[10px] font-semibold text-muted-foreground">
+              Modelo · color
+              <select
+                aria-label="Modelo o color de la prenda"
+                value={p.modelo}
+                onChange={(ev) => {
+                  const nueva = variantes.find((v) => v.sku === ev.target.value);
+                  if (!nueva) return;
+                  const { partida, tallasSinLugar } = conModeloNuevo(p, nueva);
+                  setSinLugar(tallasSinLugar);
+                  actualizarPartida(p.id, partida);
+                }}
+                className={selector}
+              >
+                {variantes.map((v) => (
+                  <option key={v.sku} value={v.sku}>
+                    {v.sku} · {nombreDeVariante(v)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className="flex flex-col gap-0.5 text-[10px] font-semibold text-muted-foreground">
-            Lista del bordado
+            Lista de la prenda
             <select
-              aria-label="Lista de precios del bordado"
-              value={p.listaBordado ?? p.lista}
-              /* Una vez elegida, la lista del bordado queda fija aunque cambie
-               * la de la prenda: en el ERP son independientes (H8). */
+              aria-label="Lista de precios de la prenda"
+              value={p.lista}
               onChange={(ev) => {
-                anotar("bordado", p.listaBordado ?? p.lista, ev.target.value);
-                actualizarPartida(p.id, { listaBordado: ev.target.value });
+                anotar("prenda", p.lista, ev.target.value);
+                actualizarPartida(p.id, conLista([p], ev.target.value)[0]!);
               }}
               className={selector}
             >
-              {/* La lista actual se enseña aunque ya no sirva, para que el
-               * problema de la línea se entienda; las demás, sólo las válidas. */}
-              {[
-                ...((listasBordado as readonly string[]).includes(p.listaBordado ?? p.lista)
-                  ? []
-                  : [p.listaBordado ?? p.lista]),
-                ...listasBordado,
-              ].map((l) => (
+              {listas.map((l) => (
                 <option key={l} value={l}>
                   {l}
                 </option>
               ))}
             </select>
           </label>
-        )}
+          {llevaBordado && (
+            <label className="flex flex-col gap-0.5 text-[10px] font-semibold text-muted-foreground">
+              Lista del bordado
+              <select
+                aria-label="Lista de precios del bordado"
+                value={p.listaBordado ?? p.lista}
+                /* Una vez elegida, la lista del bordado queda fija aunque cambie
+                 * la de la prenda: en el ERP son independientes (H8). */
+                onChange={(ev) => {
+                  anotar("bordado", p.listaBordado ?? p.lista, ev.target.value);
+                  actualizarPartida(p.id, { listaBordado: ev.target.value });
+                }}
+                className={selector}
+              >
+                {/* La lista actual se enseña aunque ya no sirva, para que el
+                 * problema de la línea se entienda; las demás, sólo las válidas. */}
+                {[
+                  ...((listasBordado as readonly string[]).includes(p.listaBordado ?? p.lista)
+                    ? []
+                    : [p.listaBordado ?? p.lista]),
+                  ...listasBordado,
+                ].map((l) => (
+                  <option key={l} value={l}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+        <BitacoraDeListas partidaId={p.id} />
       </div>
-      <BitacoraDeListas partidaId={p.id} />
 
       {sinLugar.length > 0 && (
         <p
           role="status"
-          className="flex items-start gap-1.5 text-[11px] font-semibold text-warning-foreground"
+          className="ep-nota flex items-start gap-1.5 text-[11px] font-semibold text-warning-foreground"
         >
           <TriangleAlert className="mt-px size-3.5 shrink-0" />
           El modelo nuevo no tiene{" "}
@@ -300,7 +306,7 @@ export function EditorDePartida({ partida: p }: { partida: Partida }) {
       {problemas.length > 0 && (
         <ul
           data-testid="problemas-partida"
-          className="space-y-0.5 rounded-lg border border-destructive/40 bg-destructive/5 px-2.5 py-1.5 text-[11px] font-semibold text-destructive"
+          className="ep-nota space-y-0.5 rounded-lg border border-destructive/40 bg-destructive/5 px-2.5 py-1.5 text-[11px] font-semibold text-destructive"
         >
           {problemas.map((x, i) => (
             <li key={`${x.tipo}-${i}`} className="flex items-start gap-1.5">

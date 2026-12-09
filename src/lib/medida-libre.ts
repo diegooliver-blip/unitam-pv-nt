@@ -40,6 +40,7 @@ import {
 } from "@/lib/erp/medida-de-la-posicion";
 import type { TamanoBordado } from "@/lib/bordado";
 import type { Eleccion, Partida } from "@/lib/calculo";
+import { partidasPorGrupos } from "@/lib/personalizacion/grupos-de-piezas";
 import type { IdTamano } from "@/lib/logo-compilador";
 import { genericoDeSku } from "@/lib/posiciones-de-la-prenda";
 import { posicionDeClave } from "@/lib/mapa-de-posiciones";
@@ -238,7 +239,8 @@ export function medidasFueraDelBastidor(
     medidaDelCatalogo(c, t, m),
 ): MedidaFueraDelBastidor[] {
   const out: MedidaFueraDelBastidor[] = [];
-  for (const p of partidas) {
+  for (const p of partidasPorGrupos(partidas)) {
+    /* Con grupos de piezas, cada grupo es un renglón de su talla: se revisan todos. */
     const vivos = p.renglones.filter((r) => r.cantidad > 0);
     const vistos = new Set<string>();
     for (const r of vivos)

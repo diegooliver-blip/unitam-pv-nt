@@ -89,6 +89,7 @@ import { useCarretes } from "./useCarretes";
 import { piezasDe, usePedido, type Manga, type RenglonTalla } from "@/lib/pedido-erp";
 import { EstadoVacio } from "../estados/EstadoVacio";
 import { HojaDigitalizacion, TarjetaDigitalizacion } from "./DigitalizacionDelCatalogo";
+import { AVISO_COLORES_PUEDEN_VARIAR, leyendaDeColorYTela } from "@/lib/catalogo/color-y-tela";
 
 const ORDEN = new Map<string, number>(TALLAS.map((t) => [t.codigo as string, t.orden]));
 const ETIQUETA = new Map<string, string>(
@@ -1127,6 +1128,11 @@ function FichaPrenda({
                   </div>
                 )}
               </div>
+              {/* Sólo aquí, con la prenda abierta, y en todas: con foto o sin
+               * ella (Diego, 2026-12-09). */}
+              <p className="prendas-aviso-color" data-testid="aviso-colores-pueden-variar">
+                {AVISO_COLORES_PUEDEN_VARIAR}
+              </p>
               {galeria.length > 1 && (
                 <div className="flex shrink-0 gap-2">
                   {galeria.map((v, i) => (
@@ -1159,7 +1165,11 @@ function FichaPrenda({
                     {modelo.descripcion}
                   </h3>
                   <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--tela-texto-2)]">
-                    <span>{[prenda.sku, prenda.color].filter(Boolean).join(" · ")}</span>
+                    <span>
+                      {[prenda.sku, leyendaDeColorYTela(prenda) || prenda.color]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
                     <span className="prendas-familia" data-testid="familia-ficha">
                       Familia · {nombreDeFamilia(prenda.clase)}
                     </span>

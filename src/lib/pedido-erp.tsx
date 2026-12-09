@@ -142,6 +142,8 @@ import {
 } from "@/lib/calculo";
 import type { Pago } from "@/lib/pago";
 import { notificar } from "@/lib/notificaciones";
+import { conTodosLosJuegos, fueraDelGrupoEnEdicion } from "@/lib/personalizacion/grupos-de-piezas";
+import { conParcheEnElLogotipo } from "@/lib/personalizacion/escribir-en-el-logotipo";
 
 /** Un número PROVISIONAL con la forma del folio del ERP: serie + 15 dígitos
  *  del reloj de la tablet. Se repite cada ~11.6 días y dos tablets lo pueden
@@ -278,6 +280,15 @@ type Ctx = {
    *  lleve ese arte (`esEste`), en cualquier prenda, talla y posición. Las
    *  posiciones se quedan; el arte se va de todas. Tira la firma. */
   quitarArteDelPedido: (esEste: (e: Eleccion) => boolean, parche: Partial<Eleccion>) => void;
+  /** LO QUE ES DEL LOGOTIPO (datos del alta, tela de muestra, solicitud
+   *  cerrada) se escribe en TODOS sus usos: cada prenda, talla y GRUPO de
+   *  piezas —también los apartados— y las digitalizaciones sueltas
+   *  (`escribir-en-el-logotipo.ts`, 2026-12-09). No tira la firma por sí solo:
+   *  la vigila `firmadoSobre`, igual que con `setEleccion`. */
+  parcharLogotipo: (
+    esEste: (e: Eleccion) => boolean,
+    parcheDe: (e: Eleccion) => Partial<Eleccion> | null,
+  ) => void;
   /** EL ARTE VIGENTE (2026-11-17, `arte-vigente.ts`): `anterior` ya es
    *  `parche.logoNombre` en todo el pedido. Toda elección sin generar con ese
    *  arte —la que existe y la que se cree DESPUÉS— lleva el nuevo. Tira la firma. */
@@ -716,6 +727,11 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
             ...p,
             renglones: p.renglones.map((r) => {
               if (soloEsta && r.sku !== sku) return r;
+              /* Grupos de piezas (2026-12-09). Sólo frena el reparto «a todas
+               * las tallas»: con `soloEsta` quien llama ya nombró la talla (el
+               * cierre guarda así los datos del alta en cada talla) y el
+               * candado se los comía en silencio. */
+              if (!soloEsta && fueraDelGrupoEnEdicion(p, r)) return r;
               /* Un renglón en 0 NO recibe el cambio: el estudio y las pruebas
                * leen la primera talla con bordado, y una talla en 0 (con otro
                * tope de tamaño) se colaba ahí. Cuando «+» la revive, toma el
@@ -752,6 +768,12 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
                 ...p,
                 renglones: p.renglones.map((r) => {
                   if (soloEsta && r.sku !== sku) return r;
+                  /* Grupos de piezas (2026-12-09). Igual que en `setEleccion`:
+                   * el candado sólo frena el reparto «a todas las tallas». Con
+                   * `soloEsta` quien llama ya nombró la talla, y el candado se
+                   * comía el quitar en silencio (y aun así tiraba la firma). */
+                  if (!soloEsta && fueraDelGrupoEnEdicion(p, r)) return r;
+                  if (!(posicion in r.elecciones)) return r;
                   const copia = { ...r.elecciones };
                   delete copia[posicion];
                   return { ...r, elecciones: copia };
@@ -774,20 +796,49 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
       setPartidas((ps) =>
         ps.map((p) => {
           let toco = false;
-          const renglones = p.renglones.map((r) => {
-            const elecciones = Object.fromEntries(
-              Object.entries(r.elecciones).map(([k, e]) => {
-                if (!esEste(e)) return [k, e];
-                toco = true;
-                return [k, { ...e, ...parche }];
-              }),
-            );
-            return toco ? { ...r, elecciones } : r;
-          });
+          /* Con grupos de piezas (2026-12-09) el arte se quita de TODOS los
+           * juegos de la talla, no sólo del grupo que se está editando. */
+          const renglones = p.renglones.map((r) =>
+            conTodosLosJuegos(r, (juego) => {
+              if (!Object.values(juego).some(esEste)) return juego;
+              toco = true;
+              return Object.fromEntries(
+                Object.entries(juego).map(([k, e]) => [k, esEste(e) ? { ...e, ...parche } : e]),
+              );
+            }),
+          );
           return toco ? { ...p, renglones } : p;
         }),
       );
       setFirma(null);
+    },
+    [],
+  );
+  const parcharLogotipo = useCallback(
+    (esEste: (e: Eleccion) => boolean, parcheDe: (e: Eleccion) => Partial<Eleccion> | null) => {
+      /* El mismo remate que `setEleccion`: recodificación por cambio y
+       * `generado` abajo si cambió lo que el cliente vio. */
+      setPartidas((ps) =>
+        conParcheEnElLogotipo(ps, esEste, parcheDe, (previa, puesta, posicion) => {
+          const siguiente: Eleccion = conRecodificacionPorCambio(
+            conOrigenDeLaClave(previa, puesta),
+            tecnicaDeDigitalizacion(puesta.tipo || "").sku === "LG013A",
+          );
+          if (cambioLoQueSeVio(previa, siguiente, posicion)) siguiente.generado = false;
+          return siguiente;
+        }),
+      );
+      setDigitalizaciones((ds) => {
+        let toco = false;
+        const nuevas = ds.map((d) => {
+          if (!d.eleccion || !esEste(d.eleccion)) return d;
+          const parche = parcheDe(d.eleccion);
+          if (!parche) return d;
+          toco = true;
+          return { ...d, eleccion: { ...d.eleccion, ...parche } };
+        });
+        return toco ? nuevas : ds;
+      });
     },
     [],
   );
@@ -916,12 +967,14 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
           ? p
           : {
               ...p,
-              renglones: p.renglones.map((r) => ({
-                ...r,
-                elecciones: Object.fromEntries(
-                  Object.entries(r.elecciones).map(([k, v]) => [k, { ...v, generado: true }]),
+              /* Todos los grupos de piezas de la talla, no sólo el activo. */
+              renglones: p.renglones.map((r) =>
+                conTodosLosJuegos(r, (juego) =>
+                  Object.fromEntries(
+                    Object.entries(juego).map(([k, v]) => [k, { ...v, generado: true }]),
+                  ),
                 ),
-              })),
+              ),
             },
       ),
     );
@@ -1546,6 +1599,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setEleccion,
     quitarPosicion,
     quitarArteDelPedido,
+    parcharLogotipo,
     sustituirArteEnElPedido,
     copiarBordadosA,
     marcarBordado,
@@ -1594,16 +1648,21 @@ function desgenerar(ps: Partida[], llaves: ReadonlySet<string>): Partida[] {
   let tocado = false;
   const nuevas = ps.map((p) => ({
     ...p,
-    renglones: p.renglones.map((r) => ({
-      ...r,
-      elecciones: Object.fromEntries(
-        Object.entries(r.elecciones).map(([pos, el]) => {
-          if (!el.generado || !llaves.has(llaveDeEleccion(p.id, r.sku, pos))) return [pos, el];
-          tocado = true;
-          return [pos, { ...el, generado: false }];
-        }),
-      ),
-    })),
+    /* Cada grupo de piezas con SU llave (`llaveDeGrupo`), la misma de las huellas. */
+    renglones: p.renglones.map((r) =>
+      conTodosLosJuegos(r, (juego, llave) => {
+        const apagar = (pos: string, el: Eleccion) =>
+          el.generado && llaves.has(llaveDeEleccion(p.id, llave, pos));
+        if (!Object.entries(juego).some(([pos, el]) => apagar(pos, el))) return juego;
+        tocado = true;
+        return Object.fromEntries(
+          Object.entries(juego).map(([pos, el]) => [
+            pos,
+            apagar(pos, el) ? { ...el, generado: false } : el,
+          ]),
+        );
+      }),
+    ),
   }));
   return tocado ? nuevas : ps;
 }

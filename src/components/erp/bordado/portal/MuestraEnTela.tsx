@@ -27,7 +27,7 @@ const tonos = new Map<string, Promise<string | null>>();
 const artes = new Map<string, Promise<string | null>>();
 
 /** Mediana del pecho de la foto (35–65 % a lo ancho, 30–60 % a lo alto). */
-function tonoDeLaFoto(src: string): Promise<string | null> {
+export function tonoDeLaFoto(src: string): Promise<string | null> {
   let p = tonos.get(src);
   if (!p) {
     p = cargarImagen(src)

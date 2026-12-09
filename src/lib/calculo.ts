@@ -35,6 +35,7 @@ import {
 import { cuantosTextosDeRuta, precioTexto, rutaDelTexto } from "@/lib/texto-bordado";
 import { precioDeClaveDeTexto } from "@/lib/texto-reparto";
 import { escalonCobrado } from "@/lib/escalon-cobrado";
+import { partidasPorGrupos, renglonesPorGrupo } from "@/lib/personalizacion/grupos-de-piezas";
 import {
   CARGO_DIGITALIZACION,
   precioBordado,
@@ -265,6 +266,11 @@ export type RenglonTalla = {
   recorte: boolean;
   /** posición → elección. Cada talla puede llevar su propio juego de logos. */
   elecciones: Record<string, Eleccion>;
+  /** 2026-12-09 · GRUPOS DE PIEZAS (`personalizacion/grupos-de-piezas.ts`): los
+   *  grupos APARTADOS de esta talla, cada uno con sus piezas y su juego;
+   *  `elecciones` es el juego del grupo activo. Ausente = un grupo por todo. */
+  grupos?: import("@/lib/personalizacion/grupos-de-piezas").GrupoDePiezas[];
+  grupoActivo?: string;
   /* De dónde se surte esta talla y cuánto hay. Traducido de PedidoItemTalla del
    * ERP, que lleva CantidadAlmacen, CantidadTienda, CantidadTraspaso y
    * ExistenciaAlmacen. Opcional porque hoy no hay feed de inventario: sin él,
@@ -314,6 +320,9 @@ export type Partida = {
    *  de lo que se le puso (`bordado-para-todas.ts`). Si la huella ya no
    *  coincide, la editaron a mano. No cambia ningún monto. */
   aplicada?: { origenId: string; huella: string; deHuella?: string };
+  /** 2026-12-09 · SKU de la talla cuyo grupo de piezas se está editando: el
+   *  estudio escribe sólo en ella (`grupos-de-piezas.ts`). No cambia montos. */
+  grupoEnEdicion?: string;
 };
 
 export type Opciones = {
@@ -444,7 +453,7 @@ export function bordadosDeRenglon(r: RenglonTalla): Eleccion[] {
 }
 
 export function bordadosDe(p: Partida): Eleccion[] {
-  return p.renglones.flatMap(bordadosDeRenglon);
+  return renglonesPorGrupo(p.renglones).flatMap(bordadosDeRenglon);
 }
 
 /** LO QUE CUESTA UN BORDADO, Y POR QUÉ EL TEXTO NO PASA POR EL MISMO CAMINO.
@@ -493,7 +502,7 @@ export function precioDeUnBordado(e: Eleccion, clavePosicion: string, lista: str
 }
 
 export function costoBordadoDe(p: Partida): number {
-  return p.renglones.reduce(
+  return renglonesPorGrupo(p.renglones).reduce(
     (a, r) =>
       a +
       Object.entries(r.elecciones).reduce((b, [clave, e]) => {
@@ -559,6 +568,7 @@ export function cargoFastDelPedido(
   incluirLogo: boolean,
   sueltas: readonly DigitalizacionSuelta[] = [],
 ): CargoFast {
+  partidas = partidasPorGrupos(partidas);
   const activo = partidas.some((p) => p.express);
   if (!activo) return { activo, logotipos: 0, digitalizaciones: 0, monto: 0 };
   let logotipos = 0;
@@ -588,7 +598,7 @@ export function serviciosDe(
   /* v40 · una línea por digitalización que SE COBRA (logotipo + técnica +
    * tamaño), con el precio del artículo de su técnica: LG012A bordado, LG013A
    * impreso. Las «por confirmar» y «por cotizar» no son líneas: no suman. */
-  return digitalizacionesDe(partidas, "MENUDEO", sueltas).map((d) => ({
+  return digitalizacionesDe(partidasPorGrupos(partidas), "MENUDEO", sueltas).map((d) => ({
     /* EL MONTO VA SIN IVA y el concepto lo dice: en otra tarjeta la misma
      * digitalización sale con IVA ($160.00 = $137.93 × 1.16), y sin la
      * etiqueta parecían dos precios distintos. */
@@ -610,7 +620,14 @@ export function partidasConBordado<T extends Pick<Partida, "renglones">>(
     ? partidas
     : partidas.map((p) => ({
         ...p,
-        renglones: p.renglones.map((r) => ({ ...r, elecciones: {} })),
+        /* Grupos de piezas (2026-12-09): apagar el bordado apaga también los
+         * juegos apartados; si se quedaran, `renglonesPorGrupo` los abriría y
+         * se cobraría su digitalización con el bordado apagado. */
+        renglones: p.renglones.map((r) => {
+          if (!r.grupos) return { ...r, elecciones: {} };
+          const { grupos: _g, grupoActivo: _a, ...resto } = r;
+          return { ...resto, elecciones: {} };
+        }),
       }));
 }
 
@@ -665,6 +682,7 @@ export function calcularTotales(
   let cargos = 0;
   let totalLogotipos = 0;
   let totalMC = 0;
+  partidas = partidasPorGrupos(partidas); // grupos de piezas: cada uno cobra sus piezas
 
   for (const p of partidas) {
     prendas += piezasDe(p);

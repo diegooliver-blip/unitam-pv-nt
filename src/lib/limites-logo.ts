@@ -2,6 +2,7 @@ import { nombreDeLogo } from "@/lib/logos-norte-url";
 import type { Partida } from "@/lib/calculo";
 import { bordadosDeRenglon } from "@/lib/calculo";
 import { claveLogotipo } from "@/lib/bordado";
+import { partidasPorGrupos } from "@/lib/personalizacion/grupos-de-piezas";
 
 /* Los límites físicos del logotipo · SolicitudLogotipos, Bordados y Pedidos
  * del ERP (2026-09-11).
@@ -187,7 +188,8 @@ export type Falta3D = { logo: string; piezas: number };
 export function falta3D(partidas: readonly Partida[]): Falta3D[] {
   const porLogo = new Map<string, { nombre: string; piezas: number }>();
 
-  for (const p of partidas) {
+  /* Con grupos de piezas cuentan las piezas de CADA grupo que lleva el logotipo. */
+  for (const p of partidasPorGrupos(partidas)) {
     for (const r of p.renglones) {
       for (const e of bordadosDeRenglon(r)) {
         if (!esVariante3D(claveLogotipo(e.tipo, e.tamano))) continue;
@@ -236,7 +238,7 @@ export function motivoSinBordado(sku: string): string | null {
  *  admite. Es un bloqueo: el ERP no deja siquiera abrir la ventana. */
 export function bordadosImposibles(partidas: readonly Partida[]): { sku: string; que: string }[] {
   const out: { sku: string; que: string }[] = [];
-  for (const p of partidas) {
+  for (const p of partidasPorGrupos(partidas)) {
     for (const r of p.renglones) {
       const motivo = motivoSinBordado(r.sku);
       if (motivo && bordadosDeRenglon(r).length > 0) out.push({ sku: r.sku, que: motivo });

@@ -1,5 +1,6 @@
 import legalesJson from "@/../datos-reales/negocio/textos-legales.json";
 import { sha256Puro } from "./sha256-puro";
+import { juegosDe } from "@/lib/personalizacion/grupos-de-piezas";
 import {
   armarPayload,
   CAMBIOS_QUE_INVALIDAN,
@@ -359,6 +360,11 @@ export type EntradaDeBordado = {
   nota?: string;
   /** Fuera del hash: es la clave la que identifica al logotipo. */
   logoNombre?: string;
+  /** GRUPOS DE PIEZAS (2026-12-09): sólo cuando la talla está partida en
+   *  grupos. El id estable del grupo («g1», «g2»…) y cuántas piezas lleva ESTE
+   *  bordado. Entran al hash; sin grupos no existen y el hash es el de siempre. */
+  grupo?: string;
+  piezas?: number;
 };
 
 export type CantidadDeParams = { sku: string; talla: string; cantidad: number };
@@ -408,6 +414,9 @@ export type BordadoDeParams = {
   anchoMm: number | null;
   altoMm: number | null;
   hilos: readonly HiloDeParams[];
+  /** Sólo con grupos de piezas (ver `EntradaDeBordado`). */
+  grupo?: string;
+  piezas?: number;
 };
 
 export type ParamsDeFirma = {
@@ -434,8 +443,14 @@ function porTexto(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-const llaveBordado = (b: { partida: string; sku: string; posicion: string; talla: string }) =>
-  `${b.partida}\u0000${b.sku}\u0000${b.talla}\u0000${b.posicion}`;
+const llaveBordado = (b: {
+  partida: string;
+  sku: string;
+  posicion: string;
+  talla: string;
+  grupo?: string;
+}) =>
+  `${b.partida}\u0000${b.sku}\u0000${b.talla}\u0000${b.posicion}${b.grupo ? `\u0000${b.grupo}` : ""}`;
 
 export function paramsDeLaFirma(entrada: EntradaDeParams): ParamsDeFirma {
   const bordados = entrada.bordados
@@ -457,6 +472,8 @@ export function paramsDeLaFirma(entrada: EntradaDeParams): ParamsDeFirma {
           catalogo: h.catalogo,
         }))
         .sort((x, y) => porTexto(x.area, y.area)),
+      ...(b.grupo ? { grupo: b.grupo } : {}),
+      ...(b.piezas != null ? { piezas: Math.trunc(b.piezas) } : {}),
     }))
     .sort((x, y) => porTexto(llaveBordado(x), llaveBordado(y)));
 
@@ -523,7 +540,12 @@ const PROYECCION: Record<CambioQueInvalida, (p: ParamsDeFirma) => Valor> = {
   posicion: (p) => p.bordados.map((b) => [llaveBordado(b), b.logo, b.tipo]),
   hilo: (p) => p.bordados.map((b) => [llaveBordado(b), b.hilos as readonly Valor[]]),
   tela: (p) => p.tela,
-  cantidades: (p) => p.cantidades,
+  /* Con grupos de piezas, cuántas piezas lleva cada bordado también es
+   * «las cantidades»: pasar 3 piezas de un logotipo a otro no mueve el total. */
+  cantidades: (p) => [
+    p.cantidades,
+    p.bordados.map((b) => [llaveBordado(b), b.grupo ?? null, b.piezas ?? null]),
+  ],
   total: (p) => p.total,
 };
 
@@ -927,6 +949,13 @@ type PartidaVista = {
     sku: string;
     cantidad: number;
     elecciones: Readonly<Record<string, EleccionVista>>;
+    /** Grupos de piezas (2026-12-09): los juegos apartados de la talla. */
+    grupos?: readonly {
+      id: string;
+      cantidad: number;
+      elecciones: Readonly<Record<string, EleccionVista>>;
+    }[];
+    grupoActivo?: string;
   }[];
 };
 
@@ -938,9 +967,19 @@ export function huellasDelPedido(partidas: readonly PartidaVista[]): HuellasDelP
   for (const p of partidas)
     for (const r of p.renglones) {
       if (r.cantidad <= 0) continue;
-      for (const [posicion, el] of Object.entries(r.elecciones))
-        if (eleccionCuenta(el))
-          salida[llaveDeEleccion(p.id, r.sku, posicion)] = huellaDeBordado(el, posicion);
+      /* GRUPOS DE PIEZAS (2026-12-09): lo firmado incluye TODOS los grupos de la
+       * talla, cada uno con su llave estable y CON SUS PIEZAS (pasar 3 piezas
+       * de un logotipo a otro cambia lo que se borda, aunque el total no se
+       * mueva). Una talla sin grupos conserva su llave y su huella de siempre. */
+      const conGrupos = (r.grupos?.length ?? 0) > 0;
+      for (const j of juegosDe(r))
+        for (const [posicion, el] of Object.entries(j.elecciones))
+          if (eleccionCuenta(el)) {
+            const h = huellaDeBordado(el, posicion);
+            salida[llaveDeEleccion(p.id, j.llave, posicion)] = conGrupos
+              ? { preview: h.preview, params: `${h.params}|piezas:${j.cantidad}` }
+              : h;
+          }
     }
   return salida;
 }

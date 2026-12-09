@@ -36,6 +36,7 @@ import {
 import type { Lista } from "@/lib/precios";
 import type { EntradaPedidoPv, Pendiente, Seccion, TipoDePendiente } from "./tipos";
 import { sucursalDelEnvio } from "@/lib/erp/identidad";
+import { sufijosDeSubpartida } from "@/lib/personalizacion/grupos-de-piezas";
 
 /* PARTIDAS DEL PEDIDO PARA `Usp_InsPedidoPv` · pvpedmod[] + pvPedKitLog[] + pvpeddigit[].
  *
@@ -377,8 +378,15 @@ export function seccionPartidas(
     }
     return n;
   };
-  const llavePartida = (rc: { modelo: string; precioUnitario: number; lista: string }) =>
-    `${rc.modelo}|${r2(rc.precioUnitario)}|${listaDelErp(rc.lista)}`;
+  /* GRUPOS DE PIEZAS (2026-12-09): la misma SKU repetida en una partida son
+   * grupos con otra personalización; cada una va en su `num_part`
+   * (`sufijosDeSubpartida`). Sin SKU repetida el sufijo es "": nada cambia. */
+  const subpartida = sufijosDeSubpartida(
+    registro.calculado.renglones,
+    (rc) => sol.partidas[rc.partidaOrdinal - 1]?.renglones[rc.renglonOrdinal - 1]?.bordados ?? [],
+  );
+  const llavePartida = (rc: (typeof registro.calculado.renglones)[number]) =>
+    `${rc.modelo}|${r2(rc.precioUnitario)}|${listaDelErp(rc.lista)}${subpartida(rc)}`;
 
   /* ── pvpedmod: un renglón por talla ─────────────────────────────────── */
   const pvpedmod: RenglonPvpedmod[] = [];

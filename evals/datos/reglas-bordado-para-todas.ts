@@ -1,4 +1,5 @@
 import { PRENDAS } from "@/lib/catalogo-oficial";
+import * as GRUPOS from "@/lib/bordado-para-todas";
 import { ELECCION_INICIAL, type Partida } from "@/lib/calculo";
 import { POSICION_DEFAULT, POSICIONES_PREVIA } from "@/lib/bordado";
 import {
@@ -475,6 +476,39 @@ console.log("\nMisma familia no es mismo catálogo (2026-11-18)");
       puestas.join(),
     );
   }
+}
+
+/* GRUPOS DE PIEZAS (orden de Diego, 2026-12-09): «a todas» escribe en el grupo
+ * ACTIVO de cada talla del destino y NUNCA pisa ni borra los apartados; la
+ * prenda con grupos lo dice en su ficha (`AVISO_DE_GRUPOS`). */
+console.log("\nGrupos de piezas: sólo el grupo en edición, los apartados intactos");
+{
+  const o = partida(corta[0]!, { [pecho]: logo });
+  const lisa = partida(corta[1]!);
+  const apartado = { id: "g2", cantidad: 1, elecciones: { [pecho]: { ...{ ...logo, logo: "PEMEX", logoNombre: "PEMEX" } } } };
+  const d = {
+    ...lisa,
+    renglones: lisa.renglones.map((r) => ({ ...r, grupos: [apartado], grupoActivo: "g1" })),
+  };
+  const sinGrupos = { ...lisa, id: "sin-grupos" };
+  const res = replicarBordado([o, d, sinGrupos].map((p) => marcarBordadoEn(p, true)), o.id);
+  const puesta = res.partidas.find((p) => p.id === d.id)!;
+  const r = puesta.renglones[0]!;
+  comprobar("el grupo activo del destino recibe el logotipo del origen", Object.values(r.elecciones).some((e) => e.logo === logo.logo), JSON.stringify(Object.keys(r.elecciones)));
+  comprobar("el grupo apartado queda INTACTO (misma referencia, mismas piezas)", r.grupos?.length === 1 && r.grupos[0] === apartado && r.grupoActivo === "g1");
+  comprobar("la cantidad de la talla no se mueve", r.cantidad === lisa.renglones[0]!.cantidad);
+  const leyendas = (puesta.noAplicado ?? []).map(GRUPOS.leyendaDeRestriccion);
+  comprobar("la ficha dice «tiene grupos de piezas: se aplicó sólo al grupo en edición»", leyendas.some((l) => /tiene grupos de piezas: se aplicó sólo al grupo en edición$/.test(l)), leyendas.join(" | "));
+  const otra = res.partidas.find((p) => p.id === "sin-grupos")!;
+  comprobar("una prenda SIN grupos no lleva ese aviso", !(otra.noAplicado ?? []).includes(GRUPOS.AVISO_DE_GRUPOS));
+  comprobar("el origen tampoco", !(res.partidas.find((p) => p.id === o.id)!.noAplicado ?? []).includes(GRUPOS.AVISO_DE_GRUPOS));
+  const desmarcada = GRUPOS.marcarBordadoEn(puesta, false);
+  comprobar("desmarcar vacía el grupo activo y NO borra el apartado", Object.keys(desmarcada.renglones[0]!.elecciones).length === 0 && desmarcada.renglones[0]!.grupos?.[0] === apartado);
+  comprobar("y la prenda sigue llevando bordado (el del grupo apartado se cobra)", desmarcada.llevaBordado === true && GRUPOS.tieneBordadoDefinido(desmarcada));
+  const soloApartado = { ...d, llevaBordado: undefined } as unknown as Partida;
+  comprobar("bordado sólo en un grupo apartado: la prenda lleva bordado", GRUPOS.llevaBordado(soloApartado) && GRUPOS.tieneBordadoDefinido(soloApartado));
+  const quitada = GRUPOS.sinBordadoEn(puesta, Object.keys(r.elecciones)[0] ?? "");
+  comprobar("quitar el bordado del grupo en edición no toca el apartado ni apaga la prenda", quitada.renglones[0]!.grupos?.[0] === apartado && quitada.llevaBordado !== false);
 }
 
 console.log(fallas === 0 ? "\nBordado para todas: todas pasan.\n" : `\n${fallas} fallas.\n`);

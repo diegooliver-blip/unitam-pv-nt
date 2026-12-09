@@ -37,7 +37,11 @@ export function sustitucionDelArte(
 export function generadasConElArte(
   partidas: readonly {
     id: string;
-    renglones: readonly { elecciones: Readonly<Record<string, ConArte>> }[];
+    renglones: readonly {
+      elecciones: Readonly<Record<string, ConArte>>;
+      /** Grupos de piezas (2026-12-09): los juegos apartados de la talla. */
+      grupos?: readonly { elecciones: Readonly<Record<string, ConArte>> }[];
+    }[];
   }[],
   arte: string,
 ): { prendas: number; posiciones: number } {
@@ -46,8 +50,11 @@ export function generadasConElArte(
   if (!arte) return { prendas, posiciones };
   for (const p of partidas) {
     let aqui = 0;
+    /* La sustitución (`quitarArteDelPedido`) alcanza TODOS los juegos de la
+     * talla; el aviso cuenta los mismos. Sin grupos: sólo `r.elecciones`. */
     for (const r of p.renglones)
-      for (const e of Object.values(r.elecciones)) if (e.generado && e.logoNombre === arte) aqui++;
+      for (const juego of [r.elecciones, ...(r.grupos ?? []).map((g) => g.elecciones)])
+        for (const e of Object.values(juego)) if (e.generado && e.logoNombre === arte) aqui++;
     if (aqui > 0) prendas++;
     posiciones += aqui;
   }

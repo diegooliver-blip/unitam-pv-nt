@@ -1,4 +1,5 @@
 import type { Eleccion, Partida } from "@/lib/pedido-erp";
+import { renglonesPorGrupo } from "@/lib/personalizacion/grupos-de-piezas";
 
 /* EL BANCO DE LOGOTIPOS DEL PEDIDO (Diego, 2026-10-23).
  *
@@ -31,7 +32,9 @@ export type LogotipoDelBanco = {
 export function bancoDelPedido(partidas: readonly Partida[]): LogotipoDelBanco[] {
   const banco = new Map<string, LogotipoDelBanco>();
   for (const p of partidas)
-    for (const r of p.renglones) {
+    /* Grupos de piezas (2026-12-09): el logotipo de un grupo apartado sigue en
+     * el banco (y cuenta para el tope). Sin grupos, los mismos renglones. */
+    for (const r of renglonesPorGrupo(p.renglones)) {
       if (r.cantidad <= 0) continue;
       for (const e of Object.values(r.elecciones)) {
         if (!e || e.modo !== "imagen" || !e.logo) continue;

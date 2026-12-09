@@ -2,6 +2,7 @@ import reglasJson from "@/../datos-reales/negocio/reglas-digitalizacion.json";
 import { nombreDeLogo } from "@/lib/logos-norte-url";
 import { articuloPorSku, precioDe, type Lista } from "@/lib/precios";
 import type { Eleccion, Partida, RenglonTalla } from "@/lib/calculo";
+import { partidasPorGrupos } from "@/lib/personalizacion/grupos-de-piezas";
 import type { TamanoBordado } from "@/lib/bordado";
 import { escalonCobrado } from "@/lib/escalon-cobrado";
 import { eleccionDeSuelta, type DigitalizacionSuelta } from "@/lib/digitalizacion-suelta";
@@ -231,7 +232,9 @@ export function cargosDeDigitalizacion(
   sueltas: readonly DigitalizacionSuelta[] = [],
 ): Digitalizacion[] {
   const porLlave = new Map<string, Digitalizacion>();
-  for (const p of partidas) {
+  /* Grupos de piezas (2026-12-09): el logotipo nuevo de un grupo APARTADO
+   * también se digitaliza y se cobra. Sin grupos, las mismas partidas. */
+  for (const p of partidasPorGrupos(partidas)) {
     for (const r of p.renglones as RenglonTalla[]) {
       if (r.cantidad <= 0) continue;
       for (const [posicion, e] of Object.entries(r.elecciones)) {

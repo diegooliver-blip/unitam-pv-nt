@@ -50,6 +50,7 @@ import { fichaParaImprimir } from "@/lib/ficha-logotipo";
 import { brechasDeLaHoja, direccionFiscalImpresa } from "@/lib/impresion-pedido";
 import { nombreDeLogo } from "@/lib/logos-norte-url";
 import { recodificacionesDelPedido, textoDelCargo } from "@/lib/erp/recodificacion";
+import { renglonesPorGrupo, tieneGrupos } from "@/lib/personalizacion/grupos-de-piezas";
 import { mm, pesos, tasaEnPorCiento } from "@/lib/pdf/dinero";
 import { bloquesDelRender } from "@/lib/pdf/bloques-render";
 import {
@@ -846,12 +847,15 @@ function bordado(e: EntradaDelPdf): Seccion {
   const filas: string[][] = [];
 
   for (const p of e.partidas) {
-    for (const r of p.renglones) {
+    /* Grupos de piezas (2026-12-09): cada grupo de la talla es su fila, con
+     * sus piezas. Sin grupos, los mismos renglones y la misma tabla. */
+    const conGrupos = p.renglones.some(tieneGrupos);
+    for (const r of renglonesPorGrupo(p.renglones)) {
       for (const [posicion, el] of Object.entries(r.elecciones)) {
         if (!cuentaComoBordado(el)) continue;
         filas.push([
           p.modelo,
-          r.talla,
+          conGrupos ? `${r.talla} · ${r.cantidad} ${r.cantidad === 1 ? "pieza" : "piezas"}` : r.talla,
           `${posicion} · ${posicionParaCliente(posicion, p.modelo)}`,
           el.modo === "texto"
             ? `texto: ${el.texto.texto}`
@@ -877,7 +881,7 @@ function bordado(e: EntradaDelPdf): Seccion {
   }
 
   const conArte = e.partidas.some((p) =>
-    p.renglones.some((r) => bordadosDeRenglon(r).some((b) => b.arteDelCliente)),
+    renglonesPorGrupo(p.renglones).some((r) => bordadosDeRenglon(r).some((b) => b.arteDelCliente)),
   );
   if (conArte) {
     bloques.push({

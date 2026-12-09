@@ -24,6 +24,7 @@ import { altaDelClienteNuevo, type AltaClienteNt } from "@/lib/erp/pedido-pv/alt
 import type { EntregaEnVivo } from "@/lib/entrega/en-vivo";
 import type { JsonPedidoPv, TipoDePendiente } from "@/lib/erp/pedido-pv/tipos";
 import { bordadosDeRenglon, type Eleccion, type Encabezado, type Partida } from "@/lib/calculo";
+import { renglonesPorGrupo } from "@/lib/personalizacion/grupos-de-piezas";
 import type { TipoLogotipo } from "@/lib/logo-compilador";
 import { arteAlNtDe } from "@/lib/imagen-al-nt";
 import { pasoDeImagen, type PasoDeImagen } from "@/lib/alta-nt/imagen-al-servicio";
@@ -158,8 +159,10 @@ export type LogoNuevoDelPedido = { llave: string; partida: Partida; eleccion: El
 export function logosNuevosDelPedido(partidas: readonly Partida[]): LogoNuevoDelPedido[] {
   const out: LogoNuevoDelPedido[] = [];
   const porLlave = new Map<string, LogoNuevoDelPedido>();
+  /* Con grupos de piezas, también los logotipos nuevos de los grupos apartados
+   * (`partida` sigue siendo la del pedido, no la abierta). */
   for (const partida of partidas)
-    for (const r of partida.renglones)
+    for (const r of renglonesPorGrupo(partida.renglones))
       for (const eleccion of bordadosDeRenglon(r)) {
         if (!esLogoNuevo(eleccion)) continue;
         const llave = llaveDelLogoNuevo(eleccion);
@@ -396,7 +399,9 @@ export function planDelEnvio(e: EntradaDelPlan): PlanJson {
   /* TRAN 1 · por logotipo de otra sucursal: la solicitud de recodificación
    * (recodificacion.ts). Su clave de salida es la que lleva el pedido. */
   const elecciones = e.estado.partidas.flatMap((p) =>
-    p.renglones.flatMap((r) => Object.values(r.elecciones).filter((x) => !x.sinPosicion)),
+    renglonesPorGrupo(p.renglones).flatMap((r) =>
+      Object.values(r.elecciones).filter((x) => !x.sinPosicion),
+    ),
   );
   /* Una por logotipo; la que ya existe en la sucursal (`claveExistente`) no se
    * pide otra vez ni se cobra (cargosDeRecodificacion la omite). Cargo:

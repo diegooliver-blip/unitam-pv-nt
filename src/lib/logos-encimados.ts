@@ -1,6 +1,7 @@
 import { cuentaComoBordado, type Partida } from "@/lib/calculo";
 import { huellaDeLogotipo } from "@/lib/banco-de-logotipos";
 import { nombreDePosicion } from "@/lib/mapa-de-posiciones";
+import { renglonesPorGrupo, tieneGrupos } from "@/lib/personalizacion/grupos-de-piezas";
 
 /* UNA SOLA VERDAD (v46 · A1, recorrido del 1-dic en producción).
  *
@@ -28,8 +29,18 @@ export type LogosEncimados = {
 export function logosEncimados(partidas: readonly Partida[]): LogosEncimados[] {
   const out: LogosEncimados[] = [];
   for (const p of partidas) {
+    /* GRUPOS DE PIEZAS (2026-12-09): dos logotipos distintos en la misma parte
+     * NO están encimados si van en grupos distintos (son piezas distintas). Se
+     * revisa cada grupo por separado; sin grupos, todas las tallas juntas, como
+     * siempre. */
+    const conGrupos = p.renglones.some(tieneGrupos);
+    const tandas = conGrupos
+      ? renglonesPorGrupo(p.renglones).map((r) => [r])
+      : [p.renglones];
+    const dichas = new Set<string>();
+    for (const tanda of tandas) {
     const porParte = new Map<string, Map<string, string>>();
-    for (const r of p.renglones) {
+    for (const r of tanda) {
       if (r.cantidad <= 0) continue;
       for (const [clave, e] of Object.entries(r.elecciones)) {
         if (!cuentaComoBordado(e) || e.modo !== "imagen") continue;
@@ -40,13 +51,16 @@ export function logosEncimados(partidas: readonly Partida[]): LogosEncimados[] {
       }
     }
     for (const [parte, logos] of porParte)
-      if (logos.size > 1)
+      if (logos.size > 1 && !dichas.has(parte)) {
+        dichas.add(parte);
         out.push({
           partida: p.id,
           descripcion: p.descripcion,
           parte,
           nombres: [...logos.values()],
         });
+      }
+    }
   }
   return out;
 }

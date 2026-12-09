@@ -7,6 +7,7 @@ import {
   tocarPunto,
   aceptarLogotipo,
   logotipoListo,
+  ubicarElTexto,
 } from "./entrar";
 
 /* v46 · EL TEXTO SE ESCRIBE DENTRO DEL ESTUDIO (Diego, 1-dic; diagnóstico de la
@@ -83,6 +84,8 @@ test("v46: tres textos con hilo escritos dentro del estudio", async ({ page }, i
     await expect(page.getByTestId("texto-en-el-estudio")).toBeVisible();
     await enElEstudio(page);
     await toca("clave-texto-LG006A");
+    /* 2026-12-09: «+ Texto en el pecho» también pregunta dónde va. */
+    await ubicarElTexto(page);
     const campo = page.getByTestId("texto-renglon-1");
     await campo.fill(nombre);
     /* Hallazgo 7: el aviso de «falta hilo» está junto a las pastillas. */

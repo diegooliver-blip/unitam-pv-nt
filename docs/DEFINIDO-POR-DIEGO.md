@@ -3500,3 +3500,75 @@ lo de amarrar la identidad, hazlo como mejor te parezca». Sustituye «todo lo q
 - **Pendiente de Sistemas, antes de escribir en sucursales reales:** el folio compartido con el escritorio (dos
   pedidos simultáneos pueden tomar el mismo folio; `pvpedidos` no tiene índice único por sucursal+serie+folio).
 - **No hecho todavía:** restricciones por perfil o puesto (se cargan, no se aplican); Diego define cuáles.
+
+## 2026-12-09 · V10 · Nueve comentarios de Diego
+
+Orden de Diego: «te empezaré a dar comentarios que quiero que vayas resolviendo a la brevedad; el objetivo es
+construir la carpeta V10 con todo ya actualizado, integrando el nuevo inicio de sesión».
+
+- **1 · Aviso de hilo contra el color de la prenda** («que sólo se le avise que le tiene que notificar al cliente…
+  para que se gestione con el departamento de bordado»). Si un hilo del logotipo o del texto casi no se va a ver
+  sobre la prenda (negro/negro, blanco/blanco, marino/marino…), el estudio de bordado y cada ficha de la hoja del
+  cierre lo dicen nombrando el hilo. **Es sólo aviso: no bloquea ni pide confirmación.** Compara el color del hilo
+  (`pvcatcolor`) contra el tono leído de la foto de la prenda (ΔE2000 < 18, umbral PROPUESTO, por calibrar con
+  Bordado); sin foto o sin color del hilo, por nombre de color igual. Sin hilos conocidos no avisa. No sustituye la
+  R8 del ERP, que sigue oculta desde el 2026-10-19. `src/lib/bordado/hilo-contra-prenda.ts`,
+  `AvisoHiloContraPrenda.tsx`, eval `reglas-hilo-contra-prenda.ts`.
+- **2 · El lugar del texto se pregunta.** El botón del estudio dice «Subir LOGOTIPO o TEXTO» (sustituye «Subir
+  nuevo bordado», 2026-10-21). Al elegir Texto: clave (1 o 2 renglones) → «¿Dónde va el texto?» con las posiciones
+  de texto del ERP para esa clave, nada preseleccionado (a la vista un lugar por pecho y las de más uso real, el
+  resto tras «Más lugares») → si ese pecho ya lleva logotipo, «Arriba del logotipo / Abajo del logotipo», cada uno
+  con su clave del ERP → hasta entonces se escribe. Ya no se coloca solo en pecho izquierdo ni sobre el logotipo
+  (sustituye v51, 2-dic). Vale igual para «+ Texto en el pecho»; cuando el gesto ya dice la posición (menú de un
+  punto o de un logotipo) no se vuelve a preguntar. La previa mueve el texto con transición a la posición elegida,
+  a escala real; respeta movimiento reducido. «Va en … · Cambiar» vuelve a preguntar. El camino 4.1 («la prenda es
+  el control», 23-nov) no cambió. `src/lib/posicion-del-texto.ts`, `texto/DondeVaElTexto.tsx`, eval
+  `reglas-posicion-del-texto.ts`.
+- **3 · La tarjeta del catálogo dice el color EXACTO y la tela del ERP sin abrir la prenda** («el color EXACTO como
+  está en el ERP… identificando la tela… sin tener que darle click»). Dos renglones entre el nombre y el precio:
+  color (`sol_gck00160`) y tela (`SOL_GCK00140`) de la copia de IV00101, letra por letra. Sin dato del ERP no se
+  pinta nada (hoy 3 de 606: BLCSMLPB55H5D, BLCSMLPB55H7D, OVISMLSB17R4C). El alto de la tarjeta no cambia (cede la
+  foto). Ajusta «una línea con el precio» del 2026-11-30. `src/lib/catalogo/color-y-tela.ts`, `TarjetaPrenda.tsx`,
+  eval `reglas-color-y-tela.ts`.
+- **4 · Personalizar por grupos de piezas** («sólo 3 de las CH, las 0L diferente, 8 de las XL diferente, las 7
+  restantes de CH diferente, y luego sólo 1 de la XL diferente»). Una misma prenda y talla se parte en GRUPOS por
+  cantidad, cada uno con su personalización; en el estudio, «Personalizar por grupos», con el rótulo «Editando: 3
+  piezas de CH» siempre a la vista. Σ grupos de una talla = su cantidad; cada grupo ≥ 1 pieza; un grupo puede ir
+  sin bordado; los idénticos se juntan. Al cambiar la cantidad en el carrito: si sube, entra al grupo en edición;
+  si baja, se le quita a ése, luego a los sin bordado y luego al más grande; nada guardado se borra. Cada grupo
+  cobra sus bordados × SUS piezas (lo calcula el servidor). Al NT cada personalización distinta viaja en su propio
+  `num_part` (pvPedKitLog no tiene talla). La firma, la hoja (una previa por grupo), el PDF y el cierre ven todos
+  los grupos. «A todas» escribe sólo en el grupo en edición y nunca pisa los apartados. Un pedido sin grupos queda
+  igual que antes. Tope propio: 12 renglones por prenda. **Falta probarlo con un pedido en PRUEBAS** (misma prenda
+  y talla en dos partidas). `lib/personalizacion/grupos-de-piezas.ts`, `PersonalizarPorGrupos.tsx`, evals
+  `reglas-grupos-de-piezas*.ts`, `reglas-grupos-en-la-firma.ts`, `reglas-grupos-lectores.ts`.
+- **5 · Hilo del texto: buscador, descripción y «los que más usa este cliente».** Cada color del texto es círculo +
+  clave IRIS + nombre, y el elegido lleva anillo y palomita. Arriba, un buscador con la regla del ERP
+  (`Spu_SolLogObtieneColoresHilo.sql:14-16`: un término, por contención, contra clave o nombre; aquí además sin
+  distinguir mayúsculas ni acentos). Con cliente identificado y textos bordados en su historial (24 meses, sin
+  cancelados) aparece «Los que más usa este cliente», hasta 6 hilos por renglones bordados
+  (`/erp/cliente/:clave/hilos-de-texto`, sólo lectura, **bridge nuevo**); sin historial no se muestra nada.
+  `src/lib/bordado/buscar-hilo-de-texto.ts`, `texto/HiloDelTexto.tsx`, eval `reglas-buscar-hilo-de-texto.ts`.
+- **6 · «Los colores pueden variar. Pregunta con el equipo.»** chica, al pie de la foto, SÓLO en la prenda abierta
+  (nunca en la tarjeta de la rejilla) y en todos los productos, con foto o con «Foto real pendiente».
+- **7 · Alarma «Posición poco usada: revísala»** («para evitar errores y confirmar 2 veces»). Al escoger una
+  posición poco usada se pide «Sí, es esta posición» / «Cambiar posición»; hasta confirmar no se pone. Confirmada
+  para esa prenda+posición no vuelve a preguntar hasta recargar. Es un freno extra, no uno de los 6 taps. Poco usada
+  = no es principal del tipo de prenda y tiene menos del 1 % de los bordados de la prenda en 6 meses (pvPedKitLog,
+  `uso-por-prenda-6m.json`; mínimo 30 bordados, si no su clase); el texto se mide contra los bordados de texto. Lo
+  que la pantalla propone (las 3 resaltadas, la principal que pone sola) nunca suena. Medido: suena en 8.1 % de los
+  bordados históricos de logotipo y 2.5 % de los de texto. `lib/bordado/posicion-poco-usada.ts`,
+  `AlarmaDePosicion.tsx`, eval `reglas-posicion-poco-usada.ts`.
+- **8 · Al soltar un logotipo salen sólo 3 subposiciones, en azul claro** («las primeras 3 que me salgan sean las
+  ÚNICAS… todas las demás, escóndelas en un botón de "Más posiciones"»). Mismo orden de siempre; el resto tras «Más
+  posiciones (n)», que se vuelve a plegar y nace abierto si la posición actual está entre las ocultas. Con 3 o
+  menos no hay botón. Sustituye «las 6 más usadas» al soltar (24-nov, 25-nov, 2-dic); el clic derecho del punto
+  sigue con 6 + «Ver todas».
+- **9 · El pedido es una tabla ancha, de una fila por prenda** («extender el ancho del carrito… ver todo el pedido
+  en una sola previsualización… tabla minimalista… como de iOS»). La hoja ocupa casi todo el ancho (hasta 1680 px,
+  94dvh; sustituye los 960 px del 2026-10-15). Cada prenda es una fila compacta: miniatura, prenda, tallas en
+  fichas con su − / + y precio, logotipo, importe y acciones; rótulos y totales fijos. Agregar/quitar talla,
+  modelo·color y listas se despliegan por fila con el chevron (abierto con 1–2 prendas, plegado desde 3: ajusta
+  «editable en todo momento» del 2026-10-05; las piezas por talla siguen siempre a la mano); los avisos nunca se
+  pliegan. Movimiento sólo con transform/opacity, apagado con movimiento reducido. `CarritoHoja.tsx`,
+  `carrito-tabla.css`.

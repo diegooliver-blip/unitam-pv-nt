@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { ImageOff, Search, Trash2 } from "lucide-react";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import type { Partida } from "@/lib/calculo";
+import { conTodosLosJuegos } from "@/lib/personalizacion/grupos-de-piezas";
 import { CATALOGO_PARA_BUSCAR, type HiloDelCatalogo } from "@/lib/catalogo-hilos";
 import { puedeAgregarHilo } from "@/lib/erp/reglas-hilos";
 import { buscarHilo, type AreaDelLogo, type MapaDeHilos } from "@/lib/hilos-mapa";
@@ -62,15 +63,18 @@ export function HilosDeLaPrenda({ partida }: { partida: Partida }) {
     actualizarPartida(partida.id, {
       /* 2026-10-23 · cambiar hilos de un logotipo existente es una nueva
        * recodificación (`recodificacion-por-cambio.ts`). */
-      renglones: conMapaEnLaPartida(partida, posicion, logo, mapa).renglones.map((r) => ({
-        ...r,
-        elecciones: Object.fromEntries(
-          Object.entries(r.elecciones).map(([k, x]) => [
-            k,
-            conRecodificacionPorCambio(x, tecnicaDeDigitalizacion(x.tipo).sku === "LG013A"),
-          ]),
+      /* En TODOS los juegos de la talla (grupos de piezas, 2026-12-09): el
+       * mapa y su recodificación son del logotipo, no del grupo activo. */
+      renglones: conMapaEnLaPartida(partida, posicion, logo, mapa).renglones.map((r) =>
+        conTodosLosJuegos(r, (juego) =>
+          Object.fromEntries(
+            Object.entries(juego).map(([k, x]) => [
+              k,
+              conRecodificacionPorCambio(x, tecnicaDeDigitalizacion(x.tipo).sku === "LG013A"),
+            ]),
+          ),
         ),
-      })),
+      ),
     });
 
   /* 2026-10-23 · LA TABLA (Diego): el mismo formato de las tablas de arriba

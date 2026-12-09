@@ -14,8 +14,25 @@ import {
   type EntradaDeCaptura,
   type EntradaDeParams,
 } from "@/lib/evidencia-preview";
-import { nombreDeLogo, urlArteLogo } from "@/lib/logos-norte-url";
+import { urlArteLogo } from "@/lib/logos-norte-url";
 import { usePedido } from "@/lib/pedido-erp";
+import { bordadosParaFirmarDe } from "@/lib/bordados-para-firmar";
+import { juegosDe } from "@/lib/personalizacion/grupos-de-piezas";
+import type { Eleccion, Partida } from "@/lib/calculo";
+
+/** La elección de ESE bordado, en el grupo de piezas donde vive (el primero
+ *  puede estar en un grupo apartado, no en `r.elecciones`). */
+function eleccionDe(p: Partida, b: EntradaDeBordado): Eleccion | null {
+  for (const r of p.renglones) {
+    if (r.cantidad <= 0) continue;
+    for (const j of juegosDe(r)) {
+      if (b.grupo && (r.sku !== b.sku || j.id !== b.grupo)) continue;
+      const e = j.elecciones[b.posicion];
+      if (e) return e;
+    }
+  }
+  return null;
+}
 
 /** Qué se firma y con qué evidencia: parámetros hasheados, captura de la
  *  previsualización y la revisión de si la firma sigue valiendo. Estado y
@@ -51,30 +68,11 @@ export function useEvidenciaFirma() {
    * hoy dentro del editor del bordado y no se guarda en la partida, así que no
    * hay nada honesto que hashear. En cuanto la partida lo lleve, entra aquí
    * sin tocar nada más. */
+  /* GRUPOS DE PIEZAS (2026-12-09): la lista sale de `bordadosParaFirmarDe`, que
+   * recorre TODOS los grupos de cada talla (el activo y los apartados) con sus
+   * piezas. Antes sólo entraba el grupo que se estaba editando. */
   const bordadosParaFirmar = useMemo<EntradaDeBordado[]>(
-    () =>
-      partidas.flatMap((p) =>
-        p.renglones
-          .filter((r) => r.cantidad > 0)
-          .flatMap((r) =>
-            Object.entries(r.elecciones)
-              .filter(([, el]) => el.logo || el.texto.texto.trim())
-              .map(([posicion, el]) => ({
-                partida: p.id,
-                sku: r.sku,
-                talla: r.talla,
-                posicion,
-                logo: el.logo,
-                tipo: el.tipo,
-                tamano: el.arte?.claveTamano ?? "",
-                anchoMm: el.arte?.anchoCm != null ? el.arte.anchoCm * 10 : null,
-                altoMm: el.arte?.altoCm != null ? el.arte.altoCm * 10 : null,
-                hilos: [],
-                ...(el.nota ? { nota: el.nota } : {}),
-                logoNombre: nombreDeLogo(el.logo, el.logoNombre, "Arte del cliente"),
-              })),
-          ),
-      ),
+    () => bordadosParaFirmarDe(partidas),
     [partidas],
   );
 
@@ -131,9 +129,7 @@ export function useEvidenciaFirma() {
   const eleccionDelPrimero = useMemo(() => {
     const primero = bordadosParaFirmar[0];
     if (!primero || !partidaDelBordado) return null;
-    return (
-      partidaDelBordado.renglones.map((r) => r.elecciones[primero.posicion]).find(Boolean) ?? null
-    );
+    return eleccionDe(partidaDelBordado, primero);
   }, [bordadosParaFirmar, partidaDelBordado]);
 
   /* LA MEDIDA QUE FIRMA EL CLIENTE ES LA DEL AJUSTE (auditoría B13). Una sola
@@ -166,9 +162,7 @@ export function useEvidenciaFirma() {
     const pos = primero?.posicion ? posicionDeClave(primero.posicion) : null;
     /* EL ARTE DEL CLIENTE VIAJA INCRUSTADO EN `logoNombre` —ver `onElegir` en
      * `Paso3Bordado`—; el del catálogo se pide por URL con su clave. */
-    const eleccion = partidaDelBordado?.renglones
-      .map((r) => r.elecciones[primero?.posicion ?? ""])
-      .find(Boolean);
+    const eleccion = partidaDelBordado && primero ? eleccionDe(partidaDelBordado, primero) : null;
     const incrustado = (eleccion?.logoNombre ?? "").startsWith("data:")
       ? (eleccion?.logoNombre ?? null)
       : null;

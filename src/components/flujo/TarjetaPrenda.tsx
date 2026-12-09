@@ -4,6 +4,7 @@ import { rangoPrenda, type Lista, type Prenda } from "@/lib/catalogo-oficial";
 import { formatoMXN } from "@/lib/precios";
 import { chipsDeRestriccion } from "@/lib/erp/restricciones-catalogo";
 import { nombreDeFamilia } from "@/lib/descripcion-breve";
+import { colorYTelaDe } from "@/lib/catalogo/color-y-tela";
 import { recordarFotoDeLaTarjeta } from "./vuelo-al-carrito";
 
 /* LA TARJETA DE LA PRENDA DEL CATÁLOGO · una sola, la de la rejilla y la de
@@ -49,6 +50,9 @@ export function TarjetaPrenda({
   const foto = fotoDe(m.foto);
   const rango = rangoPrenda(m.sku, lista);
   const chips = chipsDeRestriccion(m);
+  /* Color y tela EXACTOS del ERP, a la vista sin abrir la prenda (Diego,
+   * 2026-12-09). Sin dato del ERP no se pinta nada (`color-y-tela.ts`). */
+  const { color: colorErp, tela: telaErp } = colorYTelaDe(m);
   return (
     <button
       type="button"
@@ -129,6 +133,16 @@ export function TarjetaPrenda({
         <span className="prendas-tarjeta__nombre" title={m.descripcion}>
           {nombre ?? m.descripcion}
         </span>
+        {(colorErp || telaErp) && (
+          <span
+            className="prendas-tarjeta__color-tela"
+            data-testid="color-y-tela"
+            title={[colorErp, telaErp].filter(Boolean).join(" · ")}
+          >
+            {colorErp && <b data-testid="color-exacto">{colorErp}</b>}
+            {telaErp && <span data-testid="tela-exacta">{telaErp}</span>}
+          </span>
+        )}
         <span className="prendas-tarjeta__pie">
           <span className="prendas-tarjeta__precio">
             {!m.cotizable ? null : rango ? (
@@ -145,7 +159,8 @@ export function TarjetaPrenda({
             {/* La familia solo cuando el filtro es «Todas»: con una familia
              * elegida arriba, repetirla aquí sobra. Sin color no se dice
              * nada (Diego, 2026-10-16). */}
-            {[m.color, clase === "Todas" ? nombreDeFamilia(m.clase) : ""]
+            {/* El color ya va arriba, exacto, en su renglón: aquí no se repite. */}
+            {[colorErp ? "" : m.color, clase === "Todas" ? nombreDeFamilia(m.clase) : ""]
               .filter(Boolean)
               .join(" · ")}
           </span>

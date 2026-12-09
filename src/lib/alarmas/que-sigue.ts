@@ -1,6 +1,7 @@
 import type { Encabezado, Partida } from "@/lib/calculo";
 import { tieneBordadoDefinido } from "@/lib/bordado-para-todas";
 import { logosSinPosicion } from "@/lib/logo-sin-posicion";
+import { partidasPorGrupos } from "@/lib/personalizacion/grupos-de-piezas";
 import { ordenarAlarmas, type AlarmaDelPedido } from "./modelo";
 import type { Alerta, PasoDeAlerta } from "@/lib/reglas/catalogo";
 
@@ -44,7 +45,7 @@ const nombreCorto = (descripcion: string) =>
 
 /** El primer texto con renglón escrito y sin hilo. */
 function textoSinHilo(partidas: readonly Partida[]): { texto: string; prenda: string } | null {
-  for (const p of partidas)
+  for (const p of partidasPorGrupos(partidas)) // todos los grupos de piezas
     for (const r of p.renglones) {
       if (r.cantidad <= 0) continue;
       for (const e of Object.values(r.elecciones)) {

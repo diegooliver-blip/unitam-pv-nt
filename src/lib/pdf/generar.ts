@@ -44,6 +44,7 @@ import {
   type PedidoPDF,
 } from "@/lib/pedido-pdf";
 import { bytesDeDataUrl, sha256Hex } from "@/lib/evidencia-preview";
+import { partidasPorGrupos } from "@/lib/personalizacion/grupos-de-piezas";
 import { nombreDelVector, SIN_PUBLICAR, type EntradaDelPdf } from "@/lib/pdf/entrada";
 import {
   armarSecciones,
@@ -503,6 +504,10 @@ export const pesaDeMas = (p: PedidoPDF): boolean => p.bytes > MAX_BYTES_DEL_PDF;
 
 export async function generarPdfDelPedido(e: EntradaDelPdf): Promise<PdfDelPedido> {
   const arranque = Date.now();
+  /* GRUPOS DE PIEZAS (2026-12-09): el PDF del cliente lleva CADA grupo como su
+   * renglón (talla, piezas y bordado), no sólo el que quedó activo en el
+   * estudio. Sin grupos, las mismas partidas. */
+  e = { ...e, partidas: partidasPorGrupos(e.partidas) };
 
   /* 1 · El contenido. Sin dibujar nada todavía. */
   const secciones = armarSecciones(e);

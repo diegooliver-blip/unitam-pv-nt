@@ -8,6 +8,7 @@ import {
   type Partida,
 } from "@/lib/calculo";
 import { nombreDeFamilia, normalizarClase } from "@/lib/erp/familia";
+import { juegosDe, tieneGrupos } from "@/lib/personalizacion/grupos-de-piezas";
 import { nombreDePosicion } from "@/lib/mapa-de-posiciones";
 import { posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 import { cambioLoQueSeVio } from "@/lib/evidencia-preview";
@@ -89,12 +90,44 @@ import { tipoDeMangaDelModelo } from "@/lib/calibracion-por-modelo";
  *  «Pagar ahora» igual que lo frenaba la marca; una prenda lisa se paga. */
 export function llevaBordado(p: Partida): boolean {
   if (p.llevaBordado !== undefined) return p.llevaBordado;
-  return p.renglones.some((r) => r.cantidad > 0 && Object.values(r.elecciones).some(empezoBordado));
+  /* En cualquier grupo de piezas de la talla, no sólo en el que se edita. */
+  return p.renglones.some(
+    (r) =>
+      r.cantidad > 0 && juegosDe(r).some((j) => Object.values(j.elecciones).some(empezoBordado)),
+  );
 }
+
+/* ── «A TODAS» Y LOS GRUPOS DE PIEZAS (orden de Diego, 2026-12-09) ─────────
+ *
+ * Una talla partida en grupos tiene un juego ACTIVO (`r.elecciones`, el que el
+ * estudio edita) y juegos APARTADOS (`r.grupos`). La regla, fijada por
+ * `reglas-bordado-para-todas.ts`, `reglas-poner-en-todas.ts` y
+ * `reglas-aplicar-a-todas-las-familias.ts`:
+ *
+ *   1. «Aplicar a todas» / «poner en todas» COPIA el juego del grupo activo del
+ *      origen y lo ESCRIBE en el grupo activo de cada talla de la prenda destino.
+ *   2. NUNCA pisa ni borra un grupo apartado, ni cambia sus piezas: ni al
+ *      aplicar, ni al dejar una prenda «para revisar», ni al desmarcarla.
+ *   3. Una prenda destino con grupos LO DICE en su ficha y en la campana
+ *      (`AVISO_DE_GRUPOS`): nadie debe creer que se aplicó a todas sus piezas.
+ *   4. Una prenda con bordado en un grupo apartado LLEVA bordado y lo tiene
+ *      definido, aunque el grupo activo esté vacío. */
+export const AVISO_DE_GRUPOS: NoAplicado = {
+  posicion: "tiene grupos de piezas:",
+  motivo: "se aplicó sólo al grupo en edición",
+  ajuste: true,
+};
+export const tieneGruposDePiezas = (p: Pick<Partida, "renglones">): boolean =>
+  p.renglones.some((r) => r.cantidad > 0 && tieneGrupos(r));
+/** Los bordados que CUENTAN de la talla, en todos sus grupos de piezas. */
+const bordadosDeTodosLosGrupos = (r: Partida["renglones"][number]): Eleccion[] =>
+  tieneGrupos(r)
+    ? juegosDe(r).flatMap((j) => bordadosDeRenglon({ ...r, elecciones: j.elecciones }))
+    : bordadosDeRenglon(r);
 
 /** ¿Ya tiene un bordado definido (logotipo o texto) en alguna talla con piezas? */
 export function tieneBordadoDefinido(p: Partida): boolean {
-  return p.renglones.some((r) => r.cantidad > 0 && bordadosDeRenglon(r).length > 0);
+  return p.renglones.some((r) => r.cantidad > 0 && bordadosDeTodosLosGrupos(r).length > 0);
 }
 
 /** 2026-10-23 · ¿Es gorra? (clase `PT_GORRA` del ERP; sin clase, la
@@ -342,7 +375,9 @@ export function origenGenerado(p: Partida): boolean {
 
 /** ¿Esta partida tiene algún bordado (en tallas con piezas) sin generar? */
 export function tieneBordadoSinGenerar(p: Partida): boolean {
-  return p.renglones.some((r) => r.cantidad > 0 && bordadosDeRenglon(r).some((e) => !e.generado));
+  return p.renglones.some(
+    (r) => r.cantidad > 0 && bordadosDeTodosLosGrupos(r).some((e) => !e.generado),
+  );
 }
 
 /** Las marcadas con bordado definido que todavía hay que ver en el estudio. */
@@ -617,6 +652,9 @@ export function replicarBordado(
     /* 2026-10-23 · Lo que no se pone se dice en la ficha de la prenda. Un
      * puño en manga corta no se copia: la prenda no tiene esa parte. */
     const noAplicado: NoAplicado[] = [...(traducida?.ajustes ?? [])];
+    /* Con grupos de piezas se escribe sólo en el grupo activo de cada talla
+     * (el `...r` de abajo conserva `r.grupos` intactos), y se dice. */
+    if (p.id !== origenId && tieneGruposDePiezas(p)) noAplicado.push(AVISO_DE_GRUPOS);
     const puestas = Object.entries(destino).filter(([k]) => {
       const nombre = nombreDeParte(k, p.modelo);
       const motivo = p.id === origenId ? null : motivoPorManga(nombre, p.modelo);
@@ -662,11 +700,11 @@ export function replicarBordado(
  *  que no lleva bordado no puede cobrar uno. */
 export function marcarBordadoEn(p: Partida, lleva: boolean): Partida {
   if (lleva) return { ...p, llevaBordado: true };
-  return {
-    ...p,
-    llevaBordado: false,
-    renglones: p.renglones.map((r) => ({ ...r, elecciones: {} })),
-  };
+  /* Grupos de piezas (2026-12-09): se vacía el grupo ACTIVO de cada talla; los
+   * apartados no se borran. Y si alguno lleva bordado, la prenda SIGUE llevando
+   * bordado: no puede decir «sin bordado» y cobrar el de un grupo apartado. */
+  const renglones = p.renglones.map((r) => ({ ...r, elecciones: {} }));
+  return { ...p, llevaBordado: tieneBordadoDefinido({ ...p, renglones }), renglones };
 }
 
 /** 2026-10-23 · Quitar UN bordado de esta prenda (la posición, en todas sus
@@ -678,7 +716,8 @@ export function sinBordadoEn(p: Partida, posicion: string): Partida {
     const { [posicion]: _quitada, ...resto } = r.elecciones;
     return { ...r, elecciones: resto };
   });
-  const queda = renglones.some((r) => r.cantidad > 0 && bordadosDeRenglon(r).length > 0);
+  /* Se quita del grupo en edición; lo de los grupos apartados sigue contando. */
+  const queda = tieneBordadoDefinido({ ...p, renglones });
   return { ...p, renglones, ...(queda ? {} : { llevaBordado: false }) };
 }
 

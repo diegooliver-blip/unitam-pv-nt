@@ -38,20 +38,13 @@ const mismaTela = (a: Tela | null | undefined, b: Tela | null | undefined) =>
 
 /** Guarda la tela en TODOS los usos de un logotipo nuevo (cada uso con su arte). */
 function useGuardarTela() {
-  const { partidasDelArte: partidas, setEleccion } = usePedido();
-  return (llave: string, tela: Tela) => {
-    for (const p of partidas)
-      for (const r of p.renglones)
-        for (const [clave, x] of Object.entries(r.elecciones))
-          if (esLogoNuevo(x) && llaveDelLogoNuevo(x) === llave && x.arte)
-            setEleccion(
-              p.id,
-              r.sku,
-              clave,
-              { arte: { ...x.arte, telaMuestra: { ...tela } } },
-              true,
-            );
-  };
+  /* También en los grupos de piezas apartados (`parcharLogotipo`, 2026-12-09). */
+  const { parcharLogotipo } = usePedido();
+  return (llave: string, tela: Tela) =>
+    parcharLogotipo(
+      (x) => esLogoNuevo(x) && llaveDelLogoNuevo(x) === llave,
+      (x) => (x.arte ? { arte: { ...x.arte, telaMuestra: { ...tela } } } : null),
+    );
 }
 
 type Estado =

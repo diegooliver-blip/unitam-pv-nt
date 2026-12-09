@@ -1,0 +1,105 @@
+/* (A) LAS 3 AL SOLTAR, en azul claro (Diego, 9-dic-2026: «que me salgan en
+ * color azul claro, como resaltándolas»). El azul claro es el acento del menú
+ * (`--vidrio-menu-acento`, tokens.css): no se inventa ninguno. */
+.estudio-ctx__lista > button[data-resaltada="si"] {
+  margin-bottom: 4px;
+  background: var(--vidrio-menu-acento);
+  color: var(--color-unitam-navy-ink);
+}
+.estudio-ctx__lista > button[data-resaltada="si"] .estudio-ctx__ficha {
+  color: var(--color-unitam-navy);
+}
+.estudio-ctx__lista > button[data-resaltada="si"]:hover,
+.estudio-ctx__lista > button[data-resaltada="si"]:focus-visible {
+  background: var(--color-neutral-0);
+}
+.estudio-ctx__lista > button[data-resaltada="si"]:focus-visible {
+  outline: 2px solid var(--color-unitam-azure);
+  outline-offset: 1px;
+}
+.estudio-ctx__lista > button[data-mas-posiciones] {
+  border-top: 1px solid var(--tela-borde);
+  border-radius: 0 0 var(--radius-control) var(--radius-control);
+}
+
+/* (B) LA ALARMA DE POSICIÓN POCO USADA. Va encima del menú del punto (81). */
+.alarma-posicion__velo {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: color-mix(in oklab, var(--color-unitam-navy-ink) 55%, transparent);
+}
+.alarma-posicion {
+  display: grid;
+  gap: 12px;
+  width: min(420px, 100%);
+  padding: 20px;
+  border: 2px solid var(--color-estimado-border);
+  border-radius: var(--radius-card);
+  background: var(--color-neutral-0);
+  box-shadow: var(--elevation-3);
+  color: var(--color-unitam-navy-ink);
+}
+.alarma-posicion__titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-control);
+  background: var(--color-estimado-bg);
+  color: var(--color-estimado-text);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.alarma-posicion__nombre {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+.alarma-posicion__nombre > small {
+  display: block;
+  margin-top: 2px;
+  color: var(--color-neutral-600);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
+}
+.alarma-posicion__motivo {
+  margin: 0;
+  color: var(--color-neutral-700);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.alarma-posicion__botones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.alarma-posicion__botones > button {
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--color-neutral-300);
+  border-radius: var(--radius-control);
+  background: var(--color-neutral-0);
+  color: var(--color-unitam-navy-ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.alarma-posicion__botones > button[data-accion="confirmar"] {
+  border-color: var(--color-unitam-navy);
+  background: var(--color-unitam-navy);
+  color: var(--color-neutral-0);
+}
+.alarma-posicion__botones > button:focus-visible {
+  outline: 2px solid var(--color-unitam-azure);
+  outline-offset: 2px;
+}

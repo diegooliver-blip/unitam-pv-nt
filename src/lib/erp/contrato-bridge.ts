@@ -450,6 +450,21 @@ export const PrendaCompradaDelErp = z.object({
 });
 export type PrendaCompradaDelErp = z.infer<typeof PrendaCompradaDelErp>;
 
+/** 2026-12-09 · «Hilos que más usa este cliente» (Diego).
+ *  `GET /clientes/:clave/hilos-de-texto?meses=24`: los colores de sus textos
+ *  bordados (`pvPedNombre.cve_colorn/cve_colord/cve_colort3`), agregados por
+ *  `cve_color` de pvcatcolor. Sin el texto, sin nombres, sin montos. */
+export const HiloDeTextoDelCliente = z.object({
+  cveColor: z.string().min(1),
+  /** Renglones de texto bordados con ese color. */
+  renglones: z.number().int(),
+  /** Pedidos distintos (serie + folio) que lo llevan. */
+  pedidos: z.number().int(),
+  /** `MAX(pvPedidos.fechagen)` (ISO); "" si la fecha no se pudo leer. */
+  ultimaFecha: z.string(),
+});
+export type HiloDeTextoDelCliente = z.infer<typeof HiloDeTextoDelCliente>;
+
 export const LogoDePartidaDelErp = z.object({
   /** `pvPedKitLog.logo` (LN…): la clave del logotipo en `pvCatLogotipos`. */
   logo: z.string(),

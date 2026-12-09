@@ -14,6 +14,7 @@
  * las tallas de la partida salvo `soloEsta`, así que las tallas con la misma
  * elección son, de hecho, una sola decisión: van en una fila. Si una talla
  * difiere (se cambió con `soloEsta`), tiene fila propia y se edita sola. */
+import { gruposDe, tieneGrupos } from "@/lib/personalizacion/grupos-de-piezas";
 import {
   cmDeTamano,
   cmQueSePinta,
@@ -143,6 +144,10 @@ function nombreDeFila(e: Eleccion): string {
   return nombreDelLogotipo(e);
 }
 
+/** Las piezas que llevan `r.elecciones`: toda la talla, o su grupo activo. */
+const piezasDelActivo = (r: Partida["renglones"][number]): number =>
+  tieneGrupos(r) ? (gruposDe(r).find((g) => g.activo)?.cantidad ?? r.cantidad) : r.cantidad;
+
 /** Una fila por logotipo × posición; las tallas con la misma elección, juntas. */
 export function filasDePartida(p: Partida): FilaDelMenu[] {
   const vivos = p.renglones.filter((r) => r.cantidad > 0);
@@ -170,7 +175,9 @@ export function filasDePartida(p: Partida): FilaDelMenu[] {
         clave,
         skus: rs.map((r) => r.sku),
         tallas: rs.map((r) => r.talla),
-        piezas: rs.reduce((s, r) => s + r.cantidad, 0),
+        /* Con grupos de piezas (2026-12-09) `r.elecciones` es el juego del grupo
+         * ACTIVO: sus piezas, no las de toda la talla (el cobro ya usa ésas). */
+        piezas: rs.reduce((s, r) => s + piezasDelActivo(r), 0),
         todas: rs.length === vivos.length,
         eleccion,
         logotipo: nombreDeFila(eleccion),

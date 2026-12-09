@@ -17,6 +17,7 @@
 import { bordadosDeRenglon, type Eleccion, type Partida } from "@/lib/calculo";
 import { esLogoNuevo, llaveDelLogoNuevo } from "@/lib/erp/plan-json";
 import { posicionDeClave } from "@/lib/mapa-de-posiciones";
+import { partidasPorGrupos } from "@/lib/personalizacion/grupos-de-piezas";
 
 export type ResumenDeSolicitud = {
   llave: string;
@@ -47,7 +48,7 @@ export function resumenDeSolicitud(
   const posiciones = new Set<string>();
   const hilos = new Set<string>();
   const notas = new Set<string>();
-  for (const p of partidas)
+  for (const p of partidasPorGrupos(partidas)) // todos los grupos de piezas
     for (const r of p.renglones)
       for (const [clave, e] of Object.entries(r.elecciones)) {
         if (!esLogoNuevo(e) || llaveDelLogoNuevo(e) !== llave) continue;
@@ -89,7 +90,7 @@ export function estadoDeSolicitud(partidas: readonly Partida[], llave: string): 
   const r = resumenDeSolicitud(partidas, llave);
   if (!r) return "abierta";
   const actual = huellaDeSolicitud(r);
-  const usos = partidas.flatMap((p) =>
+  const usos = partidasPorGrupos(partidas).flatMap((p) =>
     p.renglones.flatMap((rg) =>
       bordadosDeRenglon(rg).filter((e) => esLogoNuevo(e) && llaveDelLogoNuevo(e) === llave),
     ),

@@ -1,6 +1,7 @@
 import { asignarHilo, type AreaDelLogo, type MapaDeHilos } from "@/lib/hilos-mapa";
 import { bordadosDeRenglon, type Eleccion, type Partida } from "@/lib/calculo";
 import { leerRgb, type Hilo, type Rgb } from "@/lib/logo-compilador";
+import { conTodosLosJuegos, renglonesPorGrupo } from "@/lib/personalizacion/grupos-de-piezas";
 
 /* COLOR DE HILO DEL BORDADO, POR PRENDA (Diego, 2026-10-21).
  *
@@ -26,13 +27,20 @@ export type BordadoConHilos = {
 
 export function bordadosConHilos(p: Partida): BordadoConHilos[] {
   const out = new Map<string, BordadoConHilos>();
-  for (const r of p.renglones) {
+  /* Grupos de piezas (2026-12-09): se ven los logotipos de TODOS los grupos.
+   * Dos grupos pueden llevar logotipos distintos en la misma posición: cada
+   * uno sale (la llave suma el logotipo sólo en ese caso). Sin grupos, los
+   * mismos renglones y una entrada por posición, como siempre. */
+  for (const r of renglonesPorGrupo(p.renglones)) {
     if (r.cantidad <= 0) continue;
     const cuentan = new Set(bordadosDeRenglon(r));
     for (const [posicion, e] of Object.entries(r.elecciones)) {
       if (!cuentan.has(e) || e.modo !== "imagen" || !e.logo) continue;
-      const ya = out.get(posicion);
-      if (!ya) out.set(posicion, { posicion, eleccion: e, mapa: e.mapaHilos ?? null });
+      const primero = out.get(posicion);
+      const llave =
+        primero && primero.eleccion.logo !== e.logo ? `${posicion}\u0000${e.logo}` : posicion;
+      const ya = out.get(llave);
+      if (!ya) out.set(llave, { posicion, eleccion: e, mapa: e.mapaHilos ?? null });
       else if (!ya.mapa && e.mapaHilos) ya.mapa = e.mapaHilos;
     }
   }
@@ -68,11 +76,15 @@ export function conMapaEnLaPartida(
 ): Partida {
   return {
     ...p,
-    renglones: p.renglones.map((r) => {
-      const e = r.elecciones[posicion];
-      if (!e || e.logo !== logo) return r;
-      return { ...r, elecciones: { ...r.elecciones, [posicion]: { ...e, mapaHilos: mapa } } };
-    }),
+    /* El mapa es del LOGOTIPO: queda en todas sus apariciones de la partida,
+     * también en los grupos apartados (2026-12-09). */
+    renglones: p.renglones.map((r) =>
+      conTodosLosJuegos(r, (juego) => {
+        const e = juego[posicion];
+        if (!e || e.logo !== logo) return juego;
+        return { ...juego, [posicion]: { ...e, mapaHilos: mapa } };
+      }),
+    ),
   };
 }
 

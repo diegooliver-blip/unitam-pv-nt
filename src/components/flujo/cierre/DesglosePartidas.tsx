@@ -28,6 +28,7 @@ import { arteAlNtDe } from "@/lib/imagen-al-nt";
 import { formatoMXN } from "@/lib/datos-reales";
 import { usePedido } from "@/lib/pedido-erp";
 import { partidasConBordado } from "@/lib/calculo";
+import { renglonesPorGrupo } from "@/lib/personalizacion/grupos-de-piezas";
 import { cargosDeDigitalizacion } from "@/lib/digitalizacion";
 import { presentacionDeCobro } from "@/lib/presentacion-de-cobro";
 import { RenglonesDePrenda } from "./NotaDeCobro";
@@ -212,7 +213,8 @@ const Diapositiva = memo(function Diapositiva({
    * logotipo distinto ya bordado encima. El mismo logo en varias
    * posiciones o tallas es una sola muestra. */
   const artes = new Map<string, string>();
-  for (const r of p.renglones)
+  /* Grupos de piezas (2026-12-09): también los logotipos de los grupos apartados. */
+  for (const r of renglonesPorGrupo(p.renglones))
     for (const bo of Object.values(r.elecciones)) {
       if (bo.modo !== "imagen" || !(bo.logo || bo.logoNombre)) continue;
       /* LA ELEGIDA (Diego, 2026-10-07): la muestra enseña la imagen

@@ -9,6 +9,7 @@ import {
   entrar,
   logotipoListo,
   personalizarDelCarrito,
+  ubicarElTexto,
 } from "./entrar";
 
 /* v100 · LOS COMENTARIOS DEL SERVIDOR (Diego, 2026-12-04), a 1536×730:
@@ -219,6 +220,7 @@ for (const [ancho, alto] of [
     if (await lg.isVisible().catch(() => false)) await lg.click();
     const opcion = page.locator('[data-testid="donde-opcion"]:enabled').first();
     if (await opcion.isVisible().catch(() => false)) await opcion.click();
+    else await ubicarElTexto(page); /* 2026-12-09: en el estudio se pregunta en el panel. */
     const campo = page.getByTestId("texto-renglon-1");
     await expect(campo).toBeVisible();
     await campo.fill("JUAN PEREZ");
@@ -278,6 +280,7 @@ for (const [ancho, alto] of [
     if (await lg.isVisible().catch(() => false)) await lg.click();
     const opcion = page.locator('[data-testid="donde-opcion"]:enabled').first();
     if (await opcion.isVisible().catch(() => false)) await opcion.click();
+    else await ubicarElTexto(page); /* 2026-12-09: en el estudio se pregunta en el panel. */
     const campo = page.getByTestId("texto-renglon-1");
     await expect(campo).toBeVisible({ timeout: 15_000 });
     await campo.fill("JUAN PEREZ");

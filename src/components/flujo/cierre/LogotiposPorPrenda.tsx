@@ -3,6 +3,7 @@ import { RefreshCw, TriangleAlert, X } from "lucide-react";
 import { MarcaDemo } from "@/components/MarcaDemo";
 import { usePedido } from "@/lib/pedido-erp";
 import type { Eleccion, Partida } from "@/lib/calculo";
+import { renglonesPorGrupo, tieneGrupos } from "@/lib/personalizacion/grupos-de-piezas";
 import { nombreDeLogo } from "@/lib/logos-norte-url";
 import {
   buscarLogotipos,
@@ -85,7 +86,17 @@ export function LogotiposPorPrenda({ partida }: { partida: Partida }) {
           </li>
         ))}
       </ul>
-      {conPrecio(cargosDeRecodificacion(posicionesConLogo(partida).values()), (imp) =>
+      {/* Con grupos de piezas (2026-12-09) el aviso cuenta también los
+       * logotipos de los grupos apartados; sin grupos, lo de siempre. */}
+      {conPrecio(
+        cargosDeRecodificacion(
+          partida.renglones.some(tieneGrupos)
+            ? renglonesPorGrupo(partida.renglones)
+                .filter((r) => r.cantidad > 0)
+                .flatMap((r) => Object.values(r.elecciones).filter(esLogo))
+            : posicionesConLogo(partida).values(),
+        ),
+        (imp) =>
         cargoDigitalizacion(listaValida(lista), imp),
       ).map((c) => (
         <p

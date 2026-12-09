@@ -15,6 +15,7 @@
  * `evals/datos/reglas-arte-vigente.ts` en todos los órdenes de llegada. */
 import type { ArteHD } from "@/lib/logo-hd";
 import type { Eleccion, Partida } from "@/lib/calculo";
+import { conTodosLosJuegos } from "@/lib/personalizacion/grupos-de-piezas";
 
 /** Lo que cambia en una elección cuyo arte se sustituyó. */
 export type ParcheDeArte = {
@@ -67,17 +68,20 @@ export function conArteVigente(partidas: Partida[], m: Sustituciones): Partida[]
   const ps = partidas.map((p) => {
     let toco = false;
     const renglones = p.renglones.map((r) => {
-      let enEste = false;
-      const elecciones = Object.fromEntries(
-        Object.entries(r.elecciones).map(([k, e]) => {
-          const v = eleccionVigente(e, m);
-          if (v !== e) enEste = true;
-          return [k, v];
-        }),
-      );
-      if (!enEste) return r;
-      toco = true;
-      return { ...r, elecciones };
+      /* Todos los grupos de piezas de la talla (2026-12-09), no sólo el activo. */
+      const nuevo = conTodosLosJuegos(r, (juego) => {
+        let enEste = false;
+        const elecciones = Object.fromEntries(
+          Object.entries(juego).map(([k, e]) => {
+            const v = eleccionVigente(e, m);
+            if (v !== e) enEste = true;
+            return [k, v];
+          }),
+        );
+        return enEste ? elecciones : juego;
+      });
+      if (nuevo !== r) toco = true;
+      return nuevo;
     });
     if (!toco) return p;
     alguna = true;

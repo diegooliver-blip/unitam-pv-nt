@@ -80,6 +80,8 @@ import {
   resumirPedido,
   SQL_PRENDAS_DEL_CLIENTE,
 } from "./historial";
+import { adaptarHilosDeTexto, SQL_HILOS_DE_TEXTO_DEL_CLIENTE } from "./hilos-de-texto-del-cliente";
+import { HiloDeTextoDelCliente } from "@/lib/erp/contrato-bridge";
 import { leerHojaRpt } from "./hoja-rpt-lectura";
 import { armarHojaRpt, HojaDelPedidoRpt } from "@/lib/erp/hoja-rpt";
 
@@ -1189,6 +1191,43 @@ export function crearServicio(op: Opciones) {
             await consultar({
               nombre: "cliente_prendas",
               texto: SQL_PRENDAS_DEL_CLIENTE,
+              parametros: [
+                { nombre: "cte", tipo: "varchar", largo: 15, valor: clave },
+                { nombre: "meses", tipo: "int", valor: meses },
+              ],
+              timeoutMs: 15_000,
+            }),
+          );
+        },
+      );
+    },
+
+    /** 2026-12-09 · «Hilos que más usa este cliente» (Diego): los colores de
+     *  sus textos bordados en los últimos `meses` (24 por omisión, 1-60), por
+     *  `cve_color`. Una consulta de solo lectura; nunca en snapshot. */
+    hilosDeTextoDelCliente(claveCruda: string, q: Consulta): Promise<Salida> {
+      const clave = claveCruda.trim().toUpperCase();
+      if (!clave || clave.length > 15)
+        return Promise.resolve(malo(new ErrorDeParametro("Clave de cliente inválida")));
+      let meses: number;
+      try {
+        meses = entero(q, "meses", 24);
+      } catch (e) {
+        return Promise.resolve(malo(e as ErrorDeParametro));
+      }
+      if (meses < 1 || meses > 60)
+        return Promise.resolve(malo(new ErrorDeParametro("?meses= va de 1 a 60")));
+      return servir(
+        `cliente-hilos-de-texto-${clave}-${meses}`,
+        TTL.clientes,
+        false,
+        z.array(HiloDeTextoDelCliente),
+        async () => {
+          const consultar = op.consultor ?? (await consultorCatalogo());
+          return adaptarHilosDeTexto(
+            await consultar({
+              nombre: "cliente_hilos_de_texto",
+              texto: SQL_HILOS_DE_TEXTO_DEL_CLIENTE,
               parametros: [
                 { nombre: "cte", tipo: "varchar", largo: 15, valor: clave },
                 { nombre: "meses", tipo: "int", valor: meses },

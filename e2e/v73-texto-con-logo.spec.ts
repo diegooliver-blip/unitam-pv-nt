@@ -12,6 +12,7 @@ import {
   aceptarLogotipo,
   logotipoListo,
   personalizarDelCarrito,
+  ubicarElTexto,
 } from "./entrar";
 
 /* v73 · TEXTO CON CLAVE Y LOGOTIPO + TEXTO EN EL MISMO PECHO (Diego, 2026-11-23).
@@ -390,6 +391,8 @@ test("polo: texto arriba a 5 cm y abajo a 2 cm del logotipo arrastrando el texto
   /* «+ Texto en el pecho» vive en el estudio (v44 · P6): ya no se regresa a «Logotipo». */
   await page.getByTestId("agregar-texto").click();
   await page.getByTestId("clave-texto-LG007A").click();
+  /* 2026-12-09: el estudio pregunta el lugar (pecho izquierdo, junto al logotipo). */
+  await ubicarElTexto(page, { pecho: "izquierdo" });
   /* v46 (DEFINIDO 2026-12-01): «El texto se escribe dentro del estudio»; el lugar
    * ya está elegido (el pecho del logotipo) y no se sale al paso «Logotipo». */
   await expect(page.getByTestId("texto-en-el-estudio")).toBeVisible();

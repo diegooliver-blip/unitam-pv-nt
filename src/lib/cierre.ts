@@ -2,6 +2,7 @@ import { faltasDeSuelta, type DigitalizacionSuelta } from "@/lib/digitalizacion-
 import { detallesEnClaro, seArreglaReintentando } from "@/lib/erp/pedido-pv/buzon";
 import type { Encabezado, Entrega, Partida, Totales } from "@/lib/calculo";
 import { partidasConBordado, serviciosDe } from "@/lib/calculo";
+import { partidaPorGrupos, partidasPorGrupos } from "@/lib/personalizacion/grupos-de-piezas";
 import { faltanDigitalizaciones, motivoDigitalizacion } from "@/lib/digitalizacion";
 import { faltaExistencia, motivoExistencia, sinVerificar, sucursalEsLibre } from "@/lib/existencia";
 import { estadoEntrega, motivoEntrega } from "@/lib/entrega-plazo";
@@ -58,7 +59,11 @@ import { listasDeBordadoDelEncabezado, listasDelEncabezado } from "@/lib/erp/lis
  * aprobar aunque las partidas conserven sus elecciones. */
 export function hayBordado(partidas: readonly Partida[], incluirLogo: boolean): boolean {
   return (
-    incluirLogo && partidas.some((p) => p.renglones.some((r) => bordadosDeRenglon(r).length > 0))
+    incluirLogo &&
+    /* Con grupos de piezas basta que CUALQUIER grupo lleve bordado. */
+    partidasPorGrupos(partidas).some((p) =>
+      p.renglones.some((r) => bordadosDeRenglon(r).length > 0),
+    )
   );
 }
 
@@ -72,7 +77,7 @@ export function hayBordado(partidas: readonly Partida[], incluirLogo: boolean): 
  * Solo cuentan los renglones con piezas: es lo que entra a la firma. */
 export function bordadosSinGenerar(partidas: readonly Partida[]): number {
   let n = 0;
-  for (const p of partidas)
+  for (const p of partidasPorGrupos(partidas))
     for (const r of p.renglones)
       if (r.cantidad > 0) for (const b of bordadosDeRenglon(r)) if (!b.generado) n += 1;
   return n;
@@ -552,7 +557,8 @@ export function bloqueosConPaso(c: ContextoDeLevantar): BloqueoConPaso[] {
   /* Prueba 6 · BOR-01 (2026-12-04) · `spu_ValTipoLogoXTipoPrenda`: el ERP no
    * guarda el pedido si el modelo no acepta la técnica del logotipo. */
   for (const p of c.partidas)
-    for (const m of tecnicasQueLaPartidaNoAcepta(p, TIPOS_PERSONALIZACION)) falta("pedido", m);
+    for (const m of tecnicasQueLaPartidaNoAcepta(partidaPorGrupos(p), TIPOS_PERSONALIZACION))
+      falta("pedido", m);
 
   /* D5 (Diego, 2026-10-14) · «CONFIRMAR TELA DE MUESTRA» frena «Levantar el
    * pedido», no sólo la campana: se resuelve en 5 · Pedido, «Telas de muestra». */

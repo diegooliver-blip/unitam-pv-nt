@@ -4,6 +4,7 @@ import type { DigitalizacionSueltaSolicitada } from "@/server/pedidos/contrato";
 import { listaValida } from "@/lib/precios";
 import type { Encabezado, Entrega, Opciones, Partida } from "@/lib/calculo";
 import { cuentaComoBordado } from "@/lib/calculo";
+import { renglonesPorGrupo } from "@/lib/personalizacion/grupos-de-piezas";
 import type { Consentimiento } from "@/lib/evidencia-firma";
 import type { EvidenciaArmada } from "@/lib/evidencia-preview";
 import { sha256DeDataUrl, sha256Hex } from "@/lib/evidencia-preview";
@@ -113,7 +114,7 @@ function partidaSolicitada(p: Partida): PartidaSolicitada {
       : {}),
     express: p.express,
     mc: p.mc,
-    renglones: p.renglones
+    renglones: renglonesPorGrupo(p.renglones) // cada grupo de piezas, un renglón de su SKU
       .filter((r) => r.cantidad > 0)
       .map((r) => ({
         sku: r.sku,
@@ -158,7 +159,11 @@ function partidaSolicitada(p: Partida): PartidaSolicitada {
                 ? { porRenglon: e.texto.porRenglon.map((r) => ({ ...r })) }
                 : {}),
               /* Nombre por pieza: sólo los de ESTA talla (la pantalla guarda la
-               * lista entera en cada talla de la partida). */
+               * lista entera en cada talla de la partida). Con grupos de piezas
+               * `r` es UN grupo y `e` su propio juego: la lista es la del grupo
+               * y debe sumar SUS piezas; si trae las de toda la talla, el armado
+               * lo frena (textos-entrega.ts, «N pieza(s) y M en la lista»).
+               * Fijado en evals/datos/reglas-grupos-de-piezas-al-erp.ts §4. */
               ...(e.modo === "texto" && (e.texto.nombresPorPieza?.length ?? 0) > 0
                 ? {
                     nombresPorPieza: e.texto

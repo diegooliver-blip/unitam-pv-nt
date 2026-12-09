@@ -2,6 +2,7 @@ import type { AvisoConfirmado } from "@/lib/avisos-prenda/registro";
 import type { DigitalizacionSuelta } from "@/lib/digitalizacion-suelta";
 import type { Encabezado, Entrega, Opciones, Partida } from "@/lib/calculo";
 import type { Pago } from "@/lib/pago";
+import { conTodosLosJuegos } from "@/lib/personalizacion/grupos-de-piezas";
 import {
   arteEnMemoria,
   guardarArtes,
@@ -304,18 +305,21 @@ export function guardarBorrador(b: Omit<Borrador, "v" | "en">): Promise<void> {
 export function sinRecibidaDelCliente(partidas: readonly Partida[]): Partida[] {
   return partidas.map((p) => ({
     ...p,
-    renglones: p.renglones.map((r) => ({
-      ...r,
-      elecciones: Object.fromEntries(
-        Object.entries(r.elecciones).map(([pos, e]) => {
-          if (!e.arte?.recibidaDelCliente && !e.arte?.sinRecortar) return [pos, e];
-          /* El respaldo del recorte también se suelta: sin él, «Volver a
-           * recortar» parte del recorte vigente (el rectángulo sí se queda). */
-          const { recibidaDelCliente: _fuera, sinRecortar: _respaldo, ...arte } = e.arte;
-          return [pos, { ...e, arte }];
-        }),
+    /* Todos los grupos de piezas de la talla (2026-12-09): los apartados traen
+     * sus propios artes y pesan igual en la cuota. */
+    renglones: p.renglones.map((r) =>
+      conTodosLosJuegos(r, (juego) =>
+        Object.fromEntries(
+          Object.entries(juego).map(([pos, e]) => {
+            if (!e.arte?.recibidaDelCliente && !e.arte?.sinRecortar) return [pos, e];
+            /* El respaldo del recorte también se suelta: sin él, «Volver a
+             * recortar» parte del recorte vigente (el rectángulo sí se queda). */
+            const { recibidaDelCliente: _fuera, sinRecortar: _respaldo, ...arte } = e.arte;
+            return [pos, { ...e, arte }];
+          }),
+        ),
       ),
-    })),
+    ),
   }));
 }
 
@@ -324,20 +328,21 @@ export function sinRecibidaDelCliente(partidas: readonly Partida[]): Partida[] {
 function sinProceso(partidas: readonly Partida[], conservarPuntada = false): Partida[] {
   return partidas.map((p) => ({
     ...p,
-    renglones: p.renglones.map((r) => ({
-      ...r,
-      elecciones: Object.fromEntries(
-        Object.entries(r.elecciones).map(([pos, e]) => {
-          if (!e.arte?.proceso) return [pos, e];
-          /* El proceso va entero (sus campos son obligatorios y el PDF y la
-           * ficha lo leen completo); la tabla `artes` guarda cada PNG una vez. */
-          if (conservarPuntada && e.arte.imagenAlNt === "bordar" && e.arte.proceso.conPuntada)
-            return [pos, e];
-          const { proceso: _fuera, ...arte } = e.arte;
-          return [pos, { ...e, arte }];
-        }),
+    renglones: p.renglones.map((r) =>
+      conTodosLosJuegos(r, (juego) =>
+        Object.fromEntries(
+          Object.entries(juego).map(([pos, e]) => {
+            if (!e.arte?.proceso) return [pos, e];
+            /* El proceso va entero (sus campos son obligatorios y el PDF y la
+             * ficha lo leen completo); la tabla `artes` guarda cada PNG una vez. */
+            if (conservarPuntada && e.arte.imagenAlNt === "bordar" && e.arte.proceso.conPuntada)
+              return [pos, e];
+            const { proceso: _fuera, ...arte } = e.arte;
+            return [pos, { ...e, arte }];
+          }),
+        ),
       ),
-    })),
+    ),
   }));
 }
 
