@@ -982,6 +982,10 @@
     {
       "fecha": "2026-12-09T19:30:00-06:00",
       "texto": "V10.1 · tres reportes de sucursal. (1) El pedido cae en PRUEBAS porque el ERP sigue con Usp_InsPedidoPv v4.6 (leído en vivo): falta que Sistemas instale la v4.8; la plataforma no cambió. (2) El hilo elegido para un logotipo nuevo ya viaja en la imagen al NT (antes viajaba el arte como se subió) y vale para ese logotipo en todas las prendas del pedido; falta comprobarlo con un pedido real. (3) Botón «Ventas acumuladas» en la tarjeta del cliente identificado: ventas por mes de los últimos 6 meses con el cálculo de spu_VentasRFC (lectura nueva del bridge, probada en vivo en sus cuatro casos) y los umbrales de fncClasifCli como referencia (35,000 MAYOREO, 50,000 DISTRIBUIDOR, sobre el total de 6 meses). Producción publicada; carpeta INSTALADORES V10.1."
+    },
+    {
+      "fecha": "2026-12-09T23:00:00-06:00",
+      "texto": "V10.2 · auditoría con pedidos reales (la v4.8 quedó instalada hoy y los pedidos ya caen en la sucursal de la cuenta). Dos auditorías de sólo lectura: 24 hallazgos corregidos, cada uno con su regla. Lo más grave: cant_tienda y la fecha de entrega se calculaban con la existencia de NORTE; ahora van con la sucursal de la sesión. Además: un pendiente de envío sólo lo manda quien lo levantó; la recodificación se deriva al armar; el bridge rechaza antes de cobrar un logotipo de otra sucursal, la sucursal sin serie de logotipos y el descontinuado sin existencia; reintento de imágenes y pedido dudoso resuelto por lectura; seis sucursales que no podían levantar; grupos de piezas sin candado viejo y tope de 12 renglones en el cierre. Batería: 281 módulos en verde, 1 rojo (calidad del recorte de fotos, 38.6 % contra meta de 99 %). Recorrido de los nueve comentarios 9 de 9 a 1536×730. Pendiente: la regresión completa de pantalla (unas 26 pruebas viejas fallan igual antes y después; sin clasificar), actualizar los bridges, y el folio compartido con el escritorio (lo decide Sistemas)."
     }
   ]
 }
