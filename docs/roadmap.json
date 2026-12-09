@@ -978,6 +978,10 @@
     {
       "fecha": "2026-12-09T13:00:00-06:00",
       "texto": "V10 · nueve comentarios de Diego: aviso de hilo contra el color de la prenda (sólo avisa); «Subir LOGOTIPO o TEXTO» y el texto pregunta dónde va (arriba/abajo del logotipo) con la previa animada; color exacto y tela del ERP en la tarjeta del catálogo (603 de 606); personalizar por grupos de piezas dentro de una talla (cada grupo en su partida al NT; falta probarlo con un pedido en PRUEBAS); buscador de hilos de texto con la regla del ERP, clave y nombre en cada color y «los que más usa este cliente» (lectura nueva del bridge); «Los colores pueden variar» al abrir la prenda; alarma de posición poco usada con doble confirmación; sólo 3 subposiciones resaltadas al soltar y «Más posiciones»; carrito en tabla ancha (9 prendas sin scroll a 1536×730). Recorrido en pantalla e2e/v110: 9 de 9."
+    },
+    {
+      "fecha": "2026-12-09T19:30:00-06:00",
+      "texto": "V10.1 · tres reportes de sucursal. (1) El pedido cae en PRUEBAS porque el ERP sigue con Usp_InsPedidoPv v4.6 (leído en vivo): falta que Sistemas instale la v4.8; la plataforma no cambió. (2) El hilo elegido para un logotipo nuevo ya viaja en la imagen al NT (antes viajaba el arte como se subió) y vale para ese logotipo en todas las prendas del pedido; falta comprobarlo con un pedido real. (3) Botón «Ventas acumuladas» en la tarjeta del cliente identificado: ventas por mes de los últimos 6 meses con el cálculo de spu_VentasRFC (lectura nueva del bridge, probada en vivo en sus cuatro casos) y los umbrales de fncClasifCli como referencia (35,000 MAYOREO, 50,000 DISTRIBUIDOR, sobre el total de 6 meses). Producción publicada; carpeta INSTALADORES V10.1."
     }
   ]
 }
