@@ -70,6 +70,7 @@ import {
   PedidoDelErp,
   PedidoEnLista,
   PrendaCompradaDelErp,
+  VentasAcumuladasDelCliente,
 } from "@/lib/erp/contrato-bridge";
 import { USUARIO_DEL_ERP } from "@/lib/erp/hardcodes";
 import {
@@ -81,6 +82,14 @@ import {
   SQL_PRENDAS_DEL_CLIENTE,
 } from "./historial";
 import { adaptarHilosDeTexto, SQL_HILOS_DE_TEXTO_DEL_CLIENTE } from "./hilos-de-texto-del-cliente";
+import {
+  ALCANCE_DE_LA_RAMA,
+  armarVentasAcumuladas,
+  leerClienteParaVentas,
+  ramaDeVentas,
+  SQL_RAMA_DE_VENTAS,
+  SQL_VENTAS_POR_RAMA,
+} from "./ventas-del-cliente";
 import { HiloDeTextoDelCliente } from "@/lib/erp/contrato-bridge";
 import { leerHojaRpt } from "./hoja-rpt-lectura";
 import { armarHojaRpt, HojaDelPedidoRpt } from "@/lib/erp/hoja-rpt";
@@ -1235,6 +1244,45 @@ export function crearServicio(op: Opciones) {
               timeoutMs: 15_000,
             }),
           );
+        },
+      );
+    },
+
+    /** 2026-12-09 · «Ventas acumuladas» (Diego): las ventas del cliente por
+     *  mes en los últimos 6 meses, como `spu_VentasRFC`. Dos SELECT de solo
+     *  lectura (rama y ventas); el RFC no sale. Nunca en snapshot. */
+    ventasAcumuladasDelCliente(claveCruda: string): Promise<Salida> {
+      const clave = claveCruda.trim().toUpperCase();
+      if (!clave || clave.length > 15)
+        return Promise.resolve(malo(new ErrorDeParametro("Clave de cliente inválida")));
+      return servir(
+        `cliente-ventas-acumuladas-${clave}`,
+        TTL.clientes,
+        false,
+        VentasAcumuladasDelCliente,
+        async () => {
+          const consultar = op.consultor ?? (await consultorCatalogo());
+          const cte = { nombre: "cte", tipo: "varchar", largo: 15, valor: clave } as const;
+          const cliente = leerClienteParaVentas(
+            await consultar({
+              nombre: "cliente_ventas_rama",
+              texto: SQL_RAMA_DE_VENTAS,
+              parametros: [cte],
+              timeoutMs: 15_000,
+            }),
+          );
+          if (!cliente) throw new Error("cliente_ventas_rama: el ERP no devolvió la fecha");
+          const rama = ramaDeVentas(cliente);
+          const filas = await consultar({
+            nombre: `cliente_ventas_${rama}`,
+            texto: SQL_VENTAS_POR_RAMA[rama],
+            parametros:
+              rama === "rfc"
+                ? [{ nombre: "rfc", tipo: "varchar", largo: 25, valor: cliente.rfc }]
+                : [cte],
+            timeoutMs: 15_000,
+          });
+          return armarVentasAcumuladas(filas, cliente.hoy, ALCANCE_DE_LA_RAMA[rama]);
         },
       );
     },

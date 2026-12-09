@@ -14,6 +14,7 @@ import { listaInicialDelCliente, listasDelCliente } from "@/lib/erp/listas-del-c
 import { useNivelAtras } from "@/lib/atras";
 import { useMarcarPaso } from "./navegacion";
 import { PrecargaDelCliente } from "./ComprasAnteriores";
+import { BotonVentasAcumuladas } from "./VentasAcumuladas";
 import { nombrePropio } from "@/lib/nombre-propio";
 import "./cliente-tela.css";
 
@@ -643,6 +644,7 @@ export function Paso1Cliente({
  *  no se pintan. */
 function TarjetaDelCliente({
   nombre,
+  clave,
   correo,
   telefono,
   enCamino,
@@ -710,6 +712,12 @@ function TarjetaDelCliente({
           </div>
         ))}
       </dl>
+      {/* 2026-12-09 (Diego): «Ventas acumuladas», sólo con cliente del ERP. */}
+      {clave.trim() !== "" && (
+        <div className="flex border-t border-[var(--tela-borde)] py-2 pl-7 pr-5">
+          <BotonVentasAcumuladas clave={clave} nombre={nombre} />
+        </div>
+      )}
     </article>
   );
 }

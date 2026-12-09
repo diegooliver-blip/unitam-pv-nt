@@ -11,6 +11,7 @@ import {
   PosicionesDelErp,
   PrendaCompradaDelErp,
   HiloDeTextoDelCliente,
+  VentasAcumuladasDelCliente,
   ProductoDelErp,
   TamanoLogoDelErp,
   TipoPrendaDeSku,
@@ -239,6 +240,21 @@ export const hilosDeTextoDelCliente = createServerFn({ method: "GET" })
       query: { meses: data.meses ?? 24, ...consultaConSucursal("pedidosDelCliente") },
       esquema: sobre(z.array(HiloDeTextoDelCliente)),
       timeoutMs: TIMEOUTS_MS.detalle,
+      nullSi404: true,
+    });
+  });
+
+/** 2026-12-09 · `GET /clientes/:clave/ventas-acumuladas` — las ventas del
+ *  cliente por mes en los últimos 6 meses (`spu_VentasRFC`). */
+export const ventasAcumuladasDelCliente = createServerFn({ method: "GET" })
+  .middleware([contextoDePlataforma])
+  .inputValidator(validarCon(EntradaHistorialDelCliente))
+  .handler(async ({ data }) => {
+    const { llamarApi, sobre, seg, TIMEOUTS_MS } = await api();
+    return llamarApi(`/clientes/${seg(data.clave)}/ventas-acumuladas`, {
+      query: consultaConSucursal("pedidosDelCliente"),
+      esquema: sobre(VentasAcumuladasDelCliente),
+      timeoutMs: TIMEOUTS_MS.catalogo,
       nullSi404: true,
     });
   });

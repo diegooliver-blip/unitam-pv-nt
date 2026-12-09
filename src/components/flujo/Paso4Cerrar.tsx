@@ -25,6 +25,9 @@ import { armarAltaDelLogotipo, entradaDesdeEleccion } from "@/lib/alta-nt/armar"
 import { notaDeReconstruccion } from "@/lib/vector/reconstruir-logotipo";
 import type { AltaDeLogotipoNT, ImagenDelAlta } from "@/lib/alta-nt/contrato";
 import { imagenParaElNTDesde } from "@/lib/alta-nt/imagen";
+import { arteConHilosListo } from "@/lib/arte-con-hilos";
+import type { MapaDeHilos } from "@/lib/hilos-mapa";
+import { huellaDelArteAlNt, mapaAlNtDe, pngAlNtConHilos } from "@/lib/imagen-al-nt";
 import { tecnicaDelCompilador } from "@/lib/tecnica-del-compilador";
 import { usePedido } from "@/lib/pedido-erp";
 import { partidasConBordado, serviciosDe, type Eleccion } from "@/lib/calculo";
@@ -74,8 +77,10 @@ import "./cierre/cierre-tela.css";
 const esperandoVector = (a: ArteParaDiseno): boolean =>
   a.estado === "preparando" || (a.estado === "sin-portal" && a.reconstruible);
 
-/** El JPG del alta es de un arte Y de la imagen elegida para el NT. */
-const claveDelJpg = (e: Eleccion): string => `${claveDeArte(e)}::${arteAlNtDe(e).imagen}`;
+/** El JPG del alta es de un arte, de la imagen elegida para el NT Y de los
+ *  hilos elegidos a mano (2026-12-09): cambiar un hilo rehace el JPG. */
+const claveDelJpg = (e: Eleccion, mapa: MapaDeHilos | null): string =>
+  `${claveDeArte(e)}::${huellaDelArteAlNt(e, mapa)}`;
 
 export function Paso4Cerrar({
   onAtras,
@@ -338,27 +343,34 @@ export function Paso4Cerrar({
        * siempre el recorte: la llave lleva la elección para que cambiarla
        * rehaga el JPG. */
       const png = arteAlNtDe(logotipo.eleccion).png;
-      const clave = claveDelJpg(logotipo.eleccion);
+      /* CON EL HILO ELEGIDO YA PINTADO (Diego, 2026-12-09): el JPG salía del
+       * arte sin recolorear aunque la pantalla enseñara el hilo nuevo. */
+      const mapa = mapaAlNtDe(logotipo.usos);
+      const clave = claveDelJpg(logotipo.eleccion, mapa);
       if (!png || jpgPedidos.current.has(clave)) continue;
       jpgPedidos.current.add(clave);
       /* DESDE EL VECTOR si pasó la compuerta de fidelidad; si no, de la foto
        * (`imagenParaElNTDesde` dice cuál en `fuenteDelJpg`). */
       const vec = arte.estado === "vector" ? arte.arte : null;
-      imagenParaElNTDesde({
-        png,
-        svg: vec?.vector.svg ?? null,
-        fidelidad: vec?.fidelidad ?? null,
-      }).then(
-        (img) => setJpgs((m) => ({ ...m, [clave]: { img } })),
-        (err: unknown) =>
-          setJpgs((m) => ({
-            ...m,
-            [clave]: {
-              img: null,
-              fallo: `No se pudo preparar el JPG del NT: ${err instanceof Error ? err.message : String(err)}`,
-            },
-          })),
-      );
+      pngAlNtConHilos(logotipo.eleccion, mapa, arteConHilosListo)
+        .then((pintado) =>
+          imagenParaElNTDesde({
+            png: pintado ?? png,
+            svg: vec?.vector.svg ?? null,
+            fidelidad: vec?.fidelidad ?? null,
+          }),
+        )
+        .then(
+          (img) => setJpgs((m) => ({ ...m, [clave]: { img } })),
+          (err: unknown) =>
+            setJpgs((m) => ({
+              ...m,
+              [clave]: {
+                img: null,
+                fallo: `No se pudo preparar el JPG del NT: ${err instanceof Error ? err.message : String(err)}`,
+              },
+            })),
+        );
     }
   }, [conArte]);
   const altasNT = useMemo<(AltaDeLogotipoNT | null | "catalogo")[]>(
@@ -367,7 +379,7 @@ export function Paso4Cerrar({
         if (arte.estado === "catalogo") return "catalogo";
         if (esperandoVector(arte)) return null;
         const png = arteAlNtDe(logotipo.eleccion).png;
-        const jpg = jpgs[claveDelJpg(logotipo.eleccion)];
+        const jpg = jpgs[claveDelJpg(logotipo.eleccion, mapaAlNtDe(logotipo.usos))];
         if (png && !jpg) return null;
         /* Si el arte lo reconstruyó un modelo de imagen, el NT lo recibe dicho
          * en `observacion`, antes de las notas de mostrador. */

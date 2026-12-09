@@ -1,7 +1,28 @@
 import { ELECCION_INICIAL, type ArteAjustado, type Eleccion, type Partida } from "@/lib/calculo";
-import { arteAlNtDe, MOTIVO_SIN_PUNTADA } from "@/lib/imagen-al-nt";
+import { readFileSync } from "node:fs";
+import {
+  arteAlNtDe,
+  huellaDelArteAlNt,
+  mapaAlNtDe,
+  MOTIVO_SIN_PUNTADA,
+  pngAlNtConHilos,
+} from "@/lib/imagen-al-nt";
+import { CATALOGO_PARA_EMPAREJAR, cveColorDelErp } from "@/lib/catalogo-hilos";
+import { asignarHilo, type MapaDeHilos } from "@/lib/hilos-mapa";
+import { recolorearPixeles } from "@/lib/hilo-por-prenda";
+import { leerRgb } from "@/lib/logo-compilador";
+import { seccionLogotipos } from "@/lib/erp/pedido-pv/logotipos";
 import { cambioLoQueSeVio, huellaDeBordado } from "@/lib/evidencia-preview";
-import { altasDeLasPartidas, planDelEnvio } from "@/lib/erp/plan-json";
+import {
+  altasDeLasPartidas,
+  llaveDelLogoNuevo as llaveDelLogoNuevoDelPlan,
+  planDelEnvio,
+} from "@/lib/erp/plan-json";
+import {
+  conMapaEnElLogotipo,
+  esElMismoLogoNuevo,
+  llaveDelLogoNuevo,
+} from "@/lib/personalizacion/escribir-en-el-logotipo";
 import { armarSecciones, MARCA_AL_NT } from "@/lib/pdf/secciones";
 import { armarPedidoJson } from "@/lib/pdf/pedido-json";
 import { PEDIDO_DE_EJEMPLO } from "@/lib/pdf/ejemplo";
@@ -146,6 +167,249 @@ comprobar(
     ref.en.includes("Se envía al NT (Así se va a bordar)") &&
     /^[0-9a-f]{64}$/.test(ref.sha256),
   JSON.stringify(ref),
+);
+
+/* 5 · LO QUE VIAJA AL NT LLEVA EL HILO QUE SE ELIGIÓ EN PANTALLA (Diego,
+ * 2026-12-09: «sí se generó la imagen con el color de hilo nuevo, pero no lo
+ * mandó con ese color hacia el NT»). El JPG salía de `arteAlNtDe(e).png` sin
+ * pasar por el recoloreado de la pantalla. Se fija: (a) el PNG del que sale el
+ * JPG es el recoloreado; (b) cambiar el hilo rehace el JPG; (c) el recoloreado
+ * pinta de verdad el RGB del hilo; (d) `pvcatlogohil` lleva el hilo nuevo;
+ * (e) el cierre está cableado a esa fuente. */
+const hiloNuevo = CATALOGO_PARA_EMPAREJAR.find((h) => cveColorDelErp(h.clave) && leerRgb(h.rgb))!;
+const hiloViejo = CATALOGO_PARA_EMPAREJAR.find(
+  (h) => h.clave !== hiloNuevo.clave && cveColorDelErp(h.clave) && leerRgb(h.rgb),
+)!;
+const rgbViejo = leerRgb(hiloViejo.rgb)!;
+const rgbNuevo = leerRgb(hiloNuevo.rgb)!;
+const mapaSugerido: MapaDeHilos = {
+  areas: [
+    {
+      id: "area-1",
+      color: rgbViejo,
+      poblacion: 1,
+      hiloClave: hiloViejo.clave,
+      hiloNombre: hiloViejo.nombre,
+      hiloRgb: hiloViejo.rgb,
+      origen: "sugerido",
+      confianza: "alta",
+      deltaE: 0,
+    },
+  ],
+  confirmado: true,
+  catalogoDemo: false,
+};
+const mapaElegido = asignarHilo(mapaSugerido, "area-1", hiloNuevo);
+const PNG_PINTADO = "data:image/png;base64,PINTADO";
+const llamadas: { png: string; mapa: MapaDeHilos }[] = [];
+const recolorear = async (png: string, mapa: MapaDeHilos) => {
+  llamadas.push({ png, mapa });
+  return PNG_PINTADO;
+};
+
+comprobar(
+  "sin hilo elegido a mano, el arte viaja tal cual y no se recolorea",
+  (await pngAlNtConHilos(base, mapaSugerido, recolorear)) === PNG_A && llamadas.length === 0,
+);
+comprobar(
+  "con hilo elegido, el PNG del JPG es el recoloreado de la pantalla",
+  (await pngAlNtConHilos(base, mapaElegido, recolorear)) === PNG_PINTADO &&
+    llamadas.length === 1 &&
+    llamadas[0]!.png === PNG_A &&
+    llamadas[0]!.mapa === mapaElegido,
+);
+comprobar(
+  "«Así se va a bordar» también viaja con el hilo elegido",
+  (await pngAlNtConHilos(bordar, mapaElegido, recolorear)) === PNG_PINTADO &&
+    llamadas[1]?.png === PNG_B,
+);
+comprobar(
+  "si el recoloreado falla, viaja el arte como estaba (nunca sin imagen)",
+  (await pngAlNtConHilos(base, mapaElegido, async () => {
+    throw new Error("lienzo");
+  })) === PNG_A,
+);
+comprobar(
+  "cambiar el hilo cambia la llave del JPG (se rehace)",
+  huellaDelArteAlNt(base, mapaSugerido) !== huellaDelArteAlNt(base, mapaElegido) &&
+    huellaDelArteAlNt(base, null) === huellaDelArteAlNt(base, mapaSugerido),
+);
+comprobar(
+  "el mapa que viaja es el del primer uso que lo traiga",
+  mapaAlNtDe([{ eleccion: {} }, { eleccion: { mapaHilos: mapaElegido } }]) === mapaElegido &&
+    mapaAlNtDe([{ eleccion: {} }]) === null,
+);
+/* El recoloreado real, sobre dos píxeles del color del área. */
+const px = new Uint8ClampedArray([
+  rgbViejo.r,
+  rgbViejo.g,
+  rgbViejo.b,
+  255,
+  rgbViejo.r,
+  rgbViejo.g,
+  rgbViejo.b,
+  255,
+]);
+const tocados = recolorearPixeles(px, mapaElegido.areas, mapaElegido, null);
+comprobar(
+  "el recoloreado deja los píxeles con el RGB del hilo elegido",
+  tocados === 2 && px[0] === rgbNuevo.r && px[1] === rgbNuevo.g && px[2] === rgbNuevo.b,
+  `${px[0]},${px[1]},${px[2]} vs ${rgbNuevo.r},${rgbNuevo.g},${rgbNuevo.b}`,
+);
+/* Los hilos del alta: el plan manda el elegido, no el que se sugirió. */
+const conHilo: Partida[] = partidas.map((p) => ({
+  ...p,
+  renglones: p.renglones.map((r) => ({
+    ...r,
+    elecciones: Object.fromEntries(
+      Object.entries(r.elecciones).map(([k, e]) => [
+        k,
+        e.arteDelCliente ? { ...e, mapaHilos: mapaElegido } : e,
+      ]),
+    ),
+  })),
+}));
+const altaConHilo = altasDeLasPartidas(encabezado, conHilo, () => "Bordado" as never)[0];
+const clavesDelAlta = altaConHilo?.entrada?.hilos.map((h) => h.clave) ?? [];
+comprobar(
+  "el alta lleva el hilo elegido y no el sugerido",
+  clavesDelAlta.includes(hiloNuevo.clave) && !clavesDelAlta.includes(hiloViejo.clave),
+  clavesDelAlta.join(","),
+);
+const pvConHilo = seccionLogotipos({
+  registro: { solicitud: { cliente: { clave: "C1" } } },
+  altas: altaConHilo?.entrada ? [altaConHilo.entrada] : [],
+} as never).datos.pvcatlogotipos[0];
+comprobar(
+  "pvcatlogohil lleva el cve_color del hilo elegido",
+  pvConHilo?.pvcatlogohil.length === 1 &&
+    pvConHilo.pvcatlogohil[0]!.cve_color === cveColorDelErp(hiloNuevo.clave),
+  JSON.stringify(pvConHilo?.pvcatlogohil),
+);
+/* El cableado: el JPG del cierre y su llave salen de esta fuente. */
+const cierre = readFileSync(
+  new URL("../../src/components/flujo/Paso4Cerrar.tsx", import.meta.url),
+  "utf8",
+);
+comprobar(
+  "el cierre arma el JPG con pngAlNtConHilos y el recoloreado de la pantalla",
+  /pngAlNtConHilos\(logotipo\.eleccion, mapa, arteConHilosListo\)/.test(cierre) &&
+    /huellaDelArteAlNt\(e, mapa\)/.test(cierre),
+);
+
+/* 6 · EL HILO ELEGIDO VALE PARA ESE LOGOTIPO EN TODO EL PEDIDO (2026-12-09).
+ * El mismo logotipo nuevo en dos prendas y en un grupo de piezas apartado; el
+ * hilo se cambia en el estudio de la SEGUNDA prenda. Guardado sólo ahí (como
+ * hacía el estudio), el alta toma el mapa del primer uso: viajan los hilos de
+ * antes. Con `conMapaEnElLogotipo` todos los usos de ESE logotipo lo llevan y
+ * nada más se toca. */
+const usoNuevo: Eleccion = { ...base, mapaHilos: mapaSugerido };
+const otroTamano: Eleccion = { ...usoNuevo, tamano: "chico" };
+const otroArte: Eleccion = { ...usoNuevo, logoNombre: PNG_B };
+const deCatalogo: Eleccion = {
+  ...ELECCION_INICIAL,
+  logo: "L000123",
+  logoNombre: "Logo de catálogo",
+  tipo: "Bordado",
+  tamano: "mediano",
+  mapaHilos: mapaSugerido,
+};
+const unTexto: Eleccion = {
+  ...ELECCION_INICIAL,
+  modo: "texto",
+  texto: { ...ELECCION_INICIAL.texto, texto: "CHEF MARIO" },
+};
+const renglon = (sku: string, elecciones: Record<string, Eleccion>, extra: object = {}) => ({
+  ...partidas[0]!.renglones[0]!,
+  sku,
+  cantidad: 4,
+  elecciones,
+  ...extra,
+});
+const dosPrendas: Partida[] = [
+  {
+    ...partidas[0]!,
+    id: "a",
+    renglones: [renglon("A32", { "0101PI": usoNuevo, "0102PD": otroTamano, "0201ES": unTexto })],
+  },
+  {
+    ...partidas[0]!,
+    id: "b",
+    renglones: [
+      renglon(
+        "B32",
+        { "0101PI": usoNuevo, "0102PD": deCatalogo, "0201ES": otroArte },
+        { grupos: [{ id: "g2", cantidad: 1, elecciones: { "0101PI": usoNuevo } }] },
+      ),
+    ],
+  },
+] as Partida[];
+const hilosQueViajan = (ps: Partida[]) =>
+  altasDeLasPartidas(encabezado, ps, () => "Bordado" as never)
+    .find((a) => a.entrada?.llaveDeLogo && a.entrada.anchoCm === 8 && a.imagenAlNt)
+    ?.entrada?.hilos.map((h) => h.clave) ?? [];
+/* Como guardaba el estudio: sólo el juego activo de la prenda abierta. */
+const soloEnLaSegunda = dosPrendas.map((p) =>
+  p.id === "b"
+    ? {
+        ...p,
+        renglones: p.renglones.map((r) => ({
+          ...r,
+          elecciones: {
+            ...r.elecciones,
+            "0101PI": { ...r.elecciones["0101PI"]!, mapaHilos: mapaElegido },
+          },
+        })),
+      }
+    : p,
+);
+comprobar(
+  "el defecto: guardado sólo en la segunda prenda, al NT viajan los hilos de antes",
+  hilosQueViajan(soloEnLaSegunda).join() === hiloViejo.clave,
+  hilosQueViajan(soloEnLaSegunda).join(),
+);
+const enTodo = conMapaEnElLogotipo(soloEnLaSegunda, usoNuevo, mapaElegido);
+comprobar(
+  "con el hilo en todo el logotipo, al NT viaja el hilo elegido",
+  hilosQueViajan(enTodo).join() === hiloNuevo.clave,
+  hilosQueViajan(enTodo).join(),
+);
+const [pa, pb] = [enTodo[0]!.renglones[0]!, enTodo[1]!.renglones[0]!];
+comprobar(
+  "lo llevan la otra prenda, la abierta y el grupo de piezas apartado",
+  pa.elecciones["0101PI"]!.mapaHilos === mapaElegido &&
+    pb.elecciones["0101PI"]!.mapaHilos === mapaElegido &&
+    pb.grupos?.[0]?.elecciones["0101PI"]?.mapaHilos === mapaElegido,
+);
+comprobar(
+  "la imagen sale con ese mismo mapa (previa, hilos y JPG coinciden)",
+  mapaAlNtDe([{ eleccion: pa.elecciones["0101PI"]! }, { eleccion: pb.elecciones["0101PI"]! }]) ===
+    mapaElegido,
+);
+comprobar(
+  "no toca otro tamaño del mismo arte, otro arte, un logotipo del catálogo ni un texto",
+  pa.elecciones["0102PD"] === otroTamano &&
+    pa.elecciones["0201ES"] === unTexto &&
+    pb.elecciones["0102PD"] === deCatalogo &&
+    pb.elecciones["0201ES"] === otroArte,
+);
+comprobar(
+  "un logotipo del catálogo o un texto de referencia no propaga nada",
+  conMapaEnElLogotipo(dosPrendas, deCatalogo, mapaElegido) === dosPrendas &&
+    conMapaEnElLogotipo(dosPrendas, unTexto, mapaElegido) === dosPrendas,
+);
+comprobar(
+  "la identidad es la del plan (una sola definición)",
+  esElMismoLogoNuevo(usoNuevo)({ ...usoNuevo, descripcion: "OTRO NOMBRE" }) &&
+    llaveDelLogoNuevoDelPlan === llaveDelLogoNuevo,
+);
+const estudio = readFileSync(
+  new URL("../../src/components/flujo/paso3/Logo.tsx", import.meta.url),
+  "utf8",
+);
+comprobar(
+  "el estudio de hilos guarda el mapa en todo el logotipo",
+  /parcharLogotipo\(esElMismoLogoNuevo\(el\), parcheDeMapa\(m\)\)/.test(estudio),
 );
 
 if (fallas > 0) {

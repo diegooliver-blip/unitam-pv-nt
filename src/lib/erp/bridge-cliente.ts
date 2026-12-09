@@ -21,6 +21,7 @@ import {
   PedidoEnLista,
   PrendaCompradaDelErp,
   HiloDeTextoDelCliente,
+  VentasAcumuladasDelCliente,
   respuesta,
 } from "@/lib/erp/contrato-bridge";
 import { fuenteDeServerFns, type FuenteDelErp, type RecursoDelErp } from "@/lib/erp/fuente-del-erp";
@@ -186,6 +187,8 @@ export const TIMEOUT_POR_RECURSO_MS: Record<RecursoDelErp, number> = {
   historialDelCliente: DETALLE,
   prendasDelCliente: DETALLE,
   hilosDeTextoDelCliente: DETALLE,
+  /* Dos SELECT sobre pvventas (rama y ventas por mes). */
+  ventasAcumuladasDelCliente: CATALOGO,
   pedido: DETALLE,
   /* Siete SELECT en paralelo (~1,2 s medido en PRUEBAS). */
   hojaDelPedido: CATALOGO,
@@ -309,6 +312,9 @@ const RECURSOS_OPCIONALES: ReadonlySet<RecursoDelErp> = new Set([
   "prendasDelCliente",
   /* 2026-12-09 · un bridge sin la ruta (404) sólo deja la fila sin mostrar. */
   "hilosDeTextoDelCliente",
+  /* 2026-12-09 · «Ventas acumuladas»: la hoja dice «No se pudo consultar el
+   * ERP» y ofrece reintentar; un bridge sin la ruta no tumba la pastilla. */
+  "ventasAcumuladasDelCliente",
 ]);
 
 /** `/erp/clientes` y `/erp/cliente/:clave` nunca se copian a la tablet. El
@@ -639,6 +645,14 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
         z.array(HiloDeTextoDelCliente),
         "hilosDeTextoDelCliente",
         { clave: clave.trim(), meses },
+      ),
+    /** 2026-12-09 · «Ventas acumuladas»: las ventas del cliente por mes, 6 meses. */
+    ventasAcumuladasDelCliente: (clave: string) =>
+      pedir(
+        `/erp/cliente/${encodeURIComponent(clave.trim())}/ventas-acumuladas`,
+        VentasAcumuladasDelCliente,
+        "ventasAcumuladasDelCliente",
+        { clave: clave.trim() },
       ),
     /** v45 · El detalle de una compra para «Comprar otra vez». */
     pedido: (serie: string, folio: string) =>
@@ -1307,6 +1321,21 @@ export function useHilosDeTextoDelCliente(cliente: string | null): HiloDeTextoDe
   return llave && estado?.llave === llave ? estado.datos : SIN_HILOS_DE_TEXTO;
 }
 const SIN_HILOS_DE_TEXTO: HiloDeTextoDelCliente[] = [];
+
+/** 2026-12-09 · «Ventas acumuladas» (Diego): las ventas del cliente por mes en
+ *  los últimos 6 meses. Se pide SÓLO al abrir la hoja (`null` = no consultar).
+ *  `datos` null con `cargando` false = el ERP no contestó: la hoja lo dice y
+ *  ofrece `reintentar` (una vuelta nueva es otra llave, como el historial). */
+export function useVentasAcumuladasDelCliente(cliente: string | null) {
+  const c = (cliente ?? "").trim().toUpperCase();
+  const [vuelta, setVuelta] = useState(0);
+  const base = c ? `cliente-ventas-acumuladas:${c}` : null;
+  const r = useConsulta(base && vuelta ? `${base}#${vuelta}` : base, () =>
+    bridge.ventasAcumuladasDelCliente(c),
+  );
+  const reintentar = useCallback(() => setVuelta((v) => v + 1), []);
+  return { ...r, reintentar };
+}
 
 /** Las claves de tamaño que el ERP acepta; `null` = no consultar. */
 export function useTamanoLogoDelErp(c: ConsultaDeTamanoLogo | null) {

@@ -7,6 +7,8 @@ import {
 } from "@/lib/alta-nt/armar";
 import type { ImagenDelAlta } from "@/lib/alta-nt/contrato";
 import { imagenParaElNTDesde } from "@/lib/alta-nt/imagen";
+import { arteConHilosListo } from "@/lib/arte-con-hilos";
+import { huellaDeCambios } from "@/lib/hilo-por-prenda";
 import type { Fidelidad } from "@/lib/arte-vectorial";
 import { simularAlta, fueRechazado, veredicto, type BaseSimulada } from "@/lib/nt-simulacro";
 import { TECNICAS } from "@/lib/tecnica-del-compilador";
@@ -82,23 +84,28 @@ export function EnvioAlSistema({
    * que usa el cierre del pedido (`alta-nt/imagen.ts`). */
   const png = arte ?? r.lista?.png ?? null;
   const [imagen, setImagen] = useState<{ de: string; img: ImagenDelAlta | null; fallo?: string }>();
-  const de = `${png ?? ""}|${svg ?? ""}|${fidelidad?.veredicto ?? ""}`;
+  /* Con el hilo elegido a mano ya pintado, como en el cierre (2026-12-09). */
+  const hilos = huellaDeCambios(mapaHilos);
+  const de = `${png ?? ""}|${svg ?? ""}|${fidelidad?.veredicto ?? ""}|${hilos}`;
   useEffect(() => {
     if (!png) return;
     let vigente = true;
-    imagenParaElNTDesde({ png, svg, fidelidad }).then(
-      (img) => vigente && setImagen({ de, img }),
-      (err: unknown) =>
-        vigente &&
-        setImagen({
-          de,
-          img: null,
-          fallo: `No se pudo preparar el JPG: ${err instanceof Error ? err.message : String(err)}`,
-        }),
-    );
+    (hilos && mapaHilos ? arteConHilosListo(png, mapaHilos) : Promise.resolve(null))
+      .then((pintado) => imagenParaElNTDesde({ png: pintado ?? png, svg, fidelidad }))
+      .then(
+        (img) => vigente && setImagen({ de, img }),
+        (err: unknown) =>
+          vigente &&
+          setImagen({
+            de,
+            img: null,
+            fallo: `No se pudo preparar el JPG: ${err instanceof Error ? err.message : String(err)}`,
+          }),
+      );
     return () => {
       vigente = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- el mapa entra por su huella (`de`)
   }, [png, svg, fidelidad, de]);
   const suImagen = imagen?.de === de ? imagen : undefined;
 

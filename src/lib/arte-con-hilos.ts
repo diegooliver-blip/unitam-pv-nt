@@ -5,8 +5,9 @@ import { huellaDeCambios, recolorearPixeles } from "@/lib/hilo-por-prenda";
 
 /* LA IMAGEN DEL BORDADO CON LOS HILOS QUE SE ESCOGIERON EN LA HOJA.
  *
- * Sólo visual: el arte que viaja al NT no cambia (va el original y su mapa de
- * hilos). Se recolorea en un lienzo y se guarda en caché por arte + cambios;
+ * Desde el 2026-12-09 es también la imagen que viaja al NT: el JPG del alta
+ * sale de este mismo recoloreado (`arteConHilosListo`), junto con su mapa de
+ * hilos. Se recolorea en un lienzo y se guarda en caché por arte + cambios;
  * mientras se calcula se enseña el arte tal cual. Un arte que el lienzo no
  * puede leer (otro origen sin CORS) se queda como está: no se inventa. */
 
@@ -60,6 +61,21 @@ export function arteConHilos(
       });
   }
   return src;
+}
+
+/** LO MISMO, ESPERANDO EL RESULTADO: es el arte del que sale el JPG del NT
+ *  (`pngAlNtConHilos`, `imagen-al-nt.ts`). `null` si no hay cambios que pintar
+ *  o el lienzo no pudo leer el arte. Comparte la caché con la pantalla: lo que
+ *  viaja es lo que se vio. */
+export async function arteConHilosListo(src: string, mapa: MapaDeHilos): Promise<string | null> {
+  const huella = huellaDeCambios(mapa);
+  if (!huella || typeof document === "undefined") return null;
+  const llave = `${huella}\u0000${src}`;
+  if (cache.has(llave)) return cache.get(llave) ?? null;
+  const r = await recolorear(src, mapa).catch(() => null);
+  cache.set(llave, r);
+  avisar();
+  return r;
 }
 
 /** Re-pinta el componente cuando termina un recoloreado. */

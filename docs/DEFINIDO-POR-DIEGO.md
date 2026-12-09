@@ -3572,3 +3572,41 @@ construir la carpeta V10 con todo ya actualizado, integrando el nuevo inicio de 
   «editable en todo momento» del 2026-10-05; las piezas por talla siguen siempre a la mano); los avisos nunca se
   pliegan. Movimiento sólo con transform/opacity, apagado con movimiento reducido. `CarritoHoja.tsx`,
   `carrito-tabla.css`.
+
+## 2026-12-09 · El hilo elegido viaja en la imagen al NT
+
+- **Orden de Diego (reporte de sucursal):** «sí se generó la imagen correctamente con el color de hilo nuevo PERO no
+  lo mandó correctamente con ese nuevo color hacia el NT».
+- **El JPG del alta sale del arte recoloreado.** La imagen que recibe el NT es la misma que se ve en pantalla: el
+  arte elegido («Así lo dejamos» o «Así se va a bordar») con los hilos elegidos a mano ya pintados. Cambiar un hilo
+  rehace el JPG. Un hilo sugerido por el sistema o sin RGB en el catálogo no recolorea, igual que en la previa
+  (2026-11-16). Sustituye «sólo visual: el arte que viaja al NT no cambia». `pngAlNtConHilos` / `huellaDelArteAlNt`
+  (`src/lib/imagen-al-nt.ts`), `arteConHilosListo` (`src/lib/arte-con-hilos.ts`), `Paso4Cerrar.tsx`; también en
+  `/logotipo` (`EnvioAlSistema.tsx`).
+- **El hilo elegido en el estudio vale para ese logotipo en todo el pedido.** Un logotipo nuevo es UNA clave en el NT
+  con UNA imagen y UN juego de hilos: al cambiar un hilo en el estudio de hilos, el mapa queda en todos los usos de
+  ese mismo logotipo (mismo arte, tamaño y técnica: la identidad del plan), en todas las prendas, tallas y grupos de
+  piezas. No toca otros logotipos, logotipos del catálogo ni textos. `conMapaEnElLogotipo` / `esElMismoLogoNuevo`
+  (`src/lib/personalizacion/escribir-en-el-logotipo.ts`), `paso3/Logo.tsx`. Eval `reglas-imagen-al-nt` (secciones 5 y 6).
+
+## 2026-12-09 · Ventas acumuladas del cliente
+
+- **Orden de Diego:** «Cuando se identifica al cliente, agreguemos un botón para VENTAS ACUMULADAS: muestra el
+  registro de las ventas acumuladas POR MES de ese cliente, en los últimos 6 MESES nada más. Con esto ellas definen si
+  se le puede dar a ESE cliente precio de MAYOREO o DISTRIBUIDOR, con base en esas ventas acumuladas.»
+- **Botón «Ventas acumuladas» en la tarjeta «Cliente identificado»** (Paso 1), sólo con cliente del ERP (con clave).
+  Es lo único que se añade a la tarjeta: nombre, correo y teléfono siguen igual. Abre una hoja con la tabla Mes ·
+  Ventas · Monto del mes · Acumulado, del mes más reciente al más viejo, y el total. La consulta sale al abrir la
+  hoja. `VentasAcumuladas.tsx`, `Paso1Cliente.tsx`.
+- **La cifra es la del ERP («Ventas de 6 meses», `spu_VentasRFC`, definición viva 2026-12-09), en sólo lectura:**
+  subtotales SIN IVA de `pvventas`, facturas menos notas de crédito, todas las sucursales, desde hoy menos 6 meses
+  (el mes más viejo sale parcial y se dice). La suma es del grupo (cliente padre e hijos), de todo el RFC, o sólo de
+  esa clave si el RFC es genérico; la hoja dice cuál. El RFC no sale del bridge. Un cliente sin RFC en GP suma sólo
+  su clave (el SP sumaría a todos los sin RFC). `bridge/ventas-del-cliente.ts`, ruta
+  `/erp/cliente/:clave/ventas-acumuladas` (**bridge nuevo**), `/clientes/:clave/ventas-acumuladas` en la API v1.
+- **Los umbrales son sólo informativos.** La hoja cita la regla de `fncClasifCli` (definición viva 2026-12-09):
+  MAYOREO desde $35,000 y DISTRIBUIDOR desde $50,000 acumulados en 6 meses, contando el pedido en curso, y dice
+  cuánto le falta al cliente para cada uno o «ya lo alcanza». No cambia la prioridad, las listas ni un precio: la
+  decisión es de la colaboradora y el candado sigue siendo el del ERP al guardar.
+  `src/lib/erp/ventas-acumuladas.ts`. Sin respuesta del ERP la hoja lo dice y ofrece reintentar; nunca una cifra de
+  relleno. Eval `reglas-ventas-acumuladas`.

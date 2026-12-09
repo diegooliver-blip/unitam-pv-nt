@@ -25,6 +25,7 @@ import type { EntregaEnVivo } from "@/lib/entrega/en-vivo";
 import type { JsonPedidoPv, TipoDePendiente } from "@/lib/erp/pedido-pv/tipos";
 import { bordadosDeRenglon, type Eleccion, type Encabezado, type Partida } from "@/lib/calculo";
 import { renglonesPorGrupo } from "@/lib/personalizacion/grupos-de-piezas";
+import { esLogoNuevo, llaveDelLogoNuevo } from "@/lib/personalizacion/escribir-en-el-logotipo";
 import type { TipoLogotipo } from "@/lib/logo-compilador";
 import { arteAlNtDe } from "@/lib/imagen-al-nt";
 import { pasoDeImagen, type PasoDeImagen } from "@/lib/alta-nt/imagen-al-servicio";
@@ -148,9 +149,7 @@ export type EntradaDelPlan = {
  *  `tecnica` es `tecnicaDelCompilador` (vive en un componente). */
 /** La llave con la que el plan junta un logotipo nuevo: el MISMO arte, tamaño
  *  y técnica en varias tallas o prendas es UNA sola alta. */
-export const llaveDelLogoNuevo = (e: Eleccion) => `${e.logoNombre}::${e.tamano}::${e.tipo}`;
-
-export const esLogoNuevo = (e: Eleccion) => Boolean(e.arteDelCliente) && e.modo === "imagen";
+export { esLogoNuevo, llaveDelLogoNuevo };
 
 export type LogoNuevoDelPedido = { llave: string; partida: Partida; eleccion: Eleccion };
 

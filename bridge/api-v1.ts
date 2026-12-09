@@ -204,6 +204,12 @@ function alias(servicio: Servicio, op: OpcionesApiV1): Ruta[] {
       manejar: (c) => d(servicio.hilosDeTextoDelCliente(c.params["clave"] ?? "", q(c))),
     },
     {
+      plantilla: "/clientes/:clave/ventas-acumuladas",
+      scope: "clientes:historial",
+      ttlMs: 0,
+      manejar: (c) => d(servicio.ventasAcumuladasDelCliente(c.params["clave"] ?? "")),
+    },
+    {
       plantilla: "/pedidos/:serie/:folio",
       scope: "clientes:historial",
       ttlMs: 0,

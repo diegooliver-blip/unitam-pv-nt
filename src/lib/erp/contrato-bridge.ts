@@ -465,6 +465,36 @@ export const HiloDeTextoDelCliente = z.object({
 });
 export type HiloDeTextoDelCliente = z.infer<typeof HiloDeTextoDelCliente>;
 
+/** 2026-12-09 · «Ventas acumuladas» (Diego).
+ *  `GET /clientes/:clave/ventas-acumuladas`: lo que el ERP enseña en «Ventas
+ *  de 6 meses» (`spu_VentasRFC`): subtotales SIN IVA de `pvventas`, facturas
+ *  menos notas de crédito, todas las sucursales, por mes. Sin RFC. */
+export const VentasAcumuladasDelCliente = z.object({
+  /** De quién es la suma: su grupo (cliente padre e hijos), sólo esta clave
+   *  (RFC genérico) o todos los clientes con su mismo RFC. */
+  alcance: z.enum(["grupo", "cliente", "rfc"]),
+  /** Todos los meses de la ventana, del más reciente al más viejo. */
+  meses: z.array(
+    z.object({
+      anio: z.number().int(),
+      mes: z.number().int().min(1).max(12),
+      monto: z.number(),
+      /** Facturas menos notas de crédito (cuenta de documentos). */
+      ventas: z.number().int(),
+      /** Corrido en orden cronológico, hasta este mes. */
+      acumulado: z.number(),
+      /** El mes más viejo, cuando la ventana no lo cubre entero. */
+      parcial: z.boolean(),
+    }),
+  ),
+  total: z.number(),
+  /** Inicio de la ventana (AAAA-MM-DD): la fecha del ERP menos 6 meses. */
+  desde: z.string(),
+  /** La fecha del ERP al consultar (AAAA-MM-DD). */
+  al: z.string(),
+});
+export type VentasAcumuladasDelCliente = z.infer<typeof VentasAcumuladasDelCliente>;
+
 export const LogoDePartidaDelErp = z.object({
   /** `pvPedKitLog.logo` (LN…): la clave del logotipo en `pvCatLogotipos`. */
   logo: z.string(),

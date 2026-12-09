@@ -63,6 +63,7 @@ import { clavePosicion } from "@/lib/ajuste-logo";
 import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
 import type { ArteVectorial, DecisionDeFondo } from "@/lib/arte-vectorial";
 import type { ArteAjustado } from "@/lib/calculo";
+import { esElMismoLogoNuevo, parcheDeMapa } from "@/lib/personalizacion/escribir-en-el-logotipo";
 import type { EleccionDelOriginal, Recodificar } from "@/lib/erp/recodificacion";
 import { edicionDelLogo } from "@/lib/erp/recodificacion-por-cambio";
 import type { ArteHD } from "@/lib/logo-hd";
@@ -254,7 +255,8 @@ export function Logo({
 }) {
   /* La sucursal decide la tasa de IVA, y la tasa decide lo que se le dice al
    * cliente que cuesta la digitalización. 16 % nacional, 8 % en frontera. */
-  const { encabezado, partidas, quitarArteDelPedido, sustituirArteEnElPedido } = usePedido();
+  const { encabezado, partidas, quitarArteDelPedido, sustituirArteEnElPedido, parcharLogotipo } =
+    usePedido();
   const sucursalDelPedido = encabezado.sucursal;
   /* La lista del pedido, no una constante: el estudio cotizaba siempre en
    * MENUDEO y enseñaba el monto sin decir de cuál de las cuatro listas reales
@@ -2070,7 +2072,13 @@ export function Logo({
                 tipoLogotipo: null,
                 descripcionTela: PRENDAS.find((p) => p.sku === sku)?.material || null,
               }}
-              onMapa={setMapaLeido}
+              /* Y EN TODO EL PEDIDO (Diego, 2026-12-09): un logotipo nuevo es
+               * UNA clave en el NT con un juego de hilos; el hilo elegido aquí
+               * vale en todas sus prendas, tallas y grupos de piezas. */
+              onMapa={(m) => {
+                setMapaLeido(m);
+                parcharLogotipo(esElMismoLogoNuevo(el), parcheDeMapa(m));
+              }}
               /* El resumen de la ficha dice «N colores · ancho × alto cm». */
               medidaCm={
                 el.arte?.anchoCm != null && el.arte?.altoCm != null

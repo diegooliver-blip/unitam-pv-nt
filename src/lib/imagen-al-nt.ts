@@ -1,4 +1,6 @@
 import type { Eleccion } from "@/lib/calculo";
+import { huellaDeCambios } from "@/lib/hilo-por-prenda";
+import type { MapaDeHilos } from "@/lib/hilos-mapa";
 import { esArteIncrustado } from "@/lib/logos-norte-url";
 
 /* LA IMAGEN QUE VIAJA AL NT, UNA SOLA FUENTE (Diego, 2026-10-07).
@@ -28,6 +30,46 @@ export type ArteAlNt = {
 
 export const MOTIVO_SIN_PUNTADA =
   "Se eligió «Así se va a bordar», pero el pedido ya no guarda la vista con puntada (por ejemplo, se retomó de un borrador): se manda «Así lo dejamos».";
+
+/* EL HILO ELEGIDO TAMBIÉN VIAJA EN LA IMAGEN (Diego, 2026-12-09: «sí se generó
+ * la imagen con el color de hilo nuevo, pero no lo mandó con ese color hacia el
+ * NT»). Desde el 2026-11-16 la pantalla pinta el hilo que una persona eligió
+ * (`arteConHilos`), pero el JPG del alta se sacaba del PNG sin recolorear: el
+ * NT recibía los hilos nuevos en `pvcatlogohil` y la imagen con los colores de
+ * antes. Ahora el PNG del que sale el JPG pasa por el MISMO recoloreado de la
+ * pantalla. Sin hilo elegido a mano (o sin RGB en el catálogo) viaja tal cual. */
+
+/** El mapa de hilos del logotipo: el del primer uso que lo traiga, igual que
+ *  el plan (`logosNuevosDelPedido`) y la ficha. */
+export function mapaAlNtDe(
+  usos: readonly { eleccion: Pick<Eleccion, "mapaHilos"> }[],
+): MapaDeHilos | null {
+  return usos.map((u) => u.eleccion.mapaHilos).find(Boolean) ?? null;
+}
+
+/** Lo que distingue un JPG de otro además del arte: cuál imagen se eligió y
+ *  con qué hilos se pinta. Cambiar un hilo rehace el JPG. */
+export const huellaDelArteAlNt = (
+  e: Pick<Eleccion, "logo" | "logoNombre" | "arte">,
+  mapa: MapaDeHilos | null | undefined,
+): string => `${arteAlNtDe(e).imagen}::${huellaDeCambios(mapa)}`;
+
+/** El recoloreado de la pantalla (`arteConHilosListo`, canvas); se inyecta
+ *  para que la regla lo corra en Node. `null` = no se pudo o no cambió nada. */
+export type RecolorearArte = (png: string, mapa: MapaDeHilos) => Promise<string | null>;
+
+/** EL PNG DEL QUE SALE EL JPG DEL NT: la imagen elegida (`arteAlNtDe`) con los
+ *  hilos elegidos a mano ya pintados. Si no se puede recolorear, viaja el arte
+ *  como estaba (los hilos van de todos modos en `pvcatlogohil`). */
+export async function pngAlNtConHilos(
+  e: Pick<Eleccion, "logo" | "logoNombre" | "arte">,
+  mapa: MapaDeHilos | null | undefined,
+  recolorear: RecolorearArte,
+): Promise<string | null> {
+  const png = arteAlNtDe(e).png;
+  if (!png || !mapa || !huellaDeCambios(mapa)) return png;
+  return (await recolorear(png, mapa).catch(() => null)) ?? png;
+}
 
 export function arteAlNtDe(e: Pick<Eleccion, "logo" | "logoNombre" | "arte">): ArteAlNt {
   const elegida: ImagenAlNt = e.arte?.imagenAlNt === "bordar" ? "bordar" : "dejamos";
