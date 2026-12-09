@@ -51,7 +51,7 @@ import {
  * deja abiertos durante la migración (interruptor temporal, apagado por omisión).
  *
  * Rutas viejas (GET, salvo POST /erp/autorizar-flete y POST /erp/pedido-pv —la única que
- * ESCRIBE en el ERP: Usp_InsPedidoPv sólo a PRUEBAS, bridge/pedido-pv.ts—): /erp/health, /erp/clientes?q=, /erp/cliente/:clave, /erp/sucursales,
+ * ESCRIBE en el ERP: Usp_InsPedidoPv en la sucursal de quien inició sesión, bridge/pedido-pv.ts—): /erp/health, /erp/clientes?q=, /erp/cliente/:clave, /erp/sucursales,
  * /erp/productos, /erp/familias, /erp/articulo/:sku, /erp/reglas/mangas?sku=, /erp/tipos-prenda,
  * /erp/tipo-prenda/:sku, /erp/vistas?clase=&idTipoPrenda=…, /erp/posiciones?vista=…,
  * /erp/cliente/:clave/pedidos?n=5, /erp/pedido/:serie/:folio (v45, historial),
@@ -900,6 +900,7 @@ async function main() {
     accesoAlta,
     ensayo: esEnsayo(),
     bridgeSimulado: cfg.simulado,
+    sesiones: { secreto: secretoDeSesion },
   });
   crearServidor(servicio, cfg, undefined, {
     simulado: cfg.simulado,

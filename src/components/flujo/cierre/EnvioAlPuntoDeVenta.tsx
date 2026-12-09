@@ -20,6 +20,8 @@ import { CargandoEnLinea } from "@/components/estados/Cargando";
 import { encolarPedidoPv, estadoPedidoPv } from "@/server/pedidos/buzon-pv";
 import { leerError } from "@/server/plataforma/errores";
 import {
+  avisoDeImagenesSinSubir,
+  avisoDeResueltoPorLectura,
   detallesEnClaro,
   ESPERA_TABLET_MS,
   MENSAJE_SIN_CONEXION,
@@ -28,7 +30,8 @@ import {
   SONDEO_TABLET_MS,
   textoDelEstado,
 } from "@/lib/erp/pedido-pv/buzon";
-import { leerPorEnviar, marcarEnviado } from "@/lib/pedido-levantado";
+import { leerPorEnviar, marcarEnviado, queHacerAlRetomar } from "@/lib/pedido-levantado";
+import { useSesion } from "@/lib/sesion";
 import { usePedido } from "@/lib/pedido-erp";
 import { firmaDeLaSesion, sucursalDelEnvio } from "@/lib/erp/identidad";
 
@@ -65,6 +68,8 @@ const RespuestaZ = z.union([
     serie: z.string(),
     folio: z.union([z.string(), z.number()]),
     folioLargo: z.string().optional(),
+    /** El pedido se cerró leyendo `pvpedidos` tras un corte (viene con `logos: []`). */
+    resueltoPorLectura: z.literal(true).optional(),
     logos: z
       .array(
         z.object({
@@ -196,12 +201,35 @@ export function EnvioAlPuntoDeVenta({
     return () => window.clearTimeout(t);
   }, []);
   const { recuperadoTrasRecarga, sinCopiaEnTablet } = usePedido();
+  /* EL PENDIENTE ES DE QUIEN LO LEVANTÓ (2026-12-09): el JSON se arma con la
+   * sesión abierta (sucursal, vendedor, quien captura). Si el pedido guardado
+   * en la tablet lo levantó otra cuenta —u otra sucursal—, NO se manda: se
+   * dice de quién es. Se vuelve a revisar cuando cambia la sesión. */
+  const sesion = useSesion();
+  const [deOtraCuenta, setDeOtraCuenta] = useState<string | null>(null);
+  useEffect(() => {
+    const d = llave ? leerPorEnviar() : null;
+    const q = d && d.llave === llave ? queHacerAlRetomar(d) : null;
+    setDeOtraCuenta(q?.accion === "esperar-a-su-cuenta" ? q.aviso : null);
+  }, [llave, sesion]);
   const [estado, setEstado] = useState<Estado>(() => {
     const g = leerGuardado(llave);
     return g ? { fase: "listo", r: g } : { fase: "esperando" };
   });
   const enVuelo = useRef(false);
   const autoIntentado = useRef(false);
+  /* LA IMAGEN DE UN LOGOTIPO QUE NO SUBIÓ SE DICE (2026-12-09): el pedido
+   * quedó, pero Diseño recibiría el logotipo sin imagen. La caja deja el
+   * silencio y ofrece reenviar con la misma llave (el bridge reintenta sólo
+   * las imágenes; no levanta otro pedido). */
+  const avisoDeImagen = estado.fase === "listo" ? avisoDeImagenesSinSubir(estado.r.logos) : null;
+  const [reintentoDeImagen, setReintentoDeImagen] = useState<"mandando" | "fallo" | null>(null);
+  /* CERRADO POR LECTURA (2026-12-09): el folio vale; las imágenes de los
+   * logotipos nuevos no subieron y eso no se arregla desde la tablet. */
+  const avisoDeLectura =
+    estado.fase === "listo"
+      ? avisoDeResueltoPorLectura(estado.r, plan.envio.json.logotipos.length)
+      : null;
   /* EL FOLIO QUE VALE ES EL DEL SISTEMA (Diego, 2026-10-28): en cuanto el ERP
    * contesta, el comprobante enseña «PB 10630», no el provisional EV…. */
   const folioPv = estado.fase === "listo" ? `${estado.r.serie} ${Number(estado.r.folio)}` : null;
@@ -264,160 +292,188 @@ export function EnvioAlPuntoDeVenta({
    * pendientes se siguen listando, pero ya no detienen el envío. */
   const bloqueo: string | null = !llave
     ? "El pedido no tiene llave del servidor."
-    : preparandoJpg
-      ? "Preparando la imagen de los logotipos…"
-      : null;
+    : deOtraCuenta
+      ? deOtraCuenta
+      : preparandoJpg
+        ? "Preparando la imagen de los logotipos…"
+        : null;
 
   /* POR EL BUZÓN: encolar y preguntar hasta que el bridge conteste. */
-  const porElBuzon = useCallback(async (id: string, cuerpo: unknown): Promise<Exito> => {
-    await encolarPedidoPv({ data: { cuerpo: cuerpo as never } });
-    const inicio = Date.now();
-    setEstado({ fase: "en-cola", texto: textoDelEstado(null, 0) });
-    for (;;) {
-      const esperado = Date.now() - inicio;
-      await new Promise((ok) =>
-        setTimeout(ok, esperado > ESPERA_TABLET_MS ? SONDEO_TABLET_MS * 4 : SONDEO_TABLET_MS),
-      );
-      if (!montado.current) {
-        LLAVES_EN_VUELO.delete(id);
-        return new Promise<Exito>(() => {});
-      }
-      let r;
-      try {
-        r = await estadoPedidoPv({ data: { id } });
-      } catch (e) {
-        /* Un sondeo perdido no es una falla del pedido; el motivo, al log. */
-        console.warn(`[buzon] estado de ${id}: ${e instanceof Error ? e.message : String(e)}`);
-        continue;
-      }
-      const res = r.resultado;
-      if ((r.estado === "enviado" || r.estado === "ensayo") && res?.ok) {
-        return {
-          ok: true,
-          serie: res.serie,
-          folio: res.folio,
-          ...(res.folioLargo ? { folioLargo: res.folioLargo } : {}),
-          ...(res.repetido ? { repetido: true } : {}),
-          logos: res.logos.map((l) => ({
-            ref_logo: l.ref_logo,
-            cve_logo: l.cve_logo,
-            imagen: (["subida", "simulada", "sin-imagen", "error"] as const).includes(
-              l.imagen as never,
-            )
-              ? (l.imagen as Exito["logos"][number]["imagen"])
-              : "sin-imagen",
-            ...(l.detalle ? { detalle: l.detalle } : {}),
-          })),
-        };
-      }
-      if (r.estado === "error")
-        throw new RechazoDelPuntoDeVenta(
-          textoDelEstado({ estado: "error", resultado: res }, 0),
-          res && !res.ok ? res.tipo : undefined,
-          res && !res.ok ? detallesEnClaro(res.detalles) : [],
+  const porElBuzon = useCallback(
+    async (id: string, cuerpo: unknown, callado = false): Promise<Exito> => {
+      await encolarPedidoPv({ data: { cuerpo: cuerpo as never } });
+      const inicio = Date.now();
+      if (!callado) setEstado({ fase: "en-cola", texto: textoDelEstado(null, 0) });
+      for (;;) {
+        const esperado = Date.now() - inicio;
+        await new Promise((ok) =>
+          setTimeout(ok, esperado > ESPERA_TABLET_MS ? SONDEO_TABLET_MS * 4 : SONDEO_TABLET_MS),
         );
-      setEstado({
-        fase: "en-cola",
-        texto: textoDelEstado(
-          r.estado === "desconocido" ? null : { estado: r.estado, resultado: res },
-          Date.now() - inicio,
-        ),
-      });
-    }
-  }, []);
+        if (!montado.current) {
+          LLAVES_EN_VUELO.delete(id);
+          return new Promise<Exito>(() => {});
+        }
+        let r;
+        try {
+          r = await estadoPedidoPv({ data: { id } });
+        } catch (e) {
+          /* Un sondeo perdido no es una falla del pedido; el motivo, al log. */
+          console.warn(`[buzon] estado de ${id}: ${e instanceof Error ? e.message : String(e)}`);
+          continue;
+        }
+        const res = r.resultado;
+        if ((r.estado === "enviado" || r.estado === "ensayo") && res?.ok) {
+          return {
+            ok: true,
+            serie: res.serie,
+            folio: res.folio,
+            ...(res.folioLargo ? { folioLargo: res.folioLargo } : {}),
+            ...(res.repetido ? { repetido: true } : {}),
+            ...(res.resueltoPorLectura ? { resueltoPorLectura: true as const } : {}),
+            logos: res.logos.map((l) => ({
+              ref_logo: l.ref_logo,
+              cve_logo: l.cve_logo,
+              imagen: (["subida", "simulada", "sin-imagen", "error"] as const).includes(
+                l.imagen as never,
+              )
+                ? (l.imagen as Exito["logos"][number]["imagen"])
+                : "sin-imagen",
+              ...(l.detalle ? { detalle: l.detalle } : {}),
+            })),
+          };
+        }
+        if (r.estado === "error")
+          throw new RechazoDelPuntoDeVenta(
+            textoDelEstado({ estado: "error", resultado: res }, 0),
+            res && !res.ok ? res.tipo : undefined,
+            res && !res.ok ? detallesEnClaro(res.detalles) : [],
+          );
+        if (!callado)
+          setEstado({
+            fase: "en-cola",
+            texto: textoDelEstado(
+              r.estado === "desconocido" ? null : { estado: r.estado, resultado: res },
+              Date.now() - inicio,
+            ),
+          });
+      }
+    },
+    [],
+  );
 
-  const mandar = useCallback(async () => {
-    if (!llave || enVuelo.current || LLAVES_EN_VUELO.has(llave)) return;
-    enVuelo.current = true;
-    LLAVES_EN_VUELO.add(llave);
-    setEstado({ fase: "mandando" });
-    const ctl = new AbortController();
-    const reloj = setTimeout(() => ctl.abort(), TIEMPO_LIMITE_MS);
-    try {
-      /* Otra laptop (la ruta ya eligió el puente remoto): directo al buzón, que
-       * es el camino durable de la escritura; el puente sólo lleva lecturas. */
-      if (!URL_DEL_BRIDGE || rutaAlBridge.vigente() === "puente") {
-        clearTimeout(reloj);
-        const r = await porElBuzon(llave, {
-          idempotencia: llave,
-          json,
-          imagenes,
-          ...clienteNuevo,
-          sesion: firmaDeLaSesion(),
-        });
-        recordar(llave, r);
-        setEstado({ fase: "listo", r });
+  /* `previo` = el pedido YA quedó (hay folio) y sólo se reenvía para que el
+   * bridge vuelva a subir las imágenes en error: el folio no se suelta ni la
+   * caja pasa por «mandando»; si el reintento falla, queda como estaba. */
+  const mandar = useCallback(
+    async (previo?: Exito) => {
+      if (!llave || enVuelo.current || LLAVES_EN_VUELO.has(llave)) return;
+      /* De otra cuenta: ni solo ni con el botón (se revisa al momento de mandar). */
+      const guardado = leerPorEnviar();
+      if (
+        !previo &&
+        guardado?.llave === llave &&
+        queHacerAlRetomar(guardado).accion === "esperar-a-su-cuenta"
+      )
         return;
-      }
-      /* SIN BRIDGE A LA MANO, POR EL BUZÓN (2026-10-24): producción trae
-       * `VITE_ERP_BRIDGE_URL=127.0.0.1:8787`, que sólo existe en la PC de
-       * Sistemas. En otra máquina (la laptop de Diego) el fetch falla por red:
-       * entonces el pedido se va por el buzón. La MISMA llave de idempotencia
-       * evita que se duplique si el directo sí hubiera llegado. */
-      let res: Response;
+      enVuelo.current = true;
+      LLAVES_EN_VUELO.add(llave);
+      const callado = previo !== undefined;
+      if (callado) setReintentoDeImagen("mandando");
+      else setEstado({ fase: "mandando" });
+      const ctl = new AbortController();
+      const reloj = setTimeout(() => ctl.abort(), TIEMPO_LIMITE_MS);
       try {
-        res = await fetch(`${URL_DEL_BRIDGE}/erp/pedido-pv`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            idempotencia: llave,
-            json,
-            imagenes,
-            ...clienteNuevo,
-            sesion: firmaDeLaSesion(),
-          }),
-          signal: ctl.signal,
-        });
+        /* Otra laptop (la ruta ya eligió el puente remoto): directo al buzón, que
+         * es el camino durable de la escritura; el puente sólo lleva lecturas. */
+        if (!URL_DEL_BRIDGE || rutaAlBridge.vigente() === "puente") {
+          clearTimeout(reloj);
+          const r = await porElBuzon(
+            llave,
+            { idempotencia: llave, json, imagenes, ...clienteNuevo, sesion: firmaDeLaSesion() },
+            callado,
+          );
+          recordar(llave, r);
+          setEstado({ fase: "listo", r });
+          if (callado) setReintentoDeImagen(null);
+          return;
+        }
+        /* SIN BRIDGE A LA MANO, POR EL BUZÓN (2026-10-24): producción trae
+         * `VITE_ERP_BRIDGE_URL=127.0.0.1:8787`, que sólo existe en la PC de
+         * Sistemas. En otra máquina (la laptop de Diego) el fetch falla por red:
+         * entonces el pedido se va por el buzón. La MISMA llave de idempotencia
+         * evita que se duplique si el directo sí hubiera llegado. */
+        let res: Response;
+        try {
+          res = await fetch(`${URL_DEL_BRIDGE}/erp/pedido-pv`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              idempotencia: llave,
+              json,
+              imagenes,
+              ...clienteNuevo,
+              sesion: firmaDeLaSesion(),
+            }),
+            signal: ctl.signal,
+          });
+        } catch (e) {
+          if (!(e instanceof TypeError)) throw e;
+          clearTimeout(reloj);
+          const r = await porElBuzon(
+            llave,
+            { idempotencia: llave, json, imagenes, ...clienteNuevo, sesion: firmaDeLaSesion() },
+            callado,
+          );
+          recordar(llave, r);
+          setEstado({ fase: "listo", r });
+          if (callado) setReintentoDeImagen(null);
+          return;
+        }
+        const cuerpo: unknown = await res.json().catch(() => null);
+        const r = RespuestaZ.safeParse(cuerpo);
+        if (!r.success)
+          throw new Error(`El ERP contestó algo que no se entiende (HTTP ${res.status}).`);
+        if (!r.data.ok)
+          throw new RechazoDelPuntoDeVenta(
+            r.data.error.mensaje,
+            r.data.error.tipo,
+            detallesEnClaro(r.data.error.detalles),
+          );
+        recordar(llave, r.data);
+        setEstado({ fase: "listo", r: r.data });
+        if (callado) setReintentoDeImagen(null);
       } catch (e) {
-        if (!(e instanceof TypeError)) throw e;
-        clearTimeout(reloj);
-        const r = await porElBuzon(llave, {
-          idempotencia: llave,
-          json,
-          imagenes,
-          ...clienteNuevo,
-          sesion: firmaDeLaSesion(),
+        if (esFallaDeRed(e))
+          console.warn(`[envio-pv] ${e instanceof Error ? e.message : String(e)}`);
+        /* El pedido ya tenía folio: un reintento de imagen fallido no lo borra. */
+        if (callado) {
+          setReintentoDeImagen("fallo");
+          return;
+        }
+        setEstado({
+          fase: "fallo",
+          mensaje:
+            e instanceof DOMException && e.name === "AbortError"
+              ? "El ERP tardó demasiado en contestar. Reintenta: no se duplica el pedido."
+              : e instanceof RechazoDelPuntoDeVenta
+                ? e.message
+                : leerError(e)
+                  ? `${leerError(e)!.mensaje.trim()} El pedido sigue en esta tablet: reintenta, no se duplica.`
+                  : esFallaDeRed(e)
+                    ? MENSAJE_SIN_CONEXION
+                    : e instanceof Error
+                      ? e.message
+                      : "No se pudo hablar con el ERP.",
+          ...(e instanceof RechazoDelPuntoDeVenta ? { tipo: e.tipo, detalles: e.detalles } : {}),
         });
-        recordar(llave, r);
-        setEstado({ fase: "listo", r });
-        return;
+      } finally {
+        clearTimeout(reloj);
+        enVuelo.current = false;
+        LLAVES_EN_VUELO.delete(llave);
       }
-      const cuerpo: unknown = await res.json().catch(() => null);
-      const r = RespuestaZ.safeParse(cuerpo);
-      if (!r.success)
-        throw new Error(`El ERP contestó algo que no se entiende (HTTP ${res.status}).`);
-      if (!r.data.ok)
-        throw new RechazoDelPuntoDeVenta(
-          r.data.error.mensaje,
-          r.data.error.tipo,
-          detallesEnClaro(r.data.error.detalles),
-        );
-      recordar(llave, r.data);
-      setEstado({ fase: "listo", r: r.data });
-    } catch (e) {
-      if (esFallaDeRed(e)) console.warn(`[envio-pv] ${e instanceof Error ? e.message : String(e)}`);
-      setEstado({
-        fase: "fallo",
-        mensaje:
-          e instanceof DOMException && e.name === "AbortError"
-            ? "El ERP tardó demasiado en contestar. Reintenta: no se duplica el pedido."
-            : e instanceof RechazoDelPuntoDeVenta
-              ? e.message
-              : leerError(e)
-                ? `${leerError(e)!.mensaje.trim()} El pedido sigue en esta tablet: reintenta, no se duplica.`
-                : esFallaDeRed(e)
-                  ? MENSAJE_SIN_CONEXION
-                  : e instanceof Error
-                    ? e.message
-                    : "No se pudo hablar con el ERP.",
-        ...(e instanceof RechazoDelPuntoDeVenta ? { tipo: e.tipo, detalles: e.detalles } : {}),
-      });
-    } finally {
-      clearTimeout(reloj);
-      enVuelo.current = false;
-      LLAVES_EN_VUELO.delete(llave);
-    }
-  }, [llave, json, imagenes, clienteNuevo, porElBuzon]);
+    },
+    [llave, json, imagenes, clienteNuevo, porElBuzon],
+  );
 
   /* Listo al llegar: sale solo, una vez. En un navegador automatizado (las
    * pruebas e2e corren en esta misma PC, con el bridge vivo) NUNCA sale solo:
@@ -428,9 +484,25 @@ export function EnvioAlPuntoDeVenta({
     if (saliendo) return;
     if (consultandoExistencias && !esperaVencida) return;
     if (typeof navigator !== "undefined" && navigator.webdriver) return;
+    /* De otra cuenta no sale solo, y no gasta el intento automático: cuando
+     * entre quien lo levantó, sale. Se pregunta aquí (y no sólo en `bloqueo`)
+     * porque la sesión puede fijarse después del primer render. */
+    if (sesion === undefined) return;
+    const guardado = leerPorEnviar();
+    if (guardado?.llave === llave && queHacerAlRetomar(guardado).accion === "esperar-a-su-cuenta")
+      return;
     autoIntentado.current = true;
     void mandar();
-  }, [estado.fase, bloqueo, mandar, saliendo, consultandoExistencias, esperaVencida]);
+  }, [
+    estado.fase,
+    bloqueo,
+    mandar,
+    saliendo,
+    consultandoExistencias,
+    esperaVencida,
+    sesion,
+    llave,
+  ]);
 
   /* EN SILENCIO CUANDO TODO SALE BIEN (Diego, 2026-10-26: «en la pantalla del
    * pedido levantado no muestres […] Punto de venta (PRUEBAS) Pedido PB…
@@ -445,6 +517,9 @@ export function EnvioAlPuntoDeVenta({
   const enSilencio =
     !recuperadoTrasRecarga &&
     !sinCopiaPendiente &&
+    !avisoDeImagen &&
+    !avisoDeLectura &&
+    !deOtraCuenta &&
     (estado.fase === "listo" || estado.fase === "en-cola" || estado.fase === "mandando");
   return (
     <section
@@ -466,7 +541,9 @@ export function EnvioAlPuntoDeVenta({
         <p data-testid="envio-pv-recuperado" className="mt-1 text-xs text-muted-foreground">
           {estado.fase === "listo"
             ? "Pedido recuperado tras recargar la página: ya estaba en el punto de venta, no se volvió a mandar."
-            : "Pedido recuperado tras recargar la página: faltaba mandarlo al punto de venta. Se manda con la misma llave, no se duplica."}
+            : deOtraCuenta
+              ? "Pedido recuperado tras recargar la página: faltaba mandarlo al punto de venta."
+              : "Pedido recuperado tras recargar la página: faltaba mandarlo al punto de venta. Se manda con la misma llave, no se duplica."}
         </p>
       )}
 
@@ -491,6 +568,42 @@ export function EnvioAlPuntoDeVenta({
                 </li>
               ))}
             </ul>
+          )}
+          {avisoDeLectura && (
+            <p
+              data-testid="envio-pv-resuelto-por-lectura"
+              role="alert"
+              className="mt-2 flex items-start gap-2 font-semibold text-foreground"
+            >
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              {avisoDeLectura}
+            </p>
+          )}
+          {avisoDeImagen && (
+            <div data-testid="envio-pv-imagen-sin-subir" className="mt-2">
+              <p role="alert" className="flex items-start gap-2 font-semibold text-destructive">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                {avisoDeImagen}
+              </p>
+              {reintentoDeImagen === "fallo" && (
+                <p className="mt-1 text-xs text-foreground">
+                  No se pudo reintentar ahora. El pedido sigue en el punto de venta; vuelve a
+                  intentarlo o avisa a Sistemas para que suban la imagen.
+                </p>
+              )}
+              <button
+                type="button"
+                data-testid="reintentar-imagen-del-logotipo"
+                onClick={() => void mandar(estado.r)}
+                disabled={reintentoDeImagen === "mandando"}
+                className="touch mt-2 inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-primary disabled:opacity-50"
+              >
+                <RotateCw className="size-4" aria-hidden="true" />
+                {reintentoDeImagen === "mandando"
+                  ? "Reintentando…"
+                  : "Reintentar el envío de la imagen"}
+              </button>
+            </div>
           )}
         </div>
       ) : estado.fase === "en-cola" ? (
@@ -522,7 +635,17 @@ export function EnvioAlPuntoDeVenta({
               {queHacerConElRechazo(estado.tipo)}
             </p>
           )}
-          {bloqueo && <p className="mt-2 text-muted-foreground">{bloqueo}</p>}
+          {bloqueo && (
+            <p
+              data-testid={deOtraCuenta ? "envio-pv-de-otra-cuenta" : undefined}
+              role={deOtraCuenta ? "alert" : undefined}
+              className={
+                deOtraCuenta ? "mt-2 font-semibold text-foreground" : "mt-2 text-muted-foreground"
+              }
+            >
+              {bloqueo}
+            </p>
+          )}
           {faltan.length > 0 && (
             <ul data-testid="envio-pv-faltan" className="mt-1 list-disc space-y-1 pl-4 text-xs">
               {faltan.map((f) => (
@@ -554,7 +677,7 @@ export function EnvioAlPuntoDeVenta({
               </div>
             </fieldset>
           )}
-          {reintentarSirve && (
+          {reintentarSirve && !deOtraCuenta && (
             <button
               type="button"
               data-testid="mandar-al-punto-de-venta"

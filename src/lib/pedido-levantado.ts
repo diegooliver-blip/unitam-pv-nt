@@ -9,6 +9,7 @@ import {
   sueltasDeDisco,
 } from "@/lib/borrador";
 import type { DigitalizacionSuelta } from "@/lib/digitalizacion-suelta";
+import { agenteDeLaSesion, sucursalDelEnvio, usuarioDeLaSesion } from "@/lib/erp/identidad";
 
 /* EL PEDIDO LEVANTADO QUE FALTA MANDAR AL PUNTO DE VENTA (bitácora de
  * entrenamiento, 27-oct: PB 10606 se rehízo porque «un pedido levantado cuyo
@@ -65,10 +66,55 @@ export type PedidoDelLevantado = {
   avisosConfirmados?: AvisoConfirmado[] | undefined;
 };
 
+/** QUIÉN LO LEVANTÓ Y DÓNDE (2026-12-09 · el pedido ya queda en la sucursal
+ *  real de la cuenta). El JSON al punto de venta se arma con la sesión que
+ *  esté abierta (`encabezado.ts`: sucursal, vendedor y quien captura): sin
+ *  este dato, un pedido pendiente se mandaba solo con la cuenta de quien
+ *  entrara después, a SU sucursal y a SU nombre. */
+export type DeQuienEs = { usuario: string; agente: string; sucursal: string };
+
+/** La cuenta que está trabajando ahora, como se guarda en el pendiente. */
+export const cuentaDeLaSesion = (): DeQuienEs => ({
+  usuario: usuarioDeLaSesion(),
+  agente: agenteDeLaSesion(),
+  sucursal: sucursalDelEnvio(),
+});
+
+const igual = (a: string | undefined, b: string) =>
+  typeof a === "string" && a.trim() !== "" && a.trim().toUpperCase() === b.trim().toUpperCase();
+
+/** ¿El pendiente lo levantó esta misma cuenta, en esta misma sucursal? Uno
+ *  viejo, sin el dato, NO coincide: no se sabe de quién es. */
+export function esDeEstaCuenta(
+  r: Pick<PedidoPorEnviar, "de">,
+  actual: DeQuienEs = cuentaDeLaSesion(),
+): boolean {
+  const de = r.de;
+  return (
+    !!de &&
+    igual(de.usuario, actual.usuario) &&
+    igual(de.agente, actual.agente) &&
+    igual(de.sucursal, actual.sucursal)
+  );
+}
+
+/** Lo que dice la pantalla cuando el pendiente es de otra cuenta. */
+export function avisoDeOtraCuenta(r: Pick<PedidoPorEnviar, "de">): string {
+  const de = r.de;
+  if (!de || !de.usuario?.trim() || !de.sucursal?.trim())
+    return "Este pedido se levantó antes y falta mandarlo al punto de venta, pero la tablet no guardó con qué cuenta ni en qué sucursal se levantó. No se manda solo con otra cuenta: avisa a Sistemas antes de volver a capturarlo.";
+  const vendedor =
+    de.agente?.trim() && !igual(de.agente, de.usuario) ? ` (vendedor ${de.agente.trim()})` : "";
+  return `Este pedido lo levantó ${de.usuario.trim()}${vendedor} en la sucursal ${de.sucursal.trim()} y falta mandarlo al punto de venta. No se manda con otra cuenta: ${de.usuario.trim()} debe iniciar sesión en ${de.sucursal.trim()} para mandarlo.`;
+}
+
 export type PedidoPorEnviar = {
   v: number;
   en: number;
   llave: string;
+  /** Quién lo levantó y en qué sucursal. Lo pone `guardarPorEnviar` con la
+   *  sesión del momento; `null`/ausente = pendiente viejo, no se sabe. */
+  de?: DeQuienEs | null;
   /** El folio que dio el servidor al levantar (o el provisional EV del demo). */
   folio: string;
   levantado: PedidoLevantado | null;
@@ -88,13 +134,22 @@ function almacenDelNavegador(): Almacen | null {
 }
 
 export type QueHacer =
-  { accion: "mostrar-folio"; folioPv: string } | { accion: "reenviar"; llave: string };
+  | { accion: "mostrar-folio"; folioPv: string }
+  | { accion: "reenviar"; llave: string }
+  | { accion: "esperar-a-su-cuenta"; aviso: string };
 
 /** Al retomar tras una recarga: con folio PB se enseña y NO se reenvía; sin
- *  él se reenvía con LA MISMA llave (el bridge y el buzón la reconocen). */
-export function queHacerAlRetomar(r: PedidoPorEnviar): QueHacer {
+ *  él se reenvía con LA MISMA llave (el bridge y el buzón la reconocen), pero
+ *  SÓLO si la sesión abierta es la de quien lo levantó, en su sucursal: con
+ *  otra cuenta no se manda solo, se dice de quién es. */
+export function queHacerAlRetomar(
+  r: PedidoPorEnviar,
+  actual: DeQuienEs = cuentaDeLaSesion(),
+): QueHacer {
   if (r.envio.estado === "enviado")
     return { accion: "mostrar-folio", folioPv: `${r.envio.serie} ${Number(r.envio.folio)}` };
+  if (!esDeEstaCuenta(r, actual))
+    return { accion: "esperar-a-su-cuenta", aviso: avisoDeOtraCuenta(r) };
   return { accion: "reenviar", llave: r.llave };
 }
 
@@ -139,6 +194,9 @@ function escribirPorEnviar(
     void _d;
     const disco = {
       ...r,
+      /* Quien lo levanta es quien tiene la sesión al guardarlo. `null` = se
+       * reescribe un pendiente viejo: no se le inventa dueño. */
+      de: r.de === undefined ? cuentaDeLaSesion() : r.de,
       v: VERSION_POR_ENVIAR,
       en: ahora,
       pedido: { ...pedido, partidas, ...(digitalizaciones ? { digitalizaciones } : {}) },
@@ -207,7 +265,8 @@ export function marcarEnviado(
 ): void {
   const r = leerPorEnviar(almacen);
   if (!r || r.llave !== llave) return;
-  guardarPorEnviar(conEnvio(r, llave, envio), almacen);
+  /* Se reescribe el mismo pendiente: conserva a su dueño (o que no se sabe). */
+  guardarPorEnviar({ ...conEnvio(r, llave, envio), de: r.de ?? null }, almacen);
 }
 
 export function olvidarPorEnviar(almacen: Almacen | null = almacenDelNavegador()): void {

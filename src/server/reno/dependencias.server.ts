@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { ExistenciaEnSucursal } from "@/lib/erp/api-v1/catalogo";
 import { PedidoDelErp, PrendaCompradaDelErp } from "@/lib/erp/contrato-bridge";
+import { SUCURSAL_DE_CONSULTA, SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
 import { consultaConSucursal } from "@/lib/erp/sucursal-de-consulta";
 import {
   buscar,
@@ -75,7 +76,9 @@ function puertoErp(): PuertoErp {
       }),
     revisarEntrega: async (e) => {
       const { servicioDeProduccion } = await import("@/server/entrega/revisar-entrega");
-      return (await servicioDeProduccion())(e);
+      /* RENO corre en el servidor, sin sesión: las sucursales del piloto
+       * (límite declarado del modo servidor, `sucursal-de-consulta.ts`). */
+      return (await servicioDeProduccion(SUCURSAL_DE_CONSULTA, SUCURSAL_DEL_ENVIO))(e);
     },
     prendasDelCliente: (clave) =>
       envolver(async () => {

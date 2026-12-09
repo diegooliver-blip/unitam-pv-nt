@@ -231,6 +231,12 @@ export type Eleccion = {
    * sucursal y se manda a recodificar antes del pedido. Ver
    * `src/lib/erp/recodificacion.ts`. No cambia la medida ni el aro. */
   recodificar?: import("@/lib/erp/recodificacion").Recodificar | null;
+  /* DE QUÉ SUCURSAL ES EL LOGOTIPO DEL CATÁLOGO (2026-12-09), anotado al
+   * elegirlo cuando es de la sucursal que pide (el de otra lo dice en
+   * `recodificar.deSucursal`). Va con su clave: si `logo` cambia por otro
+   * camino, el dato viejo no vale. Con él el armado decide con la sucursal del
+   * pedido de HOY (`pedido-pv/partidas.ts`, `ligaDe`). No cambia ningún cálculo. */
+  logoDeSucursal?: { clave: string; sucursal: string } | null;
   /* DENTRO/FUERA DEL BASTIDOR, DECIDIDO UNA VEZ (Diego, 2026-10-15). La medida
    * escrita se revisa con la mejor medida de la posición (ERP vivo si contestó;
    * si no, catálogo local) y el veredicto se GUARDA aquí con su origen: menú

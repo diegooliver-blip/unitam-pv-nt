@@ -96,8 +96,7 @@ export function LogotiposPorPrenda({ partida }: { partida: Partida }) {
                 .flatMap((r) => Object.values(r.elecciones).filter(esLogo))
             : posicionesConLogo(partida).values(),
         ),
-        (imp) =>
-        cargoDigitalizacion(listaValida(lista), imp),
+        (imp) => cargoDigitalizacion(listaValida(lista), imp),
       ).map((c) => (
         <p
           key={c.cveLogo}
@@ -183,6 +182,11 @@ function SelectorDeLogotipo({
         logoNombre: elegido.descripcion,
         arteDelCliente: false,
         recodificar,
+        /* De esta sucursal: se anota cuál (2026-12-09, `ligaDe`). */
+        logoDeSucursal:
+          !recodificar && ev?.tipo === "misma-sucursal" && ev.deSucursal
+            ? { clave: elegido.clave, sucursal: ev.deSucursal.trim().toUpperCase() }
+            : null,
       });
     }
     onCerrar();
@@ -316,6 +320,7 @@ function SelectorDeLogotipo({
                     elegido.clave,
                     ev.deSucursal,
                     observacionDeRecodificacion(elegido.clave, ev.deSucursal),
+                    sucursalDelEnvio(),
                   ),
                 )
               }

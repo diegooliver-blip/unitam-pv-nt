@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 /* Espejo del buzón del pedido al punto de venta (docs/erp/buzon-pedido-pv.md).
  * Lógica pura de `lib/erp/pedido-pv/buzon.ts` y un ciclo del sondeo del bridge
  * (`bridge/buzon.ts › procesarUno`) contra un Redis de mentira: sin red, sin ERP. */
@@ -9,6 +10,9 @@ import {
   MENSAJE_SIN_CONEXION,
   queHacerConElRechazo,
   seArreglaReintentando,
+  avisoDeImagenesSinSubir,
+  avisoDeResueltoPorLectura,
+  logotiposSinImagenSubida,
   idDeEnvioValido,
   leerRegistro,
   LLAVE_COLA,
@@ -93,17 +97,24 @@ ok(!debeProcesar({ estado: "enviado" }, ahora), "enviado → nunca");
 /* ── Resumen sin datos personales ── */
 const cuerpo = {
   idempotencia: "llave-de-prueba-0001",
+  /* Las llaves REALES del JSON (`JsonPedidoPvZ`): `general.cve_sucursal` y
+   * `PedidoPartidas` (2026-12-09; antes la regla usaba llaves que no existen). */
   json: {
-    pedidoEnc: { sucursal: "PRUEBAS", total: 1160, nombre: "CLIENTE X", rfc: "XAXX010101000" },
-    partidas: [{}, {}],
+    general: { cve_sucursal: "REYNOSA", nombre: "CLIENTE X", rfc: "XAXX010101000" },
+    pedidoEnc: { total: 1160 },
+    PedidoPartidas: [{}, {}],
   },
   imagenes: [{ ref_logo: "L1", jpg: "…" }],
 };
 const res = resumirCuerpo(cuerpo);
 ok(
-  res.sucursal === "PRUEBAS" && res.partidas === 2 && res.total === 1160 && res.imagenes === 1,
-  "el resumen cuenta sucursal, partidas, total e imágenes",
+  res.sucursal === "REYNOSA" && res.partidas === 2 && res.total === 1160 && res.imagenes === 1,
+  "el resumen cuenta sucursal, partidas, total e imágenes (llaves reales del JSON)",
 );
+{
+  const viejo = resumirCuerpo({ json: { pedidoEnc: { sucursal: "X" }, partidas: [{}] } });
+  ok(viejo.sucursal === "?" && viejo.partidas === 0, "sin las llaves reales no inventa nada");
+}
 ok(!JSON.stringify(res).includes("XAXX"), "el resumen no lleva RFC ni nombre");
 
 /* ── Respuesta del bridge → resultado ── */
@@ -140,6 +151,57 @@ ok(
   detallesEnClaro("x").length === 0 && detallesEnClaro(Array(20).fill("a")).length === 12,
   "detalles: lista sana, tope 12",
 );
+/* «dudoso» (2026-12-09): el bridge contesta 409 siempre; no se ofrece Reintentar. */
+ok(
+  !seArreglaReintentando("dudoso") &&
+    /NT/.test(queHacerConElRechazo("dudoso") ?? "") &&
+    /volver a capturarlo/.test(queHacerConElRechazo("dudoso") ?? ""),
+  "dudoso: no se reintenta; dice revisar en el NT antes de volver a capturarlo",
+);
+/* La imagen de un logotipo que no subió se dice (2026-12-09). */
+ok(
+  avisoDeImagenesSinSubir([
+    { cve_logo: "PB408", imagen: "subida" },
+    { cve_logo: "PB409", imagen: "sin-imagen" },
+  ]) === null,
+  "imágenes subidas o logotipo sin imagen: la caja sigue en silencio",
+);
+{
+  const aviso = avisoDeImagenesSinSubir([
+    { cve_logo: "PB408", imagen: "subida" },
+    { cve_logo: "PB410", imagen: "error" },
+    { cve_logo: "PB411", imagen: "simulada" },
+  ]);
+  ok(
+    !!aviso && aviso.includes("PB410") && aviso.includes("PB411") && !aviso.includes("PB408"),
+    "imagen en error o simulada: dice qué logotipos y que el pedido sí quedó",
+  );
+  ok(
+    !!aviso && /quedó/.test(aviso) && /no se levanta otro pedido/.test(aviso),
+    "el aviso ofrece reintentar sin duplicar el pedido",
+  );
+  ok(
+    logotiposSinImagenSubida([{ imagen: "error" }, { imagen: "subida" }]).length === 1,
+    "cuenta sólo las que no subieron",
+  );
+  /* La forma real del armado: el resumen la lee del JSON que arma `armar.ts`. */
+  ok(
+    readFileSync("src/lib/erp/pedido-pv/tipos.ts", "utf8").includes("cve_sucursal: texto") &&
+      /PedidoPartidas: z\.array/.test(readFileSync("src/lib/erp/pedido-pv/tipos.ts", "utf8")),
+    "las llaves que lee el resumen existen en JsonPedidoPvZ",
+  );
+}
+{
+  const caja = readFileSync("src/components/flujo/cierre/EnvioAlPuntoDeVenta.tsx", "utf8");
+  ok(
+    caja.includes("avisoDeImagenesSinSubir") && caja.includes("envio-pv-imagen-sin-subir"),
+    "la caja del envío usa el aviso y lo enseña",
+  );
+  ok(
+    /enSilencio =[\s\S]{0,200}!avisoDeImagen/.test(caja),
+    "con una imagen sin subir la caja NO va en silencio",
+  );
+}
 for (const t of ["montos", "posiciones", "cliente", "validacion", "sucursal"])
   ok(
     !seArreglaReintentando(t) && (queHacerConElRechazo(t) ?? "").includes("Sistemas"),
@@ -423,6 +485,60 @@ async function relevo() {
   );
 }
 await relevo();
+
+/* ── Rechazos nuevos del bridge y pedido cerrado por lectura (2026-12-09) ── */
+{
+  const bridge = readFileSync("bridge/pedido-pv.ts", "utf8");
+  for (const tipo of ["logotipo", "existencia"]) {
+    ok(bridge.includes(`| "${tipo}"`), `el bridge declara el rechazo «${tipo}»`);
+    ok(!seArreglaReintentando(tipo), `«${tipo}» no se arregla reintentando`);
+    ok(
+      (queHacerConElRechazo(tipo) ?? "").includes("Regresa al pedido"),
+      `«${tipo}» dice qué hacer en el pedido`,
+    );
+  }
+  const leido = resultadoDeSalida({
+    status: 200,
+    cuerpo: {
+      ok: true,
+      repetido: false,
+      serie: "RY",
+      folio: 5012,
+      logos: [],
+      resueltoPorLectura: true,
+    },
+  });
+  ok(
+    leido.ok && leido.resueltoPorLectura === true && leido.logos.length === 0,
+    "resueltoPorLectura sobrevive al paso por el buzón",
+  );
+  const normal = resultadoDeSalida({
+    status: 200,
+    cuerpo: { ok: true, serie: "RY", folio: 1, logos: [] },
+  });
+  ok(normal.ok && !("resueltoPorLectura" in normal), "un envío normal no lo trae");
+  const aviso = leido.ok ? avisoDeResueltoPorLectura(leido, 2) : null;
+  ok(
+    !!aviso &&
+      aviso.includes("SÍ quedó") &&
+      aviso.includes("RY 5012") &&
+      aviso.includes("Sistemas"),
+    "la caja dice que el pedido SÍ quedó con ese folio y que las imágenes van con Sistemas",
+  );
+  const sinLogos = leido.ok ? avisoDeResueltoPorLectura(leido, 0) : null;
+  ok(
+    !!sinLogos && sinLogos.includes("RY 5012") && !sinLogos.includes("imágenes"),
+    "sin logotipos nuevos no habla de imágenes",
+  );
+  ok(normal.ok && avisoDeResueltoPorLectura(normal, 3) === null, "un envío normal no avisa nada");
+  const caja = readFileSync("src/components/flujo/cierre/EnvioAlPuntoDeVenta.tsx", "utf8");
+  ok(
+    caja.includes("resueltoPorLectura: z.literal(true).optional()") &&
+      caja.includes('data-testid="envio-pv-resuelto-por-lectura"') &&
+      caja.includes("...(res.resueltoPorLectura ? { resueltoPorLectura: true as const } : {})"),
+    "la caja de envío acepta el campo (directo y por el buzón) y enseña el aviso",
+  );
+}
 if (fallas) {
   console.error(`\n${fallas} falla(s) en el buzón del pedido al PV`);
   process.exit(1);

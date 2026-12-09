@@ -36,6 +36,11 @@ function almacenEnMemoria() {
   };
 }
 
+/* Desde el 2026-12-07 («Todo real: la cuenta manda», DEFINIDO-POR-DIEGO.md) cada
+ * consulta lleva `?sucursal=` de la cuenta: la ruta se reconoce por su camino,
+ * no por cómo termina la URL. */
+const esSalud = (url: string) => new URL(url).pathname === "/erp/health";
+
 type Ruta = (url: string) => { status: number; cuerpo: unknown } | "colgado" | "error";
 function fetchFalso(ruta: Ruta): typeof fetch {
   return ((url: string, init?: RequestInit) => {
@@ -135,7 +140,7 @@ async function main() {
         return torcido
           ? { status: 200, cuerpo: envolver({ sku: 1 }) }
           : { status: 200, cuerpo: envolver(ARTICULO) };
-      if (url.endsWith("/erp/health")) return { status: 500, cuerpo: {} };
+      if (esSalud(url)) return { status: 500, cuerpo: {} };
       return "error";
     }),
   });
@@ -191,9 +196,9 @@ async function main() {
     timeoutMs: 50,
     revisarCaidoMs: 20,
     fetch: fetchFalso((url) => {
-      if (url.endsWith("/erp/health")) preguntas += 1;
+      if (esSalud(url)) preguntas += 1;
       if (!vpn) return "error";
-      return url.endsWith("/erp/health")
+      return esSalud(url)
         ? {
             status: 200,
             cuerpo: envolver({

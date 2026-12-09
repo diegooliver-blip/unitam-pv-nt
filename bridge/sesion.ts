@@ -307,18 +307,23 @@ export async function vendedoresDe(consultar: Consultor, sucursal: string): Prom
   return salida;
 }
 
+/** «No se pudo preguntar» NO es «no» (auditoría 2026-12-09): un tope de tiempo
+ *  o una definición que no se dejó leer LANZAN. Antes el `catch` contestaba
+ *  `false` y la tablet se pasaba a PRUEBAS por un tropiezo del SQL. */
 export async function spConSucursalReal(consultar: Consultor): Promise<boolean> {
-  try {
-    const [f] = await consultar({
-      nombre: "sesion_sp_sucursal_real",
-      texto: SQL_SP_CON_SUCURSAL_REAL,
-      parametros: [],
-      timeoutMs: TIMEOUT_MS,
-    });
-    return Number(f?.["sucursal_real"] ?? 0) === 1;
-  } catch {
-    return false;
-  }
+  const [f] = await consultar({
+    nombre: "sesion_sp_sucursal_real",
+    texto: SQL_SP_CON_SUCURSAL_REAL,
+    parametros: [],
+    timeoutMs: TIMEOUT_MS,
+  });
+  /* El SELECT siempre da UNA fila; sin fila sólo contesta un doble de prueba
+   * que no conoce la consulta (`reglas-sesion.ts`), y ahí vale el «no» de antes. */
+  if (!f) return false;
+  const v = f["sucursal_real"];
+  if (v == null)
+    throw new Error("No se pudo leer del ERP si Usp_InsPedidoPv ya guarda en la sucursal real");
+  return Number(v) === 1;
 }
 
 /* ── LA SESIÓN FIRMADA (2026-12-07 · «ya todo va a ser REAL») ────────────────
@@ -396,5 +401,6 @@ export function secretoDeSesiones(archivo: string | null, env = process.env): st
  *  es de los ingenieros de Sistemas. */
 export const MARCA_SUCURSAL_REAL = "PVNT_SUCURSAL_REAL=1";
 export const SQL_SP_CON_SUCURSAL_REAL = `
-SELECT TOP (1) CASE WHEN OBJECT_DEFINITION(OBJECT_ID('dbo.Usp_InsPedidoPv')) LIKE '%${MARCA_SUCURSAL_REAL}%'
+SELECT TOP (1) CASE WHEN OBJECT_DEFINITION(OBJECT_ID('dbo.Usp_InsPedidoPv')) IS NULL THEN NULL
+  WHEN OBJECT_DEFINITION(OBJECT_ID('dbo.Usp_InsPedidoPv')) LIKE '%${MARCA_SUCURSAL_REAL}%'
   THEN 1 ELSE 0 END AS sucursal_real`;

@@ -204,7 +204,7 @@ export function Logo({
     /** Del índice y de otra sucursal: se recodifica (Diego, 2026-10-16). */
     recodificar?: Recodificar | null,
     /** Técnica y escalón del original recodificado (PB 10609, 2026-10-27). */
-    delOriginal?: Pick<EleccionDelOriginal, "tipo" | "tamano">,
+    delOriginal?: Pick<EleccionDelOriginal, "tipo" | "tamano" | "deSucursal">,
   ) => void;
   /** EN QUÉ VA EL LOGOTIPO, en un renglón, hacia arriba.
    *

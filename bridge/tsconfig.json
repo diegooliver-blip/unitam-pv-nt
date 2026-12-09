@@ -4,7 +4,8 @@
     "./**/*.ts",
     "../evals/datos/reglas-bridge-erp.ts",
     "../evals/datos/reglas-bridge-v1.ts",
-    "../evals/datos/reglas-bridge-pedido-pv.ts"
+    "../evals/datos/reglas-bridge-pedido-pv.ts",
+    "../evals/datos/reglas-bridge-sucursal-real.ts"
   ],
   "compilerOptions": {
     "types": ["node"],

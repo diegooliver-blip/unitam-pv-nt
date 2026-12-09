@@ -3,7 +3,12 @@ import { tecnicaDeDigitalizacion } from "@/lib/digitalizacion";
 import { useMemo, useState, type ReactNode } from "react";
 import { ImageOff, Search, Trash2 } from "lucide-react";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
-import type { Partida } from "@/lib/calculo";
+import type { Eleccion, Partida } from "@/lib/calculo";
+import {
+  esElMismoLogoNuevo,
+  esLogoNuevo,
+  parcheDeMapa,
+} from "@/lib/personalizacion/escribir-en-el-logotipo";
 import { conTodosLosJuegos } from "@/lib/personalizacion/grupos-de-piezas";
 import { CATALOGO_PARA_BUSCAR, type HiloDelCatalogo } from "@/lib/catalogo-hilos";
 import { puedeAgregarHilo } from "@/lib/erp/reglas-hilos";
@@ -42,13 +47,14 @@ const conClave = (nombre: string | null | undefined, clave: string | null) => {
 
 export function HilosDeLaPrenda({ partida }: { partida: Partida }) {
   useArtesConHilos();
-  const { actualizarPartida, firma, setFirma } = usePedido();
+  const { actualizarPartida, parcharLogotipo, firma, setFirma } = usePedido();
   const bordados = bordadosConHilos(partida);
   const [porCambiar, setPorCambiar] = useState<{
     posicion: string;
     logo: string;
     mapa: MapaDeHilos;
     texto: string;
+    eleccion: Eleccion;
   } | null>(null);
   const [porQuitar, setPorQuitar] = useState<{ posicion: string; nombre: string } | null>(null);
   const [quedoSinBordado, setQuedoSinBordado] = useState(false);
@@ -59,8 +65,15 @@ export function HilosDeLaPrenda({ partida }: { partida: Partida }) {
       </p>
     ) : null;
 
-  const guardar = (posicion: string, logo: string, mapa: MapaDeHilos) =>
-    actualizarPartida(partida.id, {
+  const guardar = (posicion: string, logo: string, mapa: MapaDeHilos, e: Eleccion) => {
+    /* UN LOGOTIPO NUEVO ES UNA CLAVE EN EL NT, con UNA imagen y UN juego de
+     * hilos (auditoría 2026-12-09): el hilo cambiado aquí vale para ese
+     * logotipo en TODO el pedido, como en el estudio (`paso3/Logo.tsx`). Antes
+     * se guardaba sólo en esta prenda: su previa se firmaba con el hilo nuevo
+     * y al NT viajaban la imagen y los hilos del primer uso. Un logotipo del
+     * catálogo sigue por prenda (definido 2026-10-21). */
+    if (esLogoNuevo(e)) return parcharLogotipo(esElMismoLogoNuevo(e), parcheDeMapa(mapa));
+    return actualizarPartida(partida.id, {
       /* 2026-10-23 · cambiar hilos de un logotipo existente es una nueva
        * recodificación (`recodificacion-por-cambio.ts`). */
       /* En TODOS los juegos de la talla (grupos de piezas, 2026-12-09): el
@@ -76,6 +89,7 @@ export function HilosDeLaPrenda({ partida }: { partida: Partida }) {
         ),
       ),
     });
+  };
 
   /* 2026-10-23 · LA TABLA (Diego): el mismo formato de las tablas de arriba
    * en la hoja (`hoja-tabla`). Una fila por color de cada logotipo; la
@@ -172,8 +186,9 @@ export function HilosDeLaPrenda({ partida }: { partida: Partida }) {
                           logo: e.logo,
                           mapa: nuevo,
                           texto: conClave(nombreDelHilo(h), h.clave),
+                          eleccion: e,
                         });
-                      else guardar(b.posicion, e.logo, nuevo);
+                      else guardar(b.posicion, e.logo, nuevo, e);
                     }}
                   />
                 ))
@@ -205,7 +220,7 @@ export function HilosDeLaPrenda({ partida }: { partida: Partida }) {
           destruir="Cambiar hilo"
           onCancelar={() => setPorCambiar(null)}
           onConfirmar={() => {
-            guardar(porCambiar.posicion, porCambiar.logo, porCambiar.mapa);
+            guardar(porCambiar.posicion, porCambiar.logo, porCambiar.mapa, porCambiar.eleccion);
             setPorCambiar(null);
           }}
         />

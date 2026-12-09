@@ -4,10 +4,11 @@ import { BitacoraDeListas, useAnotarCambioDeLista } from "@/components/BitacoraD
 import { superFastDelPedido } from "@/lib/erp/marca-super-fast";
 import { Minus, Plus, TriangleAlert, X } from "lucide-react";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
-import { bordadosDeRenglon, type Partida } from "@/lib/calculo";
+import type { Partida } from "@/lib/calculo";
 import { digitalizacionesDe } from "@/lib/digitalizacion";
 import {
   conModeloNuevo,
+  bordadosDeLaTalla,
   conTalla,
   listasParaElSelector,
   nombreDeVariante,
@@ -91,7 +92,8 @@ export function EditorDePartida({ partida: p }: { partida: Partida }) {
       precioOficialDe(p.modelo, t, p.lista) > 0 &&
       captura(t)?.habilitada !== false,
   );
-  const llevaBordado = p.renglones.some((r) => bordadosDeRenglon(r).length > 0);
+  /* También los de un grupo de piezas apartado (auditoría 2026-12-09). */
+  const llevaBordado = p.renglones.some((r) => bordadosDeLaTalla(r) > 0);
   const problemas = problemasDeLaPartida(p, listas, listasBordado);
 
   const selector =
@@ -156,7 +158,7 @@ export function EditorDePartida({ partida: p }: { partida: Partida }) {
                       sku: r.sku,
                       talla: r.talla,
                       cantidad: r.cantidad,
-                      bordados: bordadosDeRenglon(r).length,
+                      bordados: bordadosDeLaTalla(r),
                     })
                   }
                   className="ep-quitar press grid size-11 place-items-center rounded-lg text-muted-foreground"

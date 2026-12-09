@@ -51,3 +51,14 @@ export function motivoCveEntrega(sucursal: string): string {
     : PLAZOS.map((p) => `${p.clave} ${p.descripcion}`);
   return `El NT no tiene plazo por omisión: la cajera lo elige (EditorPedido.cs:714, :799, :2022-2024). Hueco declarado, lo decide Diego. Candidato «${CANDIDATO_CVE_ENTREGA}» ENTREGA INMEDIATA (única constante del ERP, transacción web W5). Opciones en ${sucursal}: ${opciones.join(", ")}.`;
 }
+
+/** El plazo con que sale el pedido de ESA sucursal si quien atiende no eligió
+ *  otro (la regla de `plazoPorOmision`, `pedido-pv/armar.ts`): «01» cuando la
+ *  sucursal lo tiene; si no, el primero de los suyos; sin plazos en el
+ *  catálogo, `null` = sin plazo, declarado. Nunca el de otra sucursal. */
+export function plazoPorOmisionDeSucursal(sucursal: string): string | null {
+  const suyos = plazosDeSucursal(sucursal);
+  return suyos.some((p) => p.clave === CVE_ENTREGA_DE_PRUEBAS)
+    ? CVE_ENTREGA_DE_PRUEBAS
+    : (suyos[0]?.clave ?? null);
+}

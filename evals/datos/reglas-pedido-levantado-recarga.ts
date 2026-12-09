@@ -5,11 +5,14 @@ import {
   marcarEnviado,
   olvidarPorEnviar,
   queHacerAlRetomar,
+  esDeEstaCuenta,
   LLAVE_POR_ENVIAR,
   type Almacen,
   type PedidoPorEnviar,
 } from "@/lib/pedido-levantado";
 import { borradorVigente } from "@/lib/borrador";
+import { fijarIdentidad } from "@/lib/erp/identidad";
+import { readFileSync } from "node:fs";
 import {
   debeRecargar,
   esFallaDeChunk,
@@ -113,6 +116,83 @@ comprobar(
   q2?.accion === "mostrar-folio" && q2.folioPv === "PB 10630",
   JSON.stringify(q2),
 );
+
+/* ── EL PENDIENTE ES DE QUIEN LO LEVANTÓ (2026-12-09) ─────────────────────
+ * Con `Usp_InsPedidoPv` v4.8 el pedido queda en la sucursal de la cuenta y el
+ * JSON se arma con la sesión abierta: un pendiente no se manda solo con la
+ * cuenta de quien entre después. */
+console.log("\nPendiente de otra cuenta: no se manda solo");
+{
+  const b = almacenEnMemoria();
+  fijarIdentidad({ usuario: "MLOPEZ", esAgente: true, sucursal: "REYNOSA", envioReal: true });
+  guardarPorEnviar({ ...base, llave: "llave-reynosa" }, b);
+  const g = leerPorEnviar(b)!;
+  comprobar(
+    "al guardar queda quién lo levantó y en qué sucursal",
+    g.de?.usuario === "MLOPEZ" && g.de.agente === "MLOPEZ" && g.de.sucursal === "REYNOSA",
+    JSON.stringify(g.de),
+  );
+  comprobar("la misma cuenta: se reenvía", queHacerAlRetomar(g).accion === "reenviar");
+  comprobar("esDeEstaCuenta con la misma sesión", esDeEstaCuenta(g));
+
+  fijarIdentidad({ usuario: "JPEREZ", esAgente: true, sucursal: "NORTE", envioReal: true });
+  const q = queHacerAlRetomar(leerPorEnviar(b)!);
+  comprobar("otra cuenta: NO se reenvía", q.accion === "esperar-a-su-cuenta", JSON.stringify(q));
+  comprobar(
+    "dice de quién es, en qué sucursal y que esa persona inicie sesión",
+    q.accion === "esperar-a-su-cuenta" &&
+      q.aviso.includes("MLOPEZ") &&
+      q.aviso.includes("REYNOSA") &&
+      /debe iniciar sesión/.test(q.aviso) &&
+      !/carrito/i.test(q.aviso),
+    q.accion === "esperar-a-su-cuenta" ? q.aviso : "",
+  );
+
+  fijarIdentidad({ usuario: "MLOPEZ", esAgente: true, sucursal: "NORTE", envioReal: true });
+  comprobar(
+    "la misma persona en OTRA sucursal: tampoco se manda solo",
+    queHacerAlRetomar(leerPorEnviar(b)!).accion === "esperar-a-su-cuenta",
+  );
+  fijarIdentidad({ usuario: "MLOPEZ", esAgente: true, sucursal: "REYNOSA", envioReal: false });
+  comprobar(
+    "levantado para REYNOSA y la sesión ahora escribiría en PRUEBAS: no se manda solo",
+    queHacerAlRetomar(leerPorEnviar(b)!).accion === "esperar-a-su-cuenta",
+  );
+
+  /* Marcar enviado conserva al dueño aunque lo anote otra sesión. */
+  fijarIdentidad({ usuario: "JPEREZ", esAgente: true, sucursal: "NORTE", envioReal: true });
+  marcarEnviado("llave-reynosa", { estado: "enviado", serie: "RY", folio: 7 }, b);
+  comprobar("marcar enviado no cambia de dueño", leerPorEnviar(b)?.de?.usuario === "MLOPEZ");
+
+  /* Un pendiente viejo (sin `de`) no coincide con nadie. */
+  const c = almacenEnMemoria();
+  guardarPorEnviar({ ...base, llave: "llave-vieja", de: null }, c);
+  const viejo = JSON.parse(c.datos.get(LLAVE_POR_ENVIAR)!) as Record<string, unknown>;
+  delete viejo.de;
+  c.datos.set(LLAVE_POR_ENVIAR, JSON.stringify(viejo));
+  const qv = queHacerAlRetomar(leerPorEnviar(c)!);
+  comprobar(
+    "pendiente viejo sin dueño: no coincide, no se manda solo y dice avisar a Sistemas",
+    qv.accion === "esperar-a-su-cuenta" && /Sistemas/.test(qv.aviso),
+    JSON.stringify(qv),
+  );
+  marcarEnviado("llave-vieja", { estado: "enviado", serie: "PB", folio: 9 }, c);
+  comprobar("a un pendiente viejo no se le inventa dueño", leerPorEnviar(c)?.de == null);
+  fijarIdentidad(null);
+
+  const caja = readFileSync("src/components/flujo/cierre/EnvioAlPuntoDeVenta.tsx", "utf8");
+  comprobar(
+    "la caja del envío pregunta queHacerAlRetomar y bloquea el envío de otra cuenta",
+    caja.includes("queHacerAlRetomar") &&
+      caja.includes("envio-pv-de-otra-cuenta") &&
+      caja.includes("reintentarSirve && !deOtraCuenta"),
+  );
+  const prov = readFileSync("src/lib/pedido-erp.tsx", "utf8");
+  comprobar(
+    "al retomar, el vendedor es el de quien lo levantó",
+    prov.includes("agente: r.de?.agente || agenteDeLaSesion()"),
+  );
+}
 comprobar("ya enviado caduca a las 8 h", leerPorEnviar(a, Date.now() + 9 * 3_600_000) === null);
 
 console.log("\nLo que no se entiende no se retoma");

@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 import { FUENTES_TEXTO } from "@/lib/bordado";
-import { SUCURSALES } from "@/lib/datos-reales";
 import { ContornoZ } from "@/lib/erp/pedido-pv/tipos";
 import { LARGO_FOLIO } from "@/lib/folio";
 import { LISTAS } from "@/lib/precios";
@@ -37,11 +36,19 @@ const texto = (max: number) => z.string().max(max);
  *  desconocido —bien para pintar una pantalla, mal para cobrar—: aquí una
  *  lista inventada no entra. */
 const lista = z.enum(LISTAS);
+/* SÓLO LA FORMA de `pvcatsucursal.cve_sucursal` (2026-12-09). Hasta ese día se
+ * exigía que estuviera en la lista estática de `datos-reales.ts`, que no trae
+ * seis sucursales con serie de pedidos en el ERP (XALAPA2, GRANITE,
+ * MXCOMPUESTOS, MEXICHEM, OUTLET, RYOBI): esas cuentas no podían levantar. Si
+ * la sucursal existe y si la cuenta la tiene asignada lo decide el ERP
+ * (`bridge/pedido-pv.ts`, `autorizar`). */
 const sucursal = z
   .string()
   .min(1)
-  .max(40)
-  .refine((s) => SUCURSALES.some((x) => x.clave === s), "sucursal desconocida");
+  .max(15)
+  .regex(/^[A-Z0-9 _-]+$/, "la sucursal no tiene forma de clave del ERP");
+/** La serie de pedidos de una sucursal del ERP (`pvcatsucursal.serie`). */
+const serieDeSucursal = z.string().regex(/^[A-Z0-9-]{1,4}$/);
 /** Un importe tecleado en caja: pesos, positivo, con tope de cordura. */
 const importe = z.number().finite().positive().max(10_000_000);
 
@@ -119,6 +126,8 @@ export const EsquemaBordado = z.strictObject({
       impreso: z.boolean().optional(),
       autorizaAlInstante: z.boolean().nullable().optional(),
       claveExistente: texto(15).nullable().optional(),
+      /** En qué sucursal existe `claveExistente` (`Recodificar.claveExistenteEn`). */
+      claveExistenteEn: texto(15).nullable().optional(),
       observacion: texto(500).optional(),
       porCambio: z.strictObject({ escala: z.boolean(), hilos: z.boolean() }).optional(),
       /** Opción B (2026-10-23): contorno re-recortado del original (`Recodificar.contorno`). */
@@ -128,6 +137,13 @@ export const EsquemaBordado = z.strictObject({
         .strictObject({ serie: texto(10).min(1), folio: z.union([z.number(), texto(20).min(1)]) })
         .optional(),
     })
+    .nullable()
+    .optional(),
+  /** De qué sucursal es el logotipo del catálogo, anotado al elegirlo
+   *  (`Eleccion.logoDeSucursal`, 2026-12-09). No cambia ningún monto: con él
+   *  el armado decide si hay que recodificar para la sucursal del pedido. */
+  logoDeSucursal: z
+    .strictObject({ clave: texto(15).min(1), sucursal: texto(15).min(1) })
     .nullable()
     .optional(),
 });
@@ -310,6 +326,11 @@ export const SolicitudLevantarPedido = z
     llaveIdempotencia: z.uuid(),
     /** Clave de la sucursal (decide serie del folio y tasa de IVA). */
     sucursal,
+    /** La serie que el ERP le tiene a esa sucursal, como la trae la sesión
+     *  (`sesion.sucursales[].serie`). Sólo se usa si la sucursal no está en la
+     *  lista de la plataforma; sin ninguna de las dos el pedido no se levanta
+     *  y se dice por qué: la serie no se inventa. */
+    serieDeLaSucursal: serieDeSucursal.optional(),
     agente: texto(80),
     cliente: EsquemaCliente,
     /** Lista de precios del encabezado. Cada partida trae la suya. */

@@ -1,6 +1,7 @@
 import { listasDelEncabezado } from "@/lib/erp/listas-del-cliente";
 import type { Eleccion, Partida, RenglonTalla } from "@/lib/calculo";
 import { bordadosDeRenglon } from "@/lib/calculo";
+import { renglonesPorGrupo } from "@/lib/personalizacion/grupos-de-piezas";
 import {
   PRENDAS,
   seOfrece,
@@ -91,6 +92,12 @@ function renglonNuevo(p: Partida, talla: string, cantidad: number): RenglonTalla
   };
 }
 
+/** Los bordados de UNA talla contando TODOS sus grupos de piezas, no sólo el
+ *  activo (auditoría 2026-12-09): la confirmación al quitar una talla decía «0
+ *  bordados» si vivían en un grupo apartado. Sin grupos, lo de siempre. */
+export const bordadosDeLaTalla = (r: RenglonTalla): number =>
+  renglonesPorGrupo([r]).reduce((a, x) => a + bordadosDeRenglon(x).length, 0);
+
 /** Agrega una talla del modelo a la partida. Si ya está, no hace nada. */
 export function conTalla(p: Partida, talla: string, cantidad = 1): Partida {
   if (p.renglones.some((r) => r.talla === talla)) return p;
@@ -105,7 +112,13 @@ export function conTalla(p: Partida, talla: string, cantidad = 1): Partida {
  *  quita con su propio botón (y su confirmación si lleva bordado). */
 export function sinTalla(p: Partida, sku: string): Partida {
   if (p.renglones.length <= 1) return p;
-  return { ...p, renglones: p.renglones.filter((r) => r.sku !== sku) };
+  /* El candado de grupos se va con su talla (auditoría 2026-12-09). */
+  const { grupoEnEdicion, ...resto } = p;
+  return {
+    ...resto,
+    ...(grupoEnEdicion && grupoEnEdicion !== sku ? { grupoEnEdicion } : {}),
+    renglones: p.renglones.filter((r) => r.sku !== sku),
+  };
 }
 
 export type CambioDeModelo = {
@@ -143,8 +156,15 @@ export function conModeloNuevo(p: Partida, nueva: Prenda): CambioDeModelo {
       disponibilidad: SIN_VERIFICAR,
     });
   }
+  /* El candado de grupos nombraba una SKU del modelo anterior: sigue a su talla
+   * si cupo en el modelo nuevo, y si no, se suelta (auditoría 2026-12-09). */
+  const { grupoEnEdicion: candadoViejo, ...sinCandado } = p;
+  const tallaDelCandado = p.renglones.find((r) => r.sku === candadoViejo)?.talla;
+  const candado =
+    tallaDelCandado && tallas.has(tallaDelCandado) ? `${nueva.sku}-${tallaDelCandado}` : undefined;
   const base: Partida = {
-    ...p,
+    ...sinCandado,
+    ...(candado ? { grupoEnEdicion: candado } : {}),
     modelo: nueva.sku,
     descripcion: nueva.descripcion,
     color: nueva.color,

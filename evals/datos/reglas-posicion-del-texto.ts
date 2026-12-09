@@ -138,6 +138,51 @@ comprobar(
   "la separación que ya traía el texto se respeta al cambiar de lugar",
   destinoDelTexto(junto, "abajo", 2)?.separacionCm === 2,
 );
+/* Auditoría 2026-12-09 · un texto dejado a medias (vacío) se vuelve a preguntar
+ * y su casilla no cuenta como ocupada. */
+{
+  const editor = readFileSync(
+    new URL("../../src/components/flujo/paso3/Editor.tsx", import.meta.url),
+    "utf8",
+  );
+  comprobar(
+    "«sin ubicar» sale del dato: un texto vacío vuelve a preguntar «¿Dónde va?» aunque el estado local se haya perdido",
+    /!el\.texto\.texto\.trim\(\)\s*\? \{ clave: enfocada, puesto: false, fila: null \}\s*: null;/.test(
+      editor,
+    ),
+  );
+  comprobar(
+    "una casilla con texto vacío no cuenta como posición ocupada al ubicar",
+    !/ocupada: o\.clave !== enfocada && Boolean\(renglon\.elecciones\[o\.clave\]\)/.test(editor) &&
+      (
+        editor.match(
+          /ocupada: o\.clave !== enfocada && conContenido\(renglon\.elecciones\[o\.clave\]\)/g,
+        ) ?? []
+      ).length === 2,
+  );
+}
+/* Auditoría 2026-12-09 · de arriba a abajo es OTRA clave: no hereda la separación. */
+comprobar(
+  "mismo lado: la separación del texto se conserva",
+  destinoDelTexto(junto, "abajo", 2, "abajo")?.separacionCm === 2,
+);
+comprobar(
+  "cambia de lado (arriba → abajo): manda la separación de la clave nueva, no la anterior",
+  destinoDelTexto(junto, "abajo", 2, "arriba")?.separacionCm === aba?.separacionCm &&
+    destinoDelTexto(junto, "arriba", 2, "abajo")?.separacionCm === arr?.separacionCm,
+  `${destinoDelTexto(junto, "abajo", 2, "arriba")?.separacionCm}`,
+);
+comprobar(
+  "texto que no estaba junto a un logotipo (sin lado): tampoco hereda",
+  destinoDelTexto(junto, "abajo", 2, null)?.separacionCm === aba?.separacionCm,
+);
+comprobar(
+  "la pantalla le dice a `destinoDelTexto` el lado de hoy",
+  readFileSync(
+    new URL("../../src/components/flujo/paso3/texto/DondeVaElTexto.tsx", import.meta.url),
+    "utf8",
+  ).includes("destinoDelTexto(conLogo, lado, separacionActualCm, ladoActual)"),
+);
 comprobar(
   "el nombre dice el lado: «Pecho izquierdo · arriba del logotipo»",
   arr?.nombre === "Pecho izquierdo · arriba del logotipo",
@@ -162,7 +207,9 @@ const ocup = lugaresDelTexto(zonasDe(CAMISA, "LG007A", ["0806HQ", "0806LF"]), lo
 )!;
 comprobar(
   "con las dos claves ocupadas, el lugar sale ocupado y sin destino",
-  ocup.ocupada && destinoDelTexto(ocup, "arriba") === null && destinoDelTexto(ocup, "abajo") === null,
+  ocup.ocupada &&
+    destinoDelTexto(ocup, "arriba") === null &&
+    destinoDelTexto(ocup, "abajo") === null,
 );
 const actual = lugaresDelTexto(
   zonasDe(CAMISA, "LG007A", ["0806HQ", "0806LF"]),

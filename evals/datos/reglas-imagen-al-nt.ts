@@ -6,6 +6,7 @@ import {
   mapaAlNtDe,
   MOTIVO_SIN_PUNTADA,
   pngAlNtConHilos,
+  AVISO_IMAGEN_SIN_EL_HILO,
 } from "@/lib/imagen-al-nt";
 import { CATALOGO_PARA_EMPAREJAR, cveColorDelErp } from "@/lib/catalogo-hilos";
 import { asignarHilo, type MapaDeHilos } from "@/lib/hilos-mapa";
@@ -209,25 +210,27 @@ const recolorear = async (png: string, mapa: MapaDeHilos) => {
 
 comprobar(
   "sin hilo elegido a mano, el arte viaja tal cual y no se recolorea",
-  (await pngAlNtConHilos(base, mapaSugerido, recolorear)) === PNG_A && llamadas.length === 0,
+  (await pngAlNtConHilos(base, mapaSugerido, recolorear)).png === PNG_A && llamadas.length === 0,
 );
 comprobar(
   "con hilo elegido, el PNG del JPG es el recoloreado de la pantalla",
-  (await pngAlNtConHilos(base, mapaElegido, recolorear)) === PNG_PINTADO &&
+  (await pngAlNtConHilos(base, mapaElegido, recolorear)).png === PNG_PINTADO &&
     llamadas.length === 1 &&
     llamadas[0]!.png === PNG_A &&
     llamadas[0]!.mapa === mapaElegido,
 );
 comprobar(
   "«Así se va a bordar» también viaja con el hilo elegido",
-  (await pngAlNtConHilos(bordar, mapaElegido, recolorear)) === PNG_PINTADO &&
+  (await pngAlNtConHilos(bordar, mapaElegido, recolorear)).png === PNG_PINTADO &&
     llamadas[1]?.png === PNG_B,
 );
 comprobar(
   "si el recoloreado falla, viaja el arte como estaba (nunca sin imagen)",
-  (await pngAlNtConHilos(base, mapaElegido, async () => {
-    throw new Error("lienzo");
-  })) === PNG_A,
+  (
+    await pngAlNtConHilos(base, mapaElegido, async () => {
+      throw new Error("lienzo");
+    })
+  ).png === PNG_A,
 );
 comprobar(
   "cambiar el hilo cambia la llave del JPG (se rehace)",
@@ -410,6 +413,66 @@ const estudio = readFileSync(
 comprobar(
   "el estudio de hilos guarda el mapa en todo el logotipo",
   /parcharLogotipo\(esElMismoLogoNuevo\(el\), parcheDeMapa\(m\)\)/.test(estudio),
+);
+/* 7 · AUDITORÍA 2026-12-09 · la hoja «Editar esta prenda» también guarda el
+ * hilo de un logotipo NUEVO en todo el pedido (una clave, una imagen, un juego
+ * de hilos); un logotipo del catálogo sigue por prenda (definido 2026-10-21). */
+const hoja = readFileSync(
+  new URL("../../src/components/flujo/cierre/HilosDeLaPrenda.tsx", import.meta.url),
+  "utf8",
+);
+comprobar(
+  "la hoja guarda el hilo de un logotipo nuevo en todos sus usos",
+  /if \(esLogoNuevo\(e\)\) return parcharLogotipo\(esElMismoLogoNuevo\(e\), parcheDeMapa\(mapa\)\);/.test(
+    hoja,
+  ),
+);
+comprobar(
+  "y el de un logotipo del catálogo sigue por prenda (`conMapaEnLaPartida`)",
+  /return actualizarPartida\(partida\.id, \{[\s\S]*conMapaEnLaPartida\(partida, posicion, logo, mapa\)/.test(
+    hoja,
+  ),
+);
+comprobar(
+  "las dos llamadas a guardar pasan la elección (con y sin firma)",
+  /guardar\(b\.posicion, e\.logo, nuevo, e\)/.test(hoja) &&
+    /guardar\(porCambiar\.posicion, porCambiar\.logo, porCambiar\.mapa, porCambiar\.eleccion\)/.test(
+      hoja,
+    ),
+);
+
+/* 8 · AUDITORÍA 2026-12-09 · un recoloreado que falla se DICE y no se guarda. */
+const fallido = await pngAlNtConHilos(base, mapaElegido, async () => null);
+comprobar(
+  "recoloreado que no pinta nada: viaja el arte de antes, marcado «sin el hilo»",
+  fallido.png === PNG_A && fallido.sinElHilo === true,
+);
+comprobar(
+  "sin hilo elegido a mano no hay nada que marcar",
+  (await pngAlNtConHilos(base, mapaSugerido, recolorear)).sinElHilo === false &&
+    (await pngAlNtConHilos(base, mapaElegido, recolorear)).sinElHilo === false,
+);
+comprobar(
+  "el aviso dice qué pasa y qué hacer, sin «logo» suelto",
+  /logotipo va sin el hilo elegido; vuelve a intentarlo/.test(AVISO_IMAGEN_SIN_EL_HILO) &&
+    !/\blogos?\b/i.test(AVISO_IMAGEN_SIN_EL_HILO),
+);
+comprobar(
+  "el cierre lo enseña como pendiente con reintento",
+  /sinElHilo: true/.test(cierre) &&
+    /data-testid="imagen-sin-el-hilo"/.test(cierre) &&
+    /\{AVISO_IMAGEN_SIN_EL_HILO\}/.test(cierre) &&
+    /onClick=\{reintentarJpgs\}/.test(cierre),
+);
+const recoloreado = readFileSync(
+  new URL("../../src/lib/arte-con-hilos.ts", import.meta.url),
+  "utf8",
+);
+comprobar(
+  "la caché del recoloreado no guarda fallos ni `null` del camino al NT",
+  !/\.catch\(\(\) => null\)\s*\.then\(\(r\) => \{\s*cache\.set/.test(recoloreado) &&
+    /if \(r\) \{\s*cache\.set\(llave, r\);/.test(recoloreado) &&
+    /fallidos\.set\(llave/.test(recoloreado),
 );
 
 if (fallas > 0) {

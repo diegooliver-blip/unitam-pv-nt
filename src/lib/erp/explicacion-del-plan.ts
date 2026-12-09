@@ -158,6 +158,12 @@ const SECCIONES: Record<string, Seccion> = {
       cveEntrega:
         "Plazo de entrega que se eligió en el cierre (catálogo de plazos de la sucursal).",
       superFast: "«S» = pedido SuperFast (pvpedidos.paquete). Sólo marca: no cambia precios.",
+      idOrigen:
+        "De dónde nace el pedido (pvpedidos.Id_Origen, catálogo pv_cat_origenes): 6 = «PvIA», esta plataforma (1 NT, 2 Shopify, 3 Magento, 4 Mercado Libre, 5 Aplicación B2B). Si no viene, el SP pone 6 (desde la v4.6).",
+      idProspecto:
+        "Prospecto del pedido (pvpedidos.Id_Prospecto). La plataforma manda 0, sin prospecto, como el ERP de escritorio. Si no viene, el SP pone 0 (lo lee desde la v4.7).",
+      equipoGen:
+        "Equipo que generó el pedido (pvpedidos.EquipoGen): el servidor que atiende a la tablet. El SP guarda los primeros 25 caracteres; si no viene, lo deja vacío (lo lee desde la v4.7).",
     },
   },
   pedidoPartidas: {

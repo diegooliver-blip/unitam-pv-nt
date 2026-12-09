@@ -58,17 +58,31 @@ export const huellaDelArteAlNt = (
  *  para que la regla lo corra en Node. `null` = no se pudo o no cambió nada. */
 export type RecolorearArte = (png: string, mapa: MapaDeHilos) => Promise<string | null>;
 
+/** Lo que el cierre dice cuando el JPG sale sin el hilo elegido. */
+export const AVISO_IMAGEN_SIN_EL_HILO =
+  "La imagen del logotipo va sin el hilo elegido; vuelve a intentarlo.";
+
+export type PngAlNt = {
+  png: string | null;
+  /** Había un hilo elegido a mano que pintar y NO se pudo pintar: la imagen
+   *  viaja con el color de antes. El cierre lo dice (auditoría 2026-12-09);
+   *  antes se mandaba en silencio. */
+  sinElHilo: boolean;
+};
+
 /** EL PNG DEL QUE SALE EL JPG DEL NT: la imagen elegida (`arteAlNtDe`) con los
  *  hilos elegidos a mano ya pintados. Si no se puede recolorear, viaja el arte
- *  como estaba (los hilos van de todos modos en `pvcatlogohil`). */
+ *  como estaba (los hilos van de todos modos en `pvcatlogohil`) Y SE MARCA
+ *  `sinElHilo`, para que el cierre lo enseñe como pendiente. */
 export async function pngAlNtConHilos(
   e: Pick<Eleccion, "logo" | "logoNombre" | "arte">,
   mapa: MapaDeHilos | null | undefined,
   recolorear: RecolorearArte,
-): Promise<string | null> {
+): Promise<PngAlNt> {
   const png = arteAlNtDe(e).png;
-  if (!png || !mapa || !huellaDeCambios(mapa)) return png;
-  return (await recolorear(png, mapa).catch(() => null)) ?? png;
+  if (!png || !mapa || !huellaDeCambios(mapa)) return { png, sinElHilo: false };
+  const pintado = await recolorear(png, mapa).catch(() => null);
+  return pintado ? { png: pintado, sinElHilo: false } : { png, sinElHilo: true };
 }
 
 export function arteAlNtDe(e: Pick<Eleccion, "logo" | "logoNombre" | "arte">): ArteAlNt {

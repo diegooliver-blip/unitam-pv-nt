@@ -58,7 +58,7 @@ registro de rutas: `bridge/rutas.ts` (cada `bridge/consultas-*.ts` exporta `ruta
 - Alias autenticados de lo existente (manejadores de `servicio.ts`): `GET /salud`
   (salud:leer) · `/posiciones`, `/posiciones/agregadas`, `/posiciones/tamano-logo`, `/vistas`
   (posiciones:leer) · `/tipos-prenda`, `/tipos-prenda/:sku` (catalogo:leer) · `/logotipos`
-  (logotipos:leer) · `/clientes/:clave/pedidos`, `/pedidos/:serie/:folio` (clientes:historial)
+  (logotipos:leer) · `/clientes/:clave/pedidos`, `/pedidos/:serie/:folio`, `/pedidos/:serie/:folio/hoja` (clientes:historial)
   · `POST /flete/autorizar` (flete:autorizar).
 
 **Los `/erp/*` viejos también exigen llave** (cualquier llave válida; el flete además

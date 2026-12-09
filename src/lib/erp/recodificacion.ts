@@ -79,6 +79,12 @@ export type Recodificar = {
   /** Ya hay recodificación de este original en la sucursal que pide: se usa esa
    *  clave y NO se cobra otra vez. */
   claveExistente?: string | null;
+  /** EN QUÉ SUCURSAL existe `claveExistente` (2026-12-09). «Aquí» era la
+   *  sucursal del pedido cuando se eligió el logotipo; si el pedido termina en
+   *  otra (cambio de sucursal, o de PRUEBAS a la real), esa copia NO es de la
+   *  sucursal del pedido y no se usa (`recodificacionAlArmar`). Sin el dato no
+   *  se sabe de dónde es: tampoco se usa. */
+  claveExistenteEn?: string | null;
   /** Observación obligatoria (B7), armada sola y editable. */
   observacion?: string;
   /** NUEVA RECODIFICACIÓN POR CAMBIO (Diego, 2026-10-23): un logotipo existente
@@ -132,6 +138,36 @@ export function requiereRecodificacion(
   return { requiere: true, deSucursal: dueña, cveLogo: logo.cveLogo.trim() };
 }
 
+/** LA RECODIFICACIÓN SE DECIDE AL ARMAR EL PEDIDO (2026-12-09), no al elegir
+ *  el logotipo. La marca `recodificar` guarda de qué sucursal ES el logotipo
+ *  (`deSucursal`), que no cambia; lo que cambia es la sucursal del pedido
+ *  (se cambia de sucursal en la tablet, o el borrador nació cuando todo caía
+ *  en PRUEBAS). R1 con la sucursal de HOY:
+ *   · el logotipo es de la sucursal del pedido → su clave, sin recodificar;
+ *   · es de otra y hay una copia en la sucursal del pedido → esa copia;
+ *   · es de otra y no la hay (o la copia es de otra sucursal, o no se sabe de
+ *     cuál) → se recodifica desde la suya.
+ *  La de «por cambio» (tamaño o hilos) nace en la sucursal del pedido por
+ *  definición: no pasa por aquí. */
+export function recodificacionAlArmar(
+  rec: {
+    deSucursal: string;
+    cveLogo: string;
+    claveExistente?: string | null | undefined;
+    claveExistenteEn?: string | null | undefined;
+  },
+  sucursalDelPedido: string = sucursalDelEnvio(),
+): { recodificar: boolean; clave: string; deSucursal: string } {
+  const dueña = norm(rec.deSucursal);
+  const pide = norm(sucursalDelPedido);
+  const original = rec.cveLogo.trim();
+  if (dueña && dueña === pide) return { recodificar: false, clave: original, deSucursal: "" };
+  const copia = rec.claveExistente?.trim() || "";
+  if (copia && norm(rec.claveExistenteEn) === pide)
+    return { recodificar: false, clave: copia, deSucursal: "" };
+  return { recodificar: true, clave: original, deSucursal: dueña };
+}
+
 /** El cargo de la recodificación: SKU y monto PENDIENTES (ver arriba). */
 export type CargoDeRecodificacion = {
   cveLogo: string;
@@ -158,14 +194,21 @@ type ConRecodificar = { recodificar?: Recodificar | null | undefined };
  *  logotipo, no de cada prenda: una sola solicitud por clave). */
 export function cargosDeRecodificacion(
   elecciones: Iterable<ConRecodificar>,
+  sucursalDelPedido: string = sucursalDelEnvio(),
 ): CargoDeRecodificacion[] {
   const vistos = new Map<string, CargoDeRecodificacion>();
   for (const e of elecciones) {
     const r = e.recodificar;
-    if (!r || !r.cveLogo.trim() || r.claveExistente) continue;
+    if (!r || !r.cveLogo.trim()) continue;
     /* Comprar otra vez (2026-11-12): la marca sólo fija la medida; el logotipo
      * se reusa por su LN… y no se cobra ni se recodifica (§2026-10-06). */
     if (r.deCompra && !r.porCambio) continue;
+    /* LO MISMO QUE VIAJA (2026-12-09): la de otra sucursal se decide con la
+     * sucursal del pedido de hoy (`recodificacionAlArmar`, igual que
+     * `pedido-pv/partidas.ts`); la copia sólo cuenta si es de ESTA sucursal.
+     * La de «por cambio» nace aquí: sigue leyendo su `claveExistente`. */
+    if (r.porCambio ? !!r.claveExistente : !recodificacionAlArmar(r, sucursalDelPedido).recodificar)
+      continue;
     const k = norm(r.cveLogo);
     if (!vistos.has(k))
       vistos.set(k, {
@@ -271,6 +314,9 @@ export function escalonDelOriginal(
 }
 
 export type EleccionDelOriginal = {
+  /** La sucursal dueña, cuando el logotipo es de la que pide (2026-12-09):
+   *  se guarda en `Eleccion.logoDeSucursal`. */
+  deSucursal?: string;
   tipo?: string;
   tamano?: TamanoBordado;
   arte?: ArteAjustado;

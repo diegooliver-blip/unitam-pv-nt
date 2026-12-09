@@ -27,7 +27,12 @@ import type { AltaDeLogotipoNT, ImagenDelAlta } from "@/lib/alta-nt/contrato";
 import { imagenParaElNTDesde } from "@/lib/alta-nt/imagen";
 import { arteConHilosListo } from "@/lib/arte-con-hilos";
 import type { MapaDeHilos } from "@/lib/hilos-mapa";
-import { huellaDelArteAlNt, mapaAlNtDe, pngAlNtConHilos } from "@/lib/imagen-al-nt";
+import {
+  AVISO_IMAGEN_SIN_EL_HILO,
+  huellaDelArteAlNt,
+  mapaAlNtDe,
+  pngAlNtConHilos,
+} from "@/lib/imagen-al-nt";
 import { tecnicaDelCompilador } from "@/lib/tecnica-del-compilador";
 import { usePedido } from "@/lib/pedido-erp";
 import { partidasConBordado, serviciosDe, type Eleccion } from "@/lib/calculo";
@@ -332,10 +337,12 @@ export function Paso4Cerrar({
    *
    * Viaja por `altasNT` al comprobante: `EnvioAlPuntoDeVenta` y `EnvioAlNT`
    * la mandan con el pedido. */
-  const [jpgs, setJpgs] = useState<Record<string, { img: ImagenDelAlta | null; fallo?: string }>>(
-    {},
-  );
+  const [jpgs, setJpgs] = useState<
+    Record<string, { img: ImagenDelAlta | null; fallo?: string; sinElHilo?: boolean }>
+  >({});
   const jpgPedidos = useRef<Set<string>>(new Set());
+  /* «Volver a intentar» el JPG que salió sin el hilo elegido. */
+  const [reintentoDeJpg, setReintentoDeJpg] = useState(0);
   useEffect(() => {
     for (const { arte, logotipo } of conArte) {
       if (arte.estado === "catalogo" || esperandoVector(arte)) continue;
@@ -353,15 +360,17 @@ export function Paso4Cerrar({
        * (`imagenParaElNTDesde` dice cuál en `fuenteDelJpg`). */
       const vec = arte.estado === "vector" ? arte.arte : null;
       pngAlNtConHilos(logotipo.eleccion, mapa, arteConHilosListo)
-        .then((pintado) =>
-          imagenParaElNTDesde({
-            png: pintado ?? png,
+        .then(async (pintado) => ({
+          img: await imagenParaElNTDesde({
+            png: pintado.png ?? png,
             svg: vec?.vector.svg ?? null,
             fidelidad: vec?.fidelidad ?? null,
           }),
-        )
+          /* El recoloreado falló: se dice en pantalla (auditoría 2026-12-09). */
+          ...(pintado.sinElHilo ? { sinElHilo: true } : {}),
+        }))
         .then(
-          (img) => setJpgs((m) => ({ ...m, [clave]: { img } })),
+          (listo) => setJpgs((m) => ({ ...m, [clave]: listo })),
           (err: unknown) =>
             setJpgs((m) => ({
               ...m,
@@ -372,7 +381,18 @@ export function Paso4Cerrar({
             })),
         );
     }
-  }, [conArte]);
+  }, [conArte, reintentoDeJpg]);
+  /* LOS JPG QUE VAN SIN EL HILO ELEGIDO: pendiente a la vista, con reintento. */
+  const jpgsSinElHilo = conArte
+    .map(({ logotipo }) => claveDelJpg(logotipo.eleccion, mapaAlNtDe(logotipo.usos)))
+    .filter((clave, i, todas) => jpgs[clave]?.sinElHilo && todas.indexOf(clave) === i);
+  const reintentarJpgs = () => {
+    for (const clave of jpgsSinElHilo) jpgPedidos.current.delete(clave);
+    setJpgs((m) =>
+      Object.fromEntries(Object.entries(m).filter(([k]) => !jpgsSinElHilo.includes(k))),
+    );
+    setReintentoDeJpg((n) => n + 1);
+  };
   const altasNT = useMemo<(AltaDeLogotipoNT | null | "catalogo")[]>(
     () =>
       conArte.map(({ arte, logotipo }) => {
@@ -606,6 +626,24 @@ export function Paso4Cerrar({
       {avisoFirmaCaida && (
         <p role="status" className="cierre-tela__aviso" data-tono="fuerte">
           {avisoFirmaCaida}
+        </p>
+      )}
+      {jpgsSinElHilo.length > 0 && (
+        <p
+          role="alert"
+          className="cierre-tela__aviso"
+          data-tono="fuerte"
+          data-testid="imagen-sin-el-hilo"
+        >
+          {AVISO_IMAGEN_SIN_EL_HILO}{" "}
+          <button
+            type="button"
+            className="touch font-bold text-primary underline"
+            data-testid="imagen-sin-el-hilo-reintentar"
+            onClick={reintentarJpgs}
+          >
+            Volver a intentar
+          </button>
         </p>
       )}
 

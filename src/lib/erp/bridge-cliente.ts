@@ -352,7 +352,15 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
   /** Una vez por sesión: pregunta al servidor si tiene ERP. Sólo un `false`
    *  explícito apaga; si la pregunta falla se sigue como siempre. */
   const revisarConfiguracion = () =>
-    (revisado ??= fuente("configurado", {})
+    /* Con tope: si la pregunta se cuelga, se sigue como si hubiera fallado.
+     * Sin él, toda consulta en modo servidor esperaba para siempre detrás de
+     * esta y nunca llegaba a su propio timeout. */
+    (revisado ??= Promise.race([
+      fuente("configurado", {}),
+      new Promise<never>((_, rechazar) =>
+        setTimeout(() => rechazar(new Error("tiempo agotado")), tiempo("configurado")),
+      ),
+    ])
       .then((r) => {
         if (r === false) {
           sinConfigurar = true;
@@ -664,17 +672,16 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
       ),
     /** 2026-11-25 · La hoja del pedido como «Vista previa» del NT (lecturas de
      *  spu_Pedidos_Rpt sin su INSERT). Trae datos personales: `/erp/pedido/`
-     *  está en `esDeClientes`, nunca se copia a la tablet. Sólo en modo directo
-     *  (no hay server fn): en los demás, null y la hoja usa el detalle. */
+     *  está en `esDeClientes`, nunca se copia a la tablet. En modo
+     *  «servidor» va por su server fn (`alias.ts`); sin dato (null o
+     *  `datos: null`) la hoja usa el detalle. */
     hojaDelPedido: (serie: string, folio: string) =>
-      modo === "directo"
-        ? pedir(
-            `/erp/pedido/${encodeURIComponent(serie.trim())}/${encodeURIComponent(folio.trim())}/hoja`,
-            HojaDelPedidoRpt,
-            "hojaDelPedido",
-            { serie: serie.trim(), folio: folio.trim() },
-          )
-        : Promise.resolve(null),
+      pedir(
+        `/erp/pedido/${encodeURIComponent(serie.trim())}/${encodeURIComponent(folio.trim())}/hoja`,
+        HojaDelPedidoRpt,
+        "hojaDelPedido",
+        { serie: serie.trim(), folio: folio.trim() },
+      ),
     /** Claves de tamaño (LG001A/C/B…) para un tipo e IdTamaño (Spu_SolLogObtieneTamanoLogo). */
     tamanoLogo: (c: ConsultaDeTamanoLogo) =>
       pedir(`/erp/tamano-logo?${query(c)}`, z.array(TamanoLogoDelErp), "tamanoLogo", { ...c }),

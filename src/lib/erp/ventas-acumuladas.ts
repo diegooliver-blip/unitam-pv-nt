@@ -56,6 +56,17 @@ export const DE_QUIEN_ES_LA_SUMA: Readonly<Record<VentasAcumuladasDelCliente["al
     cliente: "Suma sólo las compras de este cliente.",
   };
 
+/** «Le faltan $X» se calcula SÓLO con lo acumulado; el pedido en curso no está
+ *  sumado y el ERP sí lo cuenta: se dice así, sin contradicción (auditoría
+ *  2026-12-09; antes el párrafo decía «contando el pedido en curso»). */
+export const NOTA_DEL_PEDIDO_DE_HOY =
+  "Lo que falta está calculado con lo acumulado; el pedido de hoy también cuenta.";
+
+/** La columna «Ventas» es `spu_VentasRFC`: facturas MENOS notas de crédito. 3
+ *  facturas y 1 nota se leen «2»: se explica en la leyenda. */
+export const QUE_CUENTA_LA_COLUMNA_VENTAS =
+  "«Ventas» es el número de facturas del mes menos sus notas de crédito.";
+
 /** ¿Hubo algo en la ventana? Sin facturas ni notas, la hoja dice «Sin ventas». */
 export const sinVentas = (v: VentasAcumuladasDelCliente): boolean =>
   v.meses.every((m) => m.ventas === 0 && m.monto === 0);

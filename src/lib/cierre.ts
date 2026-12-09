@@ -2,7 +2,11 @@ import { faltasDeSuelta, type DigitalizacionSuelta } from "@/lib/digitalizacion-
 import { detallesEnClaro, seArreglaReintentando } from "@/lib/erp/pedido-pv/buzon";
 import type { Encabezado, Entrega, Partida, Totales } from "@/lib/calculo";
 import { partidasConBordado, serviciosDe } from "@/lib/calculo";
-import { partidaPorGrupos, partidasPorGrupos } from "@/lib/personalizacion/grupos-de-piezas";
+import {
+  motivoPorTopeDeRenglones,
+  partidaPorGrupos,
+  partidasPorGrupos,
+} from "@/lib/personalizacion/grupos-de-piezas";
 import { faltanDigitalizaciones, motivoDigitalizacion } from "@/lib/digitalizacion";
 import { faltaExistencia, motivoExistencia, sinVerificar, sucursalEsLibre } from "@/lib/existencia";
 import { estadoEntrega, motivoEntrega } from "@/lib/entrega-plazo";
@@ -560,6 +564,15 @@ export function bloqueosConPaso(c: ContextoDeLevantar): BloqueoConPaso[] {
     for (const m of tecnicasQueLaPartidaNoAcepta(partidaPorGrupos(p), TIPOS_PERSONALIZACION))
       falta("pedido", m);
 
+  /* Auditoría 2026-12-09 · el tope de renglones por prenda de la solicitud
+   * (`EsquemaPartida`, contrato.ts: max 12). Con grupos de piezas cada grupo
+   * distinto es un renglón; antes sólo avisaba el panel de grupos y el servidor
+   * rechazaba DESPUÉS de firmar. */
+  for (const p of c.partidas) {
+    const m = motivoPorTopeDeRenglones(p);
+    if (m) falta("pedido", m);
+  }
+
   /* D5 (Diego, 2026-10-14) · «CONFIRMAR TELA DE MUESTRA» frena «Levantar el
    * pedido», no sólo la campana: se resuelve en 5 · Pedido, «Telas de muestra». */
   if (!c.telaDeMuestraNoViaja) {
@@ -688,7 +701,7 @@ export type RevisionDelErp =
 
 export const MOTIVO_REVISANDO_ERP = "Revisando el pedido con el ERP…";
 export const MOTIVO_RECHAZO_DEL_ERP =
-  "El ERP no aceptaría este pedido: corrígelo en el carrito antes de cobrar.";
+  "El ERP no aceptaría este pedido: corrígelo en el pedido antes de cobrar.";
 export const MOTIVO_SIN_REVISION_DEL_ERP =
   "No se pudo revisar el pedido con el ERP antes de cobrar; el ERP lo revisará al mandarlo.";
 
@@ -788,7 +801,7 @@ export function comprobanteSegunEnvio(
       tono: "fallo",
       titulo: "Pedido NO registrado en el punto de venta",
       detalle:
-        "El ERP no lo aceptó y no tiene folio. Toca «Corregir pedido» para regresar al carrito con todo lo capturado; no despaches al cliente con este pedido.",
+        "El ERP no lo aceptó y no tiene folio. Toca «Corregir pedido» para regresar al pedido con todo lo capturado; no despaches al cliente con este pedido.",
       sinFolio: "Sin folio",
       estatus: "No registrado",
       corregir: true,

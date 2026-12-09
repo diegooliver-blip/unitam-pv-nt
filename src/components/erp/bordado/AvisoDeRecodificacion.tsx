@@ -75,6 +75,8 @@ export function recodificarDe(
   clave: string,
   deSucursal: string,
   obs: string,
+  /** La sucursal que pide: ahí es donde existe la copia (`claveExistenteEn`). */
+  sucursalQuePide: string,
 ): Recodificar {
   return {
     cveLogo: clave,
@@ -82,6 +84,8 @@ export function recodificarDe(
     impreso: e.cargo?.articulo === "LG013A",
     autorizaAlInstante: e.autorizaAlInstante,
     claveExistente: e.tipo === "ya-recodificado-aqui" ? e.claveAUsar : null,
+    claveExistenteEn:
+      e.tipo === "ya-recodificado-aqui" ? sucursalQuePide.trim().toUpperCase() : null,
     observacion: obs,
   };
 }
@@ -120,7 +124,19 @@ export function AvisoDeRecodificacion({
      * medida del ERP (bitácora REV-6 y Prueba 6, 2026-12-04): PB326 entraba a
      * 13 × 13 cm y PB544 cobraba un «cambio de técnica» que no existía. Sin
      * ficha del ERP no se supone nada (entra como antes). */
-    if (misma) onUsar(null, ficha ? eleccionDelOriginal(ficha) : undefined);
+    /* Se anota de qué sucursal es (2026-12-09): si el pedido cambia de
+     * sucursal, el armado sabe que hay que recodificarlo desde ésta. Si no se
+     * sabe la dueña, no se anota nada. */
+    if (misma)
+      onUsar(
+        null,
+        ficha || e?.deSucursal
+          ? {
+              ...(ficha ? eleccionDelOriginal(ficha) : {}),
+              ...(e?.deSucursal ? { deSucursal: e.deSucursal.trim().toUpperCase() } : {}),
+            }
+          : undefined,
+      );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [misma]);
 
@@ -218,7 +234,7 @@ export function AvisoDeRecodificacion({
       onCancelar={onCancelar}
       onConfirmar={() => {
         if (e.tipo !== "ya-recodificado-aqui" && !obs.trim()) return;
-        const r = recodificarDe(e, clave, dueña, obs.trim());
+        const r = recodificarDe(e, clave, dueña, obs.trim(), sucursalQuePide);
         onUsar(
           r && contornoNuevo ? { ...r, contorno: contornoNuevo } : r,
           ficha ? eleccionDelOriginal(ficha) : undefined,

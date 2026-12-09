@@ -129,7 +129,7 @@ export function DondeVaElTexto({
         <p className="dvt-ayuda">{conLogo.fila} ya lleva un logotipo.</p>
         <div className="dvt-opciones">
           {(["arriba", "abajo"] as const).map((lado) => {
-            const d = destinoDelTexto(conLogo, lado, separacionActualCm);
+            const d = destinoDelTexto(conLogo, lado, separacionActualCm, ladoActual);
             const aviso = avisoDelLado(lado, conLogo[lado]);
             return (
               <button
@@ -140,7 +140,9 @@ export function DondeVaElTexto({
                 data-clave={d?.clave}
                 data-exacta={d ? (d.exacta ? "si" : "no") : undefined}
                 disabled={!d}
-                title={conLogo[lado] ? conLogo[lado]!.zona.descripcion.trim() : (aviso ?? undefined)}
+                title={
+                  conLogo[lado] ? conLogo[lado]!.zona.descripcion.trim() : (aviso ?? undefined)
+                }
                 onPointerEnter={() => onSenalar?.(lado)}
                 onPointerLeave={() => onSenalar?.(null)}
                 onFocus={() => onSenalar?.(lado)}

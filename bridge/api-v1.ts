@@ -215,6 +215,14 @@ function alias(servicio: Servicio, op: OpcionesApiV1): Ruta[] {
       ttlMs: 0,
       manejar: (c) => d(servicio.pedido(c.params["serie"] ?? "", c.params["folio"] ?? "")),
     },
+    /* La hoja del pedido («Vista previa» del NT, sólo lectura): la misma del
+     * alias `/erp/pedido/:serie/:folio/hoja`, para el modo «servidor». */
+    {
+      plantilla: "/pedidos/:serie/:folio/hoja",
+      scope: "clientes:historial",
+      ttlMs: 0,
+      manejar: (c) => d(servicio.hojaDelPedido(c.params["serie"] ?? "", c.params["folio"] ?? "")),
+    },
     /* La imagen del logotipo al servicio PHP del ERP (Diego 2026-10-08).
      * Única ruta POST de la v1; simulada salvo ERP_LOGOTIPOS_SIMULAR=0. */
     rutaImagenDeLogotipo(

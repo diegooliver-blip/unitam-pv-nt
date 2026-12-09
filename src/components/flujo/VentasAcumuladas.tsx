@@ -10,6 +10,8 @@ import {
   DE_QUIEN_ES_LA_SUMA,
   faltaParaCadaLista,
   nombreDelMes,
+  NOTA_DEL_PEDIDO_DE_HOY,
+  QUE_CUENTA_LA_COLUMNA_VENTAS,
   sinVentas,
   UMBRAL_DISTRIBUIDOR_6_MESES,
   UMBRAL_MAYOREO_6_MESES,
@@ -201,14 +203,21 @@ function Contenido({ datos }: { datos: VentasAcumuladasDelCliente }) {
       <p className="text-xs text-[var(--tela-texto-2)]">
         Subtotales sin IVA · facturas menos notas de crédito · todas las sucursales
       </p>
+      {!vacio && (
+        <p
+          data-testid="ventas-acumuladas-que-cuenta"
+          className="text-xs text-[var(--tela-texto-2)]"
+        >
+          {QUE_CUENTA_LA_COLUMNA_VENTAS}
+        </p>
+      )}
       <div
         data-testid="ventas-acumuladas-referencia"
         className="rounded-[var(--tela-radio-m)] border border-[var(--tela-borde)] bg-[var(--tela-papel)] px-3 py-2 text-sm"
       >
         <p className="text-[var(--tela-texto-2)]">
           El ERP da MAYOREO desde {formatoMXN(UMBRAL_MAYOREO_6_MESES)} y DISTRIBUIDOR desde{" "}
-          {formatoMXN(UMBRAL_DISTRIBUIDOR_6_MESES)} acumulados en 6 meses (contando el pedido en
-          curso).
+          {formatoMXN(UMBRAL_DISTRIBUIDOR_6_MESES)} acumulados en 6 meses. {NOTA_DEL_PEDIDO_DE_HOY}
         </p>
         <ul className="mt-1 flex flex-wrap gap-x-6 gap-y-0.5">
           {faltaParaCadaLista(datos.total).map((f) => (
@@ -217,7 +226,7 @@ function Contenido({ datos }: { datos: VentasAcumuladasDelCliente }) {
               {f.alcanza ? (
                 <span className="font-semibold text-[var(--tela-exito)]">ya lo alcanza</span>
               ) : (
-                <>le faltan {formatoMXN(f.falta)}</>
+                <>con lo acumulado le faltan {formatoMXN(f.falta)}</>
               )}
             </li>
           ))}

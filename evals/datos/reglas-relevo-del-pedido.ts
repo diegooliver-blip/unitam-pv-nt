@@ -83,8 +83,16 @@ const relay = readFileSync("src/lib/relay-logo.ts", "utf8");
 comprobar(
   "consultarLogo con acuse recoge sin borrar y borra lo acusado",
   /acuse: z\.array/.test(relay) &&
-    /await acusar\(data\.sesion, ids\)/.test(relay) &&
-    /recoger\(data\.sesion, conAcuse\)/.test(relay),
+    /await acusar\(sesion, ids\)/.test(relay) &&
+    /recoger\(sesion, conAcuse\)/.test(relay),
+);
+/* Desde «El QR funciona desde cualquier red» (DEFINIDO-POR-DIEGO.md, 0e24faa1)
+ * el acuse vive en `consultaLocal`, que comparten la función de servidor y
+ * `/api/relevo-logo`: las dos puertas deben pasar por ahí con el acuse. */
+comprobar(
+  "la función de servidor y /api/relevo-logo acusan por el mismo camino",
+  /consultaLocal\(data\.sesion, data\.acuse\)/.test(relay) &&
+    /consultaLocal\(sesion, acuse\)/.test(relay),
 );
 comprobar(
   "sin acuse sigue borrando al leer (/logotipo)",

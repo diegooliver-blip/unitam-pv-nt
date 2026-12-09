@@ -98,8 +98,13 @@ async function main() {
   comprobar(
     "servidor: clientes llega por buscarClientes con {q}",
     rc?.datos.length === 1 &&
-      llamadas[0]?.recurso === "clientes" &&
-      llamadas[0].entrada["q"] === "escuela",
+      /* Antes de la primera consulta el cliente pregunta UNA vez si el
+       * servidor tiene ERP (`revisarConfiguracion`): clientes ya no es la
+       * llamada 0, es la primera después de «configurado». */
+      llamadas[0]?.recurso === "configurado" &&
+      llamadas[1]?.recurso === "clientes" &&
+      llamadas[1].entrada["q"] === "escuela" &&
+      llamadas.filter((l) => l.recurso === "configurado").length === 1,
   );
   comprobar("servidor: hilos/precios/modelos llegan validados", !!rh && !!rp && !!rm);
   comprobar(

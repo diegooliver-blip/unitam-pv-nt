@@ -10,6 +10,10 @@ import {
 import type { TablaDePreciosVivos } from "./precio-vivo";
 import type { EventoDeBitacora, RegistroDePedido, Repositorios } from "./repositorio";
 
+/** Una sucursal del ERP de la que la plataforma no conoce la serie de pedidos. */
+export const motivoSinSerie = (sucursal: string) =>
+  `La plataforma no tiene la serie de pedidos de la sucursal ${sucursal} y la sesión no la mandó: no se le inventa un folio. Avisa a Sistemas.`;
+
 /* LEVANTAR UN PEDIDO · el caso de uso, sin transporte.
  *
  * Recibe una solicitud YA VALIDADA por el contrato (zod, en `levantar.ts`) y
@@ -144,7 +148,16 @@ export async function levantarCon(
   }
 
   /* 5 · El folio, con la serie real de la sucursal. */
-  const serie = SUCURSALES.find((s) => s.clave === sol.sucursal)!.serie;
+  /* La sucursal ya no se valida contra la lista de la plataforma (el ERP
+   * tiene sucursales que la lista no trae, `contrato.ts`): si no está, vale la
+   * serie que la sesión leyó del ERP; sin ninguna, se dice — no se inventa. */
+  const serie =
+    SUCURSALES.find((s) => s.clave === sol.sucursal)?.serie ?? sol.serieDeLaSucursal ?? null;
+  if (!serie) {
+    const motivo = motivoSinSerie(sol.sucursal);
+    await repos.bitacora.anotar(evento("rechazado-bloqueos", null, { motivos: [motivo] }));
+    return falla({ codigo: "BLOQUEADO", mensaje: QUE_HACER.BLOQUEADO, motivos: [motivo] });
+  }
   const folio = await repos.pedidos.siguienteFolio(serie);
 
   /* 6 · Pedido y bitácora, juntos. */

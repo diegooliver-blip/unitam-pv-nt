@@ -360,6 +360,20 @@ ok(
   ),
   "el botón sólo aparece con cliente del ERP (con clave)",
 );
+/* Auditoría 2026-12-09 · «le faltan» no contradice al párrafo, y «Ventas» se explica. */
+ok(
+  !hoja.includes("contando el pedido") &&
+    hoja.includes("{NOTA_DEL_PEDIDO_DE_HOY}") &&
+    hoja.includes("con lo acumulado le faltan"),
+  "«le faltan» se dice sobre lo acumulado; el pedido de hoy se menciona aparte, sin contradicción",
+);
+const ventasLib = leer("src/lib/erp/ventas-acumuladas.ts");
+ok(
+  /el pedido de hoy también cuenta/.test(ventasLib) &&
+    hoja.includes("{QUE_CUENTA_LA_COLUMNA_VENTAS}") &&
+    /facturas del mes menos sus notas de crédito/.test(ventasLib),
+  "la leyenda dice que «Ventas» es facturas menos notas de crédito",
+);
 
 console.log(fallas ? `\n${fallas} falla(s)` : "\nTodo OK");
 process.exit(fallas ? 1 : 0);

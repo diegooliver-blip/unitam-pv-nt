@@ -35,6 +35,8 @@ export type Identidad = {
   /** El vendedor elegido cuando quien entró no es vendedor ("" = falta). */
   vendedor: string;
   sucursal: string;
+  /** La serie de pedidos que el ERP le tiene a esa sucursal ("" = no vino). */
+  serie: string;
   /** ¿El ERP ya guarda el pedido en la sucursal que se le manda? */
   envioReal: boolean;
   /** La sesión firmada por el bridge: autoriza cada pedido. */
@@ -63,6 +65,7 @@ export function fijarIdentidad(id: Partial<Identidad> | string | null): void {
     esAgente: d.esAgente ?? true,
     vendedor: alto(d.vendedor).slice(0, 15),
     sucursal: alto(d.sucursal),
+    serie: alto(d.serie),
     envioReal: d.envioReal ?? false,
     firma: d.firma ?? "",
   };
@@ -92,6 +95,20 @@ export const sucursalDeConsulta = (): string =>
  *  serie y sus plazos). */
 export const sucursalDelEnvio = (): string =>
   actual?.envioReal && actual.sucursal ? actual.sucursal : SUCURSAL_DEL_ENVIO;
+
+/** La serie de pedidos de `sucursal`, como la leyó del ERP el inicio de sesión
+ *  (`pvcatsucursal.serie`, `bridge/sesion.ts`). Sólo si `sucursal` es donde va
+ *  a quedar el pedido de esta cuenta y la serie tiene forma de serie; si no,
+ *  `null`: no se manda una serie ajena ni una adivinada. El servidor la usa
+ *  sólo para el folio de una sucursal que no está en su lista estática
+ *  (`server/pedidos/servicio.ts`); los montos no dependen de ella. */
+export const serieDelEnvio = (sucursal: string): string | null =>
+  actual &&
+  actual.envioReal &&
+  actual.sucursal === alto(sucursal) &&
+  /^[A-Z0-9-]{1,4}$/.test(actual.serie)
+    ? actual.serie
+    : null;
 
 /** ¿El pedido va a quedar en la sucursal de la cuenta? `false` = todavía cae
  *  en PRUEBAS porque el ERP no tiene instalado el procedimiento v4.8. */

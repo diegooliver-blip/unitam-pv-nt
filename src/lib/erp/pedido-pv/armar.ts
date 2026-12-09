@@ -16,7 +16,7 @@ import type { EntregaEnVivo } from "@/lib/entrega/en-vivo";
 import { ID_ORIGEN_PLATAFORMA } from "@/lib/erp/hardcodes";
 import { cveIvaDeSucursal, tasaIvaDeSucursal } from "@/lib/erp/sucursales-del-erp";
 import {
-  CVE_ENTREGA_DE_PRUEBAS,
+  plazoPorOmisionDeSucursal,
   motivoCveEntrega,
   plazosDeSucursal,
 } from "@/lib/erp/plazos-de-entrega";
@@ -39,6 +39,7 @@ import {
   type TipoDePendiente,
 } from "./tipos";
 import { sucursalDelEnvio } from "@/lib/erp/identidad";
+import { consultaDeLaSucursal } from "@/lib/erp/sucursal-de-consulta";
 
 /* EL PEDIDO COMPLETO PARA `Usp_InsPedidoPv` · compone las cuatro secciones.
  *
@@ -66,6 +67,11 @@ export type ExtrasPedidoPv = {
   /** Existencia disponible de tienda (NORTE) y ALM PT por SKU de 15. Un
    *  `Record` o una función; `null` = el ERP no respondió. */
   existencias?: Readonly<Record<string, ExistenciaDelSku>> | Existencias | null;
+  /** En qué sucursal se consultó `existencias` (2026-12-09). Si no es la que
+   *  corresponde a la sucursal del pedido, la existencia de TIENDA no se usa:
+   *  `cant_tienda` 0 y todo a ALM PT. Sin declarar = no se revisa (lo que arma
+   *  quien ya consultó en la sucursal correcta: reglas, matriz). */
+  sucursalDeLasExistencias?: string;
   /** Por qué no hay existencias (el ERP no respondió, sin bridge…). */
   motivoSinExistencias?: string;
   /** El plazo (cve_entrega) que eligió quien atiende; sin él, el de PRUEBAS. */
@@ -173,10 +179,7 @@ export const MOTIVO_CARGO_SIN_SKU = (concepto: string, monto: number) =>
  *  (Diego, 2026-10-12, entonces sólo para PRUEBAS) cuando la sucursal lo tiene;
  *  si no, el primero de los suyos; sin plazos, pendiente. */
 export function plazoPorOmision(sucursal: string): string | null {
-  const suyos = plazosDeSucursal(sucursal);
-  return suyos.some((p) => p.clave === CVE_ENTREGA_DE_PRUEBAS)
-    ? CVE_ENTREGA_DE_PRUEBAS
-    : (suyos[0]?.clave ?? null);
+  return plazoPorOmisionDeSucursal(sucursal);
 }
 
 export function armarPedidoPv(
@@ -186,8 +189,20 @@ export function armarPedidoPv(
   const { registro } = entrada;
   const m = registro.calculado.montos;
   const ex = extras.existencias;
-  const existencia: Existencias | undefined =
+  const cruda: Existencias | undefined =
     typeof ex === "function" ? ex : ex ? (sku) => ex[sku] : undefined;
+  /* LA TIENDA ES LA DE LA SUCURSAL DEL PEDIDO (2026-12-09): una existencia
+   * leída en otra sucursal no surte este pedido de mostrador. */
+  const consultadaEn = extras.sucursalDeLasExistencias?.trim().toUpperCase();
+  const debeSer = consultaDeLaSucursal(sucursalDelEnvio());
+  const tiendaAjena = cruda != null && consultadaEn !== undefined && consultadaEn !== debeSer;
+  const existencia: Existencias | undefined =
+    cruda && tiendaAjena
+      ? (sku) => {
+          const e = cruda(sku);
+          return e ? { ...e, tienda: 0 } : e;
+        }
+      : cruda;
 
   const logos = seccionLogotipos(entrada);
   const enc = seccionEncabezado(entrada);
@@ -203,6 +218,12 @@ export function armarPedidoPv(
     falta(p.campo, p.motivo, p.tipo);
   if (ex == null && extras.motivoSinExistencias)
     falta("pvpedmod.cant_tienda", extras.motivoSinExistencias, "erp");
+  if (tiendaAjena)
+    falta(
+      "pvpedmod.cant_tienda",
+      `la existencia de tienda se consultó en ${consultadaEn || "una sucursal sin nombre"} y el pedido es de ${sucursalDelEnvio()} (le corresponde ${debeSer}): cant_tienda queda en 0 y todo se pide a ALM PT`,
+      "erp",
+    );
 
   const json: JsonInternoPv = {
     general: logos.datos.general,

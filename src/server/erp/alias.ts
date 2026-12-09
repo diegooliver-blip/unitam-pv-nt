@@ -19,6 +19,7 @@ import {
   UsoDeLogotipo,
   VistaDelErp,
 } from "@/lib/erp/contrato-bridge";
+import { HojaDelPedidoRpt } from "@/lib/erp/hoja-rpt";
 import { consultaConSucursal } from "@/lib/erp/sucursal-de-consulta";
 import { contextoDePlataforma } from "@/server/plataforma/contexto";
 import { validarCon } from "@/server/plataforma/errores";
@@ -269,6 +270,22 @@ export const pedido = createServerFn({ method: "GET" })
       query: consultaConSucursal("pedido"),
       esquema: sobre(PedidoDelErp),
       timeoutMs: TIMEOUTS_MS.detalle,
+      nullSi404: true,
+    });
+  });
+
+/** `GET /pedidos/:serie/:folio/hoja` — la hoja del pedido como «Vista previa»
+ *  del NT (lecturas de spu_Pedidos_Rpt). Un bridge que aún no tiene la ruta
+ *  contesta 404: `null`, y la hoja se arma con el detalle, como antes. */
+export const hojaDelPedido = createServerFn({ method: "GET" })
+  .middleware([contextoDePlataforma])
+  .inputValidator(validarCon(EntradaPedido))
+  .handler(async ({ data }) => {
+    const { llamarApi, sobre, seg, TIMEOUTS_MS } = await api();
+    return llamarApi(`/pedidos/${seg(data.serie)}/${seg(data.folio)}/hoja`, {
+      query: consultaConSucursal("pedido"),
+      esquema: sobre(HojaDelPedidoRpt),
+      timeoutMs: TIMEOUTS_MS.catalogo,
       nullSi404: true,
     });
   });

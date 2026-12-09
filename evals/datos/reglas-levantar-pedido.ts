@@ -34,7 +34,7 @@ import {
   PedidosEnMemoria,
   repositoriosEnMemoria,
 } from "@/server/pedidos/repositorio";
-import { huellaDeSolicitud, levantarCon } from "@/server/pedidos/servicio";
+import { huellaDeSolicitud, levantarCon, motivoSinSerie } from "@/server/pedidos/servicio";
 import { armarRegistroDeTiempo } from "@/server/pedidos/tiempos";
 
 /* LEVANTAR EL PEDIDO · lo que el servidor recalcula, rechaza y guarda.
@@ -324,10 +324,19 @@ console.log("\n— El servidor: contrato —");
     "una lista de precios inventada no entra",
     !SolicitudLevantarPedido.safeParse({ ...sol, lista: "REGALO" }).success,
   );
-  comprobar(
-    "una sucursal que no existe no entra",
-    !SolicitudLevantarPedido.safeParse({ ...sol, sucursal: "NARNIA" }).success,
-  );
+  /* 2026-12-09 · la sucursal se valida por su FORMA; si existe lo dice el ERP
+   * (el bridge, en `autorizar`). La lista estática no trae seis sucursales
+   * con serie de pedidos en el ERP y esas cuentas no podían levantar. */
+  for (const mala of ["narnia", "NARNIA; DROP", "", "SUCURSALDEMASIADOLARGA", "NORTE'"])
+    comprobar(
+      `una sucursal sin forma de clave del ERP no entra («${mala}»)`,
+      !SolicitudLevantarPedido.safeParse({ ...sol, sucursal: mala }).success,
+    );
+  for (const real of ["XALAPA2", "GRANITE", "MXCOMPUESTOS", "MEXICHEM", "OUTLET", "RYOBI"])
+    comprobar(
+      `${real} (con serie de pedidos en el ERP, fuera de la lista estática) pasa el contrato`,
+      SolicitudLevantarPedido.safeParse({ ...sol, sucursal: real }).success,
+    );
   comprobar(
     "el arte del cliente viaja por nombre, no como imagen",
     nombreParaElServidor("data:image/png;base64,AAAA").startsWith("arte:"),
@@ -390,6 +399,34 @@ console.log("\n— El servidor: recalcula y compara con lo firmado —");
   comprobar(
     "un centavo de diferencia se rechaza",
     !r3.ok && r3.error.codigo === "MONTO_DISTINTO_AL_FIRMADO",
+  );
+}
+
+console.log("\n— El servidor: una sucursal del ERP que la lista de la plataforma no trae —");
+{
+  const repos = repositoriosEnMemoria();
+  const { sol } = await solicitud({ partidas: [partida(2, MENUDEO)], sucursal: "XALAPA2" });
+  const sinSerie = await levantarCon(sol, repos, ctx());
+  comprobar(
+    "XALAPA2 sin serie conocida: no truena, se dice por qué y no se inventa folio",
+    !sinSerie.ok &&
+      sinSerie.error.codigo === "BLOQUEADO" &&
+      sinSerie.error.motivos.join(" ") === motivoSinSerie("XALAPA2"),
+    JSON.stringify(sinSerie).slice(0, 300),
+  );
+  const conSerie = await levantarCon(
+    SolicitudLevantarPedido.parse({ ...sol, serieDeLaSucursal: "X2" }),
+    repos,
+    ctx(),
+  );
+  comprobar(
+    "XALAPA2 con la serie que la sesión leyó del ERP: se levanta, con el 16 % del ERP",
+    conSerie.ok && conSerie.montos.tasaIva === 0.16,
+    JSON.stringify(conSerie).slice(0, 300),
+  );
+  comprobar(
+    "una serie sin forma no entra",
+    !SolicitudLevantarPedido.safeParse({ ...sol, serieDeLaSucursal: "x2; --" }).success,
   );
 }
 
@@ -672,7 +709,11 @@ console.log("\n— El borrador guarda los pagos y su versión (auditoría §2.7)
     return p;
   };
   const muchas = Array.from({ length: 20 }, (_, i) => conArte(`par${i}`));
-  guardarBorrador({
+  /* Desde el 2026-12-02 (noche 3, DEFINIDO-POR-DIEGO.md: «Las imágenes del
+   * borrador van a IndexedDB») el JSON chico se escribe al instante y las
+   * imágenes después: se espera la promesa. Aquí no hay IndexedDB, así que la
+   * tabla `artes` cae a localStorage, y ahí se cuenta. */
+  await guardarBorrador({
     encabezado: ENCABEZADO,
     opciones: OPCIONES,
     partidas: muchas,

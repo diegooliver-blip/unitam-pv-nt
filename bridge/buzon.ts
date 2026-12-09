@@ -109,6 +109,18 @@ export function accesoDeEnsayo(real: AccesoPedidoPv | null): AccesoPedidoPv {
     ...(real?.posicionesInvalidas
       ? { posicionesInvalidas: (x) => real.posicionesInvalidas!(x) }
       : {}),
+    /* Las demás LECTURAS del envío real, para que el ensayo revise lo mismo
+     * (quién levanta y en qué sucursal, listas, recargo Fast, logotipos,
+     * descontinuados). `ejecutar` y `pedidosRecientes` nunca. */
+    ...(real?.identidad ? { identidad: (u, s, a) => real.identidad!(u, s, a) } : {}),
+    ...(real?.clasificacion ? { clasificacion: (c, s) => real.clasificacion!(c, s) } : {}),
+    ...(real?.recargosFast ? { recargosFast: (x) => real.recargosFast!(x) } : {}),
+    ...(real?.logotiposDelCatalogo
+      ? { logotiposDelCatalogo: (x) => real.logotiposDelCatalogo!(x) }
+      : {}),
+    ...(real?.descontinuadosSinExistencia
+      ? { descontinuadosSinExistencia: (x) => real.descontinuadosSinExistencia!(x) }
+      : {}),
     async ejecutar() {
       return { serie: "ENSAYO", folio: 0, mapa: new Map<string, string>() };
     },
@@ -137,6 +149,9 @@ export interface OpcionesDelBuzon {
   accesoAlta?: AccesoAltaCliente | null;
   ensayo: boolean;
   bridgeSimulado: boolean;
+  /** El secreto de las sesiones firmadas: con él el ENSAYO autoriza igual que
+   *  el envío real (sucursal de quien inició sesión). Sin él sólo PRUEBAS. */
+  sesiones?: { secreto: string };
   log?: (m: string) => void;
 }
 
@@ -177,6 +192,7 @@ export async function procesarUno(op: OpcionesDelBuzon): Promise<string | null> 
         /* El alta del cliente nuevo también en ensayo: revisa, no ejecuta. */
         alta: { acceso: op.accesoAlta ?? null, real: false },
         ensayo: true,
+        ...(op.sesiones ? { sesiones: op.sesiones } : {}),
       });
     }
     if (!envio) {
@@ -283,7 +299,7 @@ export async function arrancarSondeoDelBuzon(
   }
   const op: OpcionesDelBuzon = { ...base, redis };
   log(
-    `[buzon] sondeo cada ${SONDEO_BRIDGE_MS / 1000} s por ${via} · ${base.ensayo ? "ENSAYO (sin EXEC ni subida de imagen)" : base.envio ? "envío REAL a PRUEBAS" : "sin SQL de escritura: los envíos quedarán en error"}`,
+    `[buzon] sondeo cada ${SONDEO_BRIDGE_MS / 1000} s por ${via} · ${base.ensayo ? "ENSAYO (sin EXEC ni subida de imagen)" : base.envio ? "envío REAL a la sucursal de quien inició sesión" : "sin SQL de escritura: los envíos quedarán en error"}`,
   );
   let ocupado = false;
   let ultimoError = "";

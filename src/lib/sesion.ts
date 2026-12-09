@@ -115,6 +115,7 @@ function identidadDe(s: Sesion | null) {
         esAgente: s.usuario.esAgente,
         vendedor: s.vendedor,
         sucursal: s.sucursal.clave,
+        serie: s.sucursal.serie,
         envioReal: s.envioReal,
         firma: s.firma,
       }

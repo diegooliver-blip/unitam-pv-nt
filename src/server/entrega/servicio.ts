@@ -9,7 +9,7 @@ import {
 } from "@/lib/entrega/en-vivo";
 import type { EntradaRevisarEntrega } from "@/lib/entrega/contrato";
 import { enMexico } from "@/lib/entrega/en-vivo";
-import { CVE_ENTREGA_DE_PRUEBAS, plazosDeSucursal } from "@/lib/erp/plazos-de-entrega";
+import { plazoPorOmisionDeSucursal, plazosDeSucursal } from "@/lib/erp/plazos-de-entrega";
 
 /* EL SERVICIO ÚNICO DE ENTREGA (v44 · P8B, C35). Toda fecha que se le dice al
  * cliente sale de aquí: el panel «Revisar entrega», el comprobante y el
@@ -84,7 +84,9 @@ export function crearServicioDeEntrega(dep: DependenciasDeEntrega) {
     ]);
     const existencias: DatosDelErp["existencias"] = {};
     modelos.forEach((m, i) => (existencias[m] = porModelo[i] ?? null));
-    const cve = entrada.cveEntrega || CVE_ENTREGA_DE_PRUEBAS;
+    /* Sin plazo elegido: el de omisión de la sucursal de los plazos, no el de
+     * PRUEBAS (2026-12-09). Sin plazos para ella, `plazo` queda null. */
+    const cve = entrada.cveEntrega || plazoPorOmisionDeSucursal(dep.sucursalPlazos);
     const plazo = plazosDeSucursal(dep.sucursalPlazos).find((p) => p.clave === cve) ?? null;
     return calcularEntregaEnVivo({
       ahora,

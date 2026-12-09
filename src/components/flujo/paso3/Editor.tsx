@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { gruposDe, idDelActivo } from "@/lib/personalizacion/grupos-de-piezas";
+import { gruposDe, idDelActivo, tallaEnEdicion } from "@/lib/personalizacion/grupos-de-piezas";
 import { useRanuraPrincipal } from "./useRanuraPrincipal";
 import type { PointerEvent as PunteroReact, ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -223,6 +223,7 @@ import { AvisoDeAjuste } from "./AvisoDeAjuste";
 import { descripcionSugerida } from "@/lib/erp/sugerir-tela-de-muestra";
 import { cargoEnLaPosicion } from "@/lib/digitalizacion";
 import {
+  abrirEnDonde,
   tomarAbrirEnDonde,
   tomarAbrirEnGenerar,
   tomarAbrirEnLogotipo,
@@ -609,10 +610,21 @@ export function Editor({
   const lista = listaValida(encabezado.lista);
   const renglones = partida.renglones.filter((r) => r.cantidad > 0);
   const [skuPropio, setSkuPropio] = useState(renglones[0]?.sku ?? "");
-  const sku = skuVisto && renglones.some((r) => r.sku === skuVisto) ? skuVisto : skuPropio;
+  /* LO QUE SE VE ES DONDE SE ESCRIBE (auditoría 2026-12-09). Con una talla en
+   * edición por grupos, ESA es la que se previsualiza: al volver de otra prenda
+   * el estudio enseñaba la primera talla y escribía en la del candado. Y elegir
+   * otra talla aquí mueve el candado con ella. */
+  const candado = tallaEnEdicion(partida);
+  const sku =
+    candado ?? (skuVisto && renglones.some((r) => r.sku === skuVisto) ? skuVisto : skuPropio);
   const setSku = (s: string) => {
     setSkuPropio(s);
     onSkuVisto?.(s);
+    if (candado && s !== candado && renglones.some((r) => r.sku === s)) {
+      /* El estudio se vuelve a montar (`claveDeEdicion`): que abra en «Dónde va». */
+      abrirEnDonde(partida.id);
+      actualizarPartida(partida.id, { grupoEnEdicion: s });
+    }
   };
   const renglon = renglones.find((r) => r.sku === sku) ?? renglones[0];
   /* QUÉ POSICIONES ADMITE ESTA PRENDA, y si su medida está respaldada por el
@@ -2292,7 +2304,13 @@ export function Editor({
         : /* Un texto YA escrito que se edita en el estudio: «Va en … · Cambiar». */
           textoEnEstudio === enfocada && el.texto.texto.trim() && !el.sinPosicion
           ? { clave: enfocada, puesto: true, fila: null }
-          : null;
+          : /* SIN UBICAR SALE DEL DATO (auditoría 2026-12-09): un texto VACÍO es
+             * uno que se dejó a medias. `ubicandoTexto` es estado local y se
+             * pierde al volver al estudio: antes se escribía sin contestar
+             * «¿Dónde va?». Vacío = se vuelve a preguntar. */
+            !el.texto.texto.trim()
+            ? { clave: enfocada, puesto: false, fila: null }
+            : null;
   /* LA MARCA REAL VIAJA (2026-12-09): al cambiar de lugar un texto ya escrito,
    * su marca en la previa va de donde estaba a donde queda (left/top, a escala
    * real), no salta. `prefers-reduced-motion` la deja sin viaje. */
@@ -4421,7 +4439,8 @@ export function Editor({
                 fila: o.fila,
                 lado: o.lado,
                 relacion: o.relacionConLogo,
-                ocupada: o.clave !== enfocada && Boolean(renglon.elecciones[o.clave]),
+                /* Una casilla con un texto vacío (abandonado) NO está ocupada. */
+                ocupada: o.clave !== enfocada && conContenido(renglon.elecciones[o.clave]),
               }),
             );
             return (
@@ -4454,7 +4473,7 @@ export function Editor({
                     descripcion: o.descripcion,
                     lado: o.lado,
                     relacion: o.relacionConLogo,
-                    ocupada: o.clave !== enfocada && Boolean(renglon.elecciones[o.clave]),
+                    ocupada: o.clave !== enfocada && conContenido(renglon.elecciones[o.clave]),
                   }))
             }
             onMover={enEstudio ? undefined : moverTextoA}
@@ -5500,6 +5519,11 @@ export function Editor({
                               ...(delOriginal?.tamano ? { tamano: delOriginal.tamano } : {}),
                               /* Recodificación de otra sucursal (2026-10-16); otro logo la quita. */
                               recodificar: recodificar ?? null,
+                              /* Del catálogo y de esta sucursal: de cuál (2026-12-09). */
+                              logoDeSucursal:
+                                !arteDelCliente && !recodificar && delOriginal?.deSucursal
+                                  ? { clave: logo, sucursal: delOriginal.deSucursal }
+                                  : null,
                               /* El contorno solo se escribe cuando de verdad hubo uno.
                                * Un logotipo del catálogo no lo trae, y sobrescribir
                                * con `undefined` borraría el del arte anterior. */
@@ -7444,7 +7468,9 @@ export function Editor({
                         type="button"
                         role="menuitem"
                         aria-expanded={alSoltar ? desplegado : undefined}
-                        data-mas-posiciones={alSoltar ? (desplegado ? "abierto" : "plegado") : undefined}
+                        data-mas-posiciones={
+                          alSoltar ? (desplegado ? "abierto" : "plegado") : undefined
+                        }
                         data-testid={
                           alSoltar && desplegado
                             ? "menu-del-punto-menos-posiciones"
@@ -7487,23 +7513,23 @@ export function Editor({
                         onClick={() => {
                           /* Poco usada = se confirma dos veces (9-dic-2026). */
                           const poner = () => {
-                          cerrar();
-                          if (textoPuesto && eTextoPuesto) {
-                            if (!actual)
+                            cerrar();
+                            if (textoPuesto && eTextoPuesto) {
+                              if (!actual)
+                                colocarTextoEnZona(
+                                  menuPunto.parte,
+                                  eTextoPuesto,
+                                  textoPuesto,
+                                  o.clave,
+                                );
+                            } else if (textoTomado)
                               colocarTextoEnZona(
                                 menuPunto.parte,
-                                eTextoPuesto,
-                                textoPuesto,
+                                textoTomado.e,
+                                textoTomado.posiciones[0]?.clave ?? null,
                                 o.clave,
                               );
-                          } else if (textoTomado)
-                            colocarTextoEnZona(
-                              menuPunto.parte,
-                              textoTomado.e,
-                              textoTomado.posiciones[0]?.clave ?? null,
-                              o.clave,
-                            );
-                          else agregarTextoEn(menuPunto.parte, o.clave);
+                            else agregarTextoEn(menuPunto.parte, o.clave);
                           };
                           if (actual) poner();
                           else conAlarma(o.clave, `Texto ${rel}`, poner);

@@ -17,6 +17,8 @@ import {
   separarPiezas,
   tieneGrupos,
   TOPE_DE_RENGLONES_POR_PARTIDA,
+  tallaEnEdicion,
+  yaNoCabeOtroGrupo,
 } from "@/lib/personalizacion/grupos-de-piezas";
 
 /* «PERSONALIZAR POR GRUPOS» (orden de Diego, 2026-12-09). En la prenda del
@@ -59,7 +61,8 @@ export function PersonalizarPorGrupos({
   const [aSeparar, setASeparar] = useState<Record<string, number>>({});
   const tallas = resumenPorTalla(partida);
   const conGrupos = partida.renglones.some(tieneGrupos);
-  const enEdicion = partida.grupoEnEdicion;
+  /* Sólo el candado que apunta a una talla viva (auditoría 2026-12-09). */
+  const enEdicion = tallaEnEdicion(partida);
 
   const cambiar = (sku: string, f: (r: RenglonTalla) => RenglonTalla, enfocar = true) => {
     const cambio = {
@@ -84,6 +87,8 @@ export function PersonalizarPorGrupos({
 
   if (tallas.length === 0) return null;
   const viajan = renglonesQueViajan(partida);
+  /* En el tope ya no se separa (auditoría 2026-12-09): el cierre frenaría. */
+  const enElTope = yaNoCabeOtroGrupo(partida);
 
   return (
     <section ref={caja} data-testid="grupos-de-piezas" className="relative z-30 mb-1">
@@ -128,7 +133,9 @@ export function PersonalizarPorGrupos({
           title={conGrupos ? resumenDeGrupos(partida) : undefined}
           className="min-w-0 flex-1 truncate text-right text-xs text-muted-foreground"
         >
-          {conGrupos ? resumenDeGrupos(partida) : "Separa piezas de una talla para bordarlas distinto"}
+          {conGrupos
+            ? resumenDeGrupos(partida)
+            : "Separa piezas de una talla para bordarlas distinto"}
         </span>
       </div>
 
@@ -178,7 +185,11 @@ export function PersonalizarPorGrupos({
                               className={BOTON_CHICO}
                               disabled={g.cantidad <= 1}
                               onClick={() =>
-                                cambiar(t.sku, (x) => cambiarCantidadDeGrupo(x, g.id, g.cantidad - 1), false)
+                                cambiar(
+                                  t.sku,
+                                  (x) => cambiarCantidadDeGrupo(x, g.id, g.cantidad - 1),
+                                  false,
+                                )
                               }
                             >
                               −
@@ -188,7 +199,11 @@ export function PersonalizarPorGrupos({
                               aria-label={`Una pieza más en este grupo de talla ${t.talla}`}
                               className={BOTON_CHICO}
                               onClick={() =>
-                                cambiar(t.sku, (x) => cambiarCantidadDeGrupo(x, g.id, g.cantidad + 1), false)
+                                cambiar(
+                                  t.sku,
+                                  (x) => cambiarCantidadDeGrupo(x, g.id, g.cantidad + 1),
+                                  false,
+                                )
                               }
                             >
                               +
@@ -217,7 +232,10 @@ export function PersonalizarPorGrupos({
                   >
                     −
                   </button>
-                  <output data-testid={`grupos-n-${t.talla}`} className="w-8 text-center text-sm font-bold">
+                  <output
+                    data-testid={`grupos-n-${t.talla}`}
+                    className="w-8 text-center text-sm font-bold"
+                  >
                     {max === 0 ? 0 : n}
                   </output>
                   <button
@@ -237,7 +255,7 @@ export function PersonalizarPorGrupos({
                       type="button"
                       data-testid={`grupos-separar-igual-${t.talla}`}
                       className={BOTON}
-                      disabled={max === 0}
+                      disabled={max === 0 || enElTope}
                       onClick={() => cambiar(t.sku, (x) => separarPiezas(x, n, true))}
                     >
                       Separar {max === 0 ? "" : n} · empezar igual que este grupo
@@ -247,10 +265,11 @@ export function PersonalizarPorGrupos({
                     type="button"
                     data-testid={`grupos-separar-${t.talla}`}
                     className={BOTON}
-                    disabled={max === 0}
+                    disabled={max === 0 || enElTope}
                     onClick={() => cambiar(t.sku, (x) => separarPiezas(x, n))}
                   >
-                    Separar {max === 0 ? "" : n} {conAlgo ? "· empezar sin bordado" : "en un grupo nuevo"}
+                    Separar {max === 0 ? "" : n}{" "}
+                    {conAlgo ? "· empezar sin bordado" : "en un grupo nuevo"}
                   </button>
                   {hayIguales(r) && (
                     <button
@@ -266,9 +285,24 @@ export function PersonalizarPorGrupos({
             );
           })}
           {enEdicion && (
-            <button type="button" data-testid="grupos-editar-todas" className={BOTON} onClick={editarTodas}>
+            <button
+              type="button"
+              data-testid="grupos-editar-todas"
+              className={BOTON}
+              onClick={editarTodas}
+            >
               Dejar de editar sólo esta talla
             </button>
+          )}
+          {enElTope && viajan <= TOPE_DE_RENGLONES_POR_PARTIDA && (
+            <p
+              role="status"
+              data-testid="grupos-en-el-tope"
+              className="text-xs font-semibold text-foreground"
+            >
+              Esta prenda ya lleva {viajan} combinaciones de talla y grupo, el máximo por prenda:
+              para separar otro grupo, junta o deshaz alguno.
+            </p>
           )}
           {viajan > TOPE_DE_RENGLONES_POR_PARTIDA && (
             <p role="alert" className="text-xs font-semibold text-destructive">

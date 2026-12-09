@@ -99,7 +99,7 @@ export function RechazoDelErpAntesDeCobrar({
       <p className="mt-2 text-xs">
         Corrígelo antes de cobrar{queHacerConElRechazo(revision.tipo) ? "" : "."}
         {queHacerConElRechazo(revision.tipo)
-          ? ": quita o cambia en el carrito la prenda o el bordado de la lista. Si no se puede, avisa a Sistemas y enséñales esta lista."
+          ? ": quita o cambia en el pedido la prenda o el bordado de la lista. Si no se puede, avisa a Sistemas y enséñales esta lista."
           : ""}
       </p>
       <button
@@ -110,7 +110,7 @@ export function RechazoDelErpAntesDeCobrar({
         data-variante="suave"
       >
         <ShoppingCart className="size-4" aria-hidden="true" />
-        Volver al carrito a corregir
+        Volver al pedido a corregir
       </button>
     </div>
   );

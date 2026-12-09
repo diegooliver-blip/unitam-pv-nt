@@ -13,6 +13,9 @@ import { huellaDeCambios, recolorearPixeles } from "@/lib/hilo-por-prenda";
 
 const cache = new Map<string, string | null>();
 const enCurso = new Set<string>();
+/** Intentos fallidos por arte en la pantalla; el fallo nunca entra a `cache`. */
+const fallidos = new Map<string, number>();
+const INTENTOS_EN_PANTALLA = 3;
 const oyentes = new Set<() => void>();
 let version = 0;
 const avisar = () => {
@@ -50,15 +53,23 @@ export function arteConHilos(
   if (!huella || !mapa) return src;
   const llave = `${huella}\u0000${src}`;
   if (cache.has(llave)) return cache.get(llave) ?? src;
-  if (!enCurso.has(llave)) {
+  if (!enCurso.has(llave) && (fallidos.get(llave) ?? 0) < INTENTOS_EN_PANTALLA) {
     enCurso.add(llave);
-    recolorear(src, mapa)
-      .catch(() => null)
-      .then((r) => {
+    recolorear(src, mapa).then(
+      (r) => {
         cache.set(llave, r);
         enCurso.delete(llave);
         avisar();
-      });
+      },
+      () => {
+        /* UN FALLO NO SE GUARDA (auditoría 2026-12-09): antes quedaba `null`
+         * en caché y ese arte ya nunca se recoloreaba, ni en pantalla ni en el
+         * JPG del NT. La pantalla reintenta unas cuantas veces y no avisa (un
+         * arte ilegible no debe repintar sin fin). */
+        fallidos.set(llave, (fallidos.get(llave) ?? 0) + 1);
+        enCurso.delete(llave);
+      },
+    );
   }
   return src;
 }
@@ -71,10 +82,16 @@ export async function arteConHilosListo(src: string, mapa: MapaDeHilos): Promise
   const huella = huellaDeCambios(mapa);
   if (!huella || typeof document === "undefined") return null;
   const llave = `${huella}\u0000${src}`;
-  if (cache.has(llave)) return cache.get(llave) ?? null;
+  const guardado = cache.get(llave);
+  if (guardado) return guardado;
+  /* Sólo se guarda lo que SÍ se pintó (auditoría 2026-12-09): un fallo o un
+   * `null` se vuelven a intentar cada vez que el cierre lo pide. */
   const r = await recolorear(src, mapa).catch(() => null);
-  cache.set(llave, r);
-  avisar();
+  if (r) {
+    cache.set(llave, r);
+    fallidos.delete(llave);
+    avisar();
+  }
   return r;
 }
 

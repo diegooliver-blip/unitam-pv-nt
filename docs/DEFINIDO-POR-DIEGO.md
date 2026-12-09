@@ -3610,3 +3610,30 @@ construir la carpeta V10 con todo ya actualizado, integrando el nuevo inicio de 
   decisión es de la colaboradora y el candado sigue siendo el del ERP al guardar.
   `src/lib/erp/ventas-acumuladas.ts`. Sin respuesta del ERP la hoja lo dice y ofrece reintentar; nunca una cifra de
   relleno. Eval `reglas-ventas-acumuladas`.
+
+## 2026-12-09 (noche) · Regresión y auditoría con pedidos reales
+
+Orden de Diego, con los pedidos cayendo ya en la sucursal real de quien inició sesión (`Usp_InsPedidoPv` v4.8):
+«quiero que todo el proceso se encuentre completamente estable… todos los errores o áreas de oportunidad que
+identifiques, corrígelos y deja el proceso IMPECABLE».
+
+- **Existencias de tienda y fecha de entrega salen de la sucursal de la sesión.** Nunca NORTE por omisión; sin el
+  dato, todo se pide a ALM PT. Sin plazo elegido vale el plazo por omisión de ESA sucursal; si no tiene plazos,
+  queda «sin plazo», declarado. `reglas-sucursal-de-la-sesion`.
+- **Un pedido pendiente de envío sólo lo manda la cuenta que lo levantó.** `reglas-pedido-levantado-recarga`.
+- **La recodificación se deriva al armar, con la sucursal del pedido de ese momento.** La copia «ya recodificada
+  aquí» guarda en qué sucursal existe; un logotipo del catálogo elegido «de esta sucursal» guarda cuál es, y si el
+  pedido termina en otra se recodifica desde la suya (también el de «Comprar otra vez» de una compra hecha en otra
+  sucursal). Sin ese dato, fuera de PRUEBAS, el plan lo frena antes de cobrar: «vuelve a elegir el logotipo».
+- **El bridge rechaza antes de cobrar:** logotipo de otra sucursal sin recodificar, sucursal sin serie de logotipos
+  (o sin serie de pedidos no vacía, como el procedimiento) y descontinuado sin existencia. La caja dice qué hacer
+  en el pedido; reintentar no lo arregla. `reglas-bridge-sucursal-real`, `reglas-buzon-pedido-pv`.
+- **Un error al preguntar la versión del procedimiento ya no se lee como PRUEBAS.**
+- **Un pedido cerrado leyendo el ERP tras un corte** dice que SÍ quedó con ese folio y que las imágenes de sus
+  logotipos nuevos se suben con Sistemas.
+- **La serie de pedidos de la sucursal viaja con la solicitud** (la que leyó el inicio de sesión), para el folio de
+  las sucursales que la plataforma no tiene en su lista; los montos siguen siendo del servidor.
+- **El hilo cambiado en «Editar esta prenda» vale para todo el pedido cuando el logotipo es NUEVO**; los del
+  catálogo siguen por prenda.
+- **Tope de 12 renglones por prenda:** frena en el cierre.
+- **«carrito» → «pedido»** en los textos del cierre.

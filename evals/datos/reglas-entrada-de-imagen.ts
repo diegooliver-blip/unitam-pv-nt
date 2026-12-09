@@ -184,8 +184,28 @@ const todo = (dir: string): string[] =>
     d.isDirectory() ? todo(join(dir, d.name)) : /\.tsx?$/.test(d.name) ? [join(dir, d.name)] : [],
   );
 const fuentes = todo("src").map((p) => [p, readFileSync(p, "utf8")] as const);
-const sueltos = fuentes.filter(([, t]) => /accept="image\/\*"/.test(t)).map(([p]) => p);
+/* UN SELECTOR DE ARCHIVOS nunca acepta `image/*` a secas. EL BOTÓN DE CÁMARA sí
+ * (DEFINIDO-POR-DIEGO.md, 2026-12-02 · «Pedido desde foto o documento»: «Tomar
+ * captura con dispositivo móvil», el celular sube la FOTO de la hoja): un
+ * `<input capture>` no escoge archivo, abre la cámara, y con una lista de
+ * formatos el celular deja de abrirla directo. Se le exige lo mismo que a las
+ * demás puertas: que lo que tome pase por la misma apertura y sin FileReader. */
+const conImagenASecas = fuentes.flatMap(([p, t]) =>
+  [...t.matchAll(/accept="image\/\*"/g)].map((m) => ({
+    p,
+    t,
+    /* Los atributos vecinos del mismo `<input>`. */
+    esCamara: /\bcapture=/.test(t.slice(Math.max(0, m.index - 160), m.index + 160)),
+  })),
+);
+const sueltos = conImagenASecas.filter((x) => !x.esCamara).map((x) => x.p);
 comprobar("nadie acepta `image/*` a secas", sueltos.length === 0, sueltos.join(", "));
+for (const { p, t } of conImagenASecas.filter((x) => x.esCamara)) {
+  comprobar(
+    `${p}: la foto de la cámara pasa por la misma puerta`,
+    /normalizarImagen\(|prepararParaElRelevo\(/.test(t) && !/new FileReader\(/.test(t),
+  );
+}
 /* El worker de HEIC sí lo importa arriba: el worker mismo ya es lo diferido. */
 const estaticos = fuentes
   .filter(([p]) => !/-worker\.ts$/.test(p))

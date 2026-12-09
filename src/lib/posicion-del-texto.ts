@@ -56,8 +56,7 @@ export type LugarLibre<Z extends ZonaParaUbicar = ZonaParaUbicar> = {
   ocupada: boolean;
 };
 export type LugarDelTexto<Z extends ZonaParaUbicar = ZonaParaUbicar> =
-  | LugarJuntoAlLogotipo<Z>
-  | LugarLibre<Z>;
+  LugarJuntoAlLogotipo<Z> | LugarLibre<Z>;
 
 const normal = (s: string) =>
   s.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/\s+/g, " ").trim();
@@ -178,7 +177,13 @@ export function destinoDelTexto(
   lugar: LugarDelTexto,
   lado: LadoDelLogo | null,
   separacionActualCm: number | null = null,
+  /** El lado que el texto lleva HOY. La separación actual sólo se conserva si
+   *  el lado no cambia: de arriba a abajo es otra clave del ERP, con SU
+   *  separación (auditoría 2026-12-09). Sin decirlo, como antes. */
+  ladoActual?: LadoDelLogo | null,
 ): DestinoDelTexto | null {
+  const separacionQueSeConserva =
+    ladoActual === undefined || ladoActual === lado ? separacionActualCm : null;
   if (lugar.tipo === "libre") {
     if (lugar.ocupada) return null;
     return {
@@ -196,7 +201,7 @@ export function destinoDelTexto(
     clave: sel.zona.clave,
     lado,
     separacionCm: separacionValida(
-      separacionActualCm ??
+      separacionQueSeConserva ??
         relacionConElLogo(sel.zona.descripcion).separacionCm ??
         SEPARACION_MIN_CM,
     ),

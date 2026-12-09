@@ -812,12 +812,22 @@ export function crearServicio(op: Opciones) {
     /** ¿El ERP ya guarda pedidos en la sucursal que se le manda? (v4.8) */
     async capacidades(): Promise<Salida> {
       if (op.simulado) return { status: 200, cuerpo: { envioReal: false }, aviso: "simulado" };
-      const consultar = op.consultor ?? (await consultorCatalogo());
-      return {
-        status: 200,
-        cuerpo: { envioReal: await spConSucursalReal(consultar) },
-        aviso: null,
-      };
+      /* Sin respuesta del ERP se contesta 503, nunca `envioReal: false`: la
+       * tablet conserva lo que sabía en vez de pasarse a PRUEBAS. */
+      try {
+        const consultar = op.consultor ?? (await consultorCatalogo());
+        return {
+          status: 200,
+          cuerpo: { envioReal: await spConSucursalReal(consultar) },
+          aviso: null,
+        };
+      } catch {
+        return {
+          status: 503,
+          cuerpo: { error: "No se pudo preguntar al ERP si ya guarda pedidos en la sucursal real" },
+          aviso: null,
+        };
+      }
     },
 
     /** Los vendedores de una sucursal, para quien inicia sesión sin ser

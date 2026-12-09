@@ -25,7 +25,9 @@ import { MARCA_SUCURSAL_REAL, usuarioDeSesionFirmada } from "./sesion";
  *
  * La ÚNICA ruta del bridge que escribe en el ERP. Por eso, en este orden:
  *   1. Forma: zod estricto sobre lo que lee `Usp_InsPedidoPv` (docs/erp/…vivo.sql).
- *   2. Sucursal: sólo PRUEBAS (403 si no). El SP además la fija a PRUEBAS.
+ *   2. Sucursal: la de quien inició sesión, si el ERP se la tiene asignada
+ *      (`autorizar`; hasta el 2026-12-07 sólo PRUEBAS). Desde el SP v4.8
+ *      (2026-12-09) el pedido queda en la sucursal que viaja en el JSON.
  *   3. MONTOS: nunca se creen. Cada precio contra UNITA..IV00108 (MXP, la lista
  *      del renglón), cada total = cantidad × precio, el IVA de la sucursal del pedido y la
  *      suma del encabezado. Una diferencia → 422 con el renglón y no se ejecuta.
@@ -125,7 +127,7 @@ const PedlogoZ = z.object({
   cve_logotipo: txt(15),
   cve_gpo_gp: txtONull(15),
   num_part: numPart,
-  /* v4 del SP: logo de otra sucursal que se recodifica a PRUEBAS. */
+  /* v4 del SP: logo de otra sucursal que se recodifica a la del pedido. */
   recodificar: z.union([z.literal(0), z.literal(1)]).optional(),
   sucursal_logo: txtONull(15),
   /* v4.5: contorno re-recortado del original de la recodificación (opción B). */
@@ -239,11 +241,15 @@ export type RespuestaPedidoPv =
       logos: LogoEnviado[];
       /** Cliente nuevo: la clave con la que quedó dado de alta en el NT. */
       cliente?: { clave: string; alta: "real" | "ensayo" | "repetido" };
-      /** v4: logo original de otra sucursal -> clave nueva en PRUEBAS, y su imagen copiada. */
+      /** v4: logo original de otra sucursal -> clave nueva en la del pedido, y su imagen copiada. */
       recodificados?: (Recodificado & {
         imagen: "copiada" | "simulada" | "error";
         detalle?: string;
       })[];
+      /** El EXEC se cortó y el pedido se encontró después LEYENDO pvpedidos
+       *  (`resolverDudoso`): serie y folio son los del ERP, pero las claves de
+       *  sus logotipos nuevos no se conocen y sus imágenes no se subieron. */
+      resueltoPorLectura?: true;
     }
   | {
       ok: false;
@@ -254,6 +260,8 @@ export type RespuestaPedidoPv =
           | "sucursal"
           | "montos"
           | "posiciones"
+          | "logotipo"
+          | "existencia"
           | "sql"
           | "imagen"
           | "cliente"
@@ -464,6 +472,94 @@ export function posicionesDelPedido(j: JsonPedidoPv): PosicionDeBordado[] {
   return [...m.values()];
 }
 
+/* ── Logotipos que ya existen (auditoría 2026-12-09, SP v4.8) ───────────────
+ * `Usp_InsPedidoPv` graba `pedidoLogos[].logo` como llegue (:784) y recodifica
+ * lo que traiga `recodificar` 1 aunque el original sea de la misma tienda
+ * (:603-624, clave duplicada). Con la sucursal ya REAL se comprueba antes de
+ * escribir, contra `pvcatlogotipos (cve_logo, cve_sucursal)`:
+ *   · sin recodificar → el logotipo existe en la sucursal del pedido;
+ *   · con recodificar → `sucursal_logo` es OTRA sucursal y el original existe
+ *     en ella (la condición de :621-624 y :633-637).
+ * No se juzga el renglón de un logotipo NUEVO (`ref_logo` de `logotipos[]`) ni
+ * el de un texto bordado, que viaja con `logo` = su `cve_logotipo` (LG006A…). */
+export type LogotipoDelCatalogo = { logo: string; sucursal: string };
+export const llaveDeLogotipo = (logo: string, sucursal: string) =>
+  `${logo.trim().toUpperCase()}|${sucursal.trim().toUpperCase()}`;
+type LogotipoPorRevisar = LogotipoDelCatalogo & { recodificar: boolean };
+function logotiposPorRevisar(j: JsonPedidoPv): LogotipoPorRevisar[] {
+  const suc = j.general.cve_sucursal.trim().toUpperCase();
+  const nuevos = new Set(j.logotipos.map((l) => l.ref_logo.trim().toUpperCase()));
+  const delPedido = j.Pedlogos.filter((k) => {
+    const logo = (k.logo ?? "").trim().toUpperCase();
+    if (!logo || logo === k.cve_logotipo.trim().toUpperCase()) return false;
+    return !nuevos.has((k.ref_logo ?? "").trim().toUpperCase());
+  });
+  /* El SP recodifica por clave (@recod, GROUP BY logo): si un renglón la marca,
+   * todos los de esa clave salen con la clave nueva. */
+  const recod = new Set(
+    delPedido.filter((k) => k.recodificar === 1).map((k) => k.logo!.trim().toUpperCase()),
+  );
+  const m = new Map<string, LogotipoPorRevisar>();
+  for (const k of delPedido) {
+    const logo = k.logo!.trim().toUpperCase();
+    const recodificar = recod.has(logo);
+    if (recodificar && k.recodificar !== 1) continue;
+    const sucursal = recodificar ? (k.sucursal_logo ?? "").trim().toUpperCase() : suc;
+    m.set(llaveDeLogotipo(logo, sucursal), { logo, sucursal, recodificar });
+  }
+  return [...m.values()];
+}
+/** Lo que hay que leer de `pvcatlogotipos` para juzgar el pedido. */
+export function logotiposQueHayQueLeer(j: JsonPedidoPv): LogotipoDelCatalogo[] {
+  return logotiposPorRevisar(j)
+    .filter((x) => x.sucursal)
+    .map(({ logo, sucursal }) => ({ logo, sucursal }));
+}
+/** Los rechazos, uno por logotipo (vacío = todos valen). `existentes` son las
+ *  llaves (`llaveDeLogotipo`) que `pvcatlogotipos` sí tiene. */
+export function logotiposFueraDeSucursal(
+  j: JsonPedidoPv,
+  existentes: ReadonlySet<string>,
+): string[] {
+  const suc = j.general.cve_sucursal.trim().toUpperCase();
+  const out: string[] = [];
+  for (const x of logotiposPorRevisar(j)) {
+    const esta = existentes.has(llaveDeLogotipo(x.logo, x.sucursal));
+    if (!x.recodificar) {
+      if (!esta)
+        out.push(
+          `El logotipo ${x.logo} no está dado de alta en la sucursal ${suc}. Quítalo del bordado y vuelve a elegirlo en los logotipos del cliente.`,
+        );
+    } else if (!x.sucursal)
+      out.push(
+        `El logotipo ${x.logo} viene de otra sucursal pero no dice de cuál. Quítalo del bordado y vuelve a elegirlo en los logotipos del cliente.`,
+      );
+    else if (x.sucursal === suc)
+      out.push(
+        `El logotipo ${x.logo} ya es de la sucursal ${suc}: no se copia a sí misma. Quítalo del bordado y vuelve a elegirlo en los logotipos del cliente.`,
+      );
+    else if (!esta)
+      out.push(
+        `El logotipo ${x.logo} no existe en la sucursal ${x.sucursal}, de donde se iba a copiar. Quítalo del bordado y vuelve a elegirlo en los logotipos del cliente.`,
+      );
+  }
+  return out;
+}
+
+/* ── Descontinuados (SP :320-326) ───────────────────────────────────────────
+ * Lo que cada SKU le pide a ALM PT: el SKU es clave + talla recortadas (:243) y
+ * lo solicitado, la suma de `cant_almpt` (:244, :278-282). */
+export type PedidoAlAlmacen = { sku: string; solicitado: number };
+export type DescontinuadoSinExistencia = PedidoAlAlmacen & { disponible: number };
+export function pedidoAlAlmacen(j: JsonPedidoPv): PedidoAlAlmacen[] {
+  const m = new Map<string, number>();
+  for (const p of j.PedidoPartidas) {
+    const sku = `${p.clave.trim()}${p.talla.trim()}`;
+    m.set(sku, (m.get(sku) ?? 0) + p.cant_almpt);
+  }
+  return [...m].map(([sku, solicitado]) => ({ sku, solicitado }));
+}
+
 /* ── Acceso al ERP (inyectable para probar sin base) ────────────────────── */
 
 export type ResultadoSp = {
@@ -488,8 +584,26 @@ export interface AccesoPedidoPv {
    *  (`pvcatusuarios`, `pvcatusu_suc`, `pvcatsucfolio`), y si el
    *  `Usp_InsPedidoPv` instalado ya escribe en la sucursal que se le manda. */
   identidad?(usuario: string, sucursal: string, agente: string): Promise<IdentidadEnElErp>;
+  /** De los (logotipo, sucursal) que se le preguntan, las llaves
+   *  (`llaveDeLogotipo`) que `pvcatlogotipos` sí tiene. Sólo lectura. */
+  logotiposDelCatalogo?(items: LogotipoDelCatalogo[]): Promise<Set<string>>;
+  /** Los SKU descontinuados que piden a ALM PT más de lo que hay, con la
+   *  condición de `Usp_InsPedidoPv` :320 (vacío = ninguno). Sólo lectura. */
+  descontinuadosSinExistencia?(items: PedidoAlAlmacen[]): Promise<DescontinuadoSinExistencia[]>;
+  /** Los pedidos de la plataforma (Id_Origen 6) que `pvpedidos` tiene de esa
+   *  sucursal, persona y cliente, generados en los últimos `segundos`.
+   *  Sólo lectura: con esto se resuelve un pedido dudoso (`resolverDudoso`). */
+  pedidosRecientes?(b: BusquedaDePedido): Promise<PedidoEncontrado[]>;
   ejecutar(json: string): Promise<ResultadoSp>;
 }
+
+export type BusquedaDePedido = {
+  sucursal: string;
+  qgenera: string;
+  cve_cte: string;
+  segundos: number;
+};
+export type PedidoEncontrado = { serie: string; folio: number; total: number };
 
 export type IdentidadEnElErp = {
   usuarioActivo: boolean;
@@ -498,17 +612,29 @@ export type IdentidadEnElErp = {
   agenteActivo: boolean;
   agenteEnSucursal: boolean;
   spConSucursalReal: boolean;
+  /** `pvcatsucfolio` tipo 'L' con serie (SP :155-163). Opcional: un acceso que
+   *  no lo lee no lo juzga. */
+  sucursalConSerieDeLogotipos?: boolean;
 };
 
 const SQL_IDENTIDAD = `
 SELECT
   (SELECT COUNT(*) FROM pvcatusuarios WHERE cve_usuario = @u AND status = 'S') AS usuario_activo,
-  (SELECT COUNT(*) FROM pvcatsucfolio WHERE cve_sucursal = @s AND tipo_docto = 'P') AS sucursal_con_serie,
+  (SELECT COUNT(*) FROM pvcatsucfolio WHERE cve_sucursal = @s AND tipo_docto = 'P'
+      AND NULLIF(LTRIM(RTRIM(serie)), '') IS NOT NULL) AS sucursal_con_serie,
   (SELECT COUNT(*) FROM pvcatusu_suc WHERE cve_usuario = @u AND cve_sucursal = @s) AS usuario_en_sucursal,
   (SELECT COUNT(*) FROM pvcatusuarios WHERE cve_usuario = @a AND status = 'S' AND agente = 'S') AS agente_activo,
   (SELECT COUNT(*) FROM pvcatusu_suc WHERE cve_usuario = @a AND cve_sucursal = @s) AS agente_en_sucursal,
-  CASE WHEN OBJECT_DEFINITION(OBJECT_ID('dbo.Usp_InsPedidoPv')) LIKE '%${MARCA_SUCURSAL_REAL}%'
+  (SELECT COUNT(*) FROM pvcatsucfolio WHERE cve_sucursal = @s AND tipo_docto = 'L'
+      AND NULLIF(LTRIM(RTRIM(serie)), '') IS NOT NULL) AS sucursal_con_serie_logo,
+  CASE WHEN OBJECT_DEFINITION(OBJECT_ID('dbo.Usp_InsPedidoPv')) IS NULL THEN NULL
+    WHEN OBJECT_DEFINITION(OBJECT_ID('dbo.Usp_InsPedidoPv')) LIKE '%${MARCA_SUCURSAL_REAL}%'
     THEN 1 ELSE 0 END AS sp_real`;
+
+/** `spu_Agentes_Sucursal_Lkp` (y `Usp_InsPedidoPv` :200-209): estos dos sólo
+ *  son vendedores en estas dos sucursales. */
+const AGENTES_SOLO_DE_MATRIZ = ["DISTPEDIDOS", "JBARRIOS"];
+const SUCURSALES_DE_ESOS_AGENTES = ["MATRIZ", "PRUEBAS"];
 
 export class AccesoPedidoPvSql implements AccesoPedidoPv {
   /** Pool de escritura propio que se tira y reconecta solo (bridge/pool-firme.ts). */
@@ -577,9 +703,14 @@ export class AccesoPedidoPvSql implements AccesoPedidoPv {
         .input("a", sql.VarChar(15), agente.slice(0, 15))
         .query<Record<string, number>>(SQL_IDENTIDAD),
     );
-    const f = r.recordset[0] ?? {};
+    const f = r.recordset[0];
+    /* Sin fila o sin poder leer la definición del SP NO es «todavía fija
+     * PRUEBAS»: es no saber, y no se decide nada con eso. */
+    if (!f || f["sp_real"] == null)
+      throw new Error("No se pudo leer del ERP si Usp_InsPedidoPv ya guarda en la sucursal real");
     const si = (k: string) => Number(f[k] ?? 0) > 0;
     return {
+      sucursalConSerieDeLogotipos: si("sucursal_con_serie_logo"),
       usuarioActivo: si("usuario_activo"),
       sucursalConSerie: si("sucursal_con_serie"),
       usuarioEnSucursal: si("usuario_en_sucursal"),
@@ -637,6 +768,89 @@ export class AccesoPedidoPvSql implements AccesoPedidoPv {
       .map((f) => `${f.modelo}: la posición ${f.pos} no existe para su clase ${f.clase} en el ERP`);
   }
 
+  async logotiposDelCatalogo(items: LogotipoDelCatalogo[]): Promise<Set<string>> {
+    const hay = new Set<string>();
+    if (!items.length) return hay;
+    const r = await this.firme.leer((pool) => {
+      const req = pool.request();
+      const cond = items
+        .map((x, i) => {
+          req.input(`l${i}`, sql.VarChar(20), x.logo);
+          req.input(`s${i}`, sql.VarChar(15), x.sucursal);
+          return `(cve_logo = @l${i} AND cve_sucursal = @s${i})`;
+        })
+        .join(" OR ");
+      return req.query<{ logo: string; suc: string }>(
+        `SELECT DISTINCT RTRIM(cve_logo) AS logo, RTRIM(cve_sucursal) AS suc
+           FROM dbo.pvcatlogotipos WITH (NOLOCK) WHERE ${cond}`,
+      );
+    });
+    for (const f of r.recordset) hay.add(llaveDeLogotipo(f.logo, f.suc));
+    return hay;
+  }
+
+  /** La condición de `Usp_InsPedidoPv` :262-295 y :320: descontinuado =
+   *  IV00101.ITEMTYPE 2, los servicios (PT_CONCEPT o ITEMTYPE 5) no cuentan,
+   *  disponible = QTYONHND − ATYALLOC de ALM PT (RCRDTYPE 2), y se rechaza si
+   *  lo solicitado a almacén es MAYOR que lo disponible. */
+  async descontinuadosSinExistencia(
+    items: PedidoAlAlmacen[],
+  ): Promise<DescontinuadoSinExistencia[]> {
+    if (!items.length) return [];
+    const r = await this.firme.leer((pool) => {
+      const req = pool.request();
+      const filas = items
+        .map((x, i) => {
+          req.input(`k${i}`, sql.VarChar(65), x.sku);
+          req.input(`c${i}`, sql.Int, x.solicitado);
+          return `SELECT @k${i} AS sku, @c${i} AS solicitado`;
+        })
+        .join(" UNION ALL ");
+      return req.query<{ sku: string; solicitado: number; disponible: number }>(
+        `WITH x AS (${filas})
+       SELECT x.sku, x.solicitado, ISNULL(e.almacen - ISNULL(e.apartado, 0), 0) AS disponible
+         FROM x
+         JOIN UNITA..IV00101 art WITH (NOLOCK) ON art.ITEMNMBR = x.sku
+         OUTER APPLY (SELECT SUM(iv.QTYONHND) AS almacen, SUM(iv.ATYALLOC) AS apartado
+                        FROM UNITA..IV00102 iv WITH (NOLOCK)
+                       WHERE iv.ITEMNMBR = x.sku AND iv.LOCNCODE = 'ALM PT' AND iv.RCRDTYPE = 2) e
+        WHERE art.ITEMTYPE = 2
+          AND ISNULL(art.ITMCLSCD, '') <> 'PT_CONCEPT' AND art.ITEMTYPE <> 5
+          AND x.solicitado > ISNULL(e.almacen - ISNULL(e.apartado, 0), 0)`,
+      );
+    });
+    return r.recordset.map((f) => ({
+      sku: String(f.sku).trim(),
+      solicitado: Number(f.solicitado),
+      disponible: Number(f.disponible),
+    }));
+  }
+
+  /** Sin NOLOCK a propósito: un pedido a medio escribir (sin COMMIT) no cuenta.
+   *  La ventana se mide con el reloj del SQL Server (GETDATE, el mismo de
+   *  `fechagen`), no con el del bridge. */
+  async pedidosRecientes(b: BusquedaDePedido): Promise<PedidoEncontrado[]> {
+    const r = await this.firme.leer((pool) =>
+      pool
+        .request()
+        .input("s", sql.VarChar(15), b.sucursal)
+        .input("q", sql.VarChar(15), b.qgenera)
+        .input("c", sql.VarChar(15), b.cve_cte)
+        .input("seg", sql.Int, b.segundos)
+        .query<{ serie: string; numero: number; total: number }>(
+          `SELECT TOP (20) RTRIM(serie) AS serie, numero, total
+             FROM dbo.pvpedidos
+            WHERE cve_sucursal = @s AND qgenera = @q AND cve_cte = @c AND Id_Origen = 6
+              AND fechagen >= DATEADD(SECOND, -@seg, GETDATE())`,
+        ),
+    );
+    return r.recordset.map((f) => ({
+      serie: String(f.serie).trim(),
+      folio: Number(f.numero),
+      total: Number(f.total),
+    }));
+  }
+
   async ejecutar(json: string): Promise<ResultadoSp> {
     /* NUNCA se reintenta: si se cortó a media ejecución, es «dudoso». */
     const r = await this.firme.escribir((pool) =>
@@ -679,6 +893,14 @@ export function errorDelSpEsSeguro(e: unknown): boolean {
   if (x.name === "ConnectionError") return true;
   return x.name === "RequestError" && x.code === "EREQUEST";
 }
+
+/** Un dudoso sin rastro en `pvpedidos` se libera para reintento sólo pasado
+ *  este tiempo desde que empezó su EXEC (el tope de una petición es 60 s). */
+export const ESPERA_PARA_LIBERAR_DUDOSO_MS = 120_000;
+/** Holgura de la ventana de búsqueda (el INSERT ocurre después del inicio). */
+const HOLGURA_DE_BUSQUEDA_S = 10;
+export const MENSAJE_SIN_BITACORA =
+  "El enlace con el ERP no pudo anotar este pedido en su bitácora (disco lleno o sin permiso) y, para no arriesgar un pedido doble, no lo mandó. No se guardó nada: avisa a Sistemas y vuelve a mandarlo.";
 
 export const MENSAJE_PEDIDO_DUDOSO =
   "Se cortó la comunicación con el ERP mientras guardaba este pedido y no sabemos si quedó. Búscalo en el punto de venta antes de volver a mandarlo; si no aparece, avisa a Sistemas.";
@@ -734,6 +956,19 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
   /* Llaves cuyo EXEC empezó y no se sabe cómo terminó (corte a media
    * ejecución o bridge caído): NO se vuelven a ejecutar. */
   const dudosos = new Set<string>();
+  /* De cada EXEC que empezó: cuándo y con qué datos, para buscarlo en
+   * `pvpedidos` si quedó dudoso (`resolverDudoso`). */
+  type EnCurso = {
+    inicio: number;
+    sucursal: string;
+    qgenera: string;
+    cve_cte: string;
+    total: number;
+  };
+  const enCursoDe = new Map<string, EnCurso>();
+  /* La sucursal donde quedó cada pedido hecho: de ahí salen sus imágenes si
+   * hay que reintentarlas (`reintentarImagenes`). */
+  const sucursalDe = new Map<string, string>();
 
   /* Lo ya levantado sobrevive a un reinicio del bridge. */
   if (registro && existsSync(registro))
@@ -746,6 +981,11 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
           enCurso?: boolean;
           dudoso?: string;
           error?: string;
+          al?: string;
+          sucursal?: unknown;
+          qgenera?: unknown;
+          cve_cte?: unknown;
+          total?: unknown;
         };
         const r = e.resultado as Extract<RespuestaPedidoPv, { ok: true }> | undefined;
         if (e.idempotencia && r?.ok) hechos.set(e.idempotencia, r);
@@ -753,18 +993,39 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
         if (e.idempotencia && (e.enCurso || e.dudoso)) dudosos.add(e.idempotencia);
         if (e.idempotencia && (r?.ok || e.error !== undefined)) dudosos.delete(e.idempotencia);
         if (e.idempotencia && e.alta?.clave) altasHechas.set(e.idempotencia, e.alta.clave);
+        if (e.idempotencia && typeof e.sucursal === "string")
+          sucursalDe.set(e.idempotencia, e.sucursal);
+        const inicio = e.enCurso && e.al ? Date.parse(e.al) : NaN;
+        if (
+          e.idempotencia &&
+          Number.isFinite(inicio) &&
+          typeof e.sucursal === "string" &&
+          typeof e.qgenera === "string" &&
+          typeof e.cve_cte === "string" &&
+          typeof e.total === "number"
+        )
+          enCursoDe.set(e.idempotencia, {
+            inicio,
+            sucursal: e.sucursal,
+            qgenera: e.qgenera,
+            cve_cte: e.cve_cte,
+            total: e.total,
+          });
       } catch {
         /* línea vacía o rota: se ignora */
       }
     }
 
-  const anotar = (entrada: Record<string, unknown>) => {
-    if (!registro) return;
+  /** false = no se pudo escribir en el registro (sin archivo, pruebas: true). */
+  const anotar = (entrada: Record<string, unknown>): boolean => {
+    if (!registro) return true;
     try {
       mkdirSync(dirname(registro), { recursive: true });
       appendFileSync(registro, JSON.stringify({ al: new Date().toISOString(), ...entrada }) + "\n");
+      return true;
     } catch (e) {
       console.error(`[bridge] no se pudo anotar pedidos-pv.jsonl: ${String(e)}`);
+      return false;
     }
   };
 
@@ -797,7 +1058,9 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
         "sesion",
         `El pedido viene a nombre de «${alto(j.general.qgenera)}» y la sesión es de «${usuario}». Cierra sesión y vuelve a entrar.`,
       );
-    if (!op.acceso.identidad) return validarSucursal(j);
+    /* El ensayo (buzón con ERP_BUZON_ENSAYO) sin SQL no tiene a quién
+     * preguntarle: no escribe nada, así que la sucursal real pasa. */
+    if (!op.acceso.identidad) return op.ensayo ? null : validarSucursal(j);
     const agente = alto(j.general.agente);
     const id = await op.acceso.identidad(usuario, suc, agente);
     if (!id.usuarioActivo)
@@ -830,6 +1093,22 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
         403,
         "sesion",
         `«${agente}» no es vendedor de la sucursal ${suc}. Elige al vendedor en «Atiende», abajo a la derecha.`,
+      );
+    /* Lo que el SP v4.8 rechazaría después de cobrar y firmar (:200-209 y :155-163). */
+    if (AGENTES_SOLO_DE_MATRIZ.includes(agente) && !SUCURSALES_DE_ESOS_AGENTES.includes(suc))
+      return falla(
+        403,
+        "sesion",
+        `«${agente}» sólo es vendedor en ${SUCURSALES_DE_ESOS_AGENTES.join(" y ")}, no en ${suc}. Elige a otro vendedor en «Atiende», abajo a la derecha.`,
+      );
+    if (
+      id.sucursalConSerieDeLogotipos === false &&
+      (j.logotipos.length > 0 || j.Pedlogos.some((k) => k.recodificar === 1))
+    )
+      return falla(
+        403,
+        "sucursal",
+        `La sucursal ${suc} no tiene serie de logotipos en el ERP: ahí no se puede dar de alta un logotipo nuevo ni copiar uno de otra sucursal. Avisa a Sistemas; mientras tanto el pedido sólo puede llevar logotipos que ya sean de ${suc}.`,
       );
     return null;
   }
@@ -880,6 +1159,38 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
           malas,
         );
     }
+
+    /* Logotipos que ya existen: de la sucursal del pedido, o de OTRA si se
+     * recodifican (`logotiposFueraDeSucursal`). */
+    if (op.acceso.logotiposDelCatalogo) {
+      const porLeer = logotiposQueHayQueLeer(j);
+      const hay = porLeer.length
+        ? await op.acceso.logotiposDelCatalogo(porLeer)
+        : new Set<string>();
+      const fuera = logotiposFueraDeSucursal(j, hay);
+      if (fuera.length)
+        return falla(
+          422,
+          "logotipo",
+          "Hay un logotipo que el punto de venta no puede usar en esta sucursal; no se mandó nada. Vuelve a elegirlo en el pedido.",
+          fuera,
+        );
+    }
+
+    /* Descontinuado sin existencia en ALM PT (SP :320-326). */
+    if (op.acceso.descontinuadosSinExistencia) {
+      const sin = await op.acceso.descontinuadosSinExistencia(pedidoAlAlmacen(j));
+      if (sin.length)
+        return falla(
+          422,
+          "existencia",
+          "Hay prendas descontinuadas que el almacén ya no alcanza a surtir; no se mandó nada. Baja la cantidad a lo que hay o quita esa prenda del pedido.",
+          sin.map(
+            (x) =>
+              `${x.sku}: descontinuado; el pedido le pide ${x.solicitado} al almacén y hay ${Math.max(0, x.disponible)}`,
+          ),
+        );
+    }
     return null;
   }
 
@@ -927,7 +1238,20 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
 
     let r: ResultadoSp;
     /* Antes del EXEC: si el bridge muere en medio, al volver sabe que es dudoso. */
-    if (!op.ensayo) anotar({ idempotencia: c.idempotencia, enCurso: true });
+    if (!op.ensayo) {
+      const curso: EnCurso = {
+        inicio: Date.now(),
+        sucursal: sucursalDelPedido,
+        qgenera: j.general.qgenera.trim().toUpperCase(),
+        cve_cte: j.general.cve_cte.trim(),
+        total: j.pedidoEnc.total,
+      };
+      const { inicio: _inicio, ...datos } = curso;
+      /* Sin poder anotar no hay idempotencia que sobreviva a un reinicio: no se ejecuta. */
+      if (!anotar({ idempotencia: c.idempotencia, enCurso: true, ...datos }))
+        return falla(503, "sql", MENSAJE_SIN_BITACORA);
+      enCursoDe.set(c.idempotencia, curso);
+    }
     try {
       /* Las llaves del SP vivo (camelCase, Sistemas 2026-10-13): aquí y sólo aquí. */
       r = await op.acceso.ejecutar(JSON.stringify(aLlavesDelSp(json)));
@@ -1011,8 +1335,10 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
       ...(recodificados.length ? { recodificados } : {}),
     };
     hechos.set(c.idempotencia, resultado);
+    sucursalDe.set(c.idempotencia, sucursalDelPedido);
     anotar({
       idempotencia: c.idempotencia,
+      sucursal: sucursalDelPedido,
       cve_cte: j.general.cve_cte,
       partidas: j.PedidoPartidas.length,
       bordados: j.Pedlogos.length,
@@ -1022,19 +1348,170 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
     return { status: 200, cuerpo: resultado };
   }
 
+  type Hecho = Extract<RespuestaPedidoPv, { ok: true }>;
+  const repetido = (ya: Hecho): SalidaPedidoPv => ({
+    status: 200,
+    cuerpo: { ...ya, repetido: true },
+  });
+  const faltanImagenes = (ya: Hecho) =>
+    ya.logos.some((l) => l.imagen === "error") ||
+    (ya.recodificados ?? []).some((x) => x.imagen === "error");
+
+  /* LA IMAGEN QUE FALLÓ DESPUÉS DEL COMMIT (auditoría 2026-12-09): el pedido ya
+   * existe y su logotipo quedó con FechaImagen pero sin archivo. Un reenvío de
+   * la misma llave reintenta SÓLO esas subidas (la clave está en lo guardado y
+   * el JPG viene en el reenvío). El SP no se vuelve a ejecutar nunca. */
+  async function reintentarImagenes(c: CuerpoPedidoPv, ya: Hecho): Promise<SalidaPedidoPv> {
+    const suc = sucursalDe.get(c.idempotencia);
+    if (!suc) return repetido(ya);
+    if (op.sesiones && !usuarioDeSesionFirmada(c.sesion, op.sesiones.secreto)) return repetido(ya);
+    const cfg = op.imagen();
+    const texto = (e: unknown) => (e instanceof Error ? e.message : String(e));
+    let cambio = false;
+    const logos: LogoEnviado[] = [];
+    for (const l of ya.logos) {
+      const img =
+        l.imagen === "error" ? c.imagenes.find((i) => i.ref_logo === l.ref_logo) : undefined;
+      if (!img) {
+        logos.push(l);
+        continue;
+      }
+      try {
+        const s = await subirImagenDeLogotipo(
+          { cve_sucursal: suc, cve_logo: l.cve_logo, jpg: img.jpg },
+          cfg,
+          op.fetch,
+        );
+        logos.push({
+          ref_logo: l.ref_logo,
+          cve_logo: l.cve_logo,
+          imagen: s.simulado ? "simulada" : "subida",
+        });
+        cambio = true;
+      } catch (e) {
+        logos.push({ ...l, detalle: texto(e) });
+      }
+    }
+    const recodificados: NonNullable<Hecho["recodificados"]> = [];
+    for (const x of ya.recodificados ?? []) {
+      if (x.imagen !== "error") {
+        recodificados.push(x);
+        continue;
+      }
+      const { imagen: _imagen, detalle: _detalle, ...original } = x;
+      try {
+        const s = await copiarImagenRecodificada(suc, original, cfg, op.fetch);
+        recodificados.push({ ...original, imagen: s.simulado ? "simulada" : "copiada" });
+        cambio = true;
+      } catch (e) {
+        recodificados.push({ ...x, detalle: texto(e) });
+      }
+    }
+    if (!cambio) return repetido(ya);
+    const nuevo: Hecho = {
+      ...ya,
+      logos,
+      ...(recodificados.length ? { recodificados } : {}),
+    };
+    hechos.set(c.idempotencia, nuevo);
+    anotar({
+      idempotencia: c.idempotencia,
+      sucursal: suc,
+      reintentoDeImagen: true,
+      resultado: nuevo,
+    });
+    return repetido(nuevo);
+  }
+
+  /* EL DUDOSO SE RESUELVE LEYENDO (auditoría 2026-12-09). El EXEC se cortó y no
+   * se supo si el pedido quedó; antes la llave quedaba vetada para siempre. En
+   * un reenvío se busca en `pvpedidos` lo que esa persona le levantó a ese
+   * cliente en esa sucursal desde que empezó el EXEC (Id_Origen 6), quitando
+   * los pedidos que este bridge ya tiene por hechos con otra llave:
+   *   · exactamente uno, y con el total del pedido → la llave se cierra con su
+   *     serie y folio (`resueltoPorLectura`);
+   *   · ninguno, y ya pasó ESPERA_PARA_LIBERAR_DUDOSO_MS → no quedó: la llave
+   *     se libera y este reenvío se manda como nuevo;
+   *   · cualquier otra cosa (varios, total distinto, no se pudo leer, registro
+   *     viejo sin datos) → sigue dudoso. */
+  async function resolverDudoso(c: CuerpoPedidoPv): Promise<SalidaPedidoPv> {
+    const dudoso = () => falla(409, "dudoso", MENSAJE_PEDIDO_DUDOSO);
+    const d = enCursoDe.get(c.idempotencia);
+    if (!d || !op.acceso.pedidosRecientes) return dudoso();
+    const pasados = Date.now() - d.inicio;
+    if (!(pasados >= 0)) return dudoso();
+    let vistos: PedidoEncontrado[];
+    try {
+      vistos = await op.acceso.pedidosRecientes({
+        sucursal: d.sucursal,
+        qgenera: d.qgenera,
+        cve_cte: d.cve_cte,
+        segundos: Math.ceil(pasados / 1000) + HOLGURA_DE_BUSQUEDA_S,
+      });
+    } catch (e) {
+      console.error(`[pedido-pv] ${c.idempotencia}: no se pudo resolver el dudoso (${String(e)})`);
+      return dudoso();
+    }
+    const conocidos = new Set([...hechos.values()].map((h) => `${h.serie}|${h.folio}`));
+    const candidatos = vistos.filter((p) => !conocidos.has(`${p.serie}|${p.folio}`));
+    const unico = candidatos.length === 1 ? candidatos[0]! : null;
+    if (unico && cerca(unico.total, d.total, 0.02) && unico.serie && Number.isFinite(unico.folio)) {
+      const alta = altasHechas.get(c.idempotencia);
+      const resultado: Hecho = {
+        ok: true,
+        repetido: false,
+        serie: unico.serie,
+        folio: unico.folio,
+        folioLargo: String(unico.folio).padStart(15, "0"),
+        logos: [],
+        ...(alta ? { cliente: { clave: alta, alta: "repetido" as const } } : {}),
+        resueltoPorLectura: true,
+      };
+      hechos.set(c.idempotencia, resultado);
+      sucursalDe.set(c.idempotencia, d.sucursal);
+      dudosos.delete(c.idempotencia);
+      anotar({
+        idempotencia: c.idempotencia,
+        sucursal: d.sucursal,
+        resueltoPorLectura: true,
+        resultado,
+      });
+      console.log(
+        `[pedido-pv] ${c.idempotencia}: dudoso resuelto por lectura → ${unico.serie} ${unico.folio}`,
+      );
+      return { status: 200, cuerpo: resultado };
+    }
+    if (candidatos.length === 0 && pasados >= ESPERA_PARA_LIBERAR_DUDOSO_MS) {
+      /* Si no se puede anotar la liberación, tras un reinicio volvería a ser
+       * dudoso: no pasa nada malo, pero tampoco se manda sin bitácora. */
+      if (
+        !anotar({ idempotencia: c.idempotencia, error: "dudoso liberado: no quedó en pvpedidos" })
+      )
+        return falla(503, "sql", MENSAJE_SIN_BITACORA);
+      dudosos.delete(c.idempotencia);
+      enCursoDe.delete(c.idempotencia);
+      console.log(`[pedido-pv] ${c.idempotencia}: dudoso liberado (no quedó en pvpedidos)`);
+      return enviar(c);
+    }
+    return dudoso();
+  }
+
   return {
     async manejar(crudo) {
       const f = validarForma(crudo);
       if (!f.ok) return f.salida;
       const c = f.datos;
-      const ya = hechos.get(c.idempotencia);
-      if (ya) return { status: 200, cuerpo: { ...ya, repetido: true } };
-      if (dudosos.has(c.idempotencia)) return falla(409, "dudoso", MENSAJE_PEDIDO_DUDOSO);
+      const enUno = (hacer: () => Promise<SalidaPedidoPv>) => {
+        const p = hacer().finally(() => enVuelo.delete(c.idempotencia));
+        enVuelo.set(c.idempotencia, p);
+        return p;
+      };
       const vuelo = enVuelo.get(c.idempotencia);
       if (vuelo) return vuelo;
-      const p = enviar(c).finally(() => enVuelo.delete(c.idempotencia));
-      enVuelo.set(c.idempotencia, p);
-      return p;
+      const ya = hechos.get(c.idempotencia);
+      if (ya) return faltanImagenes(ya) ? enUno(() => reintentarImagenes(c, ya)) : repetido(ya);
+      if (dudosos.has(c.idempotencia)) return enUno(() => resolverDudoso(c));
+      return enUno(() => enviar(c));
     },
     async revisar(crudo) {
       const p = CuerpoRevisionPvZ.safeParse(crudo);

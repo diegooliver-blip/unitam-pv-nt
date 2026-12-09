@@ -1,6 +1,7 @@
 import type { AvisoConfirmado } from "@/lib/avisos-prenda/registro";
 import type { DigitalizacionSuelta } from "@/lib/digitalizacion-suelta";
 import type { DigitalizacionSueltaSolicitada } from "@/server/pedidos/contrato";
+import { serieDelEnvio } from "@/lib/erp/identidad";
 import { listaValida } from "@/lib/precios";
 import type { Encabezado, Entrega, Opciones, Partida } from "@/lib/calculo";
 import { cuentaComoBordado } from "@/lib/calculo";
@@ -179,6 +180,7 @@ function partidaSolicitada(p: Partida): PartidaSolicitada {
             generado: e.generado,
             ...(e.nota ? { nota: e.nota.slice(0, 500) } : {}),
             ...(e.recodificar ? { recodificar: { ...e.recodificar } } : {}),
+            ...(e.logoDeSucursal ? { logoDeSucursal: { ...e.logoDeSucursal } } : {}),
           })),
       })),
   };
@@ -220,10 +222,15 @@ export function solicitudSinFirma(
   llaveIdempotencia: string,
 ): SolicitudLevantarPedido {
   const e = s.encabezado;
+  /* La serie de pedidos de la sucursal de la sesión (2026-12-09): el servidor
+   * la necesita para el folio de las sucursales que no tiene en su lista
+   * (XALAPA2, GRANITE, MXCOMPUESTOS, MEXICHEM, OUTLET, RYOBI). No es un monto. */
+  const serie = serieDelEnvio(e.sucursal);
   return {
     version: 1,
     llaveIdempotencia,
     sucursal: e.sucursal,
+    ...(serie ? { serieDeLaSucursal: serie } : {}),
     agente: e.agente,
     cliente: {
       nombre: e.cliente,

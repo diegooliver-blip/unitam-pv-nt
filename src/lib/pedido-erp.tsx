@@ -142,7 +142,11 @@ import {
 } from "@/lib/calculo";
 import type { Pago } from "@/lib/pago";
 import { notificar } from "@/lib/notificaciones";
-import { conTodosLosJuegos, fueraDelGrupoEnEdicion } from "@/lib/personalizacion/grupos-de-piezas";
+import {
+  conTodosLosJuegos,
+  fueraDelGrupoEnEdicion,
+  reviveConCopia,
+} from "@/lib/personalizacion/grupos-de-piezas";
 import { conParcheEnElLogotipo } from "@/lib/personalizacion/escribir-en-el-logotipo";
 
 /** Un número PROVISIONAL con la forma del folio del ERP: serie + 15 dígitos
@@ -671,7 +675,9 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
                 r.cantidad === 0 &&
                 (parche.cantidad ?? 0) > 0 &&
                 parche.elecciones === undefined &&
-                viva !== undefined;
+                viva !== undefined &&
+                /* Con grupos de piezas cada talla lleva lo suyo: no se copia. */
+                reviveConCopia(p, r);
               return {
                 ...r,
                 ...(revive ? { elecciones: structuredClone(viva.elecciones) } : {}),
@@ -1481,8 +1487,11 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     const r = leerPorEnviar();
     if (!r) return;
     const p = r.pedido;
-    /* Ya levantado: su sucursal es la que quedó escrita, no se mueve. */
-    setEnc({ ...p.encabezado, agente: agenteDeLaSesion() });
+    /* Ya levantado: su sucursal es la que quedó escrita, no se mueve, y su
+     * vendedor es el de quien lo levantó (`r.de`, 2026-12-09), no el de quien
+     * tenga la sesión ahora. Con otra cuenta NO se manda solo
+     * (`queHacerAlRetomar`, `EnvioAlPuntoDeVenta`). */
+    setEnc({ ...p.encabezado, agente: r.de?.agente || agenteDeLaSesion() });
     setOpciones(p.opciones);
     setPartidas(p.partidas);
     setDigitalizaciones(p.digitalizaciones ?? []);

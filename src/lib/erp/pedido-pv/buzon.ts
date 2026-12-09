@@ -69,6 +69,10 @@ export type ResultadoDelEnvio =
       folioLargo?: string;
       repetido?: boolean;
       logos: LogoDelResultado[];
+      /** El envío se cortó y el bridge encontró el pedido LEYENDO `pvpedidos`
+       *  (`bridge/pedido-pv.ts`, `resolverDudoso`): el folio es el del ERP, pero
+       *  `logos` viene vacío y las imágenes de logotipos nuevos no subieron. */
+      resueltoPorLectura?: true;
     }
   | { ok: false; tipo: string; mensaje: string; detalles?: string[] };
 
@@ -89,14 +93,23 @@ const num = (v: unknown): number | null => (typeof v === "number" && isFinite(v)
 
 /** Lo que el script enseña sin abrir el JSON (sin nombre ni RFC del cliente). */
 export function resumirCuerpo(cuerpo: unknown): RegistroDelBuzon["resumen"] {
+  /* Las llaves REALES del JSON al punto de venta (`pedido-pv/tipos.ts`,
+   * `JsonPedidoPvZ`): la sucursal va en `general.cve_sucursal` y las partidas en
+   * `PedidoPartidas`. Hasta el 2026-12-09 se leían `pedidoEnc.sucursal` y
+   * `partidas`, que no existen: el resumen decía «?» y 0 partidas. */
   const c = (cuerpo ?? {}) as {
-    json?: { pedidoEnc?: { sucursal?: unknown; total?: unknown }; partidas?: unknown };
+    json?: {
+      general?: { cve_sucursal?: unknown };
+      pedidoEnc?: { total?: unknown };
+      PedidoPartidas?: unknown;
+    };
     imagenes?: unknown;
   };
   const enc = c.json?.pedidoEnc ?? {};
+  const suc = c.json?.general?.cve_sucursal;
   return {
-    sucursal: typeof enc.sucursal === "string" ? enc.sucursal : "?",
-    partidas: Array.isArray(c.json?.partidas) ? c.json.partidas.length : 0,
+    sucursal: typeof suc === "string" && suc.trim() ? suc.trim() : "?",
+    partidas: Array.isArray(c.json?.PedidoPartidas) ? c.json.PedidoPartidas.length : 0,
     total: num(enc.total),
     imagenes: Array.isArray(c.imagenes) ? c.imagenes.length : 0,
   };
@@ -165,6 +178,7 @@ export function resultadoDeSalida(s: { status: number; cuerpo: unknown }): Resul
     folioLargo?: unknown;
     repetido?: unknown;
     logos?: unknown;
+    resueltoPorLectura?: unknown;
     error?: { tipo?: unknown; mensaje?: unknown; detalles?: unknown };
   };
   if (c.ok === true && typeof c.serie === "string" && c.folio != null) {
@@ -175,6 +189,7 @@ export function resultadoDeSalida(s: { status: number; cuerpo: unknown }): Resul
       ...(typeof c.folioLargo === "string" ? { folioLargo: c.folioLargo } : {}),
       ...(c.repetido === true ? { repetido: true } : {}),
       logos: Array.isArray(c.logos) ? (c.logos as LogoDelResultado[]) : [],
+      ...(c.resueltoPorLectura === true ? { resueltoPorLectura: true as const } : {}),
     };
   }
   return {
@@ -207,6 +222,17 @@ const NO_SE_ARREGLA_REINTENTANDO: Record<string, string> = {
     "Reintentar no lo arregla: el pedido salió incompleto hacia el punto de venta. Avisa a Sistemas y enséñales esta lista.",
   sucursal:
     "Reintentar no lo arregla: la sucursal del pedido no es la que acepta el punto de venta. Avisa a Sistemas.",
+  /* Los dos rechazos ANTES de escribir del 2026-12-09 (`bridge/pedido-pv.ts`,
+   * 422): el mismo pedido choca igual cada vez; se arregla en el pedido. */
+  logotipo:
+    "Reintentar no lo arregla: hay un logotipo que el punto de venta no puede usar en esta sucursal. No se mandó nada. Regresa al pedido, quita ese logotipo de la prenda y vuelve a elegirlo en los logotipos del cliente; después vuelve a enviar.",
+  existencia:
+    "Reintentar no lo arregla: hay una prenda descontinuada que el almacén ya no alcanza a surtir. No se mandó nada. Regresa al pedido, baja la cantidad a lo que hay o quita esa prenda; después vuelve a enviar.",
+  /* El ERP se cortó a media escritura (`bridge/pedido-pv.ts`, «dudoso»): el
+   * bridge ya no acepta esa llave (409 siempre) porque no sabe si el pedido
+   * quedó. «Reintentar» no puede salir bien (2026-12-09). */
+  dudoso:
+    "Reintentar no lo arregla: el ERP se cortó a la mitad y no se sabe si el pedido quedó guardado. Antes de volver a capturarlo, revisa en el NT si el pedido de este cliente ya está. Avisa a Sistemas y enséñales este mensaje.",
 };
 
 /** ¿Vale la pena «Reintentar» con el mismo pedido? */
@@ -217,6 +243,41 @@ export function seArreglaReintentando(tipo: string | null | undefined): boolean 
 /** Qué hacer cuando reintentar no sirve; null si reintentar sí sirve. */
 export function queHacerConElRechazo(tipo: string | null | undefined): string | null {
   return tipo && tipo in NO_SE_ARREGLA_REINTENTANDO ? NO_SE_ARREGLA_REINTENTANDO[tipo]! : null;
+}
+
+/** LOGOTIPOS CUYA IMAGEN NO QUEDÓ EN EL ERP (2026-12-09): el pedido sí quedó,
+ *  pero el bridge contestó `imagen: "error"` (no subió) o `"simulada"` (el
+ *  servicio de imágenes no la guardó de verdad). Antes la caja iba en
+ *  silencio y Diseño recibía un logotipo sin imagen. */
+export function logotiposSinImagenSubida<T extends { imagen: string }>(logos: readonly T[]): T[] {
+  return logos.filter((l) => l.imagen === "error" || l.imagen === "simulada");
+}
+
+/** Lo que dice la caja en ese caso; `null` si todas las imágenes subieron. */
+export function avisoDeImagenesSinSubir(
+  logos: readonly { cve_logo: string; imagen: string }[],
+): string | null {
+  const sin = logotiposSinImagenSubida(logos);
+  if (sin.length === 0) return null;
+  const claves = sin.map((l) => l.cve_logo.trim() || "sin clave").join(", ");
+  return sin.length === 1
+    ? `El pedido quedó en el punto de venta, pero la imagen del logotipo ${claves} no subió. Toca «Reintentar el envío de la imagen»: no se levanta otro pedido.`
+    : `El pedido quedó en el punto de venta, pero la imagen de los logotipos ${claves} no subió. Toca «Reintentar el envío de la imagen»: no se levanta otro pedido.`;
+}
+
+/** PEDIDO CERRADO POR LECTURA (2026-12-09): lo que dice la caja cuando el
+ *  bridge encontró el pedido en `pvpedidos` después de un corte. El pedido SÍ
+ *  quedó con ese folio; lo que no se sabe es si subieron las imágenes de los
+ *  logotipos nuevos (`logos` llega vacío). `null` si no aplica. */
+export function avisoDeResueltoPorLectura(
+  r: { serie: string; folio: string | number; resueltoPorLectura?: boolean | undefined },
+  logotiposNuevos: number,
+): string | null {
+  if (r.resueltoPorLectura !== true) return null;
+  const base = `El pedido SÍ quedó en el punto de venta con el folio ${r.serie} ${Number(r.folio)}: el envío se cortó y se confirmó leyendo el ERP. No lo vuelvas a levantar.`;
+  return logotiposNuevos > 0
+    ? `${base} Las imágenes de ${logotiposNuevos === 1 ? "su logotipo nuevo" : `sus ${logotiposNuevos} logotipos nuevos`} no se subieron: avisa a Sistemas para que las suban con ese folio.`
+    : base;
 }
 
 /** Los detalles del bridge (lista de textos) sanos para pantalla: sólo

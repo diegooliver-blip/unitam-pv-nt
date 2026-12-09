@@ -17,6 +17,8 @@ import { existenciasAlmPt } from "@/server/pedidos/existencia-almpt";
 import { useEntregaEnVivo } from "@/lib/entrega/useEntregaEnVivo";
 import { usePreciosVivosDelPedido } from "@/lib/erp/bridge-cliente";
 import { paresDePrecio, tablaDeLasPartidas } from "@/server/pedidos/precio-vivo";
+import { sucursalDeConsulta } from "@/lib/erp/identidad";
+import { useSesion } from "@/lib/sesion";
 
 /* LO QUE SE ENVIARÍA AL PUNTO DE VENTA · SIMULACIÓN, NO ENVÍA NADA.
  *
@@ -133,16 +135,24 @@ export function usePlanYExistencias(cveEntrega?: string | null) {
     [partidas],
   );
   const llaveModelos = modelos.join(",");
+  /* La existencia de tienda es la de la sucursal de QUIEN INICIÓ SESIÓN
+   * (2026-12-09): se vuelve a pedir al cambiar de cuenta o de sucursal. */
+  useSesion();
+  const sucursalConsulta = sucursalDeConsulta();
   const [existencias, setExistencias] = useState<ExtrasPedidoPv>({
     motivoSinExistencias: CONSULTANDO_EXISTENCIAS,
   });
   useEffect(() => {
     if (modelos.length === 0) return;
     let vivo = true;
-    existenciasAlmPt({ data: { modelos } })
+    existenciasAlmPt({ data: { modelos, sucursal: sucursalConsulta } })
       .then((r) => {
         if (!vivo) return;
-        setExistencias(r.porSku ? { existencias: r.porSku } : { motivoSinExistencias: r.motivo });
+        setExistencias(
+          r.porSku
+            ? { existencias: r.porSku, sucursalDeLasExistencias: r.sucursal }
+            : { motivoSinExistencias: r.motivo },
+        );
       })
       .catch(() => {
         if (vivo)
@@ -155,7 +165,7 @@ export function usePlanYExistencias(cveEntrega?: string | null) {
       vivo = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [llaveModelos]);
+  }, [llaveModelos, sucursalConsulta]);
   /* EL PRECIO DEL JSON ES EL QUE COBRÓ EL SERVIDOR: el vivo de IV00108 (el
    * mismo contra el que compara el bridge). Mientras no llega, el de los
    * renglones firmados, que el servidor ya aceptó; nunca la copia vieja. */

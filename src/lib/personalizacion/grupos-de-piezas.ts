@@ -198,9 +198,18 @@ export const gruposDe = (r: RenglonTalla): GrupoVisto[] => reajustar(r).grupos;
 /** El renglón con sus grupos ya reajustados a la cantidad de hoy. */
 function asentar(r: RenglonTalla, grupos: readonly GrupoDePiezas[], activoId: string) {
   const activo = grupos.find((g) => g.id === activoId) ?? grupos[0]!;
-  const apartados = grupos
-    .filter((g) => g.id !== activo.id)
-    .map(({ id, cantidad, elecciones }) => ({ id, cantidad, elecciones }));
+  /* NADA SE BORRA (auditoría 2026-12-09): los grupos que hoy no caben
+   * (`sinLugar`) se quedan guardados tal cual. Antes cualquier operación de
+   * grupos los tiraba. No cuentan piezas ni viajan mientras no quepan: eso lo
+   * decide `reajustar` al leer. */
+  const enLaCuenta = new Set(grupos.map((g) => g.id));
+  const sinLugar = reajustar(r).sinLugar.filter((g) => !enLaCuenta.has(g.id));
+  const apartados = [
+    ...grupos
+      .filter((g) => g.id !== activo.id)
+      .map(({ id, cantidad, elecciones }) => ({ id, cantidad, elecciones })),
+    ...sinLugar.map(({ id, cantidad, elecciones }) => ({ id, cantidad, elecciones })),
+  ];
   const { grupos: _g, grupoActivo: _a, ...resto } = r;
   if (apartados.length === 0) return { ...resto, elecciones: activo.elecciones } as RenglonTalla;
   return {
@@ -262,7 +271,11 @@ export function cambiarCantidadDeGrupo(r: RenglonTalla, id: string, cantidad: nu
   return asentar(
     r,
     grupos.map((x) =>
-      x.id === g.id ? { ...x, cantidad } : x.id === otro.id ? { ...x, cantidad: x.cantidad - delta } : x,
+      x.id === g.id
+        ? { ...x, cantidad }
+        : x.id === otro.id
+          ? { ...x, cantidad: x.cantidad - delta }
+          : x,
     ),
     idDelActivo(r),
   );
@@ -313,9 +326,33 @@ export const hayIguales = (r: RenglonTalla): boolean => {
 /** Con una talla en edición (`p.grupoEnEdicion`), lo que el estudio pone o
  *  quita NO toca las demás tallas. Sin ella, todo como siempre. */
 export const fueraDelGrupoEnEdicion = (
-  p: Pick<Partida, "grupoEnEdicion">,
+  p: Pick<Partida, "grupoEnEdicion" | "renglones">,
   r: Pick<RenglonTalla, "sku">,
-): boolean => Boolean(p.grupoEnEdicion) && p.grupoEnEdicion !== r.sku;
+): boolean => {
+  const en = tallaEnEdicion(p);
+  return en !== undefined && en !== r.sku;
+};
+
+/** LA TALLA EN EDICIÓN QUE DE VERDAD EXISTE (auditoría 2026-12-09). El candado
+ *  sólo vale si su SKU sigue en la partida CON piezas: si la talla se quitó, se
+ *  bajó a 0 o la prenda cambió de modelo, el candado apuntaba a nada y el
+ *  estudio no escribía en ninguna talla. `undefined` = sin candado. */
+export const tallaEnEdicion = (
+  p: Pick<Partida, "grupoEnEdicion" | "renglones">,
+): string | undefined =>
+  p.grupoEnEdicion && p.renglones.some((r) => r.sku === p.grupoEnEdicion && r.cantidad > 0)
+    ? p.grupoEnEdicion
+    : undefined;
+
+/** ¿Una talla que REVIVE (de 0 a más piezas) toma el bordado de una hermana
+ *  viva? Sólo en una prenda SIN grupos, donde todas las tallas van iguales. Con
+ *  grupos (o una talla en edición) cada talla lleva lo suyo: copiar la hermana
+ *  pisaba el juego del grupo activo y bajar XL a 0 y subirla perdía su
+ *  personalización (auditoría 2026-12-09). */
+export const reviveConCopia = (
+  p: Pick<Partida, "grupoEnEdicion" | "renglones">,
+  r: Pick<RenglonTalla, "grupos">,
+): boolean => !tieneGrupos(r) && !p.grupoEnEdicion && !p.renglones.some(tieneGrupos);
 
 /** Cambia con el grupo que se edita: sirve de `key` para que el estudio se
  *  vuelva a montar al cambiar de grupo. "" sin grupos (la `key` de siempre). */
@@ -372,9 +409,13 @@ type RenglonConJuegos<E> = {
 
 /** CADA juego de la talla (el activo y los apartados) con sus piezas y su llave
  *  estable. Sin grupos: uno solo, con la SKU por llave y todas las piezas. */
-export function juegosDe<E>(
-  r: RenglonConJuegos<E>,
-): { llave: string; id: string; cantidad: number; activo: boolean; elecciones: Readonly<Record<string, E>> }[] {
+export function juegosDe<E>(r: RenglonConJuegos<E>): {
+  llave: string;
+  id: string;
+  cantidad: number;
+  activo: boolean;
+  elecciones: Readonly<Record<string, E>>;
+}[] {
   if (!r.grupos?.length)
     return [
       {
@@ -421,6 +462,21 @@ export function conTodosLosJuegos(
 export const TOPE_DE_RENGLONES_POR_PARTIDA = 12;
 export const renglonesQueViajan = (p: Pick<Partida, "renglones">): number =>
   renglonesPorGrupo(p.renglones).filter((r) => r.cantidad > 0).length;
+
+/** El motivo que FRENA el cierre cuando una prenda pasa del tope (auditoría
+ *  2026-12-09): antes sólo avisaba el panel de grupos y el servidor rechazaba
+ *  después de firmar. `null` si cabe. */
+export function motivoPorTopeDeRenglones(
+  p: Pick<Partida, "renglones" | "descripcion" | "modelo">,
+): string | null {
+  const n = renglonesQueViajan(p);
+  if (n <= TOPE_DE_RENGLONES_POR_PARTIDA) return null;
+  return `${p.descripcion || p.modelo} lleva ${n} combinaciones de talla y grupo; el pedido admite ${TOPE_DE_RENGLONES_POR_PARTIDA} por prenda. Junta grupos en «Personalizar por grupos» o captura la prenda otra vez.`;
+}
+
+/** ¿Separar un grupo más en esta prenda pasaría del tope? Apaga «Separar». */
+export const yaNoCabeOtroGrupo = (p: Pick<Partida, "renglones">): boolean =>
+  renglonesQueViajan(p) >= TOPE_DE_RENGLONES_POR_PARTIDA;
 
 /* ── Salida al ERP: sub-partidas ───────────────────────────────────────── */
 
@@ -482,8 +538,7 @@ export function letrasDeLogos(p: Pick<Partida, "renglones">): Map<string, string
       for (const e of Object.values(g.elecciones)) {
         if (!cuenta(e) || e.modo === "texto") continue;
         const k = llaveDelLogo(e);
-        if (!letras.has(k))
-          letras.set(k, LETRAS[letras.size] ?? `L${letras.size + 1}`);
+        if (!letras.has(k)) letras.set(k, LETRAS[letras.size] ?? `L${letras.size + 1}`);
       }
   return letras;
 }
@@ -508,7 +563,11 @@ export function describirGrupo(
   return `con ${partes.join(" y ")}`;
 }
 
-export type ResumenDeTalla = { talla: string; sku: string; grupos: { id: string; cantidad: number; que: string; activo: boolean }[] };
+export type ResumenDeTalla = {
+  talla: string;
+  sku: string;
+  grupos: { id: string; cantidad: number; que: string; activo: boolean }[];
+};
 
 export function resumenPorTalla(p: Pick<Partida, "renglones">): ResumenDeTalla[] {
   const letras = letrasDeLogos(p);

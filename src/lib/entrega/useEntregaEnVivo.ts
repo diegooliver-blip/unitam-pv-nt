@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 
 import type { Partida } from "@/lib/calculo";
 import { superFastDelPedido } from "@/lib/erp/marca-super-fast";
-import { CVE_ENTREGA_DE_PRUEBAS } from "@/lib/erp/plazos-de-entrega";
+import { sucursalDelEnvio } from "@/lib/erp/identidad";
+import { plazoPorOmisionDeSucursal } from "@/lib/erp/plazos-de-entrega";
 import { revisarEntrega } from "@/server/entrega/revisar-entrega";
 import { partidasParaEntrega, type EntradaRevisarEntrega } from "./contrato";
 import type { EntregaEnVivo } from "./en-vivo";
@@ -62,8 +63,10 @@ export function entradaDeEntrega(
   if (ps.length === 0) return null;
   return {
     modalidad: modalidad ?? (superFastDelPedido(partidas) === "S" ? "super-fast" : "normal"),
-    /* Sin plazo elegido, el de PRUEBAS: la misma llave en el panel y en el plan. */
-    cveEntrega: cveEntrega ?? CVE_ENTREGA_DE_PRUEBAS,
+    /* Sin plazo elegido, el plazo por omisión de la sucursal DEL PEDIDO
+     * (2026-12-09; antes, siempre el «01» de PRUEBAS): la misma llave en el
+     * panel y en el plan. Si esa sucursal no tiene plazos, `null`: sin plazo. */
+    cveEntrega: cveEntrega ?? plazoPorOmisionDeSucursal(sucursalDelEnvio()),
     partidas: ps.slice(0, 40),
   };
 }

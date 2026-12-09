@@ -202,9 +202,41 @@ comprobar(
 );
 comprobar(
   "ya recodificado aquí no genera cargo en el pedido",
-  cargosDeRecodificacion([
-    { recodificar: { deSucursal: "NORTE", cveLogo: "LN500", claveExistente: "PR77" } },
-  ]).length === 0,
+  cargosDeRecodificacion(
+    [
+      {
+        recodificar: {
+          deSucursal: "NORTE",
+          cveLogo: "LN500",
+          claveExistente: "PR77",
+          claveExistenteEn: "PRUEBAS",
+        },
+      },
+    ],
+    "PRUEBAS",
+  ).length === 0,
+);
+/* 2026-12-09: lo mismo que viaja (`recodificacionAlArmar`). La copia sólo
+ * cuenta si es de la sucursal del pedido de hoy. */
+comprobar(
+  "la copia de otra sucursal (o sin sucursal anotada) no evita la recodificación",
+  cargosDeRecodificacion(
+    [
+      {
+        recodificar: {
+          deSucursal: "NORTE",
+          cveLogo: "LN500",
+          claveExistente: "PR77",
+          claveExistenteEn: "PRUEBAS",
+        },
+      },
+    ],
+    "REYNOSA",
+  ).length === 1 &&
+    cargosDeRecodificacion(
+      [{ recodificar: { deSucursal: "NORTE", cveLogo: "LN500", claveExistente: "PR77" } }],
+      "PRUEBAS",
+    ).length === 1,
 );
 const cp = conPrecio(
   cargosDeRecodificacion([{ recodificar: { deSucursal: "NORTE", cveLogo: "LN9", impreso: true } }]),

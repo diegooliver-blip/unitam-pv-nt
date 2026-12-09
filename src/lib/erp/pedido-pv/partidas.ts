@@ -36,6 +36,8 @@ import {
 import type { Lista } from "@/lib/precios";
 import type { EntradaPedidoPv, Pendiente, Seccion, TipoDePendiente } from "./tipos";
 import { sucursalDelEnvio } from "@/lib/erp/identidad";
+import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
+import { recodificacionAlArmar } from "@/lib/erp/recodificacion";
 import { sufijosDeSubpartida } from "@/lib/personalizacion/grupos-de-piezas";
 
 /* PARTIDAS DEL PEDIDO PARA `Usp_InsPedidoPv` · pvpedmod[] + pvPedKitLog[] + pvpeddigit[].
@@ -147,6 +149,11 @@ export function repartoTiendaAlmPt(
 const r2 = (n: number): number => Math.round(n * 100) / 100;
 /** La sucursal del pedido, leída al armar (no al cargar el módulo). */
 const SUC = () => sucursalDelEnvio();
+
+/** Un logotipo del catálogo del que no se anotó la sucursal (borrador de antes
+ *  del 2026-12-09): no se manda a ciegas a una sucursal real. */
+export const MOTIVO_LOGOTIPO_SIN_SUCURSAL = (logo: string, sucursal: string) =>
+  `No se sabe de qué sucursal es el logotipo ${logo} y el pedido queda en ${sucursal}: vuelve a elegir el logotipo en la prenda para confirmarlo`;
 
 /** La partida de digitalización como la guarda el NT en pvpedmod: consultado
  *  en el ERP el 2026-10-08 (sólo SELECT, `SELECT clave, talla, COUNT(*) FROM
@@ -329,13 +336,17 @@ export function seccionPartidas(
             deSucursal: string;
             cveLogo: string;
             claveExistente?: string | null | undefined;
+            claveExistenteEn?: string | null | undefined;
             contorno?: SegmentoNt[] | undefined;
             deCompra?: unknown;
             porCambio?: unknown;
           }
         | null
         | undefined;
+      logoDeSucursal?: { clave: string; sucursal: string } | null | undefined;
     },
+    /** `false`: la digitalización suelta, que no anota sucursal. */
+    juzgarSucursal = true,
   ) => {
     const llave = llaveDeLogo(b);
     /* Recodificación (recodificacion.ts): si la sucursal ya tiene su copia
@@ -347,7 +358,50 @@ export function seccionPartidas(
       !b.arteDelCliente && b.recodificar && !(b.recodificar.deCompra && !b.recodificar.porCambio)
         ? b.recodificar
         : null;
-    const existente = rec?.claveExistente?.trim() || null;
+    /* SE DERIVA AQUÍ, CON LA SUCURSAL DEL PEDIDO DE HOY (2026-12-09,
+     * `recodificacionAlArmar`): la marca se puso al elegir el logotipo y la
+     * sucursal pudo cambiar después. La de «por cambio» nace en esta sucursal
+     * y sigue como estaba. */
+    /* LOGOTIPO DEL CATÁLOGO SIN MARCA DE RECODIFICAR (2026-12-09): se eligió
+     * cuando era «de esta sucursal» (`logoDeSucursal`), o viene de «Comprar
+     * otra vez» (`deCompra`, que dice en qué sucursal se compró). Si el pedido
+     * de hoy queda en OTRA sucursal, se recodifica desde la suya; si es la
+     * misma, viaja su clave. Sin el dato (borrador viejo) no se sabe: fuera de
+     * PRUEBAS no se manda a ciegas, se pide volver a elegirlo. */
+    const suyo = b.logo?.trim() || "";
+    const dueña =
+      rec || b.arteDelCliente || !suyo || claves[llave]
+        ? null
+        : b.recodificar?.deCompra && !b.recodificar.porCambio
+          ? b.recodificar.deSucursal.trim().toUpperCase() || ""
+          : b.logoDeSucursal && b.logoDeSucursal.clave.trim().toUpperCase() === suyo.toUpperCase()
+            ? b.logoDeSucursal.sucursal.trim().toUpperCase()
+            : "";
+    const deOtra =
+      dueña && dueña !== SUC().trim().toUpperCase()
+        ? recodificacionAlArmar({ deSucursal: dueña, cveLogo: suyo }, SUC())
+        : null;
+    /* SIN EL DATO NO SE FRENA AQUÍ: viaja su clave tal cual, como siempre. No
+     * todos los caminos que ponen un logotipo anotan su sucursal, y frenar
+     * aquí dejaría sin salida un pedido bueno. El candado es del bridge, que
+     * pregunta al ERP ANTES de cobrar si ese logotipo es de la sucursal del
+     * pedido (`logotiposFueraDeSucursal`, 422 «vuelve a elegirlo»). */
+    void juzgarSucursal;
+    if (deOtra?.recodificar)
+      return {
+        llave,
+        logo: deOtra.clave,
+        ref_logo: null,
+        recodificar: 1 as const,
+        sucursal_logo: deOtra.deSucursal,
+        contorno: undefined,
+      };
+    const hoy = rec && !rec.porCambio ? recodificacionAlArmar(rec, SUC()) : null;
+    const existente = hoy
+      ? hoy.recodificar
+        ? null
+        : hoy.clave || null
+      : rec?.claveExistente?.trim() || null;
     const clave =
       claves[llave] ??
       existente ??
@@ -359,7 +413,7 @@ export function seccionPartidas(
       logo: clave,
       ref_logo: ref,
       recodificar,
-      sucursal_logo: recodificar ? rec!.deSucursal.trim().toUpperCase() : "",
+      sucursal_logo: recodificar ? (hoy?.deSucursal ?? rec!.deSucursal.trim().toUpperCase()) : "",
       contorno: recodificar && (rec?.contorno?.length ?? 0) >= 3 ? rec!.contorno : undefined,
     };
   };
@@ -718,13 +772,16 @@ export function seccionPartidas(
     const liga = b
       ? ligaDe(b)
       : suelta?.logo
-        ? ligaDe({
-            ...suelta.logo,
-            modo: "imagen",
-            tamano: suelta.tamano,
-            tipo: suelta.tecnica,
-            ...(suelta.medidaCm ? { medidaCm: suelta.medidaCm } : {}),
-          })
+        ? ligaDe(
+            {
+              ...suelta.logo,
+              modo: "imagen",
+              tamano: suelta.tamano,
+              tipo: suelta.tecnica,
+              ...(suelta.medidaCm ? { medidaCm: suelta.medidaCm } : {}),
+            },
+            false,
+          )
         : { logo: d.logo || null, ref_logo: null };
     if (!liga.logo && !liga.ref_logo)
       falta(
