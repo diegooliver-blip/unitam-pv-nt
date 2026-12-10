@@ -15,6 +15,7 @@ import {
   activarGrupo,
   cambiarCantidadDeGrupo,
   claveDeEdicion,
+  firmaDeElecciones,
   fueraDelGrupoEnEdicion,
   fusionarIguales,
   gruposDe,
@@ -514,6 +515,47 @@ console.log("\nH5 · UNA OPERACIÓN DE GRUPOS NO BORRA LOS QUE HOY NO CABEN");
   comprobar(
     "con 1 pieza y 3 grupos: los dos apartados siguen guardados",
     guardados === "g1,g2" && mismo.grupos?.length === 2,
+  );
+}
+
+/* LA FIRMA NO SE REHACE EN CADA LECTURA (2026-12-09): con un logotipo subido
+ * (un data URL de más de un millón de caracteres) y grupos de piezas, el cierre
+ * tardaba de 6 a 14 s en blanco porque la huella del arte se recorría miles de
+ * veces. Guardarla no puede cambiar NUNCA lo que la firma dice. */
+{
+  const arte = `data:image/png;base64,${"Qk1h".repeat(400_000)}`;
+  const subido = (nombre: string): Eleccion => ({
+    ...ELECCION_INICIAL,
+    logo: "ARTE-CLIENTE",
+    logoNombre: nombre,
+    arteDelCliente: true,
+  });
+  const juego = { [POSICION_DEFAULT]: subido(arte) };
+  const primera = firmaDeElecciones(juego);
+  const t0 = performance.now();
+  let iguales = true;
+  for (let i = 0; i < 3000; i += 1) {
+    /* Otro objeto con el MISMO arte, como lo arma cada lectura del pedido. */
+    if (firmaDeElecciones({ [POSICION_DEFAULT]: subido(arte) }) !== primera) iguales = false;
+    if (firmaDeElecciones(juego) !== primera) iguales = false;
+  }
+  const ms = performance.now() - t0;
+  comprobar(
+    "6 000 firmas del mismo arte de 1.6 M: iguales y en menos de 1.5 s",
+    iguales && ms < 1500,
+    `${Math.round(ms)} ms`,
+  );
+  comprobar(
+    "otro arte del mismo largo da otra firma",
+    firmaDeElecciones({ [POSICION_DEFAULT]: subido(`${arte.slice(0, -1)}x`) }) !== primera,
+  );
+  /* El mismo juego con una elección cambiada no devuelve la firma vieja. */
+  const mudable: Record<string, Eleccion> = { [POSICION_DEFAULT]: logo("A") };
+  const antes = firmaDeElecciones(mudable);
+  mudable[POSICION_DEFAULT] = logo("B");
+  comprobar(
+    "cambiar la elección de un juego cambia su firma",
+    firmaDeElecciones(mudable) !== antes,
   );
 }
 

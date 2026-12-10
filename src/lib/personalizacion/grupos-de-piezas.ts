@@ -58,14 +58,34 @@ export type GrupoVisto = GrupoDePiezas & {
 
 /* ── La huella de una personalización ─────────────────────────────────── */
 
+/* LA HUELLA SE CALCULA UNA VEZ POR ARTE (2026-12-09). Un arte en data URL pasa
+ * del millón de caracteres y la huella lo recorre letra por letra; el cierre la
+ * pedía miles de veces (cada lectura de grupos, en cada pintada) y la pantalla
+ * se quedaba en blanco de 6 a 14 s con un logotipo subido y grupos de piezas.
+ * Se guarda por texto: pocos artes por pedido, así que el tope es chico. */
+const HUELLAS_GUARDADAS = new Map<string, string>();
+const TOPE_DE_HUELLAS = 24;
+const LARGO_QUE_SE_GUARDA = 2048;
+
 /** FNV-1a de 32 bits: nombre estable de un texto largo (un arte en data URL). */
 export function huellaCorta(texto: string): string {
+  const largo = texto.length >= LARGO_QUE_SE_GUARDA;
+  if (largo) {
+    const ya = HUELLAS_GUARDADAS.get(texto);
+    if (ya !== undefined) return ya;
+  }
   let h = 0x811c9dc5;
   for (let i = 0; i < texto.length; i += 1) {
     h ^= texto.charCodeAt(i);
     h = Math.imul(h, 0x01000193) >>> 0;
   }
-  return h.toString(16).padStart(8, "0");
+  const huella = h.toString(16).padStart(8, "0");
+  if (largo) {
+    if (HUELLAS_GUARDADAS.size >= TOPE_DE_HUELLAS)
+      HUELLAS_GUARDADAS.delete(HUELLAS_GUARDADAS.keys().next().value!);
+    HUELLAS_GUARDADAS.set(texto, huella);
+  }
+  return huella;
 }
 
 /** La misma regla de `cuentaComoBordado` (calculo.ts), copiada para no importar
@@ -77,6 +97,28 @@ const cuenta = (e: Eleccion | undefined): e is Eleccion =>
  *  técnica, tamaño, medida, hilos, letra, nombres por pieza y nota. `generado`
  *  no cuenta (es de la pantalla, no del bordado). "" = sin personalizar. */
 export function firmaDeElecciones(elecciones: Record<string, Eleccion>): string {
+  /* La firma de un juego que no cambió no se rehace: se reconoce por sus
+   * MISMAS elecciones (el pedido nunca las muta, crea otras), y se comprueba
+   * una por una para no devolver jamás la firma de un juego distinto. */
+  const llaves = Object.keys(elecciones);
+  const guardada = FIRMAS_GUARDADAS.get(elecciones);
+  if (
+    guardada &&
+    guardada.llaves.length === llaves.length &&
+    llaves.every((k, i) => guardada.llaves[i] === k && guardada.valores[i] === elecciones[k])
+  )
+    return guardada.firma;
+  const firma = firmaSinGuardar(elecciones);
+  FIRMAS_GUARDADAS.set(elecciones, { llaves, valores: llaves.map((k) => elecciones[k]!), firma });
+  return firma;
+}
+
+const FIRMAS_GUARDADAS = new WeakMap<
+  Record<string, Eleccion>,
+  { llaves: string[]; valores: Eleccion[]; firma: string }
+>();
+
+function firmaSinGuardar(elecciones: Record<string, Eleccion>): string {
   const claves = Object.keys(elecciones)
     .filter((k) => cuenta(elecciones[k]))
     .sort();

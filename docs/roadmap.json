@@ -986,6 +986,10 @@
     {
       "fecha": "2026-12-09T23:00:00-06:00",
       "texto": "V10.2 · auditoría con pedidos reales (la v4.8 quedó instalada hoy y los pedidos ya caen en la sucursal de la cuenta). Dos auditorías de sólo lectura: 24 hallazgos corregidos, cada uno con su regla. Lo más grave: cant_tienda y la fecha de entrega se calculaban con la existencia de NORTE; ahora van con la sucursal de la sesión. Además: un pendiente de envío sólo lo manda quien lo levantó; la recodificación se deriva al armar; el bridge rechaza antes de cobrar un logotipo de otra sucursal, la sucursal sin serie de logotipos y el descontinuado sin existencia; reintento de imágenes y pedido dudoso resuelto por lectura; seis sucursales que no podían levantar; grupos de piezas sin candado viejo y tope de 12 renglones en el cierre. Batería: 281 módulos en verde, 1 rojo (calidad del recorte de fotos, 38.6 % contra meta de 99 %). Recorrido de los nueve comentarios 9 de 9 a 1536×730. Pendiente: la regresión completa de pantalla (unas 26 pruebas viejas fallan igual antes y después; sin clasificar), actualizar los bridges, y el folio compartido con el escritorio (lo decide Sistemas)."
+    },
+    {
+      "fecha": "2026-12-10T02:00:00-06:00",
+      "texto": "V10.3 · regresión completa de pantalla con línea base. 1 062 pruebas en dos tamaños: 770 pasan y 195 fallan. Las mismas 74 pruebas corridas contra la V10: 188 ya fallaban igual antes de hoy (pruebas viejas que esperan pantallas que ya no existen: el botón «Un texto», el letrero «este pedido lleva bordado», el menú del punto). Una regresión real de la V10.2, corregida: con un logotipo subido y grupos de piezas el cierre se quedaba en blanco de 6 a 14 s, porque la huella del arte (más de un millón de caracteres) se recorría miles de veces; ahora se guarda y el cierre abre en 0.5–0.8 s, como en la V10. Regla nueva que lo fija. Pendiente: poner al día las 188 pruebas viejas, una por una, porque una prueba que muere en un paso viejo no dice nada de lo que venía después."
     }
   ]
 }
