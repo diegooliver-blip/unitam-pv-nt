@@ -3637,3 +3637,21 @@ identifiques, corrígelos y deja el proceso IMPECABLE».
   catálogo siguen por prenda.
 - **Tope de 12 renglones por prenda:** frena en el cierre.
 - **«carrito» → «pedido»** en los textos del cierre.
+
+## 2026-12-11 · V11 · tanda de fotos de mercadotecnia
+
+Diego: «nos pasaron una nueva tanda de fotos para integrar a la plataforma … identifica los SKUs de las prendas y
+asígnalas». Cuatro carpetas de Drive, una carpeta por modelo.
+
+- **120 fotos de 30 modelos** entran al catálogo con sus cuatro vistas: Dry Action caballero (9) y dama (9), y Prime
+  tipo polo caballero (6) y dama (6). Ninguno tenía foto. El catálogo pasa de 342 a **372 modelos con foto** (361 con
+  las cuatro vistas, 11 incompletos) y quedan **236 sin foto** de 608.
+- **Una carpeta vino sin color** (`PLCSCCHD10`): es la Dry Action de caballero en ROJO, `PLCSCCHD1045C`. Se decidió
+  viendo la foto y contra IV00101; queda anotado con su motivo en `scripts/fotos-drive-manual.json`.
+- **Dos modelos entran al catálogo por su foto:** `PLCSCCHD10L8C` y `PLCSDCHD10L8D` (Dry Action gris). IV00101 los
+  trae descontinuados, igual que otros 146 modelos fotografiados que ya se ofrecían; el candado de «descontinuado sin
+  existencia» del bridge sigue siendo el que frena.
+- **Una tanda se suma, no regenera:** `npm run fotos:tanda -- "<carpeta>"` agrega los modelos sin borrar los demás
+  (la copia local del Drive de octubre ya no está en esta máquina). Las tandas aplicadas quedan en
+  `scripts/fotos-tandas.json`; los JPG originales siguen fuera del repo.
+- Las fotos nuevas se llevan al encuadre del acervo (como PROYECTO 360) para que el bordado caiga igual.

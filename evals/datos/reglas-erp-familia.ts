@@ -232,8 +232,11 @@ console.log("\nRechazo 4 · la posición sin medidas en ESE modelo · UscPersona
  * (ZA00080EVA → ZA00080EVA01U…), y ninguna tarjeta nueva quedó sin catálogo de
  * posiciones: las otras 589 lo resuelven por su modelo. */
 comprobar(
-  "17 de las 606 prendas no tienen posiciones cargadas (3 gorras nuevas de Drive, 2026-10-10)",
-  PRENDAS.length === 606 && sinPosiciones.length === 17,
+  /* 2026-12-11 · tanda de fotos de mercadotecnia: 30 modelos más con foto; dos de ellos
+   * (PLCSCCHD10L8C y PLCSDCHD10L8D, Dry Action gris, descontinuados en IV00101) no tenían
+   * tarjeta y entran por estar fotografiados, como los otros 146 descontinuados con foto: 608, y las dos resuelven posiciones. */
+  "17 de las 608 prendas no tienen posiciones cargadas (3 gorras nuevas de Drive, 2026-10-10)",
+  PRENDAS.length === 608 && sinPosiciones.length === 17,
   `${sinPosiciones.length} de ${PRENDAS.length}`,
 );
 comprobar(

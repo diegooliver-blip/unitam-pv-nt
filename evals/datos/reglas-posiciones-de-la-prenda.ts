@@ -90,7 +90,7 @@ comprobar(
 );
 comprobar(
   "dice que el catalogo del ERP no la cubre, con la cobertura real",
-  bata.aviso!.includes("no tiene posiciones") && bata.aviso!.includes("589 de 606"),
+  bata.aviso!.includes("no tiene posiciones") && bata.aviso!.includes("591 de 608"),
 );
 comprobar(
   "y manda a confirmar antes de cerrar",
@@ -138,12 +138,13 @@ const c = coberturaDePosiciones();
 /* 2026-10-10 · las fotos de Drive de mercadotecnia trajeron 81 modelos nuevos: cada
  * modelo fotografiado es tarjeta del catálogo (MODELOS_FOTOGRAFIADOS), de 512 a 593. */
 /* 606 desde la bitácora PRE-01 (4-dic-2026): una tarjeta por artículo de 13. */
-comprobar("606 prendas en el catalogo", c.prendasTotales === 606, String(c.prendasTotales));
+/* 608 desde la tanda de fotos del 11-dic-2026 (dos Dry Action gris entran por su foto). */
+comprobar("608 prendas en el catalogo", c.prendasTotales === 608, String(c.prendasTotales));
 /* matriz-posiciones.json del volcado real (2026-10-02): 5 782 posiciones
  * (llave Id_PosicionPrenda) de 113 tipos de prenda. */
 comprobar(
-  "589 tienen posiciones del ERP",
-  c.prendasConPosiciones === 589,
+  "591 tienen posiciones del ERP",
+  c.prendasConPosiciones === 591,
   String(c.prendasConPosiciones),
 );
 /* 2026-11-18 · + 48 posiciones vivas del ERP (Estatus 1, 396 posición × talla,

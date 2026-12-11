@@ -95,6 +95,7 @@
     "datos:probar:ajuste": "tsx evals/datos/reglas-v33-ajuste.ts",
     "datos:importar": "node scripts/importar-erp.mjs",
     "fotos:generar": "node scripts/generar-fotos-sku.mjs",
+    "fotos:tanda": "node scripts/generar-fotos-sku.mjs --tanda",
     "datos:probar:nombrelogo": "tsx evals/datos/reglas-nombre-logo.ts",
     "datos:probar:catalogohilos": "tsx evals/datos/reglas-catalogo-hilos.ts",
     "datos:probar:voz": "tsx evals/datos/reglas-voz.ts",

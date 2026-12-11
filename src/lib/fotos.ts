@@ -11,7 +11,7 @@ export type FotoModelo = {
   mini: string; // la de la reja del catálogo, dentro de 420x560
   vistas: ReadonlyArray<readonly [string, string]>;
   acercamiento?: string; // el acercamiento de mercadotecnia a la zona del bordado, 600x600
-  origen: "drive-360" | "drive-bordados" | "acervo" | "mixto";
+  origen: "drive-360" | "drive-bordados" | "acervo" | "mixto" | "drive-tanda";
 };
 
 export const FOTOS: Readonly<Record<string, FotoModelo>> = {
@@ -2611,13 +2611,17 @@ export const FOTOS: Readonly<Record<string, FotoModelo>> = {
   GOCSSR0A2845U: {
     principal: "/prendas/GOCSSR0A2845U-frente.webp",
     mini: "/prendas/GOCSSR0A2845U-mini.webp",
-    vistas: [["Frente", "/prendas/GOCSSR0A2845U-frente.webp"]],
+    vistas: [
+      ["Frente", "/prendas/GOCSSR0A2845U-frente.webp"],
+    ],
     origen: "drive-bordados",
   },
   GOCSSR0A2850U: {
     principal: "/prendas/GOCSSR0A2850U-frente.webp",
     mini: "/prendas/GOCSSR0A2850U-mini.webp",
-    vistas: [["Frente", "/prendas/GOCSSR0A2850U-frente.webp"]],
+    vistas: [
+      ["Frente", "/prendas/GOCSSR0A2850U-frente.webp"],
+    ],
     origen: "drive-bordados",
   },
   GOCSTP0A2801U: {
@@ -3320,6 +3324,105 @@ export const FOTOS: Readonly<Record<string, FotoModelo>> = {
     acercamiento: "/prendas/PLCCRMLA3741U-acercamiento.webp",
     origen: "drive-bordados",
   },
+  PLCSCCHD1001C: {
+    principal: "/prendas/PLCSCCHD1001C-frente.webp",
+    mini: "/prendas/PLCSCCHD1001C-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSCCHD1001C-frente.webp"],
+      ["Espalda", "/prendas/PLCSCCHD1001C-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSCCHD1001C-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSCCHD1001C-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
+  },
+  PLCSCCHD1002C: {
+    principal: "/prendas/PLCSCCHD1002C-frente.webp",
+    mini: "/prendas/PLCSCCHD1002C-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSCCHD1002C-frente.webp"],
+      ["Espalda", "/prendas/PLCSCCHD1002C-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSCCHD1002C-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSCCHD1002C-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
+  },
+  PLCSCCHD1010C: {
+    principal: "/prendas/PLCSCCHD1010C-frente.webp",
+    mini: "/prendas/PLCSCCHD1010C-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSCCHD1010C-frente.webp"],
+      ["Espalda", "/prendas/PLCSCCHD1010C-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSCCHD1010C-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSCCHD1010C-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
+  },
+  PLCSCCHD1011C: {
+    principal: "/prendas/PLCSCCHD1011C-frente.webp",
+    mini: "/prendas/PLCSCCHD1011C-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSCCHD1011C-frente.webp"],
+      ["Espalda", "/prendas/PLCSCCHD1011C-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSCCHD1011C-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSCCHD1011C-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
+  },
+  PLCSCCHD1016C: {
+    principal: "/prendas/PLCSCCHD1016C-frente.webp",
+    mini: "/prendas/PLCSCCHD1016C-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSCCHD1016C-frente.webp"],
+      ["Espalda", "/prendas/PLCSCCHD1016C-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSCCHD1016C-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSCCHD1016C-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
+  },
+  PLCSCCHD1027C: {
+    principal: "/prendas/PLCSCCHD1027C-frente.webp",
+    mini: "/prendas/PLCSCCHD1027C-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSCCHD1027C-frente.webp"],
+      ["Espalda", "/prendas/PLCSCCHD1027C-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSCCHD1027C-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSCCHD1027C-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
+  },
+  PLCSCCHD1045C: {
+    principal: "/prendas/PLCSCCHD1045C-frente.webp",
+    mini: "/prendas/PLCSCCHD1045C-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSCCHD1045C-frente.webp"],
+      ["Espalda", "/prendas/PLCSCCHD1045C-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSCCHD1045C-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSCCHD1045C-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
+  },
+  PLCSCCHD1046C: {
+    principal: "/prendas/PLCSCCHD1046C-frente.webp",
+    mini: "/prendas/PLCSCCHD1046C-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSCCHD1046C-frente.webp"],
+      ["Espalda", "/prendas/PLCSCCHD1046C-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSCCHD1046C-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSCCHD1046C-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
+  },
+  PLCSCCHD10L8C: {
+    principal: "/prendas/PLCSCCHD10L8C-frente.webp",
+    mini: "/prendas/PLCSCCHD10L8C-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSCCHD10L8C-frente.webp"],
+      ["Espalda", "/prendas/PLCSCCHD10L8C-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSCCHD10L8C-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSCCHD10L8C-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
+  },
   PLCSCR0A3701U: {
     principal: "/prendas/PLCSCR0A3701U-frente.webp",
     mini: "/prendas/PLCSCR0A3701U-mini.webp",
@@ -3512,6 +3615,105 @@ export const FOTOS: Readonly<Record<string, FotoModelo>> = {
     acercamiento: "/prendas/PLCSCTPD03O7C-acercamiento.webp",
     origen: "drive-bordados",
   },
+  PLCSDCHD1001D: {
+    principal: "/prendas/PLCSDCHD1001D-frente.webp",
+    mini: "/prendas/PLCSDCHD1001D-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSDCHD1001D-frente.webp"],
+      ["Espalda", "/prendas/PLCSDCHD1001D-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSDCHD1001D-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSDCHD1001D-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
+  },
+  PLCSDCHD1002D: {
+    principal: "/prendas/PLCSDCHD1002D-frente.webp",
+    mini: "/prendas/PLCSDCHD1002D-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSDCHD1002D-frente.webp"],
+      ["Espalda", "/prendas/PLCSDCHD1002D-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSDCHD1002D-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSDCHD1002D-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
+  },
+  PLCSDCHD1010D: {
+    principal: "/prendas/PLCSDCHD1010D-frente.webp",
+    mini: "/prendas/PLCSDCHD1010D-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSDCHD1010D-frente.webp"],
+      ["Espalda", "/prendas/PLCSDCHD1010D-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSDCHD1010D-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSDCHD1010D-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
+  },
+  PLCSDCHD1011D: {
+    principal: "/prendas/PLCSDCHD1011D-frente.webp",
+    mini: "/prendas/PLCSDCHD1011D-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSDCHD1011D-frente.webp"],
+      ["Espalda", "/prendas/PLCSDCHD1011D-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSDCHD1011D-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSDCHD1011D-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
+  },
+  PLCSDCHD1016D: {
+    principal: "/prendas/PLCSDCHD1016D-frente.webp",
+    mini: "/prendas/PLCSDCHD1016D-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSDCHD1016D-frente.webp"],
+      ["Espalda", "/prendas/PLCSDCHD1016D-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSDCHD1016D-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSDCHD1016D-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
+  },
+  PLCSDCHD1027D: {
+    principal: "/prendas/PLCSDCHD1027D-frente.webp",
+    mini: "/prendas/PLCSDCHD1027D-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSDCHD1027D-frente.webp"],
+      ["Espalda", "/prendas/PLCSDCHD1027D-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSDCHD1027D-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSDCHD1027D-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
+  },
+  PLCSDCHD1045D: {
+    principal: "/prendas/PLCSDCHD1045D-frente.webp",
+    mini: "/prendas/PLCSDCHD1045D-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSDCHD1045D-frente.webp"],
+      ["Espalda", "/prendas/PLCSDCHD1045D-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSDCHD1045D-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSDCHD1045D-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
+  },
+  PLCSDCHD1046D: {
+    principal: "/prendas/PLCSDCHD1046D-frente.webp",
+    mini: "/prendas/PLCSDCHD1046D-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSDCHD1046D-frente.webp"],
+      ["Espalda", "/prendas/PLCSDCHD1046D-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSDCHD1046D-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSDCHD1046D-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
+  },
+  PLCSDCHD10L8D: {
+    principal: "/prendas/PLCSDCHD10L8D-frente.webp",
+    mini: "/prendas/PLCSDCHD10L8D-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSDCHD10L8D-frente.webp"],
+      ["Espalda", "/prendas/PLCSDCHD10L8D-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSDCHD10L8D-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSDCHD10L8D-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
+  },
   PLCSDTPD0301D: {
     principal: "/prendas/PLCSDTPD0301D-frente.webp",
     mini: "/prendas/PLCSDTPD0301D-mini.webp",
@@ -3667,6 +3869,138 @@ export const FOTOS: Readonly<Record<string, FotoModelo>> = {
     ],
     acercamiento: "/prendas/PLCSMLCJ6341C-acercamiento.webp",
     origen: "drive-bordados",
+  },
+  PLCSPCPD0901C: {
+    principal: "/prendas/PLCSPCPD0901C-frente.webp",
+    mini: "/prendas/PLCSPCPD0901C-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSPCPD0901C-frente.webp"],
+      ["Espalda", "/prendas/PLCSPCPD0901C-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSPCPD0901C-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSPCPD0901C-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
+  },
+  PLCSPCPD0902C: {
+    principal: "/prendas/PLCSPCPD0902C-frente.webp",
+    mini: "/prendas/PLCSPCPD0902C-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSPCPD0902C-frente.webp"],
+      ["Espalda", "/prendas/PLCSPCPD0902C-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSPCPD0902C-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSPCPD0902C-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
+  },
+  PLCSPCPD0909C: {
+    principal: "/prendas/PLCSPCPD0909C-frente.webp",
+    mini: "/prendas/PLCSPCPD0909C-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSPCPD0909C-frente.webp"],
+      ["Espalda", "/prendas/PLCSPCPD0909C-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSPCPD0909C-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSPCPD0909C-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
+  },
+  PLCSPCPD0910C: {
+    principal: "/prendas/PLCSPCPD0910C-frente.webp",
+    mini: "/prendas/PLCSPCPD0910C-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSPCPD0910C-frente.webp"],
+      ["Espalda", "/prendas/PLCSPCPD0910C-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSPCPD0910C-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSPCPD0910C-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
+  },
+  PLCSPCPD0945C: {
+    principal: "/prendas/PLCSPCPD0945C-frente.webp",
+    mini: "/prendas/PLCSPCPD0945C-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSPCPD0945C-frente.webp"],
+      ["Espalda", "/prendas/PLCSPCPD0945C-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSPCPD0945C-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSPCPD0945C-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
+  },
+  PLCSPCPD09S6C: {
+    principal: "/prendas/PLCSPCPD09S6C-frente.webp",
+    mini: "/prendas/PLCSPCPD09S6C-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSPCPD09S6C-frente.webp"],
+      ["Espalda", "/prendas/PLCSPCPD09S6C-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSPCPD09S6C-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSPCPD09S6C-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
+  },
+  PLCSPDPD0901D: {
+    principal: "/prendas/PLCSPDPD0901D-frente.webp",
+    mini: "/prendas/PLCSPDPD0901D-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSPDPD0901D-frente.webp"],
+      ["Espalda", "/prendas/PLCSPDPD0901D-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSPDPD0901D-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSPDPD0901D-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
+  },
+  PLCSPDPD0902D: {
+    principal: "/prendas/PLCSPDPD0902D-frente.webp",
+    mini: "/prendas/PLCSPDPD0902D-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSPDPD0902D-frente.webp"],
+      ["Espalda", "/prendas/PLCSPDPD0902D-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSPDPD0902D-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSPDPD0902D-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
+  },
+  PLCSPDPD0909D: {
+    principal: "/prendas/PLCSPDPD0909D-frente.webp",
+    mini: "/prendas/PLCSPDPD0909D-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSPDPD0909D-frente.webp"],
+      ["Espalda", "/prendas/PLCSPDPD0909D-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSPDPD0909D-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSPDPD0909D-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
+  },
+  PLCSPDPD0910D: {
+    principal: "/prendas/PLCSPDPD0910D-frente.webp",
+    mini: "/prendas/PLCSPDPD0910D-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSPDPD0910D-frente.webp"],
+      ["Espalda", "/prendas/PLCSPDPD0910D-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSPDPD0910D-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSPDPD0910D-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
+  },
+  PLCSPDPD0945D: {
+    principal: "/prendas/PLCSPDPD0945D-frente.webp",
+    mini: "/prendas/PLCSPDPD0945D-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSPDPD0945D-frente.webp"],
+      ["Espalda", "/prendas/PLCSPDPD0945D-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSPDPD0945D-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSPDPD0945D-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
+  },
+  PLCSPDPD09S6D: {
+    principal: "/prendas/PLCSPDPD09S6D-frente.webp",
+    mini: "/prendas/PLCSPDPD09S6D-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSPDPD09S6D-frente.webp"],
+      ["Espalda", "/prendas/PLCSPDPD09S6D-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSPDPD09S6D-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSPDPD09S6D-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
   },
   PLCSTPCJ6301C: {
     principal: "/prendas/PLCSTPCJ6301C-frente.webp",
@@ -4029,7 +4363,7 @@ export const FOTOS: Readonly<Record<string, FotoModelo>> = {
   },
 };
 
-export const MODELOS_CON_FOTO = 342;
+export const MODELOS_CON_FOTO = 372;
 
 export function fotoDe(modelo: string): FotoModelo | null {
   return FOTOS[modelo] ?? null;

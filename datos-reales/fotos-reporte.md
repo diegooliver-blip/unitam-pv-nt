@@ -4,7 +4,7 @@ Lo escribe `npm run fotos:generar` (`scripts/generar-fotos-sku.mjs`). No se edit
 Origen principal: carpeta de Drive de mercadotecnia (2026-10-10), copia local en
 `UNITAM Agente Marketing/05-DRIVE-MERCADOTECNIA`.
 
-- **Modelos con foto:** 342
+- **Modelos con foto:** 342 (372 con la tanda del 2026-12-11, ver al final)
 - **· de PROYECTO 360:** 115
 - **· de «para bordados»:** 195
 - **· Drive + acervo (vista que Drive no trae):** 15
@@ -473,3 +473,15 @@ Origen principal: carpeta de Drive de mercadotecnia (2026-10-10), copia local en
 - PLCSTPDJ6346D Lateral izquierdo ×1.20
 - PLCSTPDJ63L7D Lateral derecho ×1.19
 - PLCSTPDJ63L7D Lateral izquierdo ×1.19
+
+## Tanda del 2026-12-11 (`npm run fotos:tanda`, se suma a lo de arriba)
+
+Cuatro carpetas de Drive de mercadotecnia, una carpeta por modelo; copia local en
+`Documents/UNITAM Fotos de prenda/TANDA-2026-12-11`. Las cifras de arriba son las de la generación del 2026-10-10.
+
+- **Fotos tomadas:** 120 (30 modelos × 4 vistas; 150 imágenes escritas con la miniatura)
+- **Modelos nuevos con foto:** 30 · sustituidos: 0
+- **Modelos con foto ahora:** 372 · con las 4 vistas: 361 · con menos de 4: 11
+- **Carpeta sin color:** `PLCSCCHD10` → `PLCSCCHD1045C` (ROJO), decidida a ojo y contra IV00101
+- **Sin asignar:** ninguna
+- **Sin acercamiento:** los 30 (la tanda no trae acercamientos)

@@ -25,6 +25,17 @@
  *   npm run fotos:generar
  *
  * Es idempotente. Nunca se copian los JPG originales al repo.
+ *
+ * TANDAS (desde 2026-12-11) — mercadotecnia manda fotos nuevas por carpetas de
+ * Drive, una carpeta por modelo: <MODELO>.jpg es el frente y el resto dice su
+ * vista (_espalda, _lateral_derecho, _lateral_izq). Una tanda SE SUMA a lo que
+ * ya hay, sin borrar nada y sin necesitar los dos orígenes de arriba:
+ *
+ *   npm run fotos:tanda -- "<carpeta de la tanda>"
+ *
+ * Las tandas aplicadas quedan anotadas en scripts/fotos-tandas.json. Ojo: la
+ * regeneración completa (`fotos:generar`) borra public/prendas; después de
+ * correrla hay que volver a aplicar cada tanda de esa lista.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, readdir, rm, stat, writeFile } from "node:fs/promises";
@@ -405,7 +416,7 @@ export type FotoModelo = {
   mini: string; // la de la reja del catálogo, dentro de 420x560
   vistas: ReadonlyArray<readonly [string, string]>;
   acercamiento?: string; // el acercamiento de mercadotecnia a la zona del bordado, 600x600
-  origen: "drive-360" | "drive-bordados" | "acervo" | "mixto";
+  origen: "drive-360" | "drive-bordados" | "acervo" | "mixto" | "drive-tanda";
 };
 
 export const FOTOS: Readonly<Record<string, FotoModelo>> = {
@@ -420,4 +431,130 @@ export function fotoDe(modelo: string): FotoModelo | null {
 `;
 }
 
-await main();
+/* ── Tanda: sumar una carpeta nueva a lo que ya está publicado ────────────── */
+
+function vistaDeTanda(nombre, carpeta) {
+  const base = nombre.replace(/\.(jpe?g|png)$/i, "");
+  if (base.toUpperCase() === carpeta.toUpperCase()) return "frente";
+  const s = base.toLowerCase();
+  if (s.includes("frente")) return "frente";
+  if (/espalda|atras/.test(s)) return "espalda";
+  if (/derech/.test(s)) return "lado-der";
+  if (/izq/.test(s)) return "lado-izq";
+  return null;
+}
+
+/** Lo que ya dice src/lib/fotos.ts, para reescribirlo con la tanda sumada. */
+function fotosPublicadas() {
+  const texto = readFileSync(MODULO, "utf8");
+  const out = [];
+  for (const m of texto.matchAll(/^  ([A-Z0-9]{13}): \{\n([\s\S]*?)^  \},$/gm)) {
+    const vistas = [
+      ...m[2].matchAll(/\["([^"]+)", "\/prendas\/[A-Z0-9]{13}-([a-z-]+)\.webp"\]/g),
+    ].map((v) => [v[1], v[2]]);
+    out.push({
+      modelo: m[1],
+      vistas,
+      acercamiento: /acercamiento:/.test(m[2]),
+      origen: m[2].match(/origen: "([^"]+)"/)[1],
+    });
+  }
+  return out;
+}
+
+async function tanda(carpetaTanda) {
+  if (!carpetaTanda || !existsSync(carpetaTanda)) {
+    console.error(`No encuentro la carpeta de la tanda: ${carpetaTanda}`);
+    process.exit(1);
+  }
+  const nombreTanda = carpetaTanda.split(/[\\/]/).filter(Boolean).pop();
+  const publicadas = fotosPublicadas();
+  const antes = publicadas.length;
+  const porModelo = new Map(publicadas.map((p) => [p.modelo, p]));
+  await mkdir(DESTINO, { recursive: true });
+
+  const nuevos = [];
+  const sustituidos = [];
+  const sinModelo = [];
+  const sinVista = [];
+  const sinFrente = [];
+  let fotosTomadas = 0;
+  let escritas = 0;
+
+  for (const carpeta of (await readdir(carpetaTanda, { withFileTypes: true }))
+    .filter((e) => e.isDirectory())
+    .map((e) => e.name)
+    .sort()) {
+    const manual = MANUAL.tandas?.[`${nombreTanda}/${carpeta}`];
+    const modelo = manual ?? (carpeta.length === 13 && esModelo(carpeta) ? carpeta : null);
+    if (!modelo) {
+      sinModelo.push(carpeta);
+      continue;
+    }
+    const porVista = {};
+    for (const nombre of (await readdir(join(carpetaTanda, carpeta))).sort()) {
+      if (!/\.(jpe?g|png)$/i.test(nombre)) continue;
+      const ruta = join(carpetaTanda, carpeta, nombre);
+      if ((await stat(ruta)).size === 0) continue;
+      const vista = vistaDeTanda(nombre, carpeta);
+      if (!vista || porVista[vista]) sinVista.push(`${carpeta}/${nombre}`);
+      else porVista[vista] = ruta;
+    }
+    if (!porVista.frente) {
+      sinFrente.push(carpeta);
+      continue;
+    }
+    const vistas = VISTAS.filter((v) => porVista[v.sufijo]);
+    for (const v of vistas) {
+      const { img } = await encuadrada(porVista[v.sufijo], v.sufijo);
+      await escribir(img, join(DESTINO, `${modelo}-${v.sufijo}.webp`), GRANDE);
+      escritas++;
+      if (v.sufijo === "frente") {
+        await escribir(img, join(DESTINO, `${modelo}-mini.webp`), MINI);
+        escritas++;
+      }
+      fotosTomadas++;
+    }
+    const previa = porModelo.get(modelo);
+    (previa ? sustituidos : nuevos).push(modelo);
+    porModelo.set(modelo, {
+      modelo,
+      vistas: vistas.map((v) => [v.etiqueta, v.sufijo]),
+      acercamiento: previa?.acercamiento ?? false,
+      origen: "drive-tanda",
+    });
+  }
+
+  const salida = [...porModelo.values()].sort((a, b) => (a.modelo < b.modelo ? -1 : 1));
+  await writeFile(MODULO, moduloTs(salida), "utf8");
+
+  const registro = join(RAIZ, "scripts", "fotos-tandas.json");
+  const tandas = existsSync(registro) ? JSON.parse(readFileSync(registro, "utf8")) : { tandas: [] };
+  tandas.tandas = tandas.tandas.filter((t) => t.nombre !== nombreTanda);
+  tandas.tandas.push({
+    nombre: nombreTanda,
+    fotos: fotosTomadas,
+    modelos: [...nuevos, ...sustituidos].sort(),
+    sinAsignar: [...sinModelo, ...sinFrente, ...sinVista],
+  });
+  await writeFile(registro, JSON.stringify(tandas, null, 2) + "\n", "utf8");
+
+  const resumen = {
+    tanda: nombreTanda,
+    fotosTomadas,
+    imagenesEscritas: escritas,
+    modelosNuevos: nuevos.length,
+    modelosSustituidos: sustituidos.length,
+    modelosConFotoAntes: antes,
+    modelosConFotoAhora: salida.length,
+    conLas4Vistas: salida.filter((s) => s.vistas.length === 4).length,
+    sinModelo,
+    sinFrente,
+    sinVista,
+  };
+  console.log(JSON.stringify(resumen, null, 2));
+}
+
+const iTanda = process.argv.indexOf("--tanda");
+if (iTanda >= 0) await tanda(process.argv[iTanda + 1]);
+else await main();

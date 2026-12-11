@@ -43,7 +43,10 @@ console.log("\nEl catalogo vivo es el real, no el seed de PRUEBA 1");
  * 200 artículos vigentes de IV00101 (una tarjeta por artículo): de 593 a 600.
  * Ese mismo día entran 6 artículos de calzado que el exportador dejaba fuera
  * (se cotizan en `MENUD CALZ`…, que el ERP renombra a MENUDEO…): 606. */
-comprobar("606 prendas", p.length === 606, String(p.length));
+/* 2026-12-11 · tanda de fotos de mercadotecnia: 30 modelos más con foto; dos de ellos
+ * (PLCSCCHD10L8C y PLCSDCHD10L8D, Dry Action gris, descontinuados en IV00101) no tenían
+ * tarjeta y entran por estar fotografiados, como los otros 146 descontinuados con foto: 608. */
+comprobar("608 prendas", p.length === 608, String(p.length));
 comprobar(
   "y ninguna trae un SKU del seed viejo (BC-001, PANT-005…)",
   !p.some((x) => /^[A-Z]{2,4}-\d{3}$/.test(x.sku)),
@@ -79,7 +82,8 @@ console.log("\nLa foto que falta se declara como hueco, no se rellena");
 const sinFoto = p.filter((x) => !x.foto);
 /* 2026-12-04 · PRE-01: 264 de 606 (los artículos nuevos entran sin foto; 6 son
  * el calzado que volvió al catálogo). */
-comprobar("264 modelos sin foto", sinFoto.length === 264, String(sinFoto.length));
+/* 2026-12-11 · tanda de 30 modelos: 236 de 608 (las fotos cubren 372). */
+comprobar("236 modelos sin foto", sinFoto.length === 236, String(sinFoto.length));
 comprobar(
   "y su campo queda VACIO, no con una imagen de relleno",
   sinFoto.every((x) => x.foto === ""),

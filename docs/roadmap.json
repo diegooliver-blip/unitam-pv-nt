@@ -586,6 +586,13 @@
           "fecha": "2026-11-13",
           "commit": "7aad9eb0",
           "detalle": "Editor en vivo fuera; fondos en el estudio de hilos; logotipos sin ajuste a su cm real; foco sin verde; «Personalizar esta prenda» elige Logotipo/Estudio/Revisar; «Editar logotipo» sobre la foto original; FAST y pvlogoobserv verificados con PB 10651. Pendiente: recorte de Burger King digital (regla sin cablear) y agrandar la prenda en 1536×730 (decisión de Diego)."
+        },
+        {
+          "id": "infra-fotos-tanda-11dic",
+          "titulo": "Tanda de fotos del 11-dic: 30 modelos Dry Action y Prime con sus 4 vistas",
+          "estado": "hecho",
+          "fecha": "2026-12-11",
+          "detalle": "120 fotos de 4 carpetas de Drive. 372 modelos con foto (361 completos, 11 incompletos), 236 sin foto de 608. Una tanda se suma con `npm run fotos:tanda` sin regenerar todo. V11."
         }
       ]
     }
@@ -990,6 +997,10 @@
     {
       "fecha": "2026-12-10T02:00:00-06:00",
       "texto": "V10.3 · regresión completa de pantalla con línea base. 1 062 pruebas en dos tamaños: 770 pasan y 195 fallan. Las mismas 74 pruebas corridas contra la V10: 188 ya fallaban igual antes de hoy (pruebas viejas que esperan pantallas que ya no existen: el botón «Un texto», el letrero «este pedido lleva bordado», el menú del punto). Una regresión real de la V10.2, corregida: con un logotipo subido y grupos de piezas el cierre se quedaba en blanco de 6 a 14 s, porque la huella del arte (más de un millón de caracteres) se recorría miles de veces; ahora se guarda y el cierre abre en 0.5–0.8 s, como en la V10. Regla nueva que lo fija. Pendiente: poner al día las 188 pruebas viejas, una por una, porque una prueba que muere en un paso viejo no dice nada de lo que venía después."
+    },
+    {
+      "fecha": "2026-12-11T10:30:00-06:00",
+      "texto": "V11 · tanda de fotos de mercadotecnia: 120 fotos de 30 modelos (Dry Action y Prime tipo polo, caballero y dama) con sus cuatro vistas. El catálogo queda con 372 modelos con foto y 236 sin foto de 608. Comprobado en vivo que Usp_InsPedidoPv v4.9 (folio único) está instalada desde el 9-dic."
     }
   ]
 }

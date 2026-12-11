@@ -52,5 +52,12 @@
     "PROYECTO 360/DAMA CASUAL/BLEJSMLB5502D": "BLEJSMLB5502D viene dos veces; es blusa ejecutiva (BLEJ), vale la de DAMA EJECUTIVO",
     "Fotos productos para bordados/BLCSMMLE07E9DCH.jpg": "Repite el costado izquierdo de BLCSMMLE07E9D; no es el derecho que falta",
     "Fotos productos para bordados/Pescador": "Los dos SKU con nombre ya vienen en PROYECTO 360 con sus 4 vistas"
+  },
+  "tandas": {
+    "_leeme": "Carpetas de una tanda cuyo nombre no es un modelo de 13 caracteres. Se decide viendo la foto y contra IV00101.",
+    "TANDA-2026-12-11/PLCSCCHD10": "PLCSCCHD1045C"
+  },
+  "tandasMotivo": {
+    "TANDA-2026-12-11/PLCSCCHD10": "La carpeta vino sin color. Es la playera Dry Action de caballero en ROJO: de los 10 colores que IV00101 tiene para PLCSCCHD10 la tanda trae 8 con nombre, y los dos que faltan son 1045C (ROJO) y 10K2C; la foto es roja y su par de dama PLCSDCHD1045D viene en la misma tanda."
   }
 }

@@ -1,0 +1,41 @@
+{
+  "tandas": [
+    {
+      "nombre": "TANDA-2026-12-11",
+      "fotos": 120,
+      "modelos": [
+        "PLCSCCHD1001C",
+        "PLCSCCHD1002C",
+        "PLCSCCHD1010C",
+        "PLCSCCHD1011C",
+        "PLCSCCHD1016C",
+        "PLCSCCHD1027C",
+        "PLCSCCHD1045C",
+        "PLCSCCHD1046C",
+        "PLCSCCHD10L8C",
+        "PLCSDCHD1001D",
+        "PLCSDCHD1002D",
+        "PLCSDCHD1010D",
+        "PLCSDCHD1011D",
+        "PLCSDCHD1016D",
+        "PLCSDCHD1027D",
+        "PLCSDCHD1045D",
+        "PLCSDCHD1046D",
+        "PLCSDCHD10L8D",
+        "PLCSPCPD0901C",
+        "PLCSPCPD0902C",
+        "PLCSPCPD0909C",
+        "PLCSPCPD0910C",
+        "PLCSPCPD0945C",
+        "PLCSPCPD09S6C",
+        "PLCSPDPD0901D",
+        "PLCSPDPD0902D",
+        "PLCSPDPD0909D",
+        "PLCSPDPD0910D",
+        "PLCSPDPD0945D",
+        "PLCSPDPD09S6D"
+      ],
+      "sinAsignar": []
+    }
+  ]
+}
