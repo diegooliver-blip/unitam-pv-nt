@@ -44,7 +44,10 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), "..");
-const MARKETING = "C:\\Users\\SISTEMAS 11\\Documents\\UNITAM Agente Marketing";
+/* La copia local se mudó el 2026-11 a PROYECTOS\\01-UNITAM\\AGENTE-MARKETING. */
+const MARKETING =
+  process.env.FOTOS_MARKETING ??
+  "C:\\Users\\SISTEMAS 11\\Documents\\PROYECTOS\\01-UNITAM\\AGENTE-MARKETING";
 
 const ACERVO = process.env.FOTOS_ORIGEN ?? join(MARKETING, "04-SKUS-COMPLETOS");
 const DRIVE = process.env.FOTOS_DRIVE ?? join(MARKETING, "05-DRIVE-MERCADOTECNIA");
@@ -155,20 +158,29 @@ async function indiceDrive() {
 /* ── Encuadre ────────────────────────────────────────────────────────────── */
 
 /** Caja de la prenda (lo que no es fondo blanco) en fracciones de la foto. */
-async function cajaDeLaPrenda(entrada) {
+async function cajaDeLaPrenda(entrada, fondoGris = false) {
   const { data, info } = await sharp(entrada)
     .rotate()
     .greyscale()
     .resize({ width: 300, height: 450, fit: "inside" })
     .raw()
     .toBuffer({ resolveWithObject: true });
+  /* Fondo blanco: 235. Con `fondoGris` (fotos de tienda con fondo gris claro) el
+   * umbral se mide en las cuatro esquinas, que siempre son fondo. */
+  let umbral = 235;
+  if (fondoGris) {
+    const e = [0, info.width - 1, (info.height - 1) * info.width, info.height * info.width - 1].map(
+      (i) => data[i],
+    );
+    umbral = Math.min(235, Math.min(...e) - 14);
+  }
   let x0 = info.width,
     y0 = info.height,
     x1 = -1,
     y1 = -1;
   for (let y = 0; y < info.height; y++)
     for (let x = 0; x < info.width; x++)
-      if (data[y * info.width + x] < 235) {
+      if (data[y * info.width + x] < umbral) {
         if (x < x0) x0 = x;
         if (x > x1) x1 = x;
         if (y < y0) y0 = y;
@@ -184,9 +196,9 @@ async function cajaDeLaPrenda(entrada) {
 }
 
 /** La foto de Drive llevada a la caja del acervo, como pipeline de sharp. */
-async function encuadrada(entrada, vista) {
+async function encuadrada(entrada, vista, fondoGris = false) {
   const base = sharp(entrada).rotate();
-  const caja = CAJA[vista] && (await cajaDeLaPrenda(entrada));
+  const caja = CAJA[vista] && (await cajaDeLaPrenda(entrada, fondoGris));
   if (!caja) return { img: base, escala: 1 };
   const w = caja.x1 - caja.x0;
   const h = caja.y1 - caja.y0;
@@ -210,13 +222,22 @@ async function encuadrada(entrada, vista) {
     top: Math.max(0, -top),
     right: Math.max(0, left + nw - W),
     bottom: Math.max(0, top + nh - H),
-    background: "#ffffff",
+    background: fondoGris ? await colorDeFondo(girada) : "#ffffff",
   };
   const extendida = await sharp(girada).extend(ext).toBuffer();
   const plano = await sharp(extendida)
     .extract({ left: Math.max(0, left), top: Math.max(0, top), width: nw, height: nh })
     .toBuffer();
   return { img: sharp(plano), escala };
+}
+
+/** Color de la esquina superior izquierda: con él se rellena lo que el recorte pide de más. */
+async function colorDeFondo(buffer) {
+  const { data } = await sharp(buffer)
+    .extract({ left: 2, top: 2, width: 4, height: 4 })
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  return { r: data[0], g: data[1], b: data[2] };
 }
 
 async function escribir(img, salida, { ancho, alto, calidad }) {
@@ -416,7 +437,7 @@ export type FotoModelo = {
   mini: string; // la de la reja del catálogo, dentro de 420x560
   vistas: ReadonlyArray<readonly [string, string]>;
   acercamiento?: string; // el acercamiento de mercadotecnia a la zona del bordado, 600x600
-  origen: "drive-360" | "drive-bordados" | "acervo" | "mixto" | "drive-tanda";
+  origen: "drive-360" | "drive-bordados" | "acervo" | "mixto" | "drive-tanda" | "tienda-frente";
 };
 
 export const FOTOS: Readonly<Record<string, FotoModelo>> = {
@@ -441,6 +462,7 @@ function vistaDeTanda(nombre, carpeta) {
   if (/espalda|atras/.test(s)) return "espalda";
   if (/derech/.test(s)) return "lado-der";
   if (/izq/.test(s)) return "lado-izq";
+  if (/acercamiento/.test(s)) return "acercamiento";
   return null;
 }
 
@@ -462,7 +484,10 @@ function fotosPublicadas() {
   return out;
 }
 
-async function tanda(carpetaTanda) {
+async function tanda(
+  carpetaTanda,
+  { origen = "drive-tanda", sinEncuadre = false, fondoGris = false } = {},
+) {
   if (!carpetaTanda || !existsSync(carpetaTanda)) {
     console.error(`No encuentro la carpeta de la tanda: ${carpetaTanda}`);
     process.exit(1);
@@ -506,7 +531,9 @@ async function tanda(carpetaTanda) {
     }
     const vistas = VISTAS.filter((v) => porVista[v.sufijo]);
     for (const v of vistas) {
-      const { img } = await encuadrada(porVista[v.sufijo], v.sufijo);
+      const { img } = sinEncuadre
+        ? { img: sharp(porVista[v.sufijo]).rotate() }
+        : await encuadrada(porVista[v.sufijo], v.sufijo, fondoGris);
       await escribir(img, join(DESTINO, `${modelo}-${v.sufijo}.webp`), GRANDE);
       escritas++;
       if (v.sufijo === "frente") {
@@ -515,13 +542,21 @@ async function tanda(carpetaTanda) {
       }
       fotosTomadas++;
     }
+    if (porVista.acercamiento) {
+      await escribir(
+        sharp(porVista.acercamiento).rotate(),
+        join(DESTINO, `${modelo}-acercamiento.webp`),
+        ACERCA,
+      );
+      escritas++;
+    }
     const previa = porModelo.get(modelo);
     (previa ? sustituidos : nuevos).push(modelo);
     porModelo.set(modelo, {
       modelo,
       vistas: vistas.map((v) => [v.etiqueta, v.sufijo]),
-      acercamiento: previa?.acercamiento ?? false,
-      origen: "drive-tanda",
+      acercamiento: Boolean(porVista.acercamiento) || (previa?.acercamiento ?? false),
+      origen,
     });
   }
 
@@ -534,6 +569,7 @@ async function tanda(carpetaTanda) {
   tandas.tandas.push({
     nombre: nombreTanda,
     fotos: fotosTomadas,
+    origen,
     modelos: [...nuevos, ...sustituidos].sort(),
     sinAsignar: [...sinModelo, ...sinFrente, ...sinVista],
   });
@@ -556,5 +592,11 @@ async function tanda(carpetaTanda) {
 }
 
 const iTanda = process.argv.indexOf("--tanda");
-if (iTanda >= 0) await tanda(process.argv[iTanda + 1]);
-else await main();
+if (iTanda >= 0) {
+  const iOrigen = process.argv.indexOf("--origen");
+  await tanda(process.argv[iTanda + 1], {
+    origen: iOrigen >= 0 ? process.argv[iOrigen + 1] : "drive-tanda",
+    sinEncuadre: process.argv.includes("--sin-encuadre"),
+    fondoGris: process.argv.includes("--fondo-gris"),
+  });
+} else await main();

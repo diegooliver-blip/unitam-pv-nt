@@ -58,7 +58,7 @@ negocio ya verificadas en producción, pero **no su código**.
   una prenda sin precio en ninguna lista dice por qué y `Paso2Prendas.tsx` la marca en
   pantalla. Desde el 2026-10-15 se cobra con el precio por talla de IV00108 aunque no esté
   en la Lista OFICIAL, así que de las 593 prendas reales hoy **0 quedan sin precio** (antes
-  68, todas con precio en IV00108); la regla sigue viva para la que llegue sin ninguno. Los 236 modelos sin foto (de 608, tras la tanda del 2026-12-11; eran 251) dejan el campo
+  68, todas con precio en IV00108); la regla sigue viva para la que llegue sin ninguno. Los 209 modelos sin foto (de 608, tras la tanda y la auditoría del 2026-12-11; eran 251) dejan el campo
   **vacío**, nunca una imagen de relleno. Del 2026-10-13 al 2026-11-06 no se ofrecían; desde el
   2026-11-06 **vuelven al catálogo** con «Foto pendiente» (`ESCONDER_SIN_FOTO = false`, `seOfrece` en
   `catalogo-oficial.ts`; DEFINIDO 2026-11-06). Con foto siguen primero. Lo inventado va con `<MarcaDemo>` (cargo express,

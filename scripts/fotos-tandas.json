@@ -36,6 +36,58 @@
         "PLCSPDPD09S6D"
       ],
       "sinAsignar": []
+    },
+    {
+      "nombre": "RESCATE-2026-12-11-RESPALDO-ORIGINAL",
+      "fotos": 12,
+      "origen": "drive-bordados",
+      "modelos": [
+        "BACSCC0D03R6D",
+        "CAISML0A4033C",
+        "OVIMLRCA2710C"
+      ],
+      "sinAsignar": []
+    },
+    {
+      "nombre": "RESCATE-2026-12-11-FOTOS-DE-TIENDA-SIN-ENCUADRE",
+      "fotos": 1,
+      "origen": "tienda-frente",
+      "modelos": [
+        "PLCSCRGB0502U"
+      ],
+      "sinAsignar": []
+    },
+    {
+      "nombre": "RESCATE-2026-12-11-FOTOS-DE-TIENDA",
+      "fotos": 24,
+      "origen": "tienda-frente",
+      "modelos": [
+        "PLCSCFLS6401C",
+        "PLCSCFLS6410C",
+        "PLCSCPPJ6201C",
+        "PLCSCPPJ6202C",
+        "PLCSCPPJ6210C",
+        "PLCSCPPJ6241C",
+        "PLCSCRGB0501U",
+        "PLCSCRGB05T4U",
+        "PLCSCRGB05T5U",
+        "PLCSCRGB05T6U",
+        "PLCSCTPS6409C",
+        "PLCSCTPS6415C",
+        "PLCSCTPS64U8C",
+        "PLCSDFLS6410D",
+        "PLCSDPPJ6201D",
+        "PLCSDPPJ6210D",
+        "PLCSDPPJ6241D",
+        "PLCSDTPS6409D",
+        "PLCSDTPS64U8D",
+        "PLCSMCRD1001U",
+        "PLCSMCRD1010U",
+        "PLCSMLPJ6210C",
+        "PLCSMLPJ6241C",
+        "PLCSTPCJ6302C"
+      ],
+      "sinAsignar": []
     }
   ]
 }

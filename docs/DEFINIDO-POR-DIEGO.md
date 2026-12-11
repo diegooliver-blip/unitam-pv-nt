@@ -3652,6 +3652,28 @@ asígnalas». Cuatro carpetas de Drive, una carpeta por modelo.
   trae descontinuados, igual que otros 146 modelos fotografiados que ya se ofrecían; el candado de «descontinuado sin
   existencia» del bridge sigue siendo el que frena.
 - **Una tanda se suma, no regenera:** `npm run fotos:tanda -- "<carpeta>"` agrega los modelos sin borrar los demás
-  (la copia local del Drive de octubre ya no está en esta máquina). Las tandas aplicadas quedan en
+  (corrección de la tarde: la copia local del Drive de octubre no se perdió, se mudó a
+  `Documents\PROYECTOS\01-UNITAM\AGENTE-MARKETING`; el generador ya apunta ahí). Las tandas aplicadas quedan en
   `scripts/fotos-tandas.json`; los JPG originales siguen fuera del repo.
 - Las fotos nuevas se llevan al encuadre del acervo (como PROYECTO 360) para que el bordado caiga igual.
+
+## 2026-12-11 (tarde) · auditoría de fotos contra el «REGISTRO OFICIAL FOTOS PRODUCTOS» de septiembre
+
+Diego: «me das un dato diferente … revisa absolutamente a detalle todas las fotos, productos y todo lo que me dijiste
+en ese Excel … quiero ver la plataforma con la mayor cantidad de fotos posibles».
+
+- **El Excel del 18-sep contó contra la carpeta de mercadotecnia, no contra la plataforma:** su universo eran 401
+  SKUs (297 con foto + 104 de los listados de mercadotecnia). La plataforma tiene 608 productos; 255 de ellos nunca
+  aparecieron en ese Excel, y 177 de esos no tienen foto. Sus «104 sin foto» no eran lo que faltaba.
+- **Cifras reales (11-dic, contadas sobre los archivos publicados):** 608 productos; 399 con foto (364 con las 4
+  vistas, 35 incompletos) y 209 sin ninguna. Faltan 932 fotos (96 de los incompletos + 836 de los sin foto).
+- **27 productos más con foto, todos de fotos reales que ya estaban en esta máquina:**
+  - 2 del respaldo original de mercadotecnia que la copia de Drive no traía completos: `CAISML0A4033C` (camisa
+    mezclilla) y `OVIMLRCA2710C` (overol ignífugo), con sus 4 vistas y acercamiento. `BACSCC0D03R6D` gana la espalda.
+  - 25 con **sólo el frente**, de las 117 fotos de tienda que Diego dejó el 2026-09-02 para PRUEBA 1
+    (`fotos_productos_muestra`): Fort Lauder, Comfort Super Soft, Ultra Suave, Performance, Dry cuello redondo y
+    una Prime blanca. Origen `tienda-frente`. Cinco no son la prenda extendida (3 dobladas, 2 en modelo).
+- **No entra:** `OVISMLCA6843C` sólo tiene un lateral; sin frente no se publica.
+- **Calibración pendiente (no es de esta entrega):** los 57 modelos con foto nueva del día usan la calibración de su
+  familia. `reglas-calibracion-por-clave` y `reglas-calibracion-sin-choques` quedan en rojo por ellos (estaban en
+  verde en la V10.3); se dejan en rojo, sin mover sus trinquetes, hasta medir esas fotos.

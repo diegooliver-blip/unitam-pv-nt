@@ -11,7 +11,7 @@ export type FotoModelo = {
   mini: string; // la de la reja del catálogo, dentro de 420x560
   vistas: ReadonlyArray<readonly [string, string]>;
   acercamiento?: string; // el acercamiento de mercadotecnia a la zona del bordado, 600x600
-  origen: "drive-360" | "drive-bordados" | "acervo" | "mixto" | "drive-tanda";
+  origen: "drive-360" | "drive-bordados" | "acervo" | "mixto" | "drive-tanda" | "tienda-frente";
 };
 
 export const FOTOS: Readonly<Record<string, FotoModelo>> = {
@@ -32,6 +32,7 @@ export const FOTOS: Readonly<Record<string, FotoModelo>> = {
     mini: "/prendas/BACSCC0D03R6D-mini.webp",
     vistas: [
       ["Frente", "/prendas/BACSCC0D03R6D-frente.webp"],
+      ["Espalda", "/prendas/BACSCC0D03R6D-espalda.webp"],
       ["Lateral derecho", "/prendas/BACSCC0D03R6D-lado-der.webp"],
       ["Lateral izquierdo", "/prendas/BACSCC0D03R6D-lado-izq.webp"],
     ],
@@ -2208,6 +2209,18 @@ export const FOTOS: Readonly<Record<string, FotoModelo>> = {
     acercamiento: "/prendas/CAISML0A3843C-acercamiento.webp",
     origen: "drive-bordados",
   },
+  CAISML0A4033C: {
+    principal: "/prendas/CAISML0A4033C-frente.webp",
+    mini: "/prendas/CAISML0A4033C-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/CAISML0A4033C-frente.webp"],
+      ["Espalda", "/prendas/CAISML0A4033C-espalda.webp"],
+      ["Lateral derecho", "/prendas/CAISML0A4033C-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/CAISML0A4033C-lado-izq.webp"],
+    ],
+    acercamiento: "/prendas/CAISML0A4033C-acercamiento.webp",
+    origen: "drive-bordados",
+  },
   CAISML0B5310C: {
     principal: "/prendas/CAISML0B5310C-frente.webp",
     mini: "/prendas/CAISML0B5310C-mini.webp",
@@ -2965,6 +2978,18 @@ export const FOTOS: Readonly<Record<string, FotoModelo>> = {
     acercamiento: "/prendas/JQHSDBAB55K1D-acercamiento.webp",
     origen: "drive-bordados",
   },
+  OVIMLRCA2710C: {
+    principal: "/prendas/OVIMLRCA2710C-frente.webp",
+    mini: "/prendas/OVIMLRCA2710C-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/OVIMLRCA2710C-frente.webp"],
+      ["Espalda", "/prendas/OVIMLRCA2710C-espalda.webp"],
+      ["Lateral derecho", "/prendas/OVIMLRCA2710C-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/OVIMLRCA2710C-lado-izq.webp"],
+    ],
+    acercamiento: "/prendas/OVIMLRCA2710C-acercamiento.webp",
+    origen: "drive-bordados",
+  },
   OVIMLRCA2711C: {
     principal: "/prendas/OVIMLRCA2711C-frente.webp",
     mini: "/prendas/OVIMLRCA2711C-mini.webp",
@@ -3423,6 +3448,54 @@ export const FOTOS: Readonly<Record<string, FotoModelo>> = {
     ],
     origen: "drive-tanda",
   },
+  PLCSCFLS6401C: {
+    principal: "/prendas/PLCSCFLS6401C-frente.webp",
+    mini: "/prendas/PLCSCFLS6401C-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSCFLS6401C-frente.webp"],
+    ],
+    origen: "tienda-frente",
+  },
+  PLCSCFLS6410C: {
+    principal: "/prendas/PLCSCFLS6410C-frente.webp",
+    mini: "/prendas/PLCSCFLS6410C-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSCFLS6410C-frente.webp"],
+    ],
+    origen: "tienda-frente",
+  },
+  PLCSCPPJ6201C: {
+    principal: "/prendas/PLCSCPPJ6201C-frente.webp",
+    mini: "/prendas/PLCSCPPJ6201C-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSCPPJ6201C-frente.webp"],
+    ],
+    origen: "tienda-frente",
+  },
+  PLCSCPPJ6202C: {
+    principal: "/prendas/PLCSCPPJ6202C-frente.webp",
+    mini: "/prendas/PLCSCPPJ6202C-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSCPPJ6202C-frente.webp"],
+    ],
+    origen: "tienda-frente",
+  },
+  PLCSCPPJ6210C: {
+    principal: "/prendas/PLCSCPPJ6210C-frente.webp",
+    mini: "/prendas/PLCSCPPJ6210C-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSCPPJ6210C-frente.webp"],
+    ],
+    origen: "tienda-frente",
+  },
+  PLCSCPPJ6241C: {
+    principal: "/prendas/PLCSCPPJ6241C-frente.webp",
+    mini: "/prendas/PLCSCPPJ6241C-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSCPPJ6241C-frente.webp"],
+    ],
+    origen: "tienda-frente",
+  },
   PLCSCR0A3701U: {
     principal: "/prendas/PLCSCR0A3701U-frente.webp",
     mini: "/prendas/PLCSCR0A3701U-mini.webp",
@@ -3531,6 +3604,46 @@ export const FOTOS: Readonly<Record<string, FotoModelo>> = {
     acercamiento: "/prendas/PLCSCR0A3747U-acercamiento.webp",
     origen: "drive-bordados",
   },
+  PLCSCRGB0501U: {
+    principal: "/prendas/PLCSCRGB0501U-frente.webp",
+    mini: "/prendas/PLCSCRGB0501U-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSCRGB0501U-frente.webp"],
+    ],
+    origen: "tienda-frente",
+  },
+  PLCSCRGB0502U: {
+    principal: "/prendas/PLCSCRGB0502U-frente.webp",
+    mini: "/prendas/PLCSCRGB0502U-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSCRGB0502U-frente.webp"],
+    ],
+    origen: "tienda-frente",
+  },
+  PLCSCRGB05T4U: {
+    principal: "/prendas/PLCSCRGB05T4U-frente.webp",
+    mini: "/prendas/PLCSCRGB05T4U-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSCRGB05T4U-frente.webp"],
+    ],
+    origen: "tienda-frente",
+  },
+  PLCSCRGB05T5U: {
+    principal: "/prendas/PLCSCRGB05T5U-frente.webp",
+    mini: "/prendas/PLCSCRGB05T5U-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSCRGB05T5U-frente.webp"],
+    ],
+    origen: "tienda-frente",
+  },
+  PLCSCRGB05T6U: {
+    principal: "/prendas/PLCSCRGB05T6U-frente.webp",
+    mini: "/prendas/PLCSCRGB05T6U-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSCRGB05T6U-frente.webp"],
+    ],
+    origen: "tienda-frente",
+  },
   PLCSCTPD0301C: {
     principal: "/prendas/PLCSCTPD0301C-frente.webp",
     mini: "/prendas/PLCSCTPD0301C-mini.webp",
@@ -3614,6 +3727,30 @@ export const FOTOS: Readonly<Record<string, FotoModelo>> = {
     ],
     acercamiento: "/prendas/PLCSCTPD03O7C-acercamiento.webp",
     origen: "drive-bordados",
+  },
+  PLCSCTPS6409C: {
+    principal: "/prendas/PLCSCTPS6409C-frente.webp",
+    mini: "/prendas/PLCSCTPS6409C-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSCTPS6409C-frente.webp"],
+    ],
+    origen: "tienda-frente",
+  },
+  PLCSCTPS6415C: {
+    principal: "/prendas/PLCSCTPS6415C-frente.webp",
+    mini: "/prendas/PLCSCTPS6415C-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSCTPS6415C-frente.webp"],
+    ],
+    origen: "tienda-frente",
+  },
+  PLCSCTPS64U8C: {
+    principal: "/prendas/PLCSCTPS64U8C-frente.webp",
+    mini: "/prendas/PLCSCTPS64U8C-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSCTPS64U8C-frente.webp"],
+    ],
+    origen: "tienda-frente",
   },
   PLCSDCHD1001D: {
     principal: "/prendas/PLCSDCHD1001D-frente.webp",
@@ -3714,6 +3851,38 @@ export const FOTOS: Readonly<Record<string, FotoModelo>> = {
     ],
     origen: "drive-tanda",
   },
+  PLCSDFLS6410D: {
+    principal: "/prendas/PLCSDFLS6410D-frente.webp",
+    mini: "/prendas/PLCSDFLS6410D-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSDFLS6410D-frente.webp"],
+    ],
+    origen: "tienda-frente",
+  },
+  PLCSDPPJ6201D: {
+    principal: "/prendas/PLCSDPPJ6201D-frente.webp",
+    mini: "/prendas/PLCSDPPJ6201D-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSDPPJ6201D-frente.webp"],
+    ],
+    origen: "tienda-frente",
+  },
+  PLCSDPPJ6210D: {
+    principal: "/prendas/PLCSDPPJ6210D-frente.webp",
+    mini: "/prendas/PLCSDPPJ6210D-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSDPPJ6210D-frente.webp"],
+    ],
+    origen: "tienda-frente",
+  },
+  PLCSDPPJ6241D: {
+    principal: "/prendas/PLCSDPPJ6241D-frente.webp",
+    mini: "/prendas/PLCSDPPJ6241D-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSDPPJ6241D-frente.webp"],
+    ],
+    origen: "tienda-frente",
+  },
   PLCSDTPD0301D: {
     principal: "/prendas/PLCSDTPD0301D-frente.webp",
     mini: "/prendas/PLCSDTPD0301D-mini.webp",
@@ -3810,6 +3979,38 @@ export const FOTOS: Readonly<Record<string, FotoModelo>> = {
     acercamiento: "/prendas/PLCSDTPD03O9D-acercamiento.webp",
     origen: "drive-bordados",
   },
+  PLCSDTPS6409D: {
+    principal: "/prendas/PLCSDTPS6409D-frente.webp",
+    mini: "/prendas/PLCSDTPS6409D-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSDTPS6409D-frente.webp"],
+    ],
+    origen: "tienda-frente",
+  },
+  PLCSDTPS64U8D: {
+    principal: "/prendas/PLCSDTPS64U8D-frente.webp",
+    mini: "/prendas/PLCSDTPS64U8D-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSDTPS64U8D-frente.webp"],
+    ],
+    origen: "tienda-frente",
+  },
+  PLCSMCRD1001U: {
+    principal: "/prendas/PLCSMCRD1001U-frente.webp",
+    mini: "/prendas/PLCSMCRD1001U-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSMCRD1001U-frente.webp"],
+    ],
+    origen: "tienda-frente",
+  },
+  PLCSMCRD1010U: {
+    principal: "/prendas/PLCSMCRD1010U-frente.webp",
+    mini: "/prendas/PLCSMCRD1010U-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSMCRD1010U-frente.webp"],
+    ],
+    origen: "tienda-frente",
+  },
   PLCSMLCJ6301C: {
     principal: "/prendas/PLCSMLCJ6301C-frente.webp",
     mini: "/prendas/PLCSMLCJ6301C-mini.webp",
@@ -3869,6 +4070,22 @@ export const FOTOS: Readonly<Record<string, FotoModelo>> = {
     ],
     acercamiento: "/prendas/PLCSMLCJ6341C-acercamiento.webp",
     origen: "drive-bordados",
+  },
+  PLCSMLPJ6210C: {
+    principal: "/prendas/PLCSMLPJ6210C-frente.webp",
+    mini: "/prendas/PLCSMLPJ6210C-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSMLPJ6210C-frente.webp"],
+    ],
+    origen: "tienda-frente",
+  },
+  PLCSMLPJ6241C: {
+    principal: "/prendas/PLCSMLPJ6241C-frente.webp",
+    mini: "/prendas/PLCSMLPJ6241C-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSMLPJ6241C-frente.webp"],
+    ],
+    origen: "tienda-frente",
   },
   PLCSPCPD0901C: {
     principal: "/prendas/PLCSPCPD0901C-frente.webp",
@@ -4013,6 +4230,14 @@ export const FOTOS: Readonly<Record<string, FotoModelo>> = {
     ],
     acercamiento: "/prendas/PLCSTPCJ6301C-acercamiento.webp",
     origen: "drive-bordados",
+  },
+  PLCSTPCJ6302C: {
+    principal: "/prendas/PLCSTPCJ6302C-frente.webp",
+    mini: "/prendas/PLCSTPCJ6302C-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSTPCJ6302C-frente.webp"],
+    ],
+    origen: "tienda-frente",
   },
   PLCSTPCJ6310C: {
     principal: "/prendas/PLCSTPCJ6310C-frente.webp",
@@ -4363,7 +4588,7 @@ export const FOTOS: Readonly<Record<string, FotoModelo>> = {
   },
 };
 
-export const MODELOS_CON_FOTO = 372;
+export const MODELOS_CON_FOTO = 399;
 
 export function fotoDe(modelo: string): FotoModelo | null {
   return FOTOS[modelo] ?? null;

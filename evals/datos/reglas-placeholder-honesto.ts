@@ -83,7 +83,9 @@ const sinFoto = p.filter((x) => !x.foto);
 /* 2026-12-04 · PRE-01: 264 de 606 (los artículos nuevos entran sin foto; 6 son
  * el calzado que volvió al catálogo). */
 /* 2026-12-11 · tanda de 30 modelos: 236 de 608 (las fotos cubren 372). */
-comprobar("236 modelos sin foto", sinFoto.length === 236, String(sinFoto.length));
+/* 2026-12-11 (tarde) · auditoría contra el Excel de septiembre: 27 modelos más con foto real
+ * (2 del respaldo original de mercadotecnia y 25 fotos de frente de tienda): 209 de 608. */
+comprobar("209 modelos sin foto", sinFoto.length === 209, String(sinFoto.length));
 comprobar(
   "y su campo queda VACIO, no con una imagen de relleno",
   sinFoto.every((x) => x.foto === ""),

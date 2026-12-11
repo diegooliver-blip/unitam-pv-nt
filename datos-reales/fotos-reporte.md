@@ -2,7 +2,7 @@
 
 Lo escribe `npm run fotos:generar` (`scripts/generar-fotos-sku.mjs`). No se edita a mano.
 Origen principal: carpeta de Drive de mercadotecnia (2026-10-10), copia local en
-`UNITAM Agente Marketing/05-DRIVE-MERCADOTECNIA`.
+`Documents/PROYECTOS/01-UNITAM/AGENTE-MARKETING/05-DRIVE-MERCADOTECNIA`.
 
 - **Modelos con foto:** 342 (372 con la tanda del 2026-12-11, ver al final)
 - **· de PROYECTO 360:** 115
@@ -485,3 +485,11 @@ Cuatro carpetas de Drive de mercadotecnia, una carpeta por modelo; copia local e
 - **Carpeta sin color:** `PLCSCCHD10` → `PLCSCCHD1045C` (ROJO), decidida a ojo y contra IV00101
 - **Sin asignar:** ninguna
 - **Sin acercamiento:** los 30 (la tanda no trae acercamientos)
+
+## Rescate del 2026-12-11 (auditoría contra el Excel de septiembre)
+
+- **Del respaldo original (`01-ORIGINAL-RESPALDO`):** `CAISML0A4033C` y `OVIMLRCA2710C` con 4 vistas y acercamiento;
+  `BACSCC0D03R6D` completa sus 4 vistas con la espalda.
+- **Fotos de tienda, sólo frente (`PROCESOS-DE-BD/fotos_productos_muestra`):** 25 modelos.
+- **Estado:** 399 modelos con foto · 364 con las 4 vistas · 35 con menos de 4 · 209 sin foto de 608.
+- **Sigue fuera por no tener frente:** `OVISMLCA6843C` (un lateral).
