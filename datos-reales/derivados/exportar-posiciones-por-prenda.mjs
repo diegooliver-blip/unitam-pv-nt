@@ -61,9 +61,14 @@ const posiciones =
   INNER JOIN pvuTiposPrenda pp ON pp.Id_TipoPrenda = pt.Id_TipoPrenda AND pp.Id_Clase = pt.Id_Clase
   WHERE pt.Estatus = 1 AND lin.sblin NOT IN ('05','09')`);
 // 6. Medidas por talla (pvuPosicionPrendaDetalle), en el orden de `Orden`.
-const detalle = await q(`SELECT d.Id_PosicionPrenda, d.Talla, d.Ancho, d.Alto, d.Diametro, d.Orden
+//    2026-12-14: de TODAS las posiciones (antes sólo Estatus = 1), porque el
+//    catálogo del NT (paso 8) ahora lleva la medida viva de cada una y con ella
+//    `compactar-matriz.mjs` pone al día la matriz. `p.Estatus` viaja para que
+//    los conteos de talla vacía sigan siendo los de las vigentes.
+const detalle =
+  await q(`SELECT d.Id_PosicionPrenda, d.Talla, d.Ancho, d.Alto, d.Diametro, d.Orden, p.Estatus
   FROM pvuPosicionPrendaDetalle d INNER JOIN pvuPosicionPrenda p ON p.Id_PosicionPrenda = d.Id_PosicionPrenda
-  WHERE p.Estatus = 1 ORDER BY d.Id_PosicionPrenda, d.Orden, d.Talla`);
+  ORDER BY d.Id_PosicionPrenda, d.Orden, d.Talla`);
 // 7. Tela por artículo (viTelasArticulo: Articulo -> Tela, NombreTela, Consumo), agregada a SKU padre.
 const telas =
   await q(`SELECT LEFT(v.Articulo,10) AS Sku, RTRIM(v.Tela) AS Tela, RTRIM(v.NombreTela) AS NombreTela,
@@ -74,7 +79,9 @@ const telas =
 //    el Estatus vivo y la descripción de pvcatloxlin, con la MISMA liga que el
 //    SP (lin + sblin + posc + cve_gpo_gp = Id_Clase). Sirve para aplicar el
 //    filtro del NT a la matriz (scripts/compactar-matriz.mjs → enriquecerConCatalogoNt).
-const catalogoNt = await q(`SELECT pt.Id_PosicionPrenda, pt.Estatus, lin.descr
+const catalogoNt = await q(`SELECT pt.Id_PosicionPrenda, pt.Estatus, lin.descr, lin.obs,
+  pt.Lin, pt.SubLin, pt.ClavePosic, pt.Id_Clase, pt.Id_TipoPrenda, pt.Id_Region,
+  pt.C_Diametro, pt.V_Diametro, pt.Girado
   FROM pvuPosicionPrenda pt
   LEFT JOIN pvcatloxlin lin ON pt.Lin = lin.lin AND pt.SubLin = lin.sblin AND pt.ClavePosic = lin.posc AND pt.Id_Clase = lin.cve_gpo_gp`);
 await pool.close();
@@ -101,8 +108,10 @@ let tallasVacias = 0;
 const posConTallaVacia = new Set();
 for (const d of detalle) {
   if (t(d.Talla) === "") {
-    tallasVacias++;
-    posConTallaVacia.add(d.Id_PosicionPrenda);
+    if (d.Estatus === 1) {
+      tallasVacias++;
+      posConTallaVacia.add(d.Id_PosicionPrenda);
+    }
     continue;
   }
   if (!detPorPos.has(d.Id_PosicionPrenda)) detPorPos.set(d.Id_PosicionPrenda, []);
@@ -154,34 +163,8 @@ for (const tp of tipos.sort((a, b) => a.Id_TipoPrenda - b.Id_TipoPrenda)) {
             .filter((p) => p.Id_Region === r.Id_Region)
             .sort((a, b) => a.Id_PosicionPrenda - b.Id_PosicionPrenda)
             .map((p) => {
-              const med = detPorPos.get(p.Id_PosicionPrenda) ?? [];
-              if (!med.length) sinMedida++;
-              nMedidas += med.length;
-              const k = JSON.stringify(med);
-              if (!idxSerie.has(k)) {
-                idxSerie.set(k, series.length);
-                series.push(med);
-              }
-              const obs = t(p.obs);
-              const mideDiam = t(p.C_Diametro) === "S" && !["W", "H"].includes(t(p.V_Diametro));
               nPos++;
-              return {
-                id: p.Id_PosicionPrenda,
-                lin: t(p.Lin),
-                sublin: t(p.SubLin),
-                clave: t(p.ClavePosic),
-                claveCompleta: t(p.Lin) + t(p.SubLin) + t(p.ClavePosic),
-                descr: tx(p.descr),
-                especificacion: tx(obs),
-                girado: Boolean(p.Girado),
-                es3D: /3D/i.test(obs),
-                esTexto: /TEXTO/i.test(obs),
-                enListado: p.EnListado == null ? null : Number(p.EnListado),
-                mide: mideDiam ? "diametro" : "anchoAlto",
-                cDiametro: t(p.C_Diametro),
-                vDiametro: t(p.V_Diametro),
-                medidas: idxSerie.get(k),
-              };
+              return posicionCompleta(p);
             });
           return {
             id: r.Id_Region,
@@ -198,14 +181,48 @@ for (const tp of tipos.sort((a, b) => a.Id_TipoPrenda - b.Id_TipoPrenda)) {
         regiones: regs,
       };
     });
+  function posicionCompleta(p) {
+    const med = detPorPos.get(p.Id_PosicionPrenda) ?? [];
+    if (!med.length) sinMedida++;
+    nMedidas += med.length;
+    const k = JSON.stringify(med);
+    if (!idxSerie.has(k)) {
+      idxSerie.set(k, series.length);
+      series.push(med);
+    }
+    const obs = t(p.obs);
+    const mideDiam = t(p.C_Diametro) === "S" && !["W", "H"].includes(t(p.V_Diametro));
+    return {
+      id: p.Id_PosicionPrenda,
+      lin: t(p.Lin),
+      sublin: t(p.SubLin),
+      clave: t(p.ClavePosic),
+      claveCompleta: t(p.Lin) + t(p.SubLin) + t(p.ClavePosic),
+      descr: tx(p.descr),
+      especificacion: tx(obs),
+      girado: Boolean(p.Girado),
+      es3D: /3D/i.test(obs),
+      esTexto: /TEXTO/i.test(obs),
+      enListado: p.EnListado == null ? null : Number(p.EnListado),
+      mide: mideDiam ? "diametro" : "anchoAlto",
+      cDiametro: t(p.C_Diametro),
+      vDiametro: t(p.V_Diametro),
+      medidas: idxSerie.get(k),
+    };
+  }
   // Posiciones cuya región no cae en ninguna vista del tipo: se conservan aparte, no se pierden.
+  // 2026-12-14: antes sólo llevaban id y región, y su MEDIDA sí se perdía (30
+  // posiciones vigentes sin fila de medida en la copia: mangas de Rompevientos
+  // 1345/1346/1353/1354, puños de Sudadera 1360/1364…). Ahora van completas.
+  // Siguen sin ofrecerse: el NT las pinta por vista y su región no está en ninguna.
   const enVistas = new Set(
     vistasOut.flatMap((v) => v.regiones.flatMap((r) => r.posiciones.map((p) => p.id))),
   );
   const huerfanas = misPos
     .filter((p) => !enVistas.has(p.Id_PosicionPrenda))
+    .sort((a, b) => a.Id_PosicionPrenda - b.Id_PosicionPrenda)
     .map((p) => ({
-      id: p.Id_PosicionPrenda,
+      ...posicionCompleta(p),
       region: p.Id_Region,
       regionNombre: t(regionPorId.get(p.Id_Region)?.NombreRegion),
     }));
@@ -244,6 +261,8 @@ const out = {
     filtros:
       "girado, es3D y esTexto vienen por posición: el SP filtra con ISNULL(Girado,0) = @EsGirado OR @EsGirado = 3 OR obs LIKE '%TEXTO%', y obs LIKE '%3D%' (=1) / NOT LIKE (=2) / todas (=0)",
     mide: "diametro si C_Diametro = 'S' y V_Diametro no es W ni H; si no, anchoAlto (mismo CASE que #Medidas del SP)",
+    sinVista:
+      "tiposPrenda[].posicionesSinVista trae la posición completa (mismos campos que en vistas, más region y regionNombre): su medida es REAL, pero su región no cae en ninguna vista del tipo y por eso no se ofrece",
     medidas:
       "posicion.medidas es índice en `series`; cada serie es [[talla, ancho, alto, diametro], ...] en el orden de pvuPosicionPrendaDetalle.Orden; valores en cm, null si el ERP no trae",
     textos:
@@ -302,6 +321,30 @@ const destinoCat = path.join("datos-reales", "derivados", "erp-catalogo-posicion
 const vistos = new Map();
 for (const r of catalogoNt)
   if (!vistos.has(r.Id_PosicionPrenda) || r.descr != null) vistos.set(r.Id_PosicionPrenda, r);
+const seriesCat = [];
+const idxSerieCat = new Map();
+const medidasCat = {};
+for (const r of [...vistos.values()].sort((a, b) => a.Id_PosicionPrenda - b.Id_PosicionPrenda)) {
+  const med = detPorPos.get(r.Id_PosicionPrenda) ?? [];
+  const ks = JSON.stringify(med);
+  if (!idxSerieCat.has(ks)) {
+    idxSerieCat.set(ks, seriesCat.length);
+    seriesCat.push(med);
+  }
+  medidasCat[r.Id_PosicionPrenda] = [
+    r.Id_TipoPrenda,
+    t(r.Id_Clase),
+    t(r.Lin),
+    t(r.SubLin),
+    t(r.ClavePosic),
+    r.Id_Region,
+    t(r.C_Diametro),
+    t(r.V_Diametro),
+    r.Girado ? 1 : 0,
+    idxSerieCat.get(ks),
+    r.obs == null ? null : t(r.obs),
+  ];
+}
 fs.writeFileSync(
   destinoCat,
   `${JSON.stringify({
@@ -311,6 +354,10 @@ fs.writeFileSync(
     fecha: out.fecha,
     esquema:
       "filas: [Id_PosicionPrenda, Estatus, pvcatloxlin.descr recortada | null si no existe en pvcatloxlin]",
+    esquemaMedidas:
+      "medidas[Id_PosicionPrenda] = [Id_TipoPrenda, Id_Clase, Lin, SubLin, ClavePosic, Id_Region, C_Diametro, V_Diametro, Girado (0/1), índice en seriesMedida, pvcatloxlin.obs | null]; seriesMedida[i] = [[talla, ancho, alto, diametro], ...] por pvuPosicionPrendaDetalle.Orden, cm, null si el ERP no trae; TODAS las posiciones (cualquier estatus y sublínea), sin las filas de Talla = ''. Con esto compactar-matriz.mjs pone al día las medidas de matriz-posiciones.json",
+    seriesMedida: seriesCat,
+    medidas: medidasCat,
     filas: [...vistos.values()]
       .sort((a, b) => a.Id_PosicionPrenda - b.Id_PosicionPrenda)
       .map((r) => [r.Id_PosicionPrenda, r.Estatus, r.descr == null ? null : t(r.descr)]),

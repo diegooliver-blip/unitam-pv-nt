@@ -88,7 +88,13 @@ const porFamilia = (malos: string[]) => {
  *    del pecho) o doblada; el orden vertical manga↔pecho del dibujo del NT, que cuelga, no se
  *    cumple en esa foto.
  * Siguen siendo trinquetes: sólo pueden bajar. */
-const TOPE = { I1b: 37, I3: 6391, I6a: 33, I8: 2, I9a: 375, I9b: 604 } as const;
+/* 2026-12-15: I3 6 391 → 6 425. Al poner al día las medidas con el ERP vivo entraron 13
+ * posiciones nuevas (creadas en el ERP después del 18-nov: Polo Fort Lauder 0803TZ/0803AF,
+ * Sudadera 0807UY/0806R2…) y sus pares en el mismo punto suman 34. Los demás topes no se
+ * mueven. Ese mismo día el ERP ya traía cambiadas tres descripciones (espalda baja de blusa
+ * 0803R8 y de camisa 0801UD: de 10 a 5 cm de la bastilla; chamarra 08017K: de lado izquierdo a
+ * derecho) y sus 121 puntos siguen al ERP. */
+const TOPE = { I1b: 37, I3: 6425, I6a: 33, I8: 2, I9a: 375, I9b: 604 } as const;
 
 function invariante(id: string, que: string, malos: string[], total: number, tope = 0) {
   const ok = malos.length <= tope;

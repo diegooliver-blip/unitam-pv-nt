@@ -1032,5 +1032,9 @@
       "fecha": "2026-12-14T23:30:00-06:00",
       "texto": "V11 · seguridad: la lista de clientes del ERP se podía leer desde internet sin sesión (con RFC completo). Ahora la puerta del puente, las funciones de servidor y el bridge exigen la sesión firmada; el RFC de la lista va enmascarado; inicio de sesión resistente a fuerza bruta y a bloqueo de cuentas; topes de concurrencia, de entradas y de imágenes; errores saneados; instalador sin `sa`. El cierre completo necesita reiniciar el bridge con el código nuevo."
     }
+    ,{
+      "fecha": "2026-12-15T14:00:00-06:00",
+      "texto": "V11 · el aro del logotipo es el de la posición (reporte del ing. Matías): se replicó la lógica del Manual de Medidas del NT. El contorno que viaja al NT va en el aro de la posición por tipo de prenda, clave y talla, a su escala, y lo que el NT leería coincide con lo declarado. El estudio ya no ofrece medidas que no caben en el aro; lo que no cabe se ajusta en el borrador antes de la firma. Medidas al día con el ERP. Se corrigió además la previa del estudio de hilos, que no se recoloreaba."
+    }
   ]
 }

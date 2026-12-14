@@ -8,7 +8,8 @@ import {
 import { porQueNoAlcanzo } from "@/components/erp/bordado/portal/automatico/desde-el-pipeline";
 import { arteConAjuste } from "@/components/flujo/ficha-del-pedido";
 import type { AvisoDeEtapa, LogotipoPreparado } from "@/lib/vector/preparar-logotipo";
-import { aroParaLaPosicion, topeDeLaPosicionElegida } from "@/lib/aro-posicion";
+import { aroDeTrabajoDe, arteAlAroDeTrabajo } from "@/lib/erp/aro-de-trabajo";
+import { medidaDelCatalogo, type MedidaDeTalla } from "@/lib/erp/medida-de-la-posicion";
 import {
   ajustarLogotipo as ajustarALaPosicion,
   esFallo,
@@ -81,6 +82,8 @@ export async function prepararElArte(
   src: string,
   posicionClave: string,
   onEtapa?: (a: AvisoDeEtapa) => void,
+  /** El aro de la posición en el ERP (`aroDeLaPosicionEnLasTallas`). */
+  aroDeLaPosicion: number | null = null,
 ): Promise<ArteRecibido> {
   /* EL PUNTO DE ENTRADA ÚNICO primero: pre-análisis, detector, recorte, fondo,
    * centrado, vector y puntada, avisando cada etapa EN VIVO a la estación. Si
@@ -107,7 +110,7 @@ export async function prepararElArte(
    * aquí corría `ajustarLogotipo(src)` y volvía a recortar la foto entera. Los
    * hilos se leen del mismo final, con el catálogo IRIS. */
   const [r, mapa] = await Promise.all([
-    m.ajustarParaElErpDesde(logotipo, posicionClave),
+    m.ajustarParaElErpDesde(logotipo, posicionClave, aroDeLaPosicion),
     m.leerHilosDelLogotipo(logotipo).catch(() => null),
   ]);
   return { tipo: "listo", arte: r ? artePreparadoDe(r) : null, logotipo, mapa, completo };
@@ -168,6 +171,11 @@ export function medidaAlMaximo(e: {
   talla: string;
   modelo: string;
   lista: Lista;
+  /** TODAS las tallas del renglón (o del grupo de piezas): el aro es el más
+   *  chico entre ellas. Sin esto, sólo `talla`. */
+  tallas?: readonly string[];
+  /** La medida por talla del estudio (ERP vivo); sin ella, la copia. */
+  medidaEnTalla?: (clave: string, talla: string) => MedidaDeTalla | null;
 }): ReturnType<typeof parcheDelAjuste> | null {
   if (!e.posicion || !(e.proporcion > 0)) return null;
   const r = ajustarALaPosicion({
@@ -181,9 +189,45 @@ export function medidaAlMaximo(e: {
     alMaximo: true,
   });
   if (esFallo(r)) return null;
-  const diagonal = Math.hypot(r.final.anchoCm, r.final.altoCm);
-  const aro = aroParaLaPosicion(topeDeLaPosicionElegida(r.posicion.clave), diagonal).aro;
-  return parcheDelAjuste(r, aro, e.posicion);
+  /* EL ARO ES EL DE LA POSICIÓN (tipo de prenda × clave × talla; el más chico
+   * entre las tallas), no «el más chico que cubre el logotipo»: MME:736-759 y
+   * :899-916, `erp/aro-de-trabajo.ts`. Antes salía de una tabla estática de
+   * claves de 2 letras y de la diagonal del arte. */
+  return parcheDelAjuste(r, aroDeLaPosicionEnLasTallas(e), e.posicion);
+}
+
+/** El aro de trabajo de una posición en las tallas del renglón: la ÚNICA cuenta
+ *  del aro en el paso 3 (`aroDeTrabajoDe`). `null` si el ERP no trae medida o
+ *  trae un valor que no es aro del NT. */
+export function aroDeLaPosicionEnLasTallas(e: {
+  posicion: string;
+  talla: string;
+  modelo: string;
+  tallas?: readonly string[];
+  medidaEnTalla?: (clave: string, talla: string) => MedidaDeTalla | null;
+}): number | null {
+  const viva = e.medidaEnTalla;
+  return aroDeTrabajoDe([
+    {
+      clave: e.posicion,
+      tallas: e.tallas?.length ? e.tallas : [e.talla],
+      medidaEnTalla: (t) =>
+        viva ? viva(e.posicion, t) : medidaDelCatalogo(e.posicion, t, e.modelo),
+    },
+  ]).aroCm;
+}
+
+/** EL ARTE DEL PIPELINE CON LA MEDIDA DEL AJUSTE, SIN MEZCLAR ESCALAS. El
+ *  pipeline deja `segmentos` a la escala de SU aro; el ajuste trae otra medida
+ *  y otro aro. Pegar uno sobre otro declaraba un aro con segmentos hechos a
+ *  otra escala (el NT los medía distinto). Aquí el contorno se reescala al aro
+ *  y a la medida que quedan declarados. */
+export function arteConLaMedidaDelAjuste(
+  base: ArteAjustado,
+  parche: Partial<ArteAjustado> | null | undefined,
+): ArteAjustado {
+  const junto: ArteAjustado = { ...base, ...(parche ?? {}) };
+  return arteAlAroDeTrabajo(junto, junto.aro);
 }
 
 /** POR QUÉ `medidaAlMaximo` no dio medida, en palabras de mostrador (C20: un
@@ -331,10 +375,12 @@ export function arteConMedidaDeTamano(e: Eleccion, cm: number): ArteAjustado {
   const a = arteConAjuste(e) ?? ARTE_SIN_CONTORNO;
   const prop = a.anchoCm && a.altoCm ? a.anchoCm / a.altoCm : 1;
   const r = (v: number) => Math.round(v * 10) / 10;
-  return {
+  /* La medida cambia: el contorno se reescala a ella en su mismo aro. */
+  const medido: ArteAjustado = {
     ...a,
     anchoCm: prop >= 1 ? r(cm) : r(cm * prop),
     altoCm: prop >= 1 ? r(cm / prop) : r(cm),
     medidaFijada: true,
   };
+  return arteAlAroDeTrabajo(medido, medido.aro);
 }

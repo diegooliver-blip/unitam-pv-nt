@@ -90,7 +90,17 @@ export const POR_PRENDA = join(DIR, "erp-posiciones-por-prenda.json");
  *  `filtroNt` = el motivo por el que el NT NO la muestra, o null si pasa.
  *  La etiqueta (`descripcion`) pasa a ser SIEMPRE `pvcatloxlin.descr` (I12).
  *  Las posiciones vigentes que el volcado no traía (p. ej. Id 11, 080607 de
- *  Blusa Casual) se agregan desde `erp-posiciones-por-prenda.json`. */
+ *  Blusa Casual) se agregan desde `erp-posiciones-por-prenda.json`.
+ *
+ *  LA MEDIDA TAMBIÉN ES LA VIVA (2026-12-14). Hasta hoy `medidas`, `cDiametro`,
+ *  `vDiametro` y `girado` de cada posición eran los del volcado del 2026-10-02
+ *  y nada los refrescaba: contra el ERP vivo, en los 47 tipos del estudio había
+ *  217 filas con otra medida, 1 899 sin fila y 13 de más (Polo Caballero 0803B6,
+ *  13×2.5 en el ERP y 13×2 aquí). Ahora salen de `catalogo.medidas` +
+ *  `catalogo.seriesMedida` (TODA posición, cualquier estatus y sublínea). Una
+ *  posición que el catálogo vivo no trae conserva las del volcado y queda con
+ *  su `filtroNt`. Las vigentes que faltaban se agregan todas (también impreso y
+ *  vinil, y las «NO USAR» con su motivo), siempre que el tipo tenga SKU padre. */
 export function enriquecerConCatalogoNt(doc, catalogo, porPrenda) {
   const cat = new Map(catalogo.filas.map((r) => [r[0], r]));
   const motivo = (estatus, descr, enCat) =>
@@ -112,6 +122,35 @@ export function enriquecerConCatalogoNt(doc, catalogo, porPrenda) {
    * matriz le seguía ofreciendo las 59 del 8 (`reglas-posiciones-solo-de-la-prenda`).
    * 2026-11-18: 1 003 posiciones cambian de genéricos (−59 ligas, +1 229).
    * Un tipo que el volcado vivo no trae conserva los suyos (hoy 0 posiciones). */
+  let medidasRefrescadas = 0;
+  /* Sin el orden de las tallas: el volcado y el ERP vivo las traen en otro orden. */
+  const huella = (medidas) =>
+    JSON.stringify(
+      Object.entries(medidas)
+        .map(([talla, m]) => [talla, m.ancho ?? null, m.alto ?? null, m.diametro ?? null])
+        .sort((a, b) => (a[0] < b[0] ? -1 : 1)),
+    );
+  const medidaViva = (id) => {
+    const m = catalogo.medidas?.[id];
+    if (!m) return null;
+    const medidas = {};
+    for (const [talla, ancho, alto, diametro] of catalogo.seriesMedida[m[9]] ?? [])
+      medidas[talla] = { ancho, alto, diametro };
+    return {
+      idTipoPrenda: m[0],
+      idClase: m[1],
+      linea: m[2],
+      sublinea: m[3],
+      clave: m[4],
+      idRegion: m[5],
+      cDiametro: m[6],
+      vDiametro: m[7],
+      girado: m[8] === 1,
+      especificacion: m[10] ?? "",
+      medidas,
+      variaPorTalla: new Set(Object.values(medidas).map((x) => JSON.stringify(x))).size > 1,
+    };
+  };
   const skusDelTipo = new Map(porPrenda.tiposPrenda.map((t) => [String(t.id), t.skusPadre]));
   const posiciones = doc.posiciones.map((p) => {
     const r = cat.get(p.idPosicionPrenda);
@@ -119,8 +158,23 @@ export function enriquecerConCatalogoNt(doc, catalogo, porPrenda) {
     const descr = r ? r[2] : null;
     const { filtroNt: _viejo, ...resto } = p;
     const vivos = skusDelTipo.get(String(p.idTipoPrenda));
+    const viva = medidaViva(p.idPosicionPrenda);
+    if (viva && huella(viva.medidas) !== huella(p.medidas)) medidasRefrescadas++;
     return {
       ...resto,
+      ...(viva
+        ? {
+            cDiametro: viva.cDiametro,
+            vDiametro: viva.vDiametro,
+            girado: viva.girado,
+            /* En el orden del volcado (talla, alfabético), no en el de `Orden`:
+             * así lo único que cambia en una posición ya cargada es el dato. */
+            medidas: Object.fromEntries(
+              Object.entries(viva.medidas).sort((a, b) => (a[0] < b[0] ? -1 : 1)),
+            ),
+            variaPorTalla: viva.variaPorTalla,
+          }
+        : {}),
       genericos: vivos ? [...vivos] : p.genericos,
       descripcion: descr ?? p.descripcion,
       estatus,
@@ -160,6 +214,37 @@ export function enriquecerConCatalogoNt(doc, catalogo, porPrenda) {
             filtroNt: motivo(1, descr, true),
           });
         }
+  /* Las vigentes que no están ni en el volcado ni en las vistas del tipo:
+   * impreso/vinil (05/09), regiones sin vista, «NO USAR» y «.». */
+  const tipoPorId = new Map(porPrenda.tiposPrenda.map((t) => [String(t.id), t]));
+  for (const r of catalogo.medidas ? catalogo.filas : []) {
+    const [id, estatus, descr] = r;
+    if (ya.has(id) || estatus !== 1) continue;
+    const viva = medidaViva(id);
+    const tp = tipoPorId.get(String(viva?.idTipoPrenda));
+    if (!viva || !tp?.skusPadre.length || !Object.keys(viva.medidas).length) continue;
+    ya.add(id);
+    agregadas.push({
+      idPosicionPrenda: id,
+      linea: viva.linea,
+      sublinea: viva.sublinea,
+      clave: viva.clave,
+      descripcion: descr ?? "",
+      especificacion: viva.especificacion,
+      tipoPrenda: tp.descripcion,
+      idClase: viva.idClase,
+      idRegion: viva.idRegion,
+      cDiametro: viva.cDiametro,
+      vDiametro: viva.vDiametro,
+      girado: viva.girado,
+      estatus: 1,
+      genericos: [...tp.skusPadre],
+      medidas: viva.medidas,
+      variaPorTalla: viva.variaPorTalla,
+      idTipoPrenda: String(tp.id),
+      filtroNt: motivo(1, descr, true),
+    });
+  }
   const todas = [...posiciones, ...agregadas].sort(
     (a, b) => a.idPosicionPrenda - b.idPosicionPrenda,
   );
@@ -184,6 +269,9 @@ export function enriquecerConCatalogoNt(doc, catalogo, porPrenda) {
       fecha: catalogo.fecha,
       fuente: catalogo.fuente,
       agregadasDelErpVivo: agregadas.map((p) => p.idPosicionPrenda),
+      ...(catalogo.medidas
+        ? { medidasDelErpVivo: catalogo.fecha, posicionesConMedidaRefrescada: medidasRefrescadas }
+        : {}),
       noPasanElFiltro: todas.filter((p) => p.filtroNt).length,
     },
     posiciones: todas,

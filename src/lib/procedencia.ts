@@ -483,11 +483,11 @@ export const CENSO: readonly DatoDeNegocio[] = [
     bloquea: "Declarado en pantalla y en la ficha impresa; se retira al cargar pvcatcolor",
   },
   {
-    dato: "Máximo de bordado por posición y talla (5 782 posiciones, 53 466 combinaciones, 113 tipos)",
+    dato: "Máximo de bordado por posición y talla (5 897 posiciones, 56 175 combinaciones, 114 tipos)",
     donde: "datos-reales/derivados/matriz-posiciones.json",
     estado: "REAL",
     fuente:
-      "pvuPosicionPrenda + pvuPosicionPrendaDetalle + pvuTiposPrendaDetalle · volcado del ERP 2026-10-02",
+      "pvuPosicionPrenda + pvuPosicionPrendaDetalle + pvuTiposPrendaDetalle · volcado del ERP 2026-10-02, medidas de la base viva 2026-12-14",
     bloquea: "",
   },
   {
@@ -552,11 +552,11 @@ export const CENSO: readonly DatoDeNegocio[] = [
     bloquea: "",
   },
   {
-    dato: "Posiciones de bordado por prenda: 120 tipos, 4 337 posiciones activas, medida por talla (41 272 filas)",
+    dato: "Posiciones de bordado por prenda: 121 tipos, 4 398 posiciones activas, medida por talla (43 286 filas)",
     donde: "datos-reales/derivados/erp-posiciones-por-prenda.json",
     estado: "REAL",
     fuente:
-      "spu_RegionesPrendaPosic_Sel (rama bordado) + Spu_VistasClase_Lkp + Spu_Tipos_Productos_Pedidos_Grd: pvuPosicionPrenda, pvuPosicionPrendaDetalle, pvuRegionPrenda, pvcatloxlin · base viva 2026-10-07",
+      "spu_RegionesPrendaPosic_Sel (rama bordado) + Spu_VistasClase_Lkp + Spu_Tipos_Productos_Pedidos_Grd: pvuPosicionPrenda, pvuPosicionPrendaDetalle, pvuRegionPrenda, pvcatloxlin · base viva 2026-12-14",
     bloquea:
       "Género sólo en 26 de 120 tipos (el resto, del catálogo). 2 197 filas de talla vacía de la posición 4914 excluidas. Sin medida en una talla no bloquea (como el NT, ManualMedidasEditor.cs:2851-2861)",
   },

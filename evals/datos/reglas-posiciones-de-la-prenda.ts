@@ -149,10 +149,13 @@ comprobar(
 );
 /* 2026-11-18 · + 48 posiciones vivas del ERP (Estatus 1, 396 posición × talla,
  * mismo SELECT que reglas-v33-ajuste.ts) → 5 830, y un tipo nuevo: «Quirúrgico
- * cuello MAO» → 114. */
+ * cuello MAO» → 114.
+ * 2026-12-14 · + 67 vigentes del ERP vivo (13 de bordado dadas de alta después
+ * del 18-nov y 54 de impreso/vinil, sublíneas 05/09, que la copia no traía) →
+ * 5 897. Las medidas de todas pasan a ser las vivas. */
 comprobar(
-  "5 830 posiciones cargadas",
-  c.posicionesEnElCatalogo === 5830,
+  "5 897 posiciones cargadas",
+  c.posicionesEnElCatalogo === 5897,
   String(c.posicionesEnElCatalogo),
 );
 comprobar(

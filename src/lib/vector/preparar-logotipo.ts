@@ -567,6 +567,8 @@ export const QUE_AL_EMPEZAR: Record<IdEtapa | "bordar", string> = {
 export async function ajustarParaElErpDesde(
   logotipo: LogotipoPreparado,
   posicionClave: string,
+  /** El aro de esa posición en el ERP (`aroDeTrabajoDe`); `null` = sin medida. */
+  aroDeLaPosicion: number | null = null,
 ): Promise<import("@/lib/logo-imagen").Resultado | null> {
   const final = logotipo.imagenes.final;
   if (logotipo.estado === "volver-a-tomar" || !final || !logotipo.alContorno) return null;
@@ -606,6 +608,7 @@ export async function ajustarParaElErpDesde(
     descripcion: "",
     tecnica: "Bordado",
     posicionClave,
+    aroDeLaPosicion,
     /* La medida la decide el estudio (posición × talla × tamaño), no esta
      * corrida: ver `soloElArte` en `logo-imagen.ts`. */
     soloElArte: true,

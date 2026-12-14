@@ -43,13 +43,18 @@ import "./logotipo-guiado.css";
 import { NombreDeLaPrenda } from "./NombreDeLaPrenda";
 import { PosicionSinLogotipo } from "./PosicionSinLogotipo";
 import { logotipoParaAsignar } from "@/lib/posiciones-vacias";
-import { AVISO_SIN_POSICIONES, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
+import {
+  AVISO_SIN_POSICIONES,
+  genericoDeSku,
+  posicionesDeLaPrenda,
+} from "@/lib/posiciones-de-la-prenda";
 import { nombreDelLogotipo, textoParaQuitarLogotipo } from "@/lib/acciones-de-logotipo";
 import { useMapaDelErp } from "@/lib/erp/use-mapa-del-erp";
 import {
   avisoNoCabe,
   cabeEnLaPosicion,
   logoMedido,
+  medidaDelCatalogo,
   queCaben,
 } from "@/lib/erp/medida-de-la-posicion";
 import { marcasPrincipalesCargadas, useEspaldaDeLaPrenda } from "@/lib/erp/posiciones-por-prenda";
@@ -61,8 +66,14 @@ import {
   type PrincipalDeLaZona,
 } from "@/lib/posicion-principal";
 import { ajustarALaMaxima, AVISO_FIJO_REBASA } from "@/lib/ajuste-a-la-maxima";
+import { ajusteAlAroDeTrabajo, aroDeTrabajoDe, arteAlAroDeTrabajo } from "@/lib/erp/aro-de-trabajo";
 import { notificar } from "@/lib/notificaciones";
-import { avisoFueraDeLimite, revisarMedidaLibre, veredictoDelBastidor } from "@/lib/medida-libre";
+import {
+  avisoFueraDeLimite,
+  formaDeLaEleccion,
+  revisarMedidaLibre,
+  veredictoDelBastidor,
+} from "@/lib/medida-libre";
 import { conLaMedidaDelErp, edicionDelLogo } from "@/lib/erp/recodificacion-por-cambio";
 import { tecnicasQueLaPartidaNoAcepta } from "@/lib/erp/familia";
 import { useLogotiposDelCliente } from "@/lib/erp/bridge-cliente";
@@ -2018,8 +2029,46 @@ export function Editor({
        * (`MenuDeTamano`, `medidaFueraDeLimite`). */
       if (e.medidaFueraDeLimite) continue;
       const medidaDe = (t: string) => delErp.medidaEnTalla(p.clave, t);
-      const aj = ajustarALaMaxima(logo, tallasDeLaPartida.map(medidaDe));
-      if (!aj) continue;
+      /* EL ARO DEL BORRADOR ES EL DE TRABAJO (2026-12-14): tipo de prenda ×
+       * clave × tallas del renglón, y el contorno a su escala. Antes se quedaba
+       * el de la posición donde se subió el arte (13) y sólo el plan lo corregía. */
+      const forma = formaDeLaEleccion(e);
+      const aroDeTrabajo = e.arteDelCliente
+        ? aroDeTrabajoDe([{ clave: p.clave, tallas: tallasDeLaPartida, medidaEnTalla: medidaDe }])
+            .aroCm
+        : null;
+      const alAro = <T extends NonNullable<typeof e.arte>>(a: T): T =>
+        aroDeTrabajo != null ? arteAlAroDeTrabajo(a, aroDeTrabajo) : a;
+      const ajVivo = ajustarALaMaxima({ ...logo, forma }, tallasDeLaPartida.map(medidaDe));
+      /* RED DE SEGURIDAD AL GUARDAR (2026-12-14): lo que quede se revisa con
+       * la MISMA cuenta del cierre —la copia del ERP por modelo— y, si no cabe
+       * en el aro, se baja a la más grande que cabe y se dice. Así el estudio y
+       * el cierre no pueden dar distinto aunque el ERP vivo no traiga la fila. */
+      const queda = ajVivo ?? logo;
+      const delCierre = e.arte
+        ? (() => {
+            const modelo = genericoDeSku(renglon.sku);
+            const t = aroDeTrabajoDe([
+              {
+                clave: p.clave,
+                tallas: tallasDeLaPartida,
+                medidaEnTalla: (x) => medidaDelCatalogo(p.clave, x, modelo),
+              },
+            ]);
+            return t.bloqueo
+              ? null
+              : ajusteAlAroDeTrabajo(
+                  { ...e.arte, anchoCm: queda.anchoCm, altoCm: queda.altoCm },
+                  t,
+                );
+          })()
+        : null;
+      const aj = delCierre ? { ...delCierre.despues, aviso: delCierre.aviso } : ajVivo;
+      if (!aj) {
+        if (e.arte && aroDeTrabajo != null && e.arte.aro !== aroDeTrabajo)
+          setEleccion(partida.id, renglon.sku, p.clave, { arte: alAro(e.arte) });
+        continue;
+      }
       /* LA MEDIDA REGISTRADA EN EL ERP NO SE ENCOGE SOLA (bitácora REV-7,
        * 2026-12-04; `ValidaMedidaPosicionTalla`, UscPedidosEdit.cs:2793 y
        * :1654-1657): un logotipo existente mide lo que mide (PB326 = 8 × 4.5).
@@ -2034,6 +2083,7 @@ export function Editor({
           medidaDe,
           "local",
           p.nombre,
+          forma,
         );
         const aviso = avisoFueraDeLimite(bastidor);
         if (aviso && e.medidaFueraDeLimite !== aviso)
@@ -2051,6 +2101,7 @@ export function Editor({
         e.tipo,
         tallasDeLaPartida,
         medidaDe,
+        forma,
       ).tamano;
       const bastidor = veredictoDelBastidor(
         medida,
@@ -2059,9 +2110,10 @@ export function Editor({
         medidaDe,
         "local",
         p.clave,
+        forma,
       );
       setEleccion(partida.id, renglon.sku, p.clave, {
-        arte: { ...e.arte!, ...medida, medidaFijada: true, medidaSugerida: false },
+        arte: alAro({ ...e.arte!, ...medida, medidaFijada: true, medidaSugerida: false }),
         bastidor,
         medidaFueraDeLimite: avisoFueraDeLimite(bastidor),
         ...(clase ? { tamano: clase } : {}),

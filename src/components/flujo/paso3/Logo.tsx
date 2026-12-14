@@ -82,6 +82,8 @@ import {
   type VistaAutomatica,
   ETAPAS_AL_ARRANCAR,
   arteAjustadoDe,
+  arteConLaMedidaDelAjuste,
+  aroDeLaPosicionEnLasTallas,
   ARTE_SIN_CONTORNO,
 } from "./camino-automatico";
 import { useMedidaDelArte } from "./useMedidaDelArte";
@@ -781,6 +783,17 @@ export function Logo({
   }, [posicionGuardada, sku, posicionPropuesta]);
   /* LA TALLA VENDIDA, no una de ejemplo: la que se usa para preparar el arte. */
   const tallaEstudio = talla;
+  /* El aro del contorno: el de la posición en el ERP para esta prenda y talla
+   * (`erp/aro-de-trabajo.ts`). El plan lo vuelve a tomar con TODAS las tallas
+   * del pedido antes de enviar. */
+  const aroDelEstudio = () =>
+    posEstudio
+      ? aroDeLaPosicionEnLasTallas({
+          posicion: posEstudio,
+          talla: tallaEstudio,
+          modelo: genericoDeSku(sku),
+        })
+      : null;
 
   /* ═══ LA FOTO DEL CLIENTE, DE PUNTA A PUNTA, SOLA ═══════════════════════
    *
@@ -947,8 +960,13 @@ export function Logo({
           setEleccionDelArte(null);
         }
         onElegir("ARTE-CLIENTE", png, true, {
-          ...(listo ? arteAjustadoDe(listo) : ARTE_SIN_CONTORNO),
-          ...(medida?.arte ?? {}),
+          /* Aro, medida y contorno JUNTOS: el contorno del pipeline se
+           * reescala al aro de la posición y a la medida del ajuste (antes se
+           * pisaba `aro` y los segmentos quedaban a otra escala). */
+          ...arteConLaMedidaDelAjuste(
+            listo ? arteAjustadoDe(listo) : ARTE_SIN_CONTORNO,
+            medida?.arte,
+          ),
           ...(proceso ? { proceso } : {}),
           ...(desdeIA ? { reconstruccion: desdeIA.procedencia } : {}),
           ...(cajaGuardable ? { cajaDelUsuario: cajaGuardable } : {}),
@@ -1083,7 +1101,7 @@ export function Logo({
 
     void (async () => {
       try {
-        const recibido = await prepararElArte(src, posEstudio, onEtapa);
+        const recibido = await prepararElArte(src, posEstudio, onEtapa, aroDelEstudio());
         marca41("erp-e-hilos:listo");
         if (!vigente()) return;
         const l = recibido.logotipo;

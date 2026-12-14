@@ -28,6 +28,7 @@ import { renglonesPorGrupo } from "@/lib/personalizacion/grupos-de-piezas";
 import { esLogoNuevo, llaveDelLogoNuevo } from "@/lib/personalizacion/escribir-en-el-logotipo";
 import type { TipoLogotipo } from "@/lib/logo-compilador";
 import { arteAlNtDe } from "@/lib/imagen-al-nt";
+import { arteParaElNt } from "@/lib/erp/aro-del-pedido";
 import { pasoDeImagen, type PasoDeImagen } from "@/lib/alta-nt/imagen-al-servicio";
 import { esMostrador } from "@/lib/sat";
 import { armarPedidoNT, llaveDeLogo, type ClavesDeLogo } from "@/lib/erp/pedido-nt/armar";
@@ -224,7 +225,14 @@ export function altasDeLasPartidas(
         .join(" · "),
     );
   }
-  for (const { partida: p, eleccion: e, llave: llaveNueva } of nuevos) {
+  for (const { partida: p, eleccion: cruda, llave: llaveNueva } of nuevos) {
+    /* EL CONTORNO VIAJA A LA ESCALA DEL ARO DE LA POSICIÓN (2026-12-14, reporte
+     * del Ing. Matías): tipo de prenda × clave × talla, el más chico entre
+     * todos los usos del logotipo en el pedido, y `aro` y `segmentos` cambian
+     * juntos (`erp/aro-del-pedido.ts`). Es el último punto antes del JSON: lo
+     * que cambie después de medir (talla, posición, prenda) queda corregido. */
+    const paraElNt = arteParaElNt(partidas, cruda).arte;
+    const e: Eleccion = paraElNt ? { ...cruda, arte: paraElNt } : cruda;
     const alNt = arteAlNtDe(e);
     const base = entradaDesdeEleccion(e, {
       cliente: {

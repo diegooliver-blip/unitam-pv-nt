@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { edicionDelLogo } from "@/lib/erp/recodificacion-por-cambio";
 import { ajustesAlBastidor, avisoFueraDeLimite } from "@/lib/medida-libre";
+import { ajustesAlAroDelPedido, parcheDelAjusteAlAro } from "@/lib/ajuste-al-aro-del-pedido";
 import { notificar } from "@/lib/notificaciones";
 import { usePedido } from "@/lib/pedido-erp";
 
@@ -29,6 +30,35 @@ export function AjusteAlBastidor() {
       notificar({
         tipo: "restriccion",
         clave: `bastidor:${a.partida}:${a.clave}:${a.despues.anchoCm}x${a.despues.altoCm}`,
+        texto: a.aviso,
+        destino: {
+          pantalla: "estudio",
+          partidaId: a.partida,
+          clave: a.clave,
+          control: "panel-del-tamano",
+        },
+      });
+    }
+    /* 2026-12-14 · Y LO QUE EL CIERRE BLOQUEARÍA POR EL ARO (mismo contorno,
+     * misma revisión: `ajuste-al-aro-del-pedido.ts`), venga la medida de donde
+     * venga: escrita, sugerida o por omisión. Se corrige aquí, en el borrador,
+     * antes del resumen y de la firma. Sólo si la pasada de arriba no movió
+     * nada, para no escribir dos veces la misma elección. */
+    if (ajustes.length > 0) return;
+    for (const a of ajustesAlAroDelPedido(partidas, (e) => edicionDelLogo(e).tamano)) {
+      const e = partidas.find((p) => p.id === a.partida)?.renglones.find((r) => r.sku === a.sku)
+        ?.elecciones[a.clave];
+      if (!e?.arte) continue;
+      const n = parcheDelAjusteAlAro(e, a);
+      setEleccion(a.partida, a.sku, a.clave, {
+        arte: n.arte!,
+        bastidor: a.bastidor,
+        medidaFueraDeLimite: undefined,
+        ...(a.tamano ? { tamano: a.tamano } : {}),
+      });
+      notificar({
+        tipo: "restriccion",
+        clave: `aro:${a.partida}:${a.clave}:${a.despues.anchoCm}x${a.despues.altoCm}`,
         texto: a.aviso,
         destino: {
           pantalla: "estudio",

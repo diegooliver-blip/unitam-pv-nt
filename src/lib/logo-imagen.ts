@@ -15,13 +15,8 @@ import {
 import { altaBloqueada, aroQueLeQueda, faltaParaSolicitar, type FaltaAlta } from "@/lib/logo-alta";
 import { claveDeTamano, opcionTamano, type ResolucionClaveTamano } from "@/lib/clave-tamano";
 import { paletaDelErp, tamanoParaDetectar } from "@/lib/colorthief";
-import {
-  aroMaximoDe,
-  aroParaLaPosicion,
-  describirTope,
-  noCabeEnLaPosicion,
-  topeDeLaPosicionElegida,
-} from "@/lib/aro-posicion";
+import { aroParaLaPosicion, describirTope, noCabeEnLaPosicion } from "@/lib/aro-posicion";
+import { esAroDelNt } from "@/lib/erp/aro-del-nt";
 import { contornoDe, confianzaDelTrazo, mascaraDe, type Mascara } from "@/lib/logo-trazo";
 import { encajarEnElAro, type Encaje } from "@/lib/encajar";
 import { separarDelFondo } from "@/lib/mascara";
@@ -502,6 +497,10 @@ export type Encargo = {
    *  en un pecho no se puede montar un bastidor de 28 cm por más grande que
    *  sea el arte. Sin esto, la medida sale creíble y falsa. */
   posicionClave?: string;
+  /** EL ARO DE ESA POSICIÓN EN EL ERP (tipo de prenda × clave × talla, el más
+   *  chico entre las tallas): `aroDeTrabajoDe` de `erp/aro-de-trabajo.ts`. Con
+   *  `aro: "auto"` es el aro del contorno. Sin él no se supone ninguno. */
+  aroDeLaPosicion?: number | null;
   /* SOLO EL ARTE: recorta, quita el fondo y traza el contorno, y NO escribe en
    * la bitácora ni el aro ni los centímetros.
    *
@@ -582,6 +581,11 @@ export type Resultado = {
  * el aro manda en su eje y el centimetraje en el otro. No se pierde nada -el
  * lado del aro sigue siendo el lado del aro- y se gana no tener que repetir la
  * tabla de modos en dos archivos. */
+/** El tope que pone el aro de trabajo: nada del arte pasa de su diametro. */
+function topeDelAro(aroCm: number | null): Tope | null {
+  return aroCm === null ? null : { modo: "diametro", aroCm };
+}
+
 function maximoDelTope(tope: Tope | null, talla: string): Maximo | null {
   if (!tope) return null;
   /* El tope ya viene del modo del ERP (C_Diametro/V_Diametro). */
@@ -807,63 +811,59 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
   };
   bitacora.push(`Recortado a ${caja.ancho} × ${caja.alto} px, sin el margen vacío`);
 
-  /* El aro se elige solo cuando se pide: se mide primero con el mas grande
-   * —para tener una medida real en centimetros— y de ahi se baja al mas chico
-   * donde el logotipo quepa. Es lo que hace el ERP tomando el minimo de los
-   * aros de las posiciones elegidas, Y ESA ULTIMA PARTE ES LA QUE FALTABA: sin
-   * mirar la posicion, un arte grande terminaba en el aro de 28 cm, que solo
-   * se monta en una espalda. En un pecho topa en 13 y en una manga en 11. */
-  const tope = encargo.posicionClave ? topeDeLaPosicionElegida(encargo.posicionClave) : null;
-  if (encargo.posicionClave && tope && !encargo.soloElArte) {
+  /* EL ARO ES EL DE LA POSICIÓN, NO EL DEL TAMAÑO DEL LOGOTIPO (2026-12-14,
+   * reporte del Ing. Matías; `conocimiento/negocio/manual-de-medidas.md`).
+   *
+   * En el NT el aro sale de la fila de la posición —tipo de prenda × clave
+   * completa × talla, el más chico entre las tallas (MME:736-759, :899-916)— y
+   * fija la escala del contorno. Quien llama lo calcula con `aroDeTrabajoDe`
+   * (`erp/aro-de-trabajo.ts`) y lo pasa en `aroDeLaPosicion`.
+   *
+   * Aquí se elegía con una tabla estática de claves de 2 letras
+   * (`topeDeLaPosicionElegida`): 2 061 de 2 152 claves de bordado no
+   * resolvían y el aro terminaba saliendo del tamaño del arte. Esa tabla ya no
+   * se consulta. SIN posición (alta suelta en /logotipo) no hay fila del ERP:
+   * se queda «el más chico donde cabe», y el contorno se vuelve a escalar al
+   * aro de la posición cuando el logotipo entra a un pedido (`plan-json.ts`). */
+  const aroDeLaPosicion =
+    encargo.aroDeLaPosicion != null && esAroDelNt(encargo.aroDeLaPosicion)
+      ? encargo.aroDeLaPosicion
+      : null;
+  const tope = topeDelAro(aroDeLaPosicion);
+  if (tope && !encargo.soloElArte) {
     bitacora.push(`Posicion elegida: ${describirTope(tope)}`);
   }
 
   let aro: number | null = encargo.aro === "auto" ? null : encargo.aro;
   let motivoDelAro: string | null = null;
   if (encargo.aro === "auto") {
-    const conElGrande = medidasDe(trazo.vertices, 28);
-    if (!conElGrande) {
-      aro = null;
+    if (aroDeLaPosicion !== null) {
+      aro = aroDeLaPosicion;
+      if (!encargo.soloElArte) {
+        bitacora.push(`Se monta en el aro de ${aro} cm, el de esta posicion en el ERP`);
+      }
     } else {
-      const elegido = aroParaLaPosicion(tope, Math.hypot(conElGrande.anchoCm, conElGrande.altoCm));
-      /* CON POSICION CONOCIDA, EL ARO MAS GRANDE QUE ELLA ADMITE (decision de
-       * Diego, 2026-10-02, `conocimiento/negocio/pendientes.md`): no hay tamano
-       * fijo, la posicion pone el tope y el logotipo va lo mas grande posible
-       * dentro de el. «El mas chico donde cabe» montaba un logo chico de pecho
-       * en el aro de 5.5 y el encaje lo llenaba a 5.5, no a 13. Sin posicion no
-       * hay tope que llenar y se queda la regla de siempre. */
-      aro = tope ? (aroMaximoDe(tope) ?? elegido.aro) : elegido.aro;
-      /* EL MOTIVO SE GUARDA, NO SE DICE TODAVIA.
-       *
-       * `aroParaLaPosicion` mide el arte TAL COMO LLEGO y, si pide mas de lo
-       * que la posicion admite, devuelve el motivo de siempre: "hay que bajarle
-       * el tamano o cambiar de posicion". Eso era cierto cuando el sistema no
-       * sabia bajarle el tamano. Ahora lo sabe -es justo lo que hace el encaje,
-       * tres bloques mas abajo-, asi que decirlo aqui dejaba la pantalla con dos
-       * renglones que se desmienten: "Se redujo al 86 % para que quepa" arriba,
-       * y "hay que bajarle el tamano" abajo. La vendedora no tiene por que
-       * arbitrar cual de los dos es verdad.
-       *
-       * Se guarda, y se dice SOLO si el encaje no pudo. */
-      motivoDelAro = elegido.motivo ?? null;
-      if (aro && !encargo.soloElArte) {
-        bitacora.push(
-          tope
-            ? `Se monta en el aro de ${aro} cm, el mas grande que admite esta posicion`
-            : `Se monta en el aro de ${aro} cm, el mas chico donde cabe`,
+      const conElGrande = medidasDe(trazo.vertices, 28);
+      if (conElGrande) {
+        const elegido = aroParaLaPosicion(
+          null,
+          Math.hypot(conElGrande.anchoCm, conElGrande.altoCm),
         );
+        aro = elegido.aro;
+        /* El motivo se guarda y se dice SOLO si el encaje no pudo. */
+        motivoDelAro = elegido.motivo ?? null;
+        if (aro && !encargo.soloElArte) {
+          bitacora.push(`Se monta en el aro de ${aro} cm, el mas chico donde cabe`);
+        }
       }
     }
-  } else if (tope) {
-    /* El aro lo eligio una persona: no se le cambia, pero si no se puede montar
-     * en esa posicion hay que decirlo antes de prometer la medida. */
-    const admitido = aroMaximoDe(tope);
-    if (admitido !== null && encargo.aro > admitido) {
-      dudas.push({
-        id: "aro-no-va-en-la-posicion",
-        que: `El aro de ${encargo.aro} cm no se puede montar en esta posicion: el mas grande que entra es el de ${admitido} cm (${describirTope(tope)}).`,
-      });
-    }
+  } else if (aroDeLaPosicion !== null && encargo.aro > aroDeLaPosicion) {
+    /* El aro lo eligio una persona: no se le cambia, pero un contorno hecho en
+     * un aro MAYOR que el de la posicion el NT lo borra (UPE:3081-3112). */
+    dudas.push({
+      id: "aro-no-va-en-la-posicion",
+      que: `El aro de ${encargo.aro} cm no sirve en esta posicion: el ERP la trabaja con el de ${aroDeLaPosicion} cm.`,
+    });
   }
 
   /* ── EL PASO QUE FALTABA: ENCAJAR ─────────────────────────────────────────

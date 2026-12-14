@@ -32,8 +32,8 @@ comprobar(
     null,
 );
 comprobar(
-  "13 × 8 (justo el máximo): sin propuesta",
-  proponerMedidaDeLogo({ ...pecho, pedido: { anchoCm: 13, altoCm: 8 }, proporcion: 13 / 8 }) ===
+  "11 × 6.8 (justo el máximo que cabe en el aro): sin propuesta",
+  proponerMedidaDeLogo({ ...pecho, pedido: { anchoCm: 11, altoCm: 6.8 }, proporcion: 13 / 8 }) ===
     null,
 );
 comprobar(
@@ -51,6 +51,10 @@ comprobar(
   proponerMedidaDeLogo({ ...pecho, pedido: { anchoCm: 0, altoCm: 5 }, proporcion: 1 }) === null,
 );
 
+/* 2026-12-14 · Con aro el NT prueba CADA PUNTO del contorno contra el círculo
+ * (MME:530-538), no sólo el lado mayor. Aquí se fijaba la caja sola («13 × 6.5
+ * cabe en aro 13») y el cierre rechazaba lo que el estudio ofrecía. Sin
+ * contorno se supone la caja llena: en aro 13, 2:1 da 11.6 × 5.8 y 1:1 da 9.1. */
 console.log("\nLogotipo ancho (proporción 2:1) en aro 13");
 const ancho = proponerMedidaDeLogo({
   ...pecho,
@@ -58,8 +62,8 @@ const ancho = proponerMedidaDeLogo({
   proporcion: 2,
 });
 comprobar(
-  "propone 13 × 6.5",
-  ancho?.propuesta.anchoCm === 13 && ancho.propuesta.altoCm === 6.5,
+  "propone 11.6 × 5.8",
+  ancho?.propuesta.anchoCm === 11.6 && ancho.propuesta.altoCm === 5.8,
   JSON.stringify(ancho?.propuesta),
 );
 comprobar(
@@ -73,7 +77,7 @@ comprobar(
 comprobar(
   "razón en lenguaje claro",
   ancho?.razon ===
-    "En pecho izquierdo, talla CH, el ERP permite hasta 13 cm de diámetro; lo dejamos en 13 × 6.5 cm (ancho × alto) para conservar la proporción del logotipo.",
+    "En pecho izquierdo, talla CH, el ERP permite hasta 13 cm de diámetro; lo dejamos en 11.6 × 5.8 cm (ancho × alto) para conservar la proporción del logotipo.",
   ancho?.razon,
 );
 comprobar("guarda lo pedido", ancho?.pedido.anchoCm === 20 && ancho.pedido.altoCm === 10);
@@ -85,8 +89,8 @@ const alto = proponerMedidaDeLogo({
   proporcion: 0.5,
 });
 comprobar(
-  "propone 6.5 × 13",
-  alto?.propuesta.anchoCm === 6.5 && alto.propuesta.altoCm === 13,
+  "propone 5.8 × 11.6",
+  alto?.propuesta.anchoCm === 5.8 && alto.propuesta.altoCm === 11.6,
   JSON.stringify(alto?.propuesta),
 );
 const apenas = proponerMedidaDeLogo({
@@ -95,14 +99,17 @@ const apenas = proponerMedidaDeLogo({
   proporcion: 2,
 });
 comprobar(
-  "13.4 × 6.7 → 13 × 6.5 (lo más cercano, no un escalón abajo)",
-  apenas?.propuesta.anchoCm === 13,
+  "13.4 × 6.7 → 11.6 × 5.8 (lo más grande que cabe, no un escalón abajo)",
+  apenas?.propuesta.anchoCm === 11.6,
   JSON.stringify(apenas?.propuesta),
 );
 
 console.log("\nLogotipo circular (aro) y rectángulo «N»");
 const circ = proponerMedidaDeLogo({ ...pecho, pedido: { anchoCm: 18, altoCm: 18 }, proporcion: 1 });
-comprobar("círculo 18 → 13 × 13", circ?.propuesta.anchoCm === 13 && circ.propuesta.altoCm === 13);
+comprobar(
+  "cuadro lleno 18 → 9.1 × 9.1 (13 ÷ √2)",
+  circ?.propuesta.anchoCm === 9.1 && circ.propuesta.altoCm === 9.1,
+);
 const rect = (): MedidaDeTalla => ({
   cDiametro: "N",
   vDiametro: "",
@@ -143,7 +150,7 @@ const mixto = proponerMedidaDeLogo({
 });
 comprobar(
   "manda la talla más chica del pedido (CH, aro 11)",
-  mixto?.talla === "CH" && mixto.propuesta.anchoCm === 11,
+  mixto?.talla === "CH" && mixto.propuesta.anchoCm === 7.7,
 );
 
 console.log("\nTexto · familias de letra del ERP");

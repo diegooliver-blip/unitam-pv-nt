@@ -51,10 +51,14 @@ console.log("\nLa matriz está completa y es real");
  * combinaciones posición × talla: 53 466 + 396 = 53 862. Consulta sobre las 48:
  *   SELECT COUNT(DISTINCT Id_PosicionPrenda), SUM(CASE WHEN Estatus = 1 THEN 1 ELSE 0 END), (SELECT COUNT(*) FROM
  *   (SELECT DISTINCT Id_PosicionPrenda, Talla FROM pvuPosicionPrendaDetalle WHERE Id IN (…48)))
- *   → 48 · 48 · 396. */
+ *   → 48 · 48 · 396.
+ * 2026-12-14 · la medida de TODAS pasa a ser la del ERP vivo
+ * (`erp-catalogo-posiciones-nt.json → medidas`): + 67 posiciones vigentes
+ * (13 de bordado posteriores al 18-nov, 54 de impreso/vinil) → 5 897; y
+ * 53 862 + 2 326 filas nuevas − 13 retiradas = 56 175 (403 cambian de medida). */
 comprobar(
-  "5830 posiciones cargadas (volcado completo + 48 vivas)",
-  POSICIONES.length === 5830,
+  "5897 posiciones cargadas (volcado completo + 48 + 67 vivas)",
+  POSICIONES.length === 5897,
   String(POSICIONES.length),
 );
 comprobar(
@@ -63,8 +67,8 @@ comprobar(
 );
 const combinaciones = POSICIONES.reduce((n, p) => n + Object.keys(p.medidas).length, 0);
 comprobar(
-  "53862 combinaciones posición × talla, y son las que hay cargadas",
-  COBERTURA.combinacionesPosicionTalla === 53862 && combinaciones === 53862,
+  "56175 combinaciones posición × talla, y son las que hay cargadas",
+  COBERTURA.combinacionesPosicionTalla === 56175 && combinaciones === 56175,
   String(combinaciones),
 );
 comprobar(

@@ -31,6 +31,7 @@ import { textosIncompletos } from "@/lib/textos/texto-incompleto";
 import { tecnicasQueLaPartidaNoAcepta } from "@/lib/erp/familia";
 import { TIPOS_PERSONALIZACION } from "@/lib/datos-reales";
 import { logosEncimados, motivoEncimados } from "@/lib/logos-encimados";
+import { contornosQueNoSeEnvian } from "@/lib/erp/aro-del-pedido";
 import {
   AVISO_NO_CONTINUA,
   medidasFueraDelBastidor,
@@ -564,6 +565,12 @@ export function bloqueosConPaso(c: ContextoDeLevantar): BloqueoConPaso[] {
    * avisaba; desde el 2026-11-24 (Diego, orden 11) vuelve a frenar «Levantar». */
   for (const f of medidasFueraDelBastidor(c.partidas))
     falta("pedido", f.que ?? TITULO_FUERA_DEL_BASTIDOR);
+  /* 2026-12-14 (reporte del Ing. Matías; orden de Diego) · el contorno de un
+   * logotipo nuevo que el NT mediría distinto de lo declarado, que no cabe en
+   * el aro de su posición, o cuya posición trae un aro que el NT no acepta, NO
+   * se envía (`erp/aro-del-pedido.ts`, `revisarContornoParaElNt`). */
+  if (c.incluirLogo !== false)
+    for (const f of contornosQueNoSeEnvian(c.partidas)) falta("pedido", f.que);
   /* Prueba 6 · BOR-01 (2026-12-04) · `spu_ValTipoLogoXTipoPrenda`: el ERP no
    * guarda el pedido si el modelo no acepta la técnica del logotipo. */
   for (const p of c.partidas)

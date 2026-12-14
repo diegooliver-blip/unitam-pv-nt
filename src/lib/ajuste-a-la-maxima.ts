@@ -31,11 +31,24 @@ export function ajustarALaMaxima(
   let hi = 1;
   for (let i = 0; i < 40; i++) {
     const s = (lo + hi) / 2;
-    if (excede({ anchoCm: logo.anchoCm * s, altoCm: logo.altoCm * s }, ms)) hi = s;
+    if (excede({ ...logo, anchoCm: logo.anchoCm * s, altoCm: logo.altoCm * s }, ms)) hi = s;
     else lo = s;
   }
-  const anchoCm = r1(logo.anchoCm * lo);
-  const altoCm = r1(logo.altoCm * lo);
+  let anchoCm = r1(logo.anchoCm * lo);
+  let altoCm = r1(logo.altoCm * lo);
+  /* Lo que se entrega tiene que caber TAL COMO QUEDA ESCRITO (un decimal): es
+   * lo que el cierre revisa punto por punto contra el aro (2026-12-14). */
+  const prop = logo.anchoCm / logo.altoCm;
+  for (let i = 0; i < 20 && anchoCm > 0.1 && altoCm > 0.1; i++) {
+    if (!excede({ ...logo, anchoCm, altoCm }, ms)) break;
+    if (prop >= 1) {
+      anchoCm = r1(anchoCm - 0.1 + 1e-9);
+      altoCm = r1(anchoCm / prop + 1e-9);
+    } else {
+      altoCm = r1(altoCm - 0.1 + 1e-9);
+      anchoCm = r1(altoCm * prop + 1e-9);
+    }
+  }
   if (!(anchoCm > 0 && altoCm > 0)) return null;
   return { anchoCm, altoCm, aviso: textoDelAjuste(altoCm, anchoCm) };
 }

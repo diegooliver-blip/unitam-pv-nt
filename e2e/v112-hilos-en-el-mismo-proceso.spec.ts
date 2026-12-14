@@ -69,6 +69,25 @@ test("[Usar] abre los hilos enseguida y «Elegir después» no bloquea", async (
   await foto(page, "5-despues-al-estudio");
 });
 
+/** El color del centro de cada franja en la IMAGEN de la previa (no en la
+ *  pantalla: el velo del hilo enfocado atenúa las otras zonas por diseño). */
+const franjas = (page: Page) =>
+  page.evaluate(async () => {
+    const img = new Image();
+    img.src = document.querySelector<HTMLImageElement>(".hl-img")!.src;
+    await img.decode();
+    const c = document.createElement("canvas");
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const x = c.getContext("2d")!;
+    x.drawImage(img, 0, 0);
+    return [0.17, 0.5, 0.83].map((f) => {
+      const d = x.getImageData(Math.floor(c.width * f), Math.floor(c.height / 2), 1, 1).data;
+      return [d[0]!, d[1]!, d[2]!];
+    });
+  });
+const lejos = (a: number[], b: number[]) => Math.max(...a.map((v, i) => Math.abs(v - b[i]!)));
+
 test("tocar un color enfoca su ficha y cambiarlo se ve en la previa", async ({ page }) => {
   test.slow();
   await hastaLaTarjeta(page);
@@ -76,7 +95,7 @@ test("tocar un color enfoca su ficha y cambiarlo se ve en la previa", async ({ p
   await expect(page.locator(".hl-chip")).toHaveCount(3);
   const lienzo = page.locator(".hl-lienzo");
   await expect(lienzo).toHaveAttribute("data-listo", "si");
-  const antes = await page.locator(".hl-img").getAttribute("src");
+  const antes = await franjas(page);
   const caja = (await lienzo.boundingBox())!;
   /* El tercio izquierdo es el bloque rojo. */
   await page.mouse.click(caja.x + caja.width * 0.17, caja.y + caja.height * 0.5);
@@ -86,17 +105,37 @@ test("tocar un color enfoca su ficha y cambiarlo se ve en la previa", async ({ p
   await expect(page.getByTestId("hilos-soltar")).toHaveCount(0);
   await expect(page.getByTestId("hilos-estados")).toContainText("3 sugeridos");
   await foto(page, "3-color-tocado");
-  const otro = enfocada.locator(".hl-alternativa").first();
+  /* La alternativa cuyo color se aleja MÁS del que hoy pinta la franja: con
+   * una del mismo tono el cambio no se distinguiría. */
+  const colores = await enfocada
+    .locator(".hl-alternativa .hl-carrete__hilo")
+    .evaluateAll((ls) =>
+      ls.map((l) =>
+        (getComputedStyle(l).backgroundColor.match(/\d+/g) ?? []).slice(0, 3).map(Number),
+      ),
+    );
+  const cual = colores
+    .map((c, i) => ({ i, d: c.length === 3 ? lejos(c, antes[0]!) : -1 }))
+    .sort((a, b) => b.d - a.d)[0]!;
+  expect(cual.d, "hay una alternativa de otro color").toBeGreaterThan(15);
+  const hilo = colores[cual.i]!;
+  const otro = enfocada.locator(".hl-alternativa").nth(cual.i);
   await expect(otro.locator(".hl-alternativa__nombre")).not.toBeEmpty();
   const clave = (await otro.locator(".hl-mono").textContent())!.trim();
   await otro.click();
   await expect(page.getByTestId(`hilo-${clave}`)).toHaveAttribute("data-estado", "elegido");
   await expect(page.getByTestId("hilos-estados")).toContainText("1 elegido");
   await expect(page.getByTestId("hilos-estados")).toContainText("2 sugeridos");
-  /* La previa es el arte recoloreado: la imagen cambia. */
+  /* La previa es el arte recoloreado: la franja tocada queda del color del
+   * hilo elegido y las otras dos (sugeridas) siguen como en el arte. Se leen
+   * los pixeles: el `src` también cambia cuando llega el arte en alta, sin
+   * que nadie haya cambiado un hilo, y por eso no prueba nada. */
   await expect
-    .poll(async () => page.locator(".hl-img").getAttribute("src"), { timeout: 15_000 })
-    .not.toBe(antes);
+    .poll(async () => lejos((await franjas(page))[0]!, hilo), { timeout: 15_000 })
+    .toBeLessThanOrEqual(10);
+  const despues = await franjas(page);
+  expect(lejos(despues[1]!, antes[1]!)).toBeLessThanOrEqual(10);
+  expect(lejos(despues[2]!, antes[2]!)).toBeLessThanOrEqual(10);
   await foto(page, "4-hilo-cambiado");
   await expect(page.getByTestId("hilos-continuar")).toBeEnabled();
 });

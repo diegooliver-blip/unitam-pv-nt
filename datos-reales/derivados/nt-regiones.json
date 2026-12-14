@@ -1,6 +1,6 @@
 {
  "_fuente": "ERP vivo UNITAM.dbo.pvuRegionPrenda, pvuVistasTiposPrenda, pvVistasPosicXClase, pvuPosicionPrenda; dibujos de http://172.16.0.17/POS/ImagenesPrendas/prendas/GruposSolicitud. Generado por scripts/calibrar-modelos/nt/exportar-dibujos-nt.ts. PoscTop/PoscLeft están en px del PictureBox del NT; para pasarlos al dibujo usar src/lib/calibracion/nt-dibujo.ts.",
- "_generado": "2026-11-18",
+ "_generado": "2026-12-14",
  "regiones": [
   {
    "Id_Region": 400,
@@ -9082,14 +9082,6 @@
    "id": 4,
    "clave": "080604",
    "idRegion": 6,
-   "idClase": "PT_BLUSA",
-   "idTipoPrenda": 2,
-   "estatus": 2
-  },
-  {
-   "id": 5,
-   "clave": "080605",
-   "idRegion": 5,
    "idClase": "PT_BLUSA",
    "idTipoPrenda": 2,
    "estatus": 2
@@ -57604,6 +57596,198 @@
    "idRegion": 895,
    "idClase": "PT_CHAMARR",
    "idTipoPrenda": 120,
+   "estatus": 1
+  },
+  {
+   "id": 6071,
+   "clave": "0801O8",
+   "idRegion": 81,
+   "idClase": "PT_CAMISA",
+   "idTipoPrenda": 13,
+   "estatus": 1
+  },
+  {
+   "id": 6072,
+   "clave": "0803TZ",
+   "idRegion": 879,
+   "idClase": "PT_PLAYERA",
+   "idTipoPrenda": 118,
+   "estatus": 1
+  },
+  {
+   "id": 6073,
+   "clave": "0805TU",
+   "idRegion": 879,
+   "idClase": "PT_PLAYERA",
+   "idTipoPrenda": 118,
+   "estatus": 1
+  },
+  {
+   "id": 6074,
+   "clave": "0803AF",
+   "idRegion": 884,
+   "idClase": "PT_PLAYERA",
+   "idTipoPrenda": 119,
+   "estatus": 1
+  },
+  {
+   "id": 6075,
+   "clave": "0807TC",
+   "idRegion": 723,
+   "idClase": "PT_CAMISA",
+   "idTipoPrenda": 98,
+   "estatus": 1
+  },
+  {
+   "id": 6076,
+   "clave": "0807UY",
+   "idRegion": 609,
+   "idClase": "PT_CHAMARR",
+   "idTipoPrenda": 35,
+   "estatus": 1
+  },
+  {
+   "id": 6077,
+   "clave": "0805XJ",
+   "idRegion": 106,
+   "idClase": "PT_CHAMARR",
+   "idTipoPrenda": 26,
+   "estatus": 1
+  },
+  {
+   "id": 6078,
+   "clave": "08032K",
+   "idRegion": 707,
+   "idClase": "PT_PLAYERA",
+   "idTipoPrenda": 97,
+   "estatus": 1
+  },
+  {
+   "id": 6079,
+   "clave": "0805UR",
+   "idRegion": 895,
+   "idClase": "PT_CHAMARR",
+   "idTipoPrenda": 120,
+   "estatus": 1
+  },
+  {
+   "id": 6080,
+   "clave": "0805X0",
+   "idRegion": 239,
+   "idClase": "PT_RESTAUR",
+   "idTipoPrenda": 46,
+   "estatus": 1
+  },
+  {
+   "id": 6081,
+   "clave": "08053H",
+   "idRegion": 460,
+   "idClase": "PT_RESTAUR",
+   "idTipoPrenda": 77,
+   "estatus": 1
+  },
+  {
+   "id": 6082,
+   "clave": "08050F",
+   "idRegion": 459,
+   "idClase": "PT_RESTAUR",
+   "idTipoPrenda": 77,
+   "estatus": 1
+  },
+  {
+   "id": 6083,
+   "clave": "0807XY",
+   "idRegion": 560,
+   "idClase": "PT_CHAMARR",
+   "idTipoPrenda": 38,
+   "estatus": 1
+  },
+  {
+   "id": 6084,
+   "clave": "08050F",
+   "idRegion": 759,
+   "idClase": "PT_RESTAUR",
+   "idTipoPrenda": 101,
+   "estatus": 1
+  },
+  {
+   "id": 6085,
+   "clave": "08053H",
+   "idRegion": 760,
+   "idClase": "PT_RESTAUR",
+   "idTipoPrenda": 101,
+   "estatus": 1
+  },
+  {
+   "id": 6086,
+   "clave": "08036P",
+   "idRegion": 192,
+   "idClase": "PT_CHAMARR",
+   "idTipoPrenda": 26,
+   "estatus": 1
+  },
+  {
+   "id": 6087,
+   "clave": "08059E",
+   "idRegion": 101,
+   "idClase": "PT_CHAMARR",
+   "idTipoPrenda": 25,
+   "estatus": 1
+  },
+  {
+   "id": 6088,
+   "clave": "0805QR",
+   "idRegion": 102,
+   "idClase": "PT_CHAMARR",
+   "idTipoPrenda": 25,
+   "estatus": 1
+  },
+  {
+   "id": 6089,
+   "clave": "0803KW",
+   "idRegion": 560,
+   "idClase": "PT_CHAMARR",
+   "idTipoPrenda": 38,
+   "estatus": 1
+  },
+  {
+   "id": 6090,
+   "clave": "0805BW",
+   "idRegion": 660,
+   "idClase": "PT_HOSPITA",
+   "idTipoPrenda": 95,
+   "estatus": 1
+  },
+  {
+   "id": 6091,
+   "clave": "0801UD",
+   "idRegion": 77,
+   "idClase": "PT_CAMISA",
+   "idTipoPrenda": 13,
+   "estatus": 1
+  },
+  {
+   "id": 6092,
+   "clave": "0801UD",
+   "idRegion": 77,
+   "idClase": "PT_CAMISA",
+   "idTipoPrenda": 16,
+   "estatus": 1
+  },
+  {
+   "id": 6093,
+   "clave": "0801UD",
+   "idRegion": 649,
+   "idClase": "PT_CAMISA",
+   "idTipoPrenda": 93,
+   "estatus": 1
+  },
+  {
+   "id": 6094,
+   "clave": "0806R2",
+   "idRegion": 609,
+   "idClase": "PT_CHAMARR",
+   "idTipoPrenda": 35,
    "estatus": 1
   }
  ],

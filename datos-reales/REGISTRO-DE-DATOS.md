@@ -207,7 +207,7 @@ contra los archivos de `datos-reales/negocio/`.
 | RGB, nombre en español y `cve_color` de **113 de 301** hilos IRIS | `negocio/colores-hilo.json` | `pvcatcolor` | 188 sin RGB ni `cve_color` (#19 parcial); 9 RGB sospechosos fuera del automático |
 | **399 telas de muestra** con su clase | `negocio/telas-muestra.json` | `pvuTipoTela` + `IV00101.ITMCLSCD` | — |
 | **894 regiones** del dibujo en 107 prendas, con coordenadas | `derivados/regiones-por-prenda.json`, `negocio/limites-bordado.json` | `pvuRegionPrenda` + `pvuVistasTiposPrenda` | mapeo ranura → clave de posición (#21) |
-| **5 782 posiciones**, 53 466 posición × talla, 113 tipos de prenda | `derivados/matriz-posiciones.json` | `pvuPosicionPrenda` + `pvuPosicionPrendaDetalle` + `pvuTiposPrendaDetalle` | 190 sin SKU declaradas (#30 parcial) |
+| **5 897 posiciones**, 56 175 posición × talla, 114 tipos de prenda (eran 5 782 / 53 466 / 113 en el volcado; medidas del ERP vivo al 2026-12-14) | `derivados/matriz-posiciones.json` | `pvuPosicionPrenda` + `pvuPosicionPrendaDetalle` + `pvuTiposPrendaDetalle`; medida viva por `erp-catalogo-posiciones-nt.json → medidas` | 190 sin SKU declaradas (#30 parcial) |
 | Modo de medida `C_Diametro` / `V_Diametro` de todas las posiciones | `derivados/matriz-posiciones.json` → `src/lib/ajuste-logo.ts` | `pvuPosicionPrenda` | 14 incoherencias del ERP, declaradas en el ajuste sin corregir |
 | Corrida de tallas por modelo (cruce de la clase de las telas) | `importar/tallas-por-modelo.csv` | `IV00101` | — |
 
@@ -227,10 +227,33 @@ Solo SELECT contra UNITAM y UNITA (GP), y cada consulta reproduce el SP que la u
 | **6 plazos** y 537 renglones sucursal × plazo con días, 108 sucursales | `derivados/erp-plazos-de-entrega.json` | `pvcatfecentrega` + `pvcatrelsucfecent`, como `spu_PlazoEntregaPedido_Lkp` | **PENDIENTE** el plazo por omisión del mostrador: el NT no tiene (EditorPedido.cs:714) |
 | **Peso por SKU** de los 512 modelos: 2 521 SKU con peso, 319 modelos | `derivados/erp-peso-por-sku.json` | `UNITA..IV00101.ITEMSHWT` (g), como `spu_PesoArticulos` | 193 modelos sin SKU de clase `PT_%` en GP y 244 SKU con peso 0: sin peso, `null` |
 | **244 precios de logotipo** (49 SKU `LG*` × 6 listas) | `derivados/erp-precios-logotipo.json` | `UNITA..IV00108` MXP + `IV00101` | — |
-| **Posiciones de bordado por prenda**: 120 tipos, 4 337 posiciones activas con su región y vista, medida por talla (41 272 filas) (2026-10-07) | `derivados/erp-posiciones-por-prenda.json` (reproducible con `exportar-posiciones-por-prenda.mjs`, solo SELECT; resumen en `.resumen.md`) | `spu_RegionesPrendaPosic_Sel` + `Spu_VistasClase_Lkp` + `Spu_Tipos_Productos_Pedidos_Grd` | Género sólo en 26 tipos; talla vacía (posición 4914) excluida; sin medida en una talla no bloquea, como el NT |
+| **Posiciones de bordado por prenda**: 121 tipos, 4 398 posiciones activas (4 368 con región y vista, 30 sin vista), medida por talla (43 286 filas) (2026-12-14; eran 120 / 4 337 / 41 272 el 2026-10-07) | `derivados/erp-posiciones-por-prenda.json` (reproducible con `exportar-posiciones-por-prenda.mjs`, solo SELECT; resumen en `.resumen.md`) | `spu_RegionesPrendaPosic_Sel` + `Spu_VistasClase_Lkp` + `Spu_Tipos_Productos_Pedidos_Grd` | Género sólo en 26 tipos; talla vacía (posición 4914) excluida; sin medida en una talla no bloquea, como el NT |
 | **Tipo de prenda y tela por SKU padre**: 798 SKU, 689 con tela, 120 tipos (2026-10-07) | `derivados/erp-tela-por-sku.json` (recorte reproducible con `exportar-tela-por-sku.mjs` de `erp-posiciones-por-prenda.json`) | `pvuTiposPrenda` + `pvuTiposPrendaDetalle` + `viTelasArticulo` | 109 SKU sin tela y los de varias telas sin color que las distinga: «Tela por confirmar», no se elige. `PLCGTPMA44` está en los tipos 5 y 7 (Polo Dama / Polo Caballero): se resuelve con el género |
 | Contrato XML `<Digit><Item logo/>`, 3 reglas de amarre y 4 SKU `DIGIT*` con precios | `derivados/erp-digitalizacion.json` | `spu_Pedidos_Ins_Upd:290-293, 468-495, 1478-1488`; `PedidosCRUDRepository.cs:425-433` | — |
 | **Uso reciente, 6 meses** (2026-10-21): 328 modelos más vendidos por piezas y usos de 1 997 posiciones exactas (148 025 pedidos, 101 sucursales, sin PRUEBAS) | `derivados/uso-reciente-6m.json` → `src/lib/erp/uso-reciente.ts` | `SUM(pvpedmod.cantidad)` por `pvpedmod.clave`; `COUNT(*)` de `pvPedKitLog` por `cve_linea+cve_sublinea+cve_posic`; ambos unidos a `pvpedidos.fechagen` | Sólo SKU de 13 de `PRENDAS`: 448 claves del ERP (918 281 piezas) fuera, p. ej. pantalones `PAIS*` que el catálogo agrupa en 10 y `DIGITALIZACIO`. 24 claves de posición (49 usos) no están en la matriz. Todos los status cuentan (no hay `C` en la ventana) |
+
+## Medidas de bordado al día con el ERP vivo — 2026-12-14
+
+Motivo: reporte de Sistemas («el aro que usan ciertas posiciones no es el correcto»). Las dos
+copias se regeneraron con `node datos-reales/derivados/exportar-posiciones-por-prenda.mjs`
+(sólo SELECT) y `node scripts/compactar-matriz.mjs`. Regla del NT en
+`conocimiento/negocio/manual-de-medidas.md`.
+
+| Archivo | Antes | Diferencia medida (47 tipos del estudio) | Contra el ERP |
+| --- | --- | --- | --- |
+| `derivados/erp-posiciones-por-prenda.json` | 2026-11-18 | 192 filas nuevas (17 posiciones enteras + tallas de 2), 0 cambiadas, 1 retirada (Casaca `0803S2` talla UN) | 29 290 filas iguales, 0 distintas |
+| `derivados/matriz-posiciones.json` y `.compacta.json` | medidas del 2026-10-02 | 1 846 nuevas, 217 cambiadas, 13 retiradas (todos los tipos: 2 326 / 403 / 13; 67 posiciones vigentes agregadas, 266 con otra medida) | 37 698 filas iguales, 0 distintas |
+| `derivados/erp-catalogo-posiciones-nt.json` | sólo estatus y descripción | ahora trae `medidas` + `seriesMedida` de las 6 092 posiciones (cualquier estatus y sublínea) | es la fuente de la medida de la matriz |
+
+**Huecos que se declaran y no se rellenan:**
+
+| Hueco | Tamaño | Qué se hace |
+| --- | --- | --- |
+| Par (posición de bordado, talla vendida) sin fila en `pvuPosicionPrendaDetalle` | 3 931 pares en 35 de los 47 tipos (ventas de 12 meses) | Talla ausente = medida **desconocida**: `null`, nunca la de otra talla. En el NT bloquea al guardar el pedido (`UscPedidosEdit.cs:2856-2880`) |
+| Mismo (tipo, clave) con dos `Id_PosicionPrenda` vigentes | 5 pares en los 47 tipos (10 en todo el ERP): 15·`0803P5` (444, 446), 13·`0801WJ` (493, 511), 21·`0803Y2` (1478, 1510), 4·`0801XJ` (2707, 2710), 35·`08057D` (2714, 3883) | El exportador **no elige**: guarda las dos, cada una con su Id y su región. El NT tampoco tiene regla: el SP devuelve las filas sin `Id_PosicionPrenda` y ordenadas sólo por clave, y el código toma la primera de esa talla. Sólo 15·`0803P5` difiere en la medida (444: aro 11; 446: 0.1 en una talla); 4·`0801XJ` y 35·`08057D` difieren en tallas cubiertas y en región |
+| `C_Diametro = 'S'` con medida que no es aro (5.5, 8.5, 11, 13, 28) | 88 filas en 7 posiciones de los 47 tipos: ancho 8 (813, 825, 833; 47 filas), ancho 9 (442; 13), diámetro 7 (2594, 5368; 26), 8 (542; 1), 0.1 (446; 1). Fuera de los 47: 7.5 (4 posiciones del tipo 85) y sin diámetro (1612) | Se guarda tal cual lo trae el ERP. En el NT esa fila «siempre excede» (escala 0). No se redondea al aro vecino |
+| Posición vigente cuya región no está en ninguna vista del tipo | 30 (Polar Combinada 22, Rompevientos 6, Sudadera 2) | Medida REAL guardada en `posicionesSinVista`; no se ofrece |
+| `cobertura.modosDeMedida` e `incoherenciasDelErp` de la matriz | cifras del volcado del 2026-10-02 | No se recalcularon con la medida viva: siguen siendo las del volcado |
 
 ## Cómo se lee este archivo
 

@@ -1,4 +1,5 @@
 import { buscarPosicion } from "@/lib/ajuste-logo";
+import { revisarMedidaEnLaFila } from "@/lib/erp/aro-de-trabajo";
 
 /* ¿CABE EL LOGOTIPO EN LA POSICIÓN, EN LAS TALLAS DE LA PARTIDA? · funciones puras.
  *
@@ -47,11 +48,29 @@ export type MedidaDeTalla = {
   diametro: number | null;
 };
 
-export type MedidaDelLogo = { anchoCm: number; altoCm: number };
+export type MedidaDelLogo = {
+  anchoCm: number;
+  altoCm: number;
+  /** El contorno real del logotipo (cualquier escala): con aro, el NT prueba
+   *  CADA PUNTO contra el círculo. Sin él se supone la caja llena. */
+  forma?: readonly { x: number; y: number }[] | null | undefined;
+};
 
 /** `ValidaMedida` (ManualMedidasEditor.cs:599-683), sin la revisión de puntos.
  *  `true` excede, `false` cabe, `null` la posición no trae el lado que compara. */
 export function excedeLaMedida(logo: MedidaDelLogo, m: MedidaDeTalla): boolean | null {
+  const porLaCaja = excedeLaCaja(logo, m);
+  if (porLaCaja !== false) return porLaCaja;
+  /* 2026-12-14 · LOS PUNTOS CONTRA EL CÍRCULO DEL ARO (MME:610-620, :630-640,
+   * :651-661), que aquí estaba declarado «NO REPLICADO». Sin esto el estudio
+   * ofrecía 8.4 × 8.4 en un aro de 8.5 y el cierre —que sí lo revisa, como el
+   * NT— lo rechazaba. Es la MISMA función del cierre (`aro-de-trabajo.ts`). */
+  const rev = revisarMedidaEnLaFila(logo, m, logo.forma);
+  return rev ? !rev.ok : false;
+}
+
+/** Sólo la caja (`ValidaMedida` sin la revisión de puntos). */
+export function excedeLaCaja(logo: MedidaDelLogo, m: MedidaDeTalla): boolean | null {
   const ancho = logo.anchoCm;
   const alto = logo.altoCm;
   const lado = ancho > alto ? ancho : alto;

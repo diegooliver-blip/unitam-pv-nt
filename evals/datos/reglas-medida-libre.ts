@@ -52,14 +52,18 @@ comprobar("15 × 10 → mediano (13.1-20)", md.tamano === "mediano", String(md.t
 const gd = revisarMedidaLibre(25, 10, "Bordado", [], () => null);
 comprobar("25 × 10 → grande (>20)", gd.tamano === "grande", String(gd.tamano));
 
+/* 2026-12-14 · Con aro el NT prueba CADA PUNTO del contorno contra el círculo
+ * (MME:530-538), no sólo el lado mayor. Aquí se fijaba la caja sola («13 × 6.5
+ * cabe en aro 13») y el cierre rechazaba lo que el estudio ofrecía. Sin
+ * contorno se supone la caja llena: en aro 13, 2:1 da 11.6 × 5.8 y 1:1 da 9.1. */
 console.log("\nLímite de la posición × talla (estricto, sin tolerancia)");
 comprobar(
-  "12 × 8 en aro 13 (0803A0 CH): cabe",
-  ch.cabe && revisarMedidaLibre(12, 8, "Bordado", ["CH"], enPolo("0803A0")).cabe,
+  "10 × 8 en aro 13 (0803A0 CH): cabe",
+  ch.cabe && revisarMedidaLibre(10, 8, "Bordado", ["CH"], enPolo("0803A0")).cabe,
 );
 comprobar(
-  "13 × 8 en aro 13: cabe (13 > 13 es falso)",
-  revisarMedidaLibre(13, 8, "Bordado", ["CH"], enPolo("0803A0")).cabe,
+  "13 × 8 en aro 13 con la caja llena: NO cabe (las esquinas salen del círculo)",
+  !revisarMedidaLibre(13, 8, "Bordado", ["CH"], enPolo("0803A0")).cabe,
 );
 const ex = revisarMedidaLibre(13.1, 8, "Bordado", ["CH"], enPolo("0803A0"));
 comprobar("13.1 × 8 en aro 13: NO cabe", !ex.cabe && ex.tallasQueExceden[0] === "CH");
@@ -96,11 +100,11 @@ console.log("\nMedida sugerida (Diego, 2026-10-16): llega llena y cae en un tama
   const aro13 = enPolo("0803A0"); // CH: aro 13
   const sCh = medidaSugerida("chico", 10 / 6, "Bordado", ["CH"], aro13);
   comprobar(
-    "chico en aro 13, 10:6 → 13 × 7.8, Chico, cabe",
+    "chico en aro 13, 10:6 → 11 × 6.6 (inscrito en el aro), Chico, cabe",
     !!sCh &&
       sCh.tamano === "chico" &&
-      sCh.anchoCm === 13 &&
-      sCh.altoCm === 7.8 &&
+      sCh.anchoCm === 11 &&
+      sCh.altoCm === 6.6 &&
       revisarMedidaLibre(sCh.anchoCm, sCh.altoCm, "Bordado", ["CH"], aro13).cabe,
     JSON.stringify(sCh),
   );
@@ -133,14 +137,14 @@ console.log("\nMedida sugerida (Diego, 2026-10-16): llega llena y cae en un tama
   const T = { chico: 13, mediano: null, grande: null };
   const tCh = medidaSugerida("chico", 2, "Bordado", ["CH"], aro13, T);
   comprobar(
-    "pecho (aro 13) · Chico con logo 2:1 → 13 × 6.5 (el máximo del rango Chico), Chico",
-    tCh?.anchoCm === 13 && tCh.altoCm === 6.5 && tCh.tamano === "chico",
+    "pecho (aro 13) · Chico con logo 2:1 → 11.6 × 5.8 (lo más grande que cabe en el aro), Chico",
+    tCh?.anchoCm === 11.6 && tCh.altoCm === 5.8 && tCh.tamano === "chico",
     JSON.stringify(tCh),
   );
   const tMd = medidaSugerida("mediano", 2, "Bordado", ["CH"], aro13, T);
   comprobar(
-    "pecho · Mediano no existe: queda el máximo de Chico (13 × 6.5), Chico",
-    tMd?.anchoCm === 13 && tMd.altoCm === 6.5 && tMd.tamano === "chico",
+    "pecho · Mediano no existe: queda el máximo de Chico (11.6 × 5.8), Chico",
+    tMd?.anchoCm === 11.6 && tMd.altoCm === 5.8 && tMd.tamano === "chico",
     JSON.stringify(tMd),
   );
   comprobar(
@@ -181,8 +185,8 @@ console.log("\nMedida sugerida (Diego, 2026-10-16): llega llena y cae en un tama
   );
   const vert = medidaSugerida("chico", 0.5, "Bordado", ["CH"], aro13);
   comprobar(
-    "arte vertical (1:2): el alto manda, 6.5 × 13",
-    vert?.altoCm === 13 && vert.anchoCm === 6.5,
+    "arte vertical (1:2): el alto manda, 5.8 × 11.6",
+    vert?.altoCm === 11.6 && vert.anchoCm === 5.8,
     JSON.stringify(vert),
   );
 }
@@ -227,8 +231,8 @@ const partida = (a: number, h: number) =>
 const fuera = medidasFueraDelBastidor([partida(14, 8)]);
 comprobar("14 × 8 en la polo CH: se detecta (aviso)", fuera.length === 1, fuera[0]?.que);
 comprobar(
-  "12 × 8 en la polo CH: sin aviso",
-  medidasFueraDelBastidor([partida(12, 8)]).length === 0,
+  "10 × 8 en la polo CH: sin aviso",
+  medidasFueraDelBastidor([partida(10, 8)]).length === 0,
 );
 const sinFijar = partida(14, 8);
 (sinFijar.renglones[0]!.elecciones["0803A0"]!.arte as { medidaFijada?: boolean }).medidaFijada =
@@ -322,10 +326,10 @@ comprobar(
   veredictosPorActualizar(filasDePartida(pA), aroVivo(15), "vivo", () => "Pecho izquierdo")
     .length === 0,
 );
-// 12 × 8: local (aro 13) SÍ cabe; vivo (aro 11) NO → menú y cierre avisan juntos.
-const pB = partida(12, 8);
+// 10 × 8: local (aro 13) SÍ cabe; vivo (aro 11) NO → menú y cierre avisan juntos.
+const pB = partida(10, 8);
 const b1 = menuYCierre(pB, local, "local");
-comprobar("12 × 8 local: dentro en todos", b1.menuFuera === false && !b1.cierreFuera);
+comprobar("10 × 8 local: dentro en todos", b1.menuFuera === false && !b1.cierreFuera);
 const b2 = menuYCierre(pB, aroVivo(11), "vivo");
 comprobar(
   "llega la viva (aro 11): menú, cierre y «Para levantar» FRENAN juntos",
@@ -362,14 +366,14 @@ console.log("\nAjuste automático al aro (Diego, 2026-11-06): proporción fija, 
   );
   const tope = maximoEnElAro(p, ["CH"], aro13);
   comprobar(
-    "máximo en aro 13 con proporción 2: 13 × 6.5",
-    tope?.anchoCm === 13 && tope.altoCm === 6.5 && tope.talla === "CH",
+    "máximo en aro 13 con proporción 2: 11.6 × 5.8",
+    tope?.anchoCm === 11.6 && tope.altoCm === 5.8 && tope.talla === "CH",
     JSON.stringify(tope),
   );
   const aj = ajustarAlAro({ anchoCm: 20, altoCm: 10 }, p, ["CH"], aro13);
   comprobar(
-    "pedir 20 × 10 se AJUSTA a 13 × 6.5 (no se bloquea)",
-    aj.ajustado && aj.anchoCm === 13 && aj.altoCm === 6.5,
+    "pedir 20 × 10 se AJUSTA a 11.6 × 5.8 (no se bloquea)",
+    aj.ajustado && aj.anchoCm === 11.6 && aj.altoCm === 5.8,
     JSON.stringify(aj),
   );
   comprobar(
@@ -393,7 +397,7 @@ console.log("\nAjuste automático al aro (Diego, 2026-11-06): proporción fija, 
     diametro: t === "XL" ? 15 : 11,
   });
   const t2 = maximoEnElAro(1, ["XL", "CH"], porTalla);
-  comprobar("CH (aro 11) acota a XL (aro 15)", t2?.talla === "CH" && t2.anchoCm === 11);
+  comprobar("CH (aro 11) acota a XL (aro 15)", t2?.talla === "CH" && t2.anchoCm === 7.7);
   /* Rectángulo «N»: ancho ≤ A y alto ≤ H. */
   const rect = (): MedidaDeTalla => ({
     cDiametro: "N",
@@ -413,7 +417,7 @@ console.log("\nAjuste automático al aro (Diego, 2026-11-06): proporción fija, 
   const r2 = medidaConRueda({ anchoCm: 10, altoCm: 5 }, -1, p, ["CH"], aro13);
   comprobar("rueda −1: 10 → 9.8", r2.anchoCm === 9.8 && r2.altoCm === 4.9);
   const r3 = medidaConRueda({ anchoCm: 13, altoCm: 6.5 }, 5, p, ["CH"], aro13);
-  comprobar("rueda en el tope: se queda en el aro", r3.anchoCm === 13 && r3.ajustado);
+  comprobar("rueda en el tope: se queda en el aro", r3.anchoCm === 11.6 && r3.ajustado);
 }
 
 console.log("\nLo que no cabe se ajusta solo en todo el pedido (Diego, 2026-11-25)");

@@ -3,7 +3,20 @@ import { encuadreDe, POSICIONES_PREVIA } from "@/lib/bordado";
 import { AROS_CONOCIDOS, holguraDeAro } from "@/lib/medidas-aro";
 import { excedeElTope, describirTope, motivoNoEntra, type Tope } from "@/lib/posicion-talla";
 
-/* El aro depende de DÓNDE va el bordado (2026-09-15).
+/* ⚠ 2026-12-14 · ESTA TABLA YA NO DECIDE EL ARO DEL CONTORNO EN PRODUCCIÓN.
+ *
+ * `POSICIONES_BORDADO` son 131 filas con claves de 2 letras, sin tipo de prenda
+ * ni talla: 2 061 de las 2 152 claves de bordado del ERP no resuelven aquí y
+ * `aroParaLaPosicion(null)` admite todos los aros. En el NT el aro es el de la
+ * posición por tipo de prenda × clave completa × talla (MME:736-759).
+ * La fuente única es `erp/aro-de-trabajo.ts` (`aroDeTrabajoDe`), que usan el
+ * pipeline (`logo-imagen.ts`), el paso 3 (`camino-automatico.ts`), el plan
+ * (`erp/plan-json.ts`) y el cierre (`cierre.ts`).
+ * Este módulo queda para el laboratorio de /logotipo, que no tiene prenda ni
+ * talla (`PreviaDelAro`, `BastidorClaro`, `AjustarLogotipo`), y para
+ * `aroParaLaPosicion(null, …)` cuando no hay posición.
+ *
+ * El aro depende de DÓNDE va el bordado (2026-09-15).
  *
  * QUÉ SE ROMPÍA. El compilador elegía «el aro más chico donde quepa» mirando
  * solo el arte, sin saber en qué parte de la prenda iba. Con una foto grande

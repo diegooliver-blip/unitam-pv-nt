@@ -3806,3 +3806,38 @@ ni la misma plataforma».
 - Reglas: `reglas-puerta-del-puente-con-sesion`, `reglas-sesion-obligatoria`, `reglas-bridge-con-sesion`,
   `reglas-svg-seguro`, `reglas-dimensiones-de-cabecera`, `reglas-cabeceras-de-estaticos`, `reglas-pegar-lista`.
 
+## 2026-12-15 · El aro del logotipo es el de la posición (Manual de Medidas del NT)
+
+Diego, tras el reporte del ingeniero Matías («está fallando la escala de los logotipos… el aro que usan ciertas
+posiciones dentro del estudio de bordado no son los correctos»): «que leas TODO el código de cómo funciona el MANUAL
+DE MEDIDAS para que repliques el sistema y su funcionamiento… copies su lógica, sus reglas».
+
+- **El aro del contorno que viaja al NT es SIEMPRE el de la posición**: tipo de prenda (SKU de 10) × clave completa
+  (línea + sublínea + posición) × talla, leído de `pvuPosicionPrenda` + `pvuPosicionPrendaDetalle`. Con varias tallas
+  en el renglón, o el mismo logotipo en varias posiciones, manda el aro MÁS CHICO. Nunca sale del tamaño del
+  logotipo. Hombre y mujer son tipos de prenda distintos: por ahí cambia. No hay regla por tela.
+  `conocimiento/negocio/manual-de-medidas.md`; `src/lib/erp/aro-del-nt.ts`, `aro-de-trabajo.ts`, `aro-del-pedido.ts`.
+- **Aro y contorno sólo cambian juntos.** Cada aro tiene su escala (5.5 → 50 px/cm, 8.5 → 35, 11 → 32, 13 → 32,
+  28 → 17): el contorno se arma o se reescala a la del aro de trabajo. Lo que el NT leería del contorno es igual a la
+  medida declarada (± 0.1 cm).
+- **La medida más grande que el estudio ofrece es la que cabe en el aro** con el contorno real del logotipo (en aro
+  redondo, cada punto dentro del círculo), no sólo la caja: un cuadrado lleno llega a 6.0 cm en aro de 8.5, a 7.7 en
+  aro de 11 y a 9.1 en aro de 13; un 2:1 lleno, a 11.6 × 5.8 en aro de 13. Vale para la medida por omisión, «la
+  máxima», el menú de tamaño y la medida libre.
+- **Lo que no cabe se ajusta en el BORRADOR, antes del resumen y de la firma**, y se avisa en la campana («Ajusté el
+  logotipo de pecho izquierdo de 12 × 6 a 11.6 × 5.8 cm para caber en el aro de 13 cm»). El armado del pedido no
+  cambia medidas: lo firmado es lo enviado. No se ajusta sola la medida escrita a mano (queda en rojo y bloquea:
+  2026-11-24), ni la registrada en el ERP, ni la de un logotipo de otra sucursal.
+- **Antes de enviar se comprueba el contorno**: si el NT lo mediría distinto de lo declarado, no cabe, o la posición
+  trae un «aro» que no es del catálogo (88 filas del ERP con 7, 8, 9 o 0.1 cm: «avísale a Bordados»), no se envía.
+- **Talla sin medida en el ERP: avisa, no bloquea** (`BLOQUEAR_TALLA_SIN_MEDIDA = false`), hasta que Diego decida. En
+  posiciones de medida libre se exige la caja, no el círculo (`EXIGIR_ARO_EN_RECTANGULO_LIBRE = false`).
+- **Las medidas se pusieron al día con el ERP** (192 filas nuevas en la copia principal; 1 846 nuevas y 217 corregidas
+  en la de respaldo) y la calibración se extendió a las posiciones nuevas. Tres posiciones cambiaron de descripción en
+  el ERP y sus puntos lo siguen (espalda baja de blusa `0803R8` y de camisa `0801UD`: de 10 a 5 cm de la bastilla;
+  chamarra `08017K`: de lado izquierdo a derecho).
+- **La previa del estudio de hilos se recolorea al elegir un hilo** (corrige la entrega del 14-dic: la ficha
+  cambiaba y la imagen no).
+- Reglas: `reglas-erp-aro-del-nt` (369 de 369 combinaciones del ERP), `reglas-aro-de-trabajo`,
+  `reglas-medida-que-cabe-en-el-aro` (13 215 propuestas, 0 bloqueos); e2e `v116-aro-de-la-posicion`, `v112`.
+

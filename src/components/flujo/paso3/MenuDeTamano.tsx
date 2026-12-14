@@ -81,6 +81,7 @@ import { ladoPorOmisionCm } from "@/lib/calibracion-de-dibujo";
 import type { PosicionDelMapa } from "@/lib/mapa-de-posiciones";
 import { arteDeEleccion } from "./vistas";
 import {
+  formaDeLaEleccion,
   AVISO_NO_CONTINUA,
   avisoAjustadoAlAro,
   avisoFueraDeLimite,
@@ -432,7 +433,8 @@ export function MenuDeTamano({
   const aplicarMedida = (m: { anchoCm: number; altoCm: number }) => {
     if (!fila || !el) return;
     const medidaDe = (t: string) => medidaDeFila(fila, t);
-    const r = revisarMedidaLibre(m.anchoCm, m.altoCm, el.tipo, fila.tallas, medidaDe);
+    const forma = formaDeLaEleccion(el);
+    const r = revisarMedidaLibre(m.anchoCm, m.altoCm, el.tipo, fila.tallas, medidaDe, forma);
     const clase = conTarjetas ? tamanoPorTarjetas(m.anchoCm, m.altoCm, tarjetas) : r.tamano;
     const medida = { anchoCm: m.anchoCm, altoCm: m.altoCm };
     const bastidor = veredictoDelBastidor(
@@ -442,6 +444,7 @@ export function MenuDeTamano({
       medidaDe,
       origenMedida,
       nombreDe(fila),
+      forma,
     );
     const base = el.arte ?? ARTE_SIN_CONTORNO;
     onCambiar(fila, {
@@ -459,7 +462,7 @@ export function MenuDeTamano({
   };
   const topeAro =
     fila && propFija != null
-      ? maximoEnElAro(propFija, fila.tallas, (t) => medidaDeFila(fila, t))
+      ? maximoEnElAro(propFija, fila.tallas, (t) => medidaDeFila(fila, t), formaDeLaEleccion(el))
       : null;
   const firmaAro =
     fila && topeAro
@@ -488,8 +491,13 @@ export function MenuDeTamano({
         ? (pasos: number) => {
             const actual = medidaEscrita(el) ?? medidaDelAjuste(el);
             if (!actual) return;
-            const aj = medidaConRueda(actual, pasos, propFija, fila.tallas, (t) =>
-              medidaDeFila(fila, t),
+            const aj = medidaConRueda(
+              actual,
+              pasos,
+              propFija,
+              fila.tallas,
+              (t) => medidaDeFila(fila, t),
+              formaDeLaEleccion(el),
             );
             setAjusteAviso(
               aj.ajustado && aj.tope
@@ -758,7 +766,14 @@ export function MenuDeTamano({
                 const medidaDe = (t: string) => medidaDeFila(fila, t);
                 const rev =
                   alto != null && ancho != null
-                    ? revisarMedidaLibre(ancho, alto, el.tipo, fila.tallas, medidaDe)
+                    ? revisarMedidaLibre(
+                        ancho,
+                        alto,
+                        el.tipo,
+                        fila.tallas,
+                        medidaDe,
+                        formaDeLaEleccion(el),
+                      )
                     : null;
                 /* El rojo sale del veredicto GUARDADO (el mismo que leen «Generar» y
                  * el cierre); mientras se guarda, del que se acaba de calcular. */
@@ -774,6 +789,7 @@ export function MenuDeTamano({
                           medidaDe,
                           origenMedida,
                           nombreDe(fila),
+                          formaDeLaEleccion(el),
                         )
                       : null;
                 const fuera = veredicto != null && !veredicto.cabe;

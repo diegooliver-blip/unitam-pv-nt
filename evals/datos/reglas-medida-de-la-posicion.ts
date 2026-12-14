@@ -15,7 +15,8 @@ import {
  * pvuPosicionPrenda + pvuPosicionPrendaDetalle (base viva):
  *   Polo PLCSTPCJ63 (Id_TipoPrenda 7)
  *     Id 283  0803A0  C_Diametro S, V nulo   CH: ⌀ 13      (sin fila para XS)
- *     Id 226  0803B6  C_Diametro S, V «W»    CH: 13 × 2
+ *     Id 226  0803B6  C_Diametro S, V «W»    CH: 13 × 2.5 (era 13 × 2; Bordados la cambió
+ *                                             el 2026-10-19, leído del ERP vivo el 2026-12-14)
  *     Id 236  0803B8  C_Diametro N           CH/XS/0S: 28 × 27
  *   Blusa BLCG00DA27 (Id_TipoPrenda 1)
  *     Id 30   08012O  S, V nulo              4L y 5L: ⌀ 13
@@ -42,8 +43,8 @@ comprobar(
 );
 const b6 = medidaDelCatalogo("0803B6", "CH", POLO);
 comprobar(
-  "polo 0803B6 CH es 13 × 2 con aro en el ancho (S, W)",
-  b6?.vDiametro === "W" && b6.ancho === 13 && b6.alto === 2,
+  "polo 0803B6 CH es 13 × 2.5 con aro en el ancho (S, W)",
+  b6?.vDiametro === "W" && b6.ancho === 13 && b6.alto === 2.5,
 );
 const rc = medidaDelCatalogo("0801RC", "2L", BLUSA);
 comprobar(
@@ -53,11 +54,25 @@ comprobar(
 comprobar("polo 0803A0 no tiene medida en XS", medidaDelCatalogo("0803A0", "XS", POLO) === null);
 comprobar("blusa 08011V no tiene medida en 5L", medidaDelCatalogo("08011V", "5L", BLUSA) === null);
 
+const ROMBO = [
+  { x: 0.5, y: 0 },
+  { x: 1, y: 0.5 },
+  { x: 0.5, y: 1 },
+  { x: 0, y: 0.5 },
+];
+/* 2026-12-14 · Con aro el NT prueba CADA PUNTO del contorno contra el círculo
+ * (MME:530-538), no sólo el lado mayor. Aquí se fijaba la caja sola («13 × 6.5
+ * cabe en aro 13») y el cierre rechazaba lo que el estudio ofrecía. Sin
+ * contorno se supone la caja llena: en aro 13, 2:1 da 11.6 × 5.8 y 1:1 da 9.1. */
 /* 1 · ValidaMedida por modo (:599-683). */
-comprobar("aro 13: logo 12 × 8 cabe", excedeLaMedida({ anchoCm: 12, altoCm: 8 }, a0!) === false);
+comprobar("aro 13: logo 10 × 8 cabe", excedeLaMedida({ anchoCm: 10, altoCm: 8 }, a0!) === false);
 comprobar(
-  "aro 13: logo 13 × 8 cabe (la comparación es estricta >)",
-  excedeLaMedida({ anchoCm: 13, altoCm: 8 }, a0!) === false,
+  "aro 13: 12 × 8 con la caja llena NO cabe (las esquinas salen del círculo)",
+  excedeLaMedida({ anchoCm: 12, altoCm: 8 }, a0!) === true,
+);
+comprobar(
+  "aro 13: logo 13 × 8 cabe si su contorno es un rombo (la comparación es estricta > y los puntos quedan dentro)",
+  excedeLaMedida({ anchoCm: 13, altoCm: 8, forma: ROMBO }, a0!) === false,
 );
 comprobar("aro 13: logo 14 × 8 excede", excedeLaMedida({ anchoCm: 14, altoCm: 8 }, a0!) === true);
 comprobar(

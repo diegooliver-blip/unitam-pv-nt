@@ -33,6 +33,7 @@ import "../automatico/automatico.css";
 import "../automatico/eleccion.css";
 import "./hilos.css";
 import { EstadoVacio } from "@/components/estados/EstadoVacio";
+import { arteConHilos, useArtesConHilos } from "@/lib/arte-con-hilos";
 
 /* LA SECCIÓN DE HILOS (Diego, 2026-10-07).
  *
@@ -179,6 +180,15 @@ export function SeccionDeHilos({
     setMapa(m);
     onMapa(m);
   };
+
+  /* LA PREVIA DEL ESTUDIO ES EL ARTE RECOLOREADO (Diego, 2026-11-16 y
+   * 2026-12-14: «el cambio se ve en la previa»). Antes el estudio enseñaba
+   * `srcVista` tal cual y el hilo elegido aquí sólo se veía en las pantallas
+   * siguientes. Es el MISMO recoloreado, con la misma caché, del que sale el
+   * JPG del NT (`arteConHilosListo`): lo sugerido no recolorea. El gotero
+   * sigue leyendo las zonas de `srcLimpio`, que no se toca. */
+  useArtesConHilos();
+  const vista = arteConHilos(srcVista, mapa) ?? srcVista;
 
   const hilos = useMemo(() => hilosParaElNt(mapa), [mapa]);
   const ficha = useMemo(() => fichaDeHilos(mapa), [mapa]);
@@ -445,7 +455,7 @@ export function SeccionDeHilos({
             </MasOpciones>
             <EscenarioDelLogo zoom={zoom} onZoom={setZoom} fondo={fondo}>
               <Gotero
-                srcVista={srcVista}
+                srcVista={vista}
                 srcLimpio={srcLimpio}
                 mapa={mapa}
                 activo={activo}

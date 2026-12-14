@@ -1,3 +1,4 @@
+import { aroDeTrabajoDe } from "@/lib/erp/aro-de-trabajo";
 import {
   aroMaximoDe,
   aroParaLaPosicion,
@@ -137,9 +138,30 @@ const grandeEnEspalda = aroParaLaPosicion(espalda, Math.hypot(20, 15));
 comprobar("un arte grande en una espalda sí entra", grandeEnEspalda.motivo === null);
 comprobar("y con el bastidor de 28, que ahí sí se monta", grandeEnEspalda.aro === 28);
 
-const chico = aroParaLaPosicion(pecho, Math.hypot(4, 3));
-comprobar("un logotipo chico se sigue montando en el aro chico", chico.aro === 5.5);
-comprobar("y sin aviso", chico.motivo === null);
+/* 2026-12-14 (reporte del Ing. Matías) · AQUÍ SE FIJABA «un logotipo chico en
+ * pecho se monta en el aro de 5.5». Contradice al NT: el aro es el de la
+ * POSICIÓN (tipo de prenda × clave completa × talla), no el del tamaño del
+ * logotipo (MME:736-759). `aroParaLaPosicion` queda sólo para cuando NO hay
+ * posición (alta suelta); con posición manda `aroDeTrabajoDe`
+ * (`erp/aro-de-trabajo.ts`, regla `reglas-aro-de-trabajo.ts`). Las claves de
+ * 2 letras que prueba el resto de este archivo son las del laboratorio. */
+const chicoEnPecho = aroDeTrabajoDe([
+  {
+    clave: "0801DZ",
+    tallas: ["CH"],
+    medidaEnTalla: () => ({ cDiametro: "S", vDiametro: "", ancho: null, alto: null, diametro: 13 }),
+  },
+]);
+comprobar(
+  "un logotipo chico en un pecho de aro 13 se trabaja en el aro de 13, no en el de 5.5",
+  chicoEnPecho.aroCm === 13,
+  `aro ${chicoEnPecho.aroCm}`,
+);
+const chico = aroParaLaPosicion(null, Math.hypot(4, 3));
+comprobar(
+  "sin posición (alta suelta) sigue «el más chico donde cabe», y sin aviso",
+  chico.aro === 5.5 && chico.motivo === null,
+);
 
 const mediano = aroParaLaPosicion(pecho, Math.hypot(8, 6));
 comprobar(

@@ -31,6 +31,7 @@
  * (`veredictosPorActualizar`) y todo cambia junto. Sólo sin veredicto vigente
  * (medida o tallas distintas a las revisadas) se cae al catálogo local.
  * DEPURAR: `evals/datos/reglas-medida-libre.ts`. */
+import { formaDelArte } from "@/lib/erp/aro-de-trabajo";
 import { clasificarMedida } from "@/lib/clasificacion-de-medida";
 import { tipoLogotipoDeTecnica } from "@/lib/escalon-cobrado";
 import {
@@ -92,10 +93,12 @@ export function revisarMedidaLibre(
   tecnica: string,
   tallas: readonly string[],
   medidaEnTalla: (talla: string) => MedidaDeTalla | null,
+  /** El contorno real del logotipo (`formaDeLaEleccion`); sin él, la caja llena. */
+  forma?: Forma,
 ): RevisionMedidaLibre {
   const tipo = tipoLogotipoDeTecnica(tecnica);
   const c = tipo ? clasificarMedida(anchoCm, altoCm, tipo) : null;
-  const r = cabeEnLaPosicion({ anchoCm, altoCm }, tallas, medidaEnTalla);
+  const r = cabeEnLaPosicion({ anchoCm, altoCm, forma }, tallas, medidaEnTalla);
   const t = r.tallasQueExceden[0];
   const m = t ? medidaEnTalla(t) : null;
   return {
@@ -106,6 +109,18 @@ export function revisarMedidaLibre(
     tallasSinMedida: r.tallasSinMedida,
     primera: t && m ? { talla: t, maximo: maximoEnTexto(m) } : null,
   };
+}
+
+/** El contorno de un logotipo: puntos en cualquier escala (sólo importa la forma). */
+export type Forma = readonly { x: number; y: number }[] | null | undefined;
+
+/** El contorno real del arte de una elección, para revisar la medida como la
+ *  revisa el NT (cada punto contra el círculo del aro). `null` si no hay. */
+export function formaDeLaEleccion(e: Pick<Eleccion, "arte"> | null | undefined): Forma {
+  const a = e?.arte;
+  if (!a) return null;
+  const f = formaDelArte(a);
+  return f.length >= 3 ? f : null;
 }
 
 /** La leyenda roja, con las palabras de la orden de Diego. */
@@ -157,9 +172,10 @@ export function veredictoDelBastidor(
   medidaEnTalla: (talla: string) => MedidaDeTalla | null,
   origen: "vivo" | "local",
   posicion: string,
+  forma?: Forma,
 ): VeredictoDelBastidor {
   const t = ordenadas(tallas);
-  const rev = revisarMedidaLibre(medida.anchoCm, medida.altoCm, tecnica, t, medidaEnTalla);
+  const rev = revisarMedidaLibre(medida.anchoCm, medida.altoCm, tecnica, t, medidaEnTalla, forma);
   return {
     anchoCm: medida.anchoCm,
     altoCm: medida.altoCm,
@@ -221,6 +237,7 @@ export function veredictosPorActualizar<
       (t) => medidaEnTalla(f, t),
       origen,
       posicionDe(f),
+      formaDeLaEleccion(f.eleccion),
     );
     if (!mismoVeredicto(f.eleccion.bastidor, v)) out.push({ fila: f, bastidor: v });
   }
@@ -267,8 +284,13 @@ export function medidasFueraDelBastidor(
           continue;
         }
         const modelo = genericoDeSku(r.sku);
-        const rev = revisarMedidaLibre(m.anchoCm, m.altoCm, e.tipo, tallas, (t) =>
-          medidaDe(clave, t, modelo),
+        const rev = revisarMedidaLibre(
+          m.anchoCm,
+          m.altoCm,
+          e.tipo,
+          tallas,
+          (t) => medidaDe(clave, t, modelo),
+          formaDeLaEleccion(e),
         );
         if (!rev.cabe)
           out.push({
@@ -449,13 +471,15 @@ export function maximoEnElAro(
   proporcion: number | null | undefined,
   tallas: readonly string[],
   medidaEnTalla: (talla: string) => MedidaDeTalla | null,
+  forma?: Forma,
 ): MaximoEnElAro | null {
   const p = proporcionValida(proporcion);
   let mejor: { d: number; talla: string; medida: MedidaDeTalla } | null = null;
   for (const t of [...new Set(tallas.map((x) => x.trim().toUpperCase()).filter(Boolean))]) {
     const m = medidaEnTalla(t);
     if (!m) continue;
-    const cabe = (d: number) => cabeEnLaPosicion(medidaPorLadoMayor(d, p), [t], () => m).cabe;
+    const cabe = (d: number) =>
+      cabeEnLaPosicion({ ...medidaPorLadoMayor(d, p), forma }, [t], () => m).cabe;
     /* Sin el lado que compara (null) o sin tope razonable: esta talla no acota. */
     if (cabe(TOPE_DECIMOS)) continue;
     if (!cabe(1)) return null;
@@ -466,6 +490,9 @@ export function maximoEnElAro(
       if (cabe(mid)) lo = mid;
       else hi = mid;
     }
+    /* El redondeo a px puede romper la monotonía por un décimo: se baja hasta
+     * una medida que de verdad cabe (es la que el cierre va a aceptar). */
+    while (lo > 1 && !cabe(lo)) lo -= 1;
     if (!mejor || lo < mejor.d) mejor = { d: lo, talla: t, medida: m };
   }
   if (!mejor) return null;
@@ -494,10 +521,11 @@ export function ajustarAlAro(
   proporcion: number | null | undefined,
   tallas: readonly string[],
   medidaEnTalla: (talla: string) => MedidaDeTalla | null,
+  forma?: Forma,
 ): AjusteAlAro {
   const p = proporcion && proporcion > 0 ? proporcion : pedido.anchoCm / pedido.altoCm;
-  const tope = maximoEnElAro(p, tallas, medidaEnTalla);
-  if (!tope || cabeEnLaPosicion(pedido, tallas, medidaEnTalla).cabe)
+  const tope = maximoEnElAro(p, tallas, medidaEnTalla, forma);
+  if (!tope || cabeEnLaPosicion({ ...pedido, forma }, tallas, medidaEnTalla).cabe)
     return { ...pedido, ajustado: false, tope };
   return { anchoCm: tope.anchoCm, altoCm: tope.altoCm, ajustado: true, tope };
 }
@@ -522,11 +550,18 @@ export function medidaConRueda(
   proporcion: number | null | undefined,
   tallas: readonly string[],
   medidaEnTalla: (talla: string) => MedidaDeTalla | null,
+  forma?: Forma,
 ): AjusteAlAro {
   const p = proporcion && proporcion > 0 ? proporcion : actual.anchoCm / actual.altoCm;
   const mayor = Math.max(actual.anchoCm, actual.altoCm);
   const nuevo = Math.max(0.5, Math.round((mayor + pasos * PASO_RUEDA_CM) * 10) / 10);
-  return ajustarAlAro(medidaPorLadoMayor(Math.round(nuevo * 10), p), p, tallas, medidaEnTalla);
+  return ajustarAlAro(
+    medidaPorLadoMayor(Math.round(nuevo * 10), p),
+    p,
+    tallas,
+    medidaEnTalla,
+    forma,
+  );
 }
 
 /* ── 2026-11-25 · LO QUE NO CABE SE AJUSTA SOLO, EN TODO EL PEDIDO (Diego) ───
@@ -574,7 +609,8 @@ export function ajustesAlBastidor(
       .map((x) => x.talla);
     const modelo = genericoDeSku(r.sku);
     const deTalla = (t: string) => medidaDe(f.clave, t, modelo);
-    const tope = maximoEnElAro(m.anchoCm / m.altoCm, tallas, deTalla);
+    const forma = formaDeLaEleccion(e);
+    const tope = maximoEnElAro(m.anchoCm / m.altoCm, tallas, deTalla, forma);
     /* Sólo si de verdad baja: si el máximo local ya es esta medida (el veredicto
      * vivo del ERP es más estricto), no hay nada que ajustar aquí y la alarma
      * lleva al estudio, donde manda la medida viva. */
@@ -587,8 +623,9 @@ export function ajustesAlBastidor(
       clave: f.clave,
       antes: m,
       despues,
-      tamano: revisarMedidaLibre(despues.anchoCm, despues.altoCm, e.tipo, tallas, deTalla).tamano,
-      bastidor: veredictoDelBastidor(despues, e.tipo, tallas, deTalla, "local", nombre),
+      tamano: revisarMedidaLibre(despues.anchoCm, despues.altoCm, e.tipo, tallas, deTalla, forma)
+        .tamano,
+      bastidor: veredictoDelBastidor(despues, e.tipo, tallas, deTalla, "local", nombre, forma),
       aviso: `Ajusté el logotipo de ${nombre.toLowerCase()} de ${m.anchoCm} × ${m.altoCm} a ${despues.anchoCm} × ${despues.altoCm} cm (ancho × alto): en talla ${tope.talla} el máximo del bastidor es ${tope.maximo}.`,
     });
   }
