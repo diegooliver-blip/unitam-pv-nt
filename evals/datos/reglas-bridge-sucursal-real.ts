@@ -1,3 +1,7 @@
+/* El arnés de esta regla manda logotipos nuevos SIN la partida de digitalización
+ * (prueba la subida de imágenes, no el cobro): se apaga esa compuerta aquí.
+ * La compuerta se prueba en reglas-bridge-con-sesion.ts. */
+process.env["ERP_PEDIDO_EXIGIR_DIGITALIZACION"] = "0";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -274,11 +278,12 @@ const envioCon = (acceso: AccesoPedidoPv, registro: string | null = null) =>
   phpVivo = true;
   const ajeno = await e1.manejar({ ...cuerpo, sesion: "no-es-una-sesion" });
   comprobar(
-    "2 · un reenvío sin sesión válida no sube nada",
-    ajeno.cuerpo.ok &&
-      ajeno.cuerpo.logos[0]?.imagen === "error" &&
+    "2 · un reenvío sin sesión válida no sube nada ni ve el pedido (401, sesión antes que idempotencia)",
+    ajeno.status === 401 &&
+      !ajeno.cuerpo.ok &&
+      !/serie|folio/.test(JSON.stringify(ajeno.cuerpo)) &&
       subidas.length === 0 &&
-      sinSesion.cuerpo.ok,
+      sinSesion.status === 401,
   );
   /* Tras reiniciar el bridge: lo guardado alcanza para reintentar. */
   const e2 = nuevo();

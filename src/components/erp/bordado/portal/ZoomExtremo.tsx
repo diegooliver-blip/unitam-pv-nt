@@ -21,6 +21,7 @@
  * No es un paso del flujo ni toca los 6 intocables: es una lupa que se abre y
  * se cierra sin cambiar nada del pedido. */
 
+import { sanearSvg } from "@/lib/svg-seguro";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Minus, Plus, X, Info } from "lucide-react";
@@ -47,16 +48,9 @@ type Caja = { x: number; y: number; w: number; h: number };
 type Vista = { z: number; cx: number; cy: number };
 type Capa = "tratado" | "original" | "cortina";
 
-/** Lo que el SVG trae de peligroso fuera: scripts, objetos ajenos, `on*`. */
-function limpiar(raiz: Element) {
-  raiz.querySelectorAll("script, foreignObject").forEach((n) => n.remove());
-  for (const el of [raiz, ...Array.from(raiz.querySelectorAll("*"))]) {
-    for (const a of Array.from(el.attributes)) {
-      const v = a.value.trim().toLowerCase();
-      if (a.name.startsWith("on") || v.startsWith("javascript:")) el.removeAttribute(a.name);
-    }
-  }
-}
+/* El vector se inserta como marcado: pasa por la lista BLANCA compartida
+ * (`@/lib/svg-seguro`), no por una lista negra. Sólo queda geometría y su
+ * pintura; `<style>`, `<foreignObject>`, `href`, `on*` y lo desconocido se van. */
 
 function leerDataUrl(url: string): string {
   const coma = url.indexOf(",");
@@ -74,7 +68,7 @@ async function leerVector(url: string): Promise<{ caja: Caja; marcado: string } 
   const doc = new DOMParser().parseFromString(texto, "image/svg+xml");
   const raiz = doc.documentElement;
   if (raiz.nodeName.toLowerCase() !== "svg" || doc.querySelector("parsererror")) return null;
-  limpiar(raiz);
+  if (!sanearSvg(raiz)) return null;
   const vb = (raiz.getAttribute("viewBox") ?? "").split(/[\s,]+/).map(Number);
   const caja: Caja =
     vb.length === 4 && vb.every(Number.isFinite) && vb[2]! > 0 && vb[3]! > 0

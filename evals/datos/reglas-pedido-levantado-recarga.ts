@@ -1,6 +1,12 @@
 import type { Partida } from "@/lib/calculo";
 import {
+  avisoDeCaducado,
+  caducidadDelPendiente,
   guardarPorEnviar,
+  leerCaducado,
+  LLAVE_CADUCADO,
+  olvidarCaducado,
+  olvidarSiYaSeEnvio,
   leerPorEnviar,
   marcarEnviado,
   olvidarPorEnviar,
@@ -97,10 +103,110 @@ comprobar(
   q1?.accion === "reenviar" && q1.llave === "llave-123",
   JSON.stringify(q1),
 );
-comprobar(
-  "pendiente no caduca (una semana después sigue)",
-  leerPorEnviar(a, 7 * 86_400_000) !== null,
-);
+/* CADUCIDAD DURA DEL PENDIENTE (2026-12-14 · seguridad): antes no caducaba
+ * nunca y la firma del cliente se quedaba en la tablet compartida. */
+{
+  const H = 3_600_000;
+  const en = r!.en;
+  comprobar("pendiente sigue a las 71 h", leerPorEnviar(a, en + 71 * H) !== null);
+  comprobar(
+    "sin aviso mientras falte más de un día",
+    caducidadDelPendiente(r!, en + 40 * H).aviso === null,
+  );
+  const cerca = caducidadDelPendiente(r!, en + 60 * H);
+  comprobar(
+    "desde 24 h antes la pantalla lo dice, con las horas que faltan",
+    cerca.aviso != null && /En 12 horas se borra de esta tablet/.test(cerca.aviso),
+    String(cerca.aviso),
+  );
+  comprobar(
+    "ya enviado no avisa de caducidad",
+    caducidadDelPendiente({ en, envio: { estado: "enviado", serie: "PB", folio: 1 } }, en + 70 * H)
+      .aviso === null,
+  );
+  /* Sobre una copia, para no tirar el pendiente que usan las reglas de abajo. */
+  const copia = new Map<string, string>();
+  const b: Almacen = {
+    getItem: (k) => copia.get(k) ?? null,
+    setItem: (k, v) => void copia.set(k, v),
+    removeItem: (k) => void copia.delete(k),
+  };
+  copia.set(LLAVE_POR_ENVIAR, a.getItem(LLAVE_POR_ENVIAR)!);
+  comprobar(
+    "a las 73 h el pendiente se retira",
+    leerPorEnviar(b, en + 73 * H) === null && b.getItem(LLAVE_POR_ENVIAR) === null,
+  );
+  const c = leerCaducado(b);
+  const constancia = b.getItem(LLAVE_CADUCADO) ?? "";
+  comprobar(
+    "nunca callado: queda una constancia con el folio, quién y cuándo",
+    c != null &&
+      c.folio === r!.folio &&
+      c.en === en &&
+      /se borró de esta tablet/.test(avisoDeCaducado(c)),
+    constancia,
+  );
+  comprobar(
+    "la constancia no lleva firma, partidas ni datos del cliente",
+    !/firma|partidas|encabezado|data:image/.test(constancia) && constancia.length < 400,
+    constancia,
+  );
+  olvidarCaducado(b);
+  comprobar("la constancia se retira al darla por vista", leerCaducado(b) === null);
+  /* Si la constancia no se puede escribir, el pedido NO se borra. */
+  copia.set(LLAVE_POR_ENVIAR, a.getItem(LLAVE_POR_ENVIAR)!);
+  const sinCupo: Almacen = {
+    ...b,
+    setItem: () => {
+      throw new Error("QuotaExceededError");
+    },
+  };
+  comprobar(
+    "sin poder dejar constancia, el pendiente no se borra",
+    leerPorEnviar(sinCupo, en + 73 * H) !== null,
+  );
+  /* Lo de arriba se guardó con un reloj de prueba (1970). Lo que sigue usa el
+   * reloj real (`marcarEnviado`), así que el pendiente se vuelve de hoy. */
+  a.datos.set(
+    LLAVE_POR_ENVIAR,
+    JSON.stringify({ ...JSON.parse(a.datos.get(LLAVE_POR_ENVIAR)!), en: Date.now() }),
+  );
+}
+
+console.log("\nConfirmado por el ERP: la firma sale del disco; al salir, lo enviado se va");
+{
+  const copia = new Map<string, string>();
+  const b: Almacen = {
+    getItem: (k) => copia.get(k) ?? null,
+    setItem: (k, v) => void copia.set(k, v),
+    removeItem: (k) => void copia.delete(k),
+  };
+  /* Recién levantado (el de arriba se guardó con un reloj de prueba). */
+  copia.set(
+    LLAVE_POR_ENVIAR,
+    JSON.stringify({ ...JSON.parse(a.getItem(LLAVE_POR_ENVIAR)!), en: Date.now() }),
+  );
+  const antes = leerPorEnviar(b);
+  olvidarSiYaSeEnvio(b);
+  comprobar("al salir, un PENDIENTE se queda (no se pierde un pedido)", leerPorEnviar(b) !== null);
+  marcarEnviado(antes!.llave, { estado: "enviado", serie: "PB", folio: 7 }, b);
+  const ya = leerPorEnviar(b);
+  comprobar(
+    "al confirmar el ERP, la firma del cliente ya no está en el disco",
+    antes?.pedido.firma != null && ya?.envio.estado === "enviado" && ya.pedido.firma === null,
+    `antes ${antes?.pedido.firma ? "con" : "sin"} firma · después ${JSON.stringify(ya?.pedido.firma)?.slice(0, 30)}`,
+  );
+  olvidarSiYaSeEnvio(b);
+  comprobar("al salir, el ya ENVIADO se va de la tablet", b.getItem(LLAVE_POR_ENVIAR) === null);
+  const sesion = readFileSync("src/lib/sesion.ts", "utf8");
+  comprobar(
+    "«Cerrar sesión» y la sesión vencida limpian borrador y lo enviado",
+    /escribir\(null\);\s*if \(!opciones\.porRechazo\) limpiarLoDelCliente\(\);/.test(sesion) &&
+      /alRechazarLaSesion\(\(\) => cerrarSesion\(\{ porRechazo: true \}\)\)/.test(sesion) &&
+      /if \(sesionVencida\(crudo, Date\.now\(\)\)\) \{\s*retirarVencida\(\);/.test(sesion) &&
+      /olvidarBorrador\(\);\s*olvidarSiYaSeEnvio\(\);/.test(sesion),
+  );
+}
 
 console.log("\nCon folio PB: NO se reenvía");
 marcarEnviado("otra-llave", { estado: "enviado", serie: "PB", folio: 1 }, a);

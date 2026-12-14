@@ -9,6 +9,9 @@ import {
   leerLista,
   planDePegado,
   resumenDelPlan,
+  TOPE_DE_CARACTERES,
+  TOPE_DE_RENGLONES,
+  TOPE_POR_RENGLON,
   type FilaDePieza,
 } from "@/lib/textos/pegar-lista";
 import { readFileSync } from "node:fs";
@@ -235,13 +238,136 @@ console.log("— LA PANTALLA lo usa —");
   const tsx = readFileSync("src/components/flujo/paso3/TextoCompleto.tsx", "utf8");
   comprobar(
     "33 · «Pegar lista» lee con `leerLista` y enseña el plan antes de aplicar",
-    /leerLista\(pegar, Object\.keys\(piezasPorTalla\)\)/.test(tsx) &&
+    /leerLista\(texto, Object\.keys\(piezasPorTalla\)\)/.test(tsx) &&
+      /leerYPlanear\(pegar\)\.plan/.test(tsx) &&
       /data-testid="pegar-vista-previa"/.test(tsx) &&
-      /ponNombres\(plan\.filas, true\)/.test(tsx),
+      /ponNombres\(alDia\.filas, true\)/.test(tsx),
   );
   comprobar(
     "34 · con textos ya escritos el modo de arranque es «sólo las vacías»",
     /useState<ModoDePegado>\("vacias"\)/.test(tsx),
+  );
+}
+
+console.log("— SEGURIDAD · texto hostil (2026-12-14) —");
+{
+  const TOPE_MS = 300;
+  const medir = (que: string, pegado: string) => {
+    const t0 = performance.now();
+    const r = leerLista(pegado, TALLAS);
+    planDePegado(filas({ CH: 3, M: 2 }), r.nombres);
+    const ms = performance.now() - t0;
+    comprobar(`35 · ${que} en menos de ${TOPE_MS} ms`, ms < TOPE_MS, `${ms.toFixed(0)} ms`);
+    return r;
+  };
+  medir(
+    "50 000 renglones «N. Nombre - CH»",
+    Array.from({ length: 50_000 }, (_, i) => `${i + 1}. Nombre ${i} - CH`).join("\n"),
+  );
+  medir("1 MB de «a, » en un renglón", "a, ".repeat(350_000));
+  for (const k of [8_000, 32_000, 128_000]) medir(`a + ${k} guiones + b`, `a${"-".repeat(k)}b`);
+  for (const k of [8_000, 32_000, 128_000]) medir(`a + ${k} asteriscos + b`, `a${"*".repeat(k)}b`);
+  for (const k of [32_000, 128_000]) medir(`a + ${k} dos puntos + b`, `a${":".repeat(k)}b`);
+  medir("128 000 espacios y comillas al final", `a${' "'.repeat(64_000)}`);
+  medir("190 000 guiones entre comas en un renglón", `a, ${"-".repeat(190_000)}, b`);
+  medir("2 000 renglones de 100 guiones + talla", `${"-".repeat(100)} x - CH\n`.repeat(2_000));
+  medir("un renglón de 200 000 letras con talla al final", `${"a ".repeat(100_000)}- CH`);
+  medir("200 000 dígitos y paréntesis", "(1".repeat(100_000));
+
+  comprobar(
+    "36 · el recorte de extremos no usa expresiones con retroceso",
+    !/\]\+\$\//.test(readFileSync("src/lib/textos/pegar-lista.ts", "utf8")),
+  );
+  const cortado = leerLista(`a${"-".repeat(128_000)}b`, TALLAS).nombres;
+  comprobar(
+    "36b · el renglón que se cortó por el tope sale marcado (no pasa por bueno sin su final)",
+    cortado.length === 1 && cortado[0]!.largo,
+    JSON.stringify(cortado),
+  );
+  const mucho = leerLista("Ana\n".repeat(TOPE_DE_RENGLONES + 50), TALLAS);
+  comprobar(
+    "37 · pasa del tope de renglones: se lee hasta el tope y se DICE (recortada)",
+    mucho.nombres.length === TOPE_DE_RENGLONES && mucho.recortada,
+  );
+  comprobar("38 · una lista normal no sale recortada", !leerLista("Ana\nLuis", TALLAS).recortada);
+  const largo = leerLista("x".repeat(TOPE_DE_CARACTERES + 10), TALLAS);
+  comprobar(
+    "39 · un renglón enorme se corta al tope por renglón y sale marcado «largo»",
+    largo.nombres.length === 1 &&
+      largo.nombres[0]!.nombre.length === TOPE_POR_RENGLON &&
+      largo.nombres[0]!.largo &&
+      largo.recortada,
+  );
+  igual(
+    "40 · caracteres de control (NUL, BEL, ESC, DEL, C1) no sobreviven en el nombre",
+    "A\u0000n\u0007a\u001b\u007f\u009f\nLu\u0001is",
+    ["Ana", "Luis"],
+  );
+  igual(
+    "41 · separadores de línea y párrafo Unicode, NEL, salto vertical y de página parten la lista",
+    "Ana Luis Eva\u0085Raúl\u000bSara\u000cPaz",
+    ["Ana", "Luis", "Eva", "Raúl", "Sara", "Paz"],
+  );
+  igual("42 · BOM, guion opcional y marcas direccionales se quitan", "﻿Ana­‏؜\n‮Luis‬", [
+    "Ana",
+    "Luis",
+  ]);
+  const todos = leerLista(
+    Array.from({ length: 0x20 }, (_, i) => String.fromCharCode(i)).join("A") + "\u007fB",
+    TALLAS,
+  ).nombres;
+  comprobar(
+    "43 · barrido U+0000–U+001F y U+007F: ningún nombre conserva uno",
+    // eslint-disable-next-line no-control-regex
+    todos.length > 0 && todos.every((n) => !/[\u0000-\u001f\u007f-\u009f]/.test(n.nombre)),
+  );
+
+  console.log("— TALLA AJENA · se marca, no se borra —");
+  const ajena = (pegado: string) => leerLista(pegado, TALLAS).nombres[0]!;
+  for (const [pegado, talla] of [
+    ["Ana - XXXL", "XXXL"],
+    ["Luis (44)", "44"],
+    ["Eva - talla 3XL", "3XL"],
+    ["Raúl / EG", "EG"],
+    ["2XL - Sara", "2XL"],
+  ] as const) {
+    const n = ajena(pegado);
+    comprobar(
+      `44 · «${pegado}»: marcada ${talla} y el nombre queda como llegó`,
+      n.tallaAjena === talla && n.talla == null && n.nombre.includes(talla),
+      JSON.stringify(n),
+    );
+  }
+  for (const pegado of [
+    "Ana - CH",
+    "Juan M",
+    "Ana G",
+    "María José",
+    "Luis (38)",
+    "O'Brien",
+    "10",
+  ]) {
+    const n = ajena(pegado);
+    comprobar(`45 · «${pegado}» no se marca`, n.tallaAjena == null, JSON.stringify(n));
+  }
+  {
+    const p = planDePegado(filas({ CH: 2 }), leerLista("Ana - XXXL\nLuis", ["CH"]).nombres);
+    comprobar(
+      "46 · el plan lleva la marca a la pieza y la cuenta",
+      p.asignaciones[0]!.tallaAjena === "XXXL" &&
+        p.asignaciones[1]!.tallaAjena == null &&
+        p.conTallaAjena === 1 &&
+        p.filas[0]!.textos[0] === "Ana - XXXL",
+    );
+  }
+  const tsx = readFileSync("src/components/flujo/paso3/TextoCompleto.tsx", "utf8");
+  comprobar(
+    "47 · la pantalla marca la talla ajena, topa el cuadro, espera antes de leer lo largo y acota «sobran»",
+    /trae una talla que no está en el pedido/.test(tsx) &&
+      /maxLength=\{TOPE_DE_CARACTERES\}/.test(tsx) &&
+      /setTimeout\(\(\) => setPegarLeido\(pegar\), ESPERA_DE_LECTURA_MS\)/.test(tsx) &&
+      /\.slice\(0, SOBRAN_A_LA_VISTA\)/.test(tsx) &&
+      /data-testid="pegar-recortada"/.test(tsx),
   );
 }
 

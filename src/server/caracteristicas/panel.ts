@@ -21,11 +21,10 @@ import {
 const SIN_CLAVE = "PANEL_INTERNO_CLAVE no está definida en el servidor: el panel no publica nada.";
 
 async function claveValida(dada: string): Promise<true | string> {
-  const esperada = process.env["PANEL_INTERNO_CLAVE"]?.trim() ?? "";
-  if (!esperada) return SIN_CLAVE;
-  const { timingSafeEqual, createHash } = await import("node:crypto");
-  const h = (s: string) => createHash("sha256").update(s).digest();
-  return timingSafeEqual(h(dada.trim()), h(esperada)) ? true : "Clave incorrecta";
+  /* Un solo contador de fallos para todos los paneles (2026-12-14). */
+  const { claveDelPanel } = await import("@/server/plataforma/clave-del-panel.server");
+  const r = await claveDelPanel(dada);
+  return r.ok ? true : r.sinClave ? SIN_CLAVE : r.error;
 }
 
 const motivo = (e: unknown) => (e instanceof Error ? e.message : String(e));

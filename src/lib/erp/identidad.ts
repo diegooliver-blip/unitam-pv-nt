@@ -120,3 +120,28 @@ export const firmaDeLaSesion = (): string => actual?.firma ?? "";
 
 /** ¿Hay alguien con sesión? (En el bridge, el servidor y la batería, no.) */
 export const haySesion = (): boolean => actual !== null;
+
+/* ── LA SESIÓN RECHAZADA (seguridad, 2026-12-14) ─────────────────────────────
+ * Desde hoy la firma viaja en CADA llamada al ERP (`ruta-al-bridge.ts`, cabecera
+ * `X-Unitam-Sesion`). Si el bridge o la puerta contestan que esa firma ya no
+ * vale (venció, o el bridge cambió de secreto), la sesión local se cierra y la
+ * pantalla vuelve a pedir quién es. Quien sabe cerrarla es `src/lib/sesion.ts`,
+ * que se apunta aquí; este módulo sigue sin conocer React ni `localStorage`.
+ *
+ * SIN BUCLES: sólo cuenta el rechazo de la firma que HOY está puesta. Cerrada
+ * la sesión ya no hay firma, así que las respuestas tardías de otras consultas
+ * en vuelo (con la firma vieja) no vuelven a disparar nada. */
+let alRechazar: (() => void) | null = null;
+
+/** `sesion.ts` se apunta aquí para cerrar la sesión rechazada. */
+export function alRechazarLaSesion(f: (() => void) | null): void {
+  alRechazar = f;
+}
+
+/** El ERP rechazó `firma`. `true` = era la vigente y se cerró la sesión. */
+export function sesionRechazada(firma: string): boolean {
+  if (!firma || !actual || actual.firma !== firma) return false;
+  actual = null;
+  alRechazar?.();
+  return true;
+}

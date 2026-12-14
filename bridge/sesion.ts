@@ -1,5 +1,7 @@
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { userInfo } from "node:os";
 import { dirname } from "node:path";
 import type { Fila } from "./adaptadores";
 import type { ConsultaSql, Consultor, FilaSql } from "./consultar-catalogo";
@@ -341,19 +343,89 @@ export async function spConSucursalReal(consultar: Consultor): Promise<boolean> 
 
 export const DURACION_DE_SESION_MS = 12 * 60 * 60 * 1000;
 
+/** La vigencia de una sesión nueva: 12 h por omisión (la app la da por vencida
+ *  a las 12 h, `src/lib/sesion.ts`); `ERP_SESION_HORAS` (1–12) la acorta sin
+ *  recompilar. Nunca más de 12. */
+export function duracionDeSesionMs(env: Record<string, string | undefined> = process.env): number {
+  const h = Number((env["ERP_SESION_HORAS"] ?? "").trim());
+  return Number.isFinite(h) && h >= 1 && h <= 12
+    ? Math.round(h * 3_600_000)
+    : DURACION_DE_SESION_MS;
+}
+
+/** Por qué puerto nació la sesión: `p` = el puente (internet), `l` = el local. */
+export type OrigenDeSesion = "p" | "l";
+
 const b64 = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 
-export function firmarSesion(usuario: string, secreto: string, ahora = Date.now()): string {
-  const cuerpo = b64(JSON.stringify({ u: clave(usuario), e: ahora + DURACION_DE_SESION_MS }));
+export function firmarSesion(
+  usuario: string,
+  secreto: string,
+  ahora = Date.now(),
+  extra: { origen?: OrigenDeSesion; sucursal?: string } = {},
+): string {
+  const cuerpo = b64(
+    JSON.stringify({
+      u: clave(usuario),
+      e: ahora + duracionDeSesionMs(),
+      ...(extra.origen ? { o: extra.origen } : {}),
+      ...(extra.sucursal ? { s: clave(extra.sucursal).slice(0, 15) } : {}),
+    }),
+  );
   return `${cuerpo}.${b64(createHmac("sha256", secreto).update(cuerpo).digest())}`;
 }
 
-/** El usuario de una sesión firmada y vigente; `null` si no vale. */
-export function usuarioDeSesionFirmada(
+/* ── SESIONES REVOCADAS (auditoría 2026-12-14) ──────────────────────────────
+ * «Cerrar sesión» invalida ESA firma hasta que venza: su huella (SHA-256, no
+ * la firma) queda en memoria y en un archivo junto al secreto, para que un
+ * reinicio no la reviva. Las vencidas se purgan solas. */
+const revocadas = new Map<string, number>();
+let archivoDeRevocadas: string | null = null;
+const huella = (token: string) => createHash("sha256").update(token).digest("hex");
+
+function guardarRevocadas(ahora: number) {
+  for (const [h, e] of revocadas) if (e <= ahora) revocadas.delete(h);
+  if (!archivoDeRevocadas) return;
+  try {
+    mkdirSync(dirname(archivoDeRevocadas), { recursive: true });
+    writeFileSync(archivoDeRevocadas, JSON.stringify([...revocadas]), "utf8");
+  } catch {
+    /* sin disco: la revocación vale lo que dure el proceso */
+  }
+}
+
+/** Carga las revocadas de un arranque anterior. `null` = sólo memoria. */
+export function usarArchivoDeRevocadas(archivo: string | null, ahora = Date.now()): void {
+  archivoDeRevocadas = archivo;
+  revocadas.clear();
+  if (!archivo) return;
+  try {
+    if (!existsSync(archivo)) return;
+    const d = JSON.parse(readFileSync(archivo, "utf8")) as unknown;
+    if (Array.isArray(d))
+      for (const par of d.slice(0, 20_000))
+        if (Array.isArray(par) && typeof par[0] === "string" && typeof par[1] === "number")
+          if (par[1] > ahora) revocadas.set(par[0], par[1]);
+  } catch {
+    /* archivo roto: se empieza sin revocadas */
+  }
+}
+
+export type SesionLeida = {
+  usuario: string;
+  vence: number;
+  origen: OrigenDeSesion | null;
+  /** La sucursal con la que entró (informativa: lo que puede hacer se le
+   *  pregunta al ERP en cada pedido, no a la firma). */
+  sucursal: string | null;
+};
+
+/** La sesión firmada, vigente y NO revocada; `null` si no vale. */
+export function leerSesionFirmada(
   token: unknown,
   secreto: string,
   ahora = Date.now(),
-): string | null {
+): SesionLeida | null {
   if (typeof token !== "string" || token.length > 600) return null;
   const [cuerpo, firma, sobra] = token.split(".");
   if (!cuerpo || !firma || sobra !== undefined) return null;
@@ -364,12 +436,76 @@ export function usuarioDeSesionFirmada(
     const d = JSON.parse(Buffer.from(cuerpo, "base64url").toString("utf8")) as {
       u?: unknown;
       e?: unknown;
+      o?: unknown;
+      s?: unknown;
     };
     if (typeof d.u !== "string" || typeof d.e !== "number" || d.e <= ahora) return null;
-    return d.u;
+    if (revocadas.has(huella(token))) return null;
+    return {
+      usuario: d.u,
+      vence: d.e,
+      origen: d.o === "p" || d.o === "l" ? d.o : null,
+      sucursal: typeof d.s === "string" && d.s ? d.s : null,
+    };
   } catch {
     return null;
   }
+}
+
+/** El usuario de una sesión firmada y vigente; `null` si no vale. */
+export function usuarioDeSesionFirmada(
+  token: unknown,
+  secreto: string,
+  ahora = Date.now(),
+): string | null {
+  return leerSesionFirmada(token, secreto, ahora)?.usuario ?? null;
+}
+
+/** Cierra ESA sesión: deja de valer en este bridge hasta su vencimiento.
+ *  Sólo se revoca una firma auténtica (nadie llena la lista con basura). */
+export function revocarSesion(token: unknown, secreto: string, ahora = Date.now()): boolean {
+  const s = leerSesionFirmada(token, secreto, ahora);
+  if (!s || typeof token !== "string") return false;
+  revocadas.set(huella(token), s.vence);
+  guardarRevocadas(ahora);
+  return true;
+}
+
+/** En Windows el modo 0o600 no hace nada: el archivo heredaba los permisos de
+ *  la carpeta (en %ProgramData%, lectura para «Usuarios»). Se deja sólo a
+ *  SYSTEM, a Administradores y a la cuenta que corre el bridge. Si falla, el
+ *  archivo queda como estaba (nunca ilegible para el propio bridge). */
+export function protegerArchivoSecreto(archivo: string): boolean {
+  if (process.platform !== "win32") return true;
+  try {
+    const concesiones = ["*S-1-5-18:F", "*S-1-5-32-544:F"];
+    const yo = userInfo().username;
+    if (yo && !yo.endsWith("$") && !/^(system|sistema)$/i.test(yo)) {
+      const dominio = (process.env["USERDOMAIN"] ?? "").trim();
+      concesiones.push(`${dominio ? `${dominio}\\` : ""}${yo}:F`);
+    }
+    const r = spawnSync("icacls", [archivo, "/inheritance:r", "/grant:r", ...concesiones], {
+      windowsHide: true,
+      timeout: 10_000,
+      stdio: "ignore",
+    });
+    if (r.status === 0) {
+      readFileSync(archivo, "utf8");
+      return true;
+    }
+  } catch {
+    /* abajo se devuelve la herencia */
+  }
+  try {
+    spawnSync("icacls", [archivo, "/inheritance:e"], {
+      windowsHide: true,
+      timeout: 10_000,
+      stdio: "ignore",
+    });
+  } catch {
+    /* sin icacls */
+  }
+  return false;
 }
 
 /** El secreto de las sesiones: `ERP_SESION_SECRETO` o, si no, uno al azar que
@@ -382,11 +518,15 @@ export function secretoDeSesiones(archivo: string | null, env = process.env): st
     try {
       if (existsSync(archivo)) {
         const guardado = readFileSync(archivo, "utf8").trim();
-        if (guardado.length >= 32) return guardado;
+        if (guardado.length >= 32) {
+          protegerArchivoSecreto(archivo);
+          return guardado;
+        }
       }
       const nuevo = randomBytes(32).toString("hex");
       mkdirSync(dirname(archivo), { recursive: true });
       writeFileSync(archivo, nuevo, { encoding: "utf8", mode: 0o600 });
+      protegerArchivoSecreto(archivo);
       return nuevo;
     } catch {
       /* sin disco: vale lo que dure el proceso */

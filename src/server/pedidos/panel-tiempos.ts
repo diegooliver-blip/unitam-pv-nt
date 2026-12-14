@@ -21,8 +21,10 @@ export type RespuestaPanelTiempos =
 export const listarTiemposDePedidos = createServerFn({ method: "POST" })
   .inputValidator(z.strictObject({ clave: z.string().max(200) }))
   .handler(async ({ data }): Promise<RespuestaPanelTiempos> => {
-    const esperada = process.env["PANEL_INTERNO_CLAVE"]?.trim() ?? "";
-    if (!esperada)
+    /* Un solo contador de fallos para todos los paneles (2026-12-14). */
+    const { claveDelPanel } = await import("@/server/plataforma/clave-del-panel.server");
+    const acceso = await claveDelPanel(data.clave);
+    if (!acceso.ok && acceso.sinClave)
       return {
         ok: true,
         registros: [],
@@ -30,10 +32,7 @@ export const listarTiemposDePedidos = createServerFn({ method: "POST" })
         aviso:
           "PANEL_INTERNO_CLAVE no está definida en el servidor: el panel no entrega registros.",
       };
-    const { timingSafeEqual, createHash } = await import("node:crypto");
-    const h = (s: string) => createHash("sha256").update(s).digest();
-    if (!timingSafeEqual(h(data.clave), h(esperada)))
-      return { ok: false, error: "Clave incorrecta" };
+    if (!acceso.ok) return { ok: false, error: acceso.error };
     const { leerTiempos } = await import("./tiempos");
     try {
       const { registros, fuente } = await leerTiempos();

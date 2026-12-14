@@ -15,6 +15,7 @@ import { instalarRespaldoDeArte } from "../lib/erp/imagen-del-nt";
 import { instalarRecargaPorChunk, recargarSiEsChunk } from "../lib/recarga-por-chunk";
 import { instalarSinFantasmas } from "../lib/sin-fantasmas";
 import { MarcaUnitam } from "../components/MarcaUnitam";
+import { AvisoDePedidoCaducado } from "../components/AvisoDePedidoCaducado";
 
 /* EL HILO SUELTO · el dibujo de la 404 y del error, en el lenguaje de la
  * tela (auditoría 07, A3): una aguja con su hilo que se fue de la puntada.
@@ -219,6 +220,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
+      <AvisoDePedidoCaducado />
     </QueryClientProvider>
   );
 }

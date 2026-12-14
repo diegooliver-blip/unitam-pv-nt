@@ -34,11 +34,17 @@ export async function prioridadDelCliente(
  * con la copia lo que la pantalla ofrecía. Ahora pregunta lo mismo que la pantalla;
  * sólo si el ERP no contesta decide la copia. El bridge vuelve a juzgar al escribir,
  * ya con el subtotal del pedido (`bridge/pedido-pv.ts`, `clasificacion`). */
-export type ConsultaDePrioridadViva = (clave: string) => Promise<number | null>;
+/** `sucursal` = la del PEDIDO (2026-12-14): `fncClasifCli` y las listas se
+ *  juzgan donde queda el pedido, no en la sucursal fija del piloto. */
+export type ConsultaDePrioridadViva = (
+  clave: string,
+  sucursal?: string | null,
+) => Promise<number | null>;
 
 export async function prioridadParaLevantar(
   clave: string | null | undefined,
   consultarVivo: ConsultaDePrioridadViva,
+  sucursal?: string | null,
 ): Promise<{
   prioridad: PrioridadDeCliente;
   distribuidorAutorizado: boolean;
@@ -49,7 +55,7 @@ export async function prioridadParaLevantar(
   if (!c) return { ...copia, origen: "copia" };
   let viva: number | null = null;
   try {
-    viva = await consultarVivo(c);
+    viva = await consultarVivo(c, sucursal);
   } catch {
     viva = null;
   }
@@ -58,15 +64,18 @@ export async function prioridadParaLevantar(
 }
 
 /** El adaptador real: la misma ruta que usa la pantalla. `null` = no contestó. */
-export const consultarPrioridadViva: ConsultaDePrioridadViva = async (clave) => {
-  const [{ llamarApi, sobre, seg, TIMEOUTS_MS }, { listasDelCliente }, { consultaConSucursal }] =
+export const consultarPrioridadViva: ConsultaDePrioridadViva = async (clave, sucursal) => {
+  const [{ llamarApi, sobre, seg, TIMEOUTS_MS }, { listasDelCliente }, { sucursalEnForma }] =
     await Promise.all([
       import("@/server/erp/cliente-api.server"),
       import("@/lib/erp/api-v1/clientes"),
       import("@/lib/erp/sucursal-de-consulta"),
     ]);
+  const suc = sucursalEnForma(sucursal);
+  if (!suc) return null;
   const r = await llamarApi(`/clientes/${seg(clave)}/listas`, {
-    query: consultaConSucursal("listasDelCliente"),
+    /* Sin sucursal del pedido en forma no se supone ninguna: no se pregunta. */
+    query: { sucursal: suc },
     esquema: sobre(listasDelCliente),
     timeoutMs: TIMEOUTS_MS.detalle,
     nullSi404: true,

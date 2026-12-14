@@ -198,8 +198,15 @@ export function listasFueraDelPedido(
   usadas: { prenda: readonly string[]; bordado: readonly string[] },
   prioridad: PrioridadDeCliente,
   distribuidorAutorizado?: boolean | null,
+  /** La sucursal del PEDIDO (2026-12-14): el servidor no tiene sesión propia
+   *  y sin esto juzgaba con la sucursal fija del piloto. */
+  sucursalDelPedido?: string | null,
 ): { elemento: "prenda" | "bordado"; lista: string; motivo: string }[] {
-  const cliente = { prioridad, sucursal: sucursalDeConsulta(), distribuidorAutorizado };
+  const cliente = {
+    prioridad,
+    sucursal: (sucursalDelPedido ?? "").trim().toUpperCase() || sucursalDeConsulta(),
+    distribuidorAutorizado,
+  };
   const prenda = listasFueraDelCliente(usadas.prenda, cliente).map((f) => ({
     elemento: "prenda" as const,
     ...f,

@@ -37,6 +37,12 @@
  */
 
 import { motivoNoSePudoLeer } from "./formato-para-el-erp";
+import {
+  dimensionesPorCabecera,
+  esDemasiadoGrande,
+  mensajeDeImagenEnorme,
+} from "./dimensiones-de-cabecera";
+import { expansionDeUse, type ElementoSvg } from "./svg-seguro";
 import type { PedidoHeic, RespuestaHeic } from "./heic/decodificar-heic-worker";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -303,6 +309,24 @@ async function abrirFuente(
   const formato = detectarFormato(cabeza, { nombre, mime: blob.type });
   const avisos: string[] = [];
 
+  /* EL TAMAÑO SE LEE DE LA CABECERA, ANTES DE DECODIFICAR (2026-12-14 ·
+   * seguridad): un PNG liso de 30 000 × 30 000 pesa KB, pasa el tope de peso y
+   * al decodificarlo pide gigas y tumba la pestaña. El TIFF guarda su
+   * directorio en cualquier parte del archivo, así que se lee entero (igual lo
+   * iba a leer su decodificador); a los demás les basta el principio, y si un
+   * JPEG no lo dice ahí (mucho EXIF por delante) se busca en todo el archivo. */
+  if (formato !== "pdf" && formato !== "svg") {
+    const PRINCIPIO = 1024 * 1024;
+    const leer = async (n: number) => new Uint8Array(await blob.slice(0, n).arrayBuffer());
+    let medida = dimensionesPorCabecera(
+      await leer(formato === "tiff" ? blob.size : Math.min(blob.size, PRINCIPIO)),
+    );
+    if (!medida && formato !== "tiff" && blob.size > PRINCIPIO)
+      medida = dimensionesPorCabecera(await leer(blob.size));
+    if (medida && esDemasiadoGrande(medida))
+      throw new ImagenQueNoEntra(mensajeDeImagenEnorme(medida), formato);
+  }
+
   let fuente: Fuente;
   let soltar: () => void = () => {};
   try {
@@ -487,6 +511,11 @@ async function decodificarTiff(blob: Blob): Promise<HTMLCanvasElement> {
   };
   const ifd = ifds.find((x) => etiqueta(x, "t256") > 0) ?? ifds[0];
   if (!ifd) throw new Error("TIFF sin páginas");
+  /* Segundo candado: la página que se va a decodificar, medida por sus
+   * etiquetas (la puerta ya midió la más grande del archivo por su cabecera). */
+  const declarada = { ancho: etiqueta(ifd, "t256"), alto: etiqueta(ifd, "t257") };
+  if (esDemasiadoGrande(declarada))
+    throw new ImagenQueNoEntra(mensajeDeImagenEnorme(declarada), "tiff");
   UTIF.decodeImage(buf, ifd);
   const rgba = UTIF.toRGBA8(ifd);
   const w = Number(ifd.width);
@@ -557,6 +586,10 @@ async function dibujarPdf(blob: Blob): Promise<{ lienzo: HTMLCanvasElement; pagi
  *  para ejecutar o para traer cosas de fuera. */
 const ELEMENTOS_FUERA = ["script", "foreignObject", "iframe", "object", "embed", "audio", "video"];
 
+/** Tope de figuras de un SVG subido, contando lo que sus `<use>` copian. Un
+ *  logotipo trazado con mucho detalle anda en miles; 200 000 ya no es un logo. */
+export const MAX_FIGURAS_DEL_SVG = 200_000;
+
 /** Quita del SVG todo lo que ejecuta o sale a la red: `<script>`, atributos
  *  `on*`, `href` que no sea interno (`#…`) o una imagen embebida, y `url()`
  *  externas en estilos. Devuelve el documento limpio. */
@@ -568,6 +601,21 @@ export function sanitizarSvg(texto: string): Document {
   for (const n of ELEMENTOS_FUERA) {
     for (const el of Array.from(doc.getElementsByTagName(n))) el.remove();
   }
+  /* La bomba de `<use>` anidados: 2 KB que se expanden a miles de millones de
+   * figuras y dejan la pestaña sin memoria al dibujarlos. Se cuenta la
+   * expansión sin hacerla; si pasa del tope, el archivo no entra. */
+  let expandido = MAX_FIGURAS_DEL_SVG + 1;
+  try {
+    expandido = expansionDeUse(doc.documentElement as unknown as ElementoSvg, MAX_FIGURAS_DEL_SVG);
+  } catch {
+    /* tan anidado que no se pudo ni contar: tampoco entra */
+  }
+  if (expandido > MAX_FIGURAS_DEL_SVG)
+    throw new ImagenQueNoEntra(
+      "El dibujo vectorial (SVG) es demasiado complejo para abrirlo aquí: repite sus figuras " +
+        "demasiadas veces. Pide el logotipo como imagen (PNG o JPG) o un SVG más sencillo.",
+      "svg",
+    );
   const externo = (v: string) => !/^\s*(#|data:image\/(png|jpe?g|gif|webp);)/i.test(v);
   for (const el of Array.from(doc.getElementsByTagName("*"))) {
     for (const a of Array.from(el.attributes)) {

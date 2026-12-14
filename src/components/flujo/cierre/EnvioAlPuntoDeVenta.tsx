@@ -30,7 +30,12 @@ import {
   SONDEO_TABLET_MS,
   textoDelEstado,
 } from "@/lib/erp/pedido-pv/buzon";
-import { leerPorEnviar, marcarEnviado, queHacerAlRetomar } from "@/lib/pedido-levantado";
+import {
+  caducidadDelPendiente,
+  leerPorEnviar,
+  marcarEnviado,
+  queHacerAlRetomar,
+} from "@/lib/pedido-levantado";
 import { useSesion } from "@/lib/sesion";
 import { usePedido } from "@/lib/pedido-erp";
 import { firmaDeLaSesion, sucursalDelEnvio } from "@/lib/erp/identidad";
@@ -207,10 +212,13 @@ export function EnvioAlPuntoDeVenta({
    * dice de quién es. Se vuelve a revisar cuando cambia la sesión. */
   const sesion = useSesion();
   const [deOtraCuenta, setDeOtraCuenta] = useState<string | null>(null);
+  /* El pendiente está por caducar en esta tablet (`pedido-levantado.ts`). */
+  const [porCaducar, setPorCaducar] = useState<string | null>(null);
   useEffect(() => {
     const d = llave ? leerPorEnviar() : null;
     const q = d && d.llave === llave ? queHacerAlRetomar(d) : null;
     setDeOtraCuenta(q?.accion === "esperar-a-su-cuenta" ? q.aviso : null);
+    setPorCaducar(d ? caducidadDelPendiente(d).aviso : null);
   }, [llave, sesion]);
   const [estado, setEstado] = useState<Estado>(() => {
     const g = leerGuardado(llave);
@@ -633,6 +641,15 @@ export function EnvioAlPuntoDeVenta({
           {estado.fase === "fallo" && queHacerConElRechazo(estado.tipo) && (
             <p data-testid="envio-pv-que-hacer" className="mt-2 font-semibold text-foreground">
               {queHacerConElRechazo(estado.tipo)}
+            </p>
+          )}
+          {porCaducar && (
+            <p
+              data-testid="envio-pv-por-caducar"
+              role="alert"
+              className="mt-2 font-semibold text-destructive"
+            >
+              {porCaducar}
             </p>
           )}
           {bloqueo && (

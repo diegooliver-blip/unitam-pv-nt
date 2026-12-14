@@ -31,14 +31,87 @@ import { agenteDeLaSesion, sucursalDelEnvio, usuarioDeLaSesion } from "@/lib/erp
  * Los montos NO se guardan como verdad: el JSON se vuelve a armar del pedido y
  * el bridge los recalcula contra IV00108, como siempre.
  *
- * Cuándo se borra: con «Siguiente cliente» (`reiniciar`). Pendiente de envío
- * no caduca —perderlo es justo el bug—; ya enviado, caduca en ocho horas como
- * el borrador (la tablet es compartida). Su espejo:
+ * Cuándo se borra: con «Siguiente cliente» (`reiniciar`). Ya enviado, caduca en
+ * ocho horas como el borrador (la tablet es compartida).
+ *
+ * CADUCIDAD DURA DEL PENDIENTE (2026-12-14 · seguridad). Antes no caducaba
+ * nunca: la firma del cliente y sus datos se quedaban en una tablet
+ * compartida sin fecha de salida. Ahora dura `HORAS_PENDIENTE` (tres días:
+ * cubre un fin de semana sin conexión). Nunca se va callado: desde
+ * `HORAS_DE_AVISO` antes la pantalla del envío lo dice
+ * (`caducidadDelPendiente`), y al caducar queda una CONSTANCIA sin datos del
+ * cliente (folio, quién y cuándo: `leerCaducado`) que la pantalla enseña hasta
+ * que alguien la da por vista.
+ *
+ * LA FIRMA SALE DEL DISCO EN CUANTO EL ERP CONFIRMA (`marcarEnviado`): el
+ * pedido ya está en el punto de venta con su evidencia; la copia de la tablet
+ * ya no la necesita. Su espejo:
  * `evals/datos/reglas-pedido-levantado-recarga.ts`. */
 
 export const LLAVE_POR_ENVIAR = "unitam:pedido-levantado";
 export const VERSION_POR_ENVIAR = 1;
 const HORAS_YA_ENVIADO = 8;
+/** Lo más que vive un pedido levantado SIN mandar. */
+export const HORAS_PENDIENTE = 72;
+/** Desde cuántas horas antes de caducar se avisa en pantalla. */
+export const HORAS_DE_AVISO = 24;
+export const LLAVE_CADUCADO = "unitam:pedido-levantado:caducado";
+
+/** La constancia de un pendiente que caducó: SIN datos del cliente ni firma. */
+export type PendienteCaducado = {
+  folio: string;
+  de: DeQuienEs | null;
+  /** Cuándo se levantó y cuándo se retiró de la tablet. */
+  en: number;
+  caduco: number;
+};
+
+/** Cuánto le queda a un pendiente y, si ya falta poco, la frase de pantalla. */
+export function caducidadDelPendiente(
+  r: Pick<PedidoPorEnviar, "en" | "envio">,
+  ahora = Date.now(),
+): { horasRestantes: number; aviso: string | null } {
+  if (r.envio.estado !== "pendiente") return { horasRestantes: Infinity, aviso: null };
+  const horasRestantes = Math.max(0, HORAS_PENDIENTE - (ahora - r.en) / 3_600_000);
+  if (horasRestantes > HORAS_DE_AVISO) return { horasRestantes, aviso: null };
+  const falta =
+    horasRestantes < 1
+      ? "menos de una hora"
+      : `${Math.ceil(horasRestantes)} ${Math.ceil(horasRestantes) === 1 ? "hora" : "horas"}`;
+  return {
+    horasRestantes,
+    aviso: `Este pedido lleva ${Math.floor((ahora - r.en) / 3_600_000)} horas sin mandarse al punto de venta. En ${falta} se borra de esta tablet: mándalo ya o avisa a Sistemas.`,
+  };
+}
+
+/** La frase de la constancia, para mostrador. */
+export function avisoDeCaducado(c: PendienteCaducado): string {
+  const quien = c.de?.usuario?.trim()
+    ? ` Lo levantó ${c.de.usuario.trim()}${c.de.sucursal?.trim() ? ` en la sucursal ${c.de.sucursal.trim()}` : ""}.`
+    : "";
+  const dia = new Date(c.en).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" });
+  return `El pedido ${c.folio}, levantado el ${dia}, pasó ${HORAS_PENDIENTE} horas sin mandarse al punto de venta y se borró de esta tablet.${quien} No llegó al punto de venta: hay que volver a capturarlo. Avisa a Sistemas.`;
+}
+
+export function leerCaducado(
+  almacen: Almacen | null = almacenDelNavegador(),
+): PendienteCaducado | null {
+  try {
+    const c = JSON.parse(almacen?.getItem(LLAVE_CADUCADO) ?? "null") as PendienteCaducado | null;
+    return c && typeof c.folio === "string" && typeof c.en === "number" ? c : null;
+  } catch {
+    return null;
+  }
+}
+
+/** La constancia ya se vio: se retira. */
+export function olvidarCaducado(almacen: Almacen | null = almacenDelNavegador()): void {
+  try {
+    almacen?.removeItem(LLAVE_CADUCADO);
+  } catch {
+    /* sin almacenamiento no hay nada que borrar */
+  }
+}
 
 export type EnvioDelLevantado =
   | { estado: "pendiente" }
@@ -240,6 +313,26 @@ export function leerPorEnviar(
     (crudo.envio?.estado === "pendiente" || crudo.envio?.estado === "enviado");
   const vencido =
     valido && crudo.envio.estado === "enviado" && ahora - crudo.en > HORAS_YA_ENVIADO * 3_600_000;
+  const caduco =
+    valido && crudo.envio.estado === "pendiente" && ahora - crudo.en > HORAS_PENDIENTE * 3_600_000;
+  if (caduco) {
+    /* Nunca callado: primero la constancia (sin cliente, sin firma), luego
+     * se borra. Si la constancia no se pudo escribir, el pedido NO se borra. */
+    try {
+      const constancia: PendienteCaducado = {
+        folio: crudo.folio,
+        de: crudo.de ?? null,
+        en: crudo.en,
+        caduco: ahora,
+      };
+      almacen.setItem(LLAVE_CADUCADO, JSON.stringify(constancia));
+      olvidarPorEnviar(almacen);
+      console.warn(`[pedido-levantado] ${crudo.folio} caducó sin mandarse y se retiró.`);
+      return null;
+    } catch {
+      /* sigue en el disco: se retoma como siempre */
+    }
+  }
   if (!valido || vencido) {
     olvidarPorEnviar(almacen);
     return null;
@@ -265,8 +358,27 @@ export function marcarEnviado(
 ): void {
   const r = leerPorEnviar(almacen);
   if (!r || r.llave !== llave) return;
-  /* Se reescribe el mismo pendiente: conserva a su dueño (o que no se sabe). */
-  guardarPorEnviar({ ...conEnvio(r, llave, envio), de: r.de ?? null }, almacen);
+  /* Se reescribe el mismo pendiente: conserva a su dueño (o que no se sabe).
+   * La FIRMA del cliente ya no se guarda: el ERP confirmó el pedido y la
+   * tablet es compartida (2026-12-14). La de la pantalla abierta sigue en
+   * memoria hasta «Siguiente cliente». */
+  const confirmado = conEnvio(r, llave, envio);
+  guardarPorEnviar(
+    { ...confirmado, pedido: { ...confirmado.pedido, firma: null }, de: r.de ?? null },
+    almacen,
+  );
+}
+
+/** Al cerrar o vencer la sesión: lo YA ENVIADO sale de la tablet. Un pendiente
+ *  se queda (perderlo es perder un pedido; tiene su propia caducidad). */
+export function olvidarSiYaSeEnvio(almacen: Almacen | null = almacenDelNavegador()): void {
+  try {
+    const t = almacen?.getItem(LLAVE_POR_ENVIAR);
+    const crudo = t ? (JSON.parse(t) as { envio?: { estado?: string } }) : null;
+    if (crudo?.envio?.estado === "enviado") olvidarPorEnviar(almacen);
+  } catch {
+    /* ilegible: `leerPorEnviar` lo retira al siguiente arranque */
+  }
 }
 
 export function olvidarPorEnviar(almacen: Almacen | null = almacenDelNavegador()): void {

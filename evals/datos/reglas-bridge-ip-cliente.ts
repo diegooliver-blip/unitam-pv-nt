@@ -9,8 +9,9 @@ import { LimiteDePeticiones, topeDeGetPorMinuto } from "../../bridge/resiliencia
 
 /* LA IP DEL LÍMITE DETRÁS DE IIS+ARR (v7, 2026-12-02). Toda tablet llegaba
  * como 127.0.0.1 y compartía un cubo de 240 GET/min → 429 con 2–3 tablets.
- * Desde loopback se cuenta por la primera IP de X-Forwarded-For; desde otra
- * IP la cabecera se ignora (no se le cree a cualquiera). */
+ * Desde loopback se cuenta por la ÚLTIMA IP de X-Forwarded-For —la que agrega
+ * el proxy propio; lo anterior lo escribe quien llama y se falsea (auditoría
+ * 2026-12-14)—; desde otra IP la cabecera se ignora. */
 
 let fallas = 0;
 function comprobar(que: string, ok: boolean, detalle = "") {
@@ -20,8 +21,8 @@ function comprobar(que: string, ok: boolean, detalle = "") {
 
 console.log("\nipDelCliente");
 comprobar(
-  "loopback + XFF → primera IP",
-  ipDelCliente("127.0.0.1", "10.0.0.5, 10.0.0.9") === "10.0.0.5",
+  "loopback + XFF → la ÚLTIMA IP (la del proxy propio), no la que dice quien llama",
+  ipDelCliente("127.0.0.1", "1.2.3.4, 10.0.0.5, 10.0.0.9") === "10.0.0.9",
 );
 comprobar(
   "::1 + XFF con puerto → sin puerto",

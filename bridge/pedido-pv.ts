@@ -1,5 +1,6 @@
 import { aLlavesDelSp, refDelResultado } from "@/lib/erp/pedido-pv/llaves-del-sp";
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
 import { dirname, join } from "node:path";
 import sql from "mssql";
 import { z } from "zod";
@@ -55,6 +56,21 @@ const numPart = z
   .nullable()
   .optional();
 
+/* TOPES DEL CUERPO (auditoría 2026-12-14). Un pedido no trae más de 999 piezas
+ * por renglón (el mismo tope del contrato del servidor de la plataforma) y sus
+ * listas tienen un largo razonable: un cuerpo armado a mano con 100 000 piezas
+ * o miles de renglones se rechaza de forma, antes de tocar el ERP. */
+export const CANTIDAD_MAXIMA = 999;
+export const TOPES_DE_LISTAS = {
+  logotipos: 60,
+  partidas: 500,
+  bordados: 1500,
+  nombres: 3000,
+  digitalizaciones: 60,
+  imagenes: 60,
+  hilos: 15,
+} as const;
+
 const LogotipoZ = z.object({
   ref_logo: txt(10),
   descripcion: txt(60),
@@ -74,6 +90,7 @@ const LogotipoZ = z.object({
     .optional(),
   hilos: z
     .array(z.object({ cve_color: txt(2), num: z.union([z.string(), num]) }).passthrough())
+    .max(TOPES_DE_LISTAS.hilos)
     .optional(),
   /* SP v4 §5 (docs/erp/pedido-pv-contrato-v4.md). */
   observacion: z.string().nullable().optional(),
@@ -97,7 +114,7 @@ const PartidaZ = z
   .object({
     clave: txt(15),
     talla: z.string().trim().max(50),
-    cantidad: z.number().int().positive(),
+    cantidad: z.number().int().positive().max(CANTIDAD_MAXIMA),
     preciou: num,
     iva: num,
     total: num,
@@ -114,7 +131,7 @@ const PartidaZ = z
 
 const PedlogoZ = z.object({
   clave: txt(15),
-  cantidad: z.number().int().positive(),
+  cantidad: z.number().int().positive().max(CANTIDAD_MAXIMA),
   cve_lp: txt(15),
   preciou: num,
   total: num,
@@ -169,7 +186,7 @@ const NombrePartidaZ = z
     kit: numPart,
     clave: txt(15),
     talla: txt(50),
-    cantidad: z.number().int().positive(),
+    cantidad: z.number().int().positive().max(CANTIDAD_MAXIMA),
     mc: z.enum(["S", "N"]),
   })
   .passthrough();
@@ -184,7 +201,7 @@ export const JsonPedidoPvZ = z.object({
     agente: txt(45),
     qgenera: txt(15),
   }),
-  logotipos: z.array(LogotipoZ),
+  logotipos: z.array(LogotipoZ).max(TOPES_DE_LISTAS.logotipos),
   pedidoEnc: z.object({
     mc: txt(1),
     plazo: txt(30),
@@ -204,19 +221,22 @@ export const JsonPedidoPvZ = z.object({
     id_prospecto: z.literal(0).optional(),
     equipo_gen: z.string().max(25).optional(),
   }),
-  PedidoPartidas: z.array(PartidaZ).min(1),
-  Pedlogos: z.array(PedlogoZ),
+  PedidoPartidas: z.array(PartidaZ).min(1).max(TOPES_DE_LISTAS.partidas),
+  Pedlogos: z.array(PedlogoZ).max(TOPES_DE_LISTAS.bordados),
   PedidoObserv: ObservZ.optional(),
-  PedidoNombres: z.array(NombreZ).optional(),
-  PedidoNombresPartidas: z.array(NombrePartidaZ).optional(),
-  PedidoDigit: z.array(DigitZ).optional(),
+  PedidoNombres: z.array(NombreZ).max(TOPES_DE_LISTAS.nombres).optional(),
+  PedidoNombresPartidas: z.array(NombrePartidaZ).max(TOPES_DE_LISTAS.nombres).optional(),
+  PedidoDigit: z.array(DigitZ).max(TOPES_DE_LISTAS.digitalizaciones).optional(),
 });
 export type JsonPedidoPv = z.infer<typeof JsonPedidoPvZ>;
 
 export const CuerpoPedidoPvZ = z.object({
   idempotencia: z.string().trim().min(8).max(100),
   json: JsonPedidoPvZ,
-  imagenes: z.array(z.object({ ref_logo: txt(10), jpg: z.string().min(1) })).default([]),
+  imagenes: z
+    .array(z.object({ ref_logo: txt(10), jpg: z.string().min(1) }))
+    .max(TOPES_DE_LISTAS.imagenes)
+    .default([]),
   /** Cliente nuevo: parámetros de spu_GuardaCliente; la forma fina la valida
    *  `bridge/alta-cliente.ts` (AltaClienteNtZ). */
   clienteNuevo: z.unknown().optional(),
@@ -361,6 +381,36 @@ export function articulosConRecargoPosible(j: JsonPedidoPv): string[] {
     if (a.startsWith("DIGITALIZ")) s.add(a);
   }
   return [...s];
+}
+
+/* TODO LOGOTIPO NUEVO VIAJA CON SU DIGITALIZACIÓN COBRADA (auditoría 2026-12-14).
+ * Regla del ERP: «no se pueden agregar más logos que la cantidad de
+ * digitalizaciones cobrada» (`Unitam.UI/Facturas/UscLogos.cs:130-148`,
+ * conocimiento/negocio/reglas-del-erp.md:137; la digitalización es la partida
+ * de servicio cuyo SKU empieza con DIGIT, conocimiento/negocio/digitalizacion.md
+ * regla 1). El NT la registra como UN renglón DIGITALIZACIO con cantidad = N
+ * logos (Sistemas, 2026-10-23). Un cuerpo armado a mano podía dar de alta un
+ * logotipo sin pagar su digitalización.
+ *
+ * HUECO DECLARADO: que `cve_logotipo` (LG00xx) corresponda al TAMAÑO medido
+ * del logotipo NO se revisa aquí. El escalón cobrado lo decide la plataforma
+ * («el nombre del escalón cobrado manda; la medida sólo cuando no lo hay»,
+ * src/lib/erp/pedido-pv/logotipos.ts) y esa tabla medida→escalón no tiene una
+ * sola cita del ERP con la que el bridge pueda contradecirla sin rechazar
+ * pedidos legítimos. Sí se revisa que la clave exista y cueste lo que dice
+ * IV00108 en la lista del cliente. */
+export function digitalizacionesFaltantes(j: JsonPedidoPv): string[] {
+  const nuevos = j.logotipos.length;
+  if (nuevos === 0) return [];
+  const cobradas = j.PedidoPartidas.reduce(
+    (a, p) => a + (articuloDePartida(p).startsWith("DIGIT") ? p.cantidad : 0),
+    0,
+  );
+  return cobradas >= nuevos
+    ? []
+    : [
+        `El pedido da de alta ${nuevos} logotipo(s) nuevo(s) y cobra ${cobradas} digitalización(es): cada logotipo nuevo lleva la suya.`,
+      ];
 }
 
 export function diferenciasDeMontos(
@@ -931,6 +981,18 @@ export function errorDelSpEsSeguro(e: unknown): boolean {
   return x.name === "RequestError" && x.code === "EREQUEST";
 }
 
+/** Lo que se le dice a la tablet cuando el ERP rechaza: sólo el texto que el
+ *  procedimiento levantó A PROPÓSITO (RAISERROR, número ≥ 50000: «el cliente
+ *  no existe»…). Cualquier otro error del SQL Server (nombres de tablas, de
+ *  columnas, del servidor) se queda en la bitácora local y sale una referencia. */
+export function mensajeDelErp(que: string, e: unknown, saneado: string): string {
+  const n = Number((e as { number?: unknown } | null)?.number);
+  if (errorDelSpEsSeguro(e) && Number.isFinite(n) && n >= 50000) return `${que}: ${saneado}`;
+  const r = randomUUID().slice(0, 8);
+  console.error(`[pedido-pv] ref=${r} ${que}: ${saneado}`);
+  return `${que} (ref ${r}). Avisa a Sistemas con esta referencia.`;
+}
+
 /** Un dudoso sin rastro en `pvpedidos` se libera para reintento sólo pasado
  *  este tiempo desde que empezó su EXEC (el tope de una petición es 60 s). */
 export const ESPERA_PARA_LIBERAR_DUDOSO_MS = 120_000;
@@ -1006,6 +1068,18 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
   /* La sucursal donde quedó cada pedido hecho: de ahí salen sus imágenes si
    * hay que reintentarlas (`reintentarImagenes`). */
   const sucursalDe = new Map<string, string>();
+  /* De quién es cada llave (el usuario que la mandó): sólo esa persona vuelve
+   * a ver su serie y folio o resube sus imágenes (auditoría 2026-12-14). */
+  const duenoDe = new Map<string, string>();
+  /** El detalle de un error nunca sale al cliente (trae URL internas y texto
+   *  del SQL): va a la bitácora local con una referencia para buscarlo. */
+  const detallePublico = (que: string, e: unknown): string => {
+    const r = randomUUID().slice(0, 8);
+    console.error(
+      `[pedido-pv] ref=${r} ${que}: ${sanearMensaje(e instanceof Error ? e.message : String(e), op.sql ?? null)}`,
+    );
+    return `${que} (ref ${r}). Avisa a Sistemas con esta referencia.`;
+  };
 
   /* Lo ya levantado sobrevive a un reinicio del bridge. */
   if (registro && existsSync(registro))
@@ -1032,6 +1106,8 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
         if (e.idempotencia && e.alta?.clave) altasHechas.set(e.idempotencia, e.alta.clave);
         if (e.idempotencia && typeof e.sucursal === "string")
           sucursalDe.set(e.idempotencia, e.sucursal);
+        if (e.idempotencia && typeof e.qgenera === "string" && e.qgenera)
+          duenoDe.set(e.idempotencia, e.qgenera.trim().toUpperCase());
         const inicio = e.enCurso && e.al ? Date.parse(e.al) : NaN;
         if (
           e.idempotencia &&
@@ -1189,6 +1265,21 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
         "Los montos del pedido no cuadran con las listas de precios del ERP; no se mandó nada.",
         dif,
       );
+    /* APAGADA POR OMISIÓN (2026-12-14): sólo con ERP_PEDIDO_EXIGIR_DIGITALIZACION=1. No está
+     * comprobado con un pedido real que el plan de la app mande SIEMPRE la digitalización de
+     * un logotipo nuevo en la forma que esta revisión reconoce; encendida a ciegas rechazaría
+     * pedidos legítimos. Se enciende cuando se haya probado con pedidos reales. */
+    const sinDigit =
+      (process.env["ERP_PEDIDO_EXIGIR_DIGITALIZACION"] ?? "").trim() === "1"
+        ? digitalizacionesFaltantes(j)
+        : [];
+    if (sinDigit.length)
+      return falla(
+        422,
+        "montos",
+        "El pedido trae un logotipo nuevo sin su digitalización cobrada; no se mandó nada.",
+        sinDigit,
+      );
 
     if (op.acceso.posicionesInvalidas) {
       const malas = await op.acceso.posicionesInvalidas(posicionesDelPedido(j));
@@ -1256,7 +1347,7 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
       } catch (e) {
         const msg = sanearMensaje(e instanceof Error ? e.message : String(e), op.sql ?? null);
         anotar({ idempotencia: c.idempotencia, errorAlta: msg });
-        return falla(502, "sql", `El ERP no dio de alta al cliente: ${msg}`);
+        return falla(502, "sql", mensajeDelErp("El ERP no dio de alta al cliente", e, msg));
       }
       if (!a.ok) return falla(a.status, "cliente", a.mensaje, a.detalles);
       if (a.modo === "real") anotar({ idempotencia: c.idempotencia, alta: { clave: a.clave } });
@@ -1287,6 +1378,7 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
         cve_cte: j.general.cve_cte.trim(),
         total: j.pedidoEnc.total,
       };
+      duenoDe.set(c.idempotencia, curso.qgenera);
       const { inicio: _inicio, ...datos } = curso;
       /* Sin poder anotar no hay idempotencia que sobreviva a un reinicio: no se ejecuta. */
       if (!anotar({ idempotencia: c.idempotencia, enCurso: true, ...datos }))
@@ -1305,7 +1397,7 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
         return falla(502, "dudoso", MENSAJE_PEDIDO_DUDOSO);
       }
       anotar({ idempotencia: c.idempotencia, error: msg });
-      return falla(502, "sql", `El ERP no aceptó el pedido: ${msg}`);
+      return falla(502, "sql", mensajeDelErp("El ERP no aceptó el pedido", e, msg));
     }
 
     const cfgImg = op.imagen();
@@ -1338,7 +1430,7 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
           ref_logo: l.ref_logo,
           cve_logo: cve,
           imagen: "error",
-          detalle: e instanceof Error ? e.message : String(e),
+          detalle: detallePublico("No se pudo dejar la imagen del logotipo", e),
         });
       }
     }
@@ -1360,7 +1452,7 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
         recodificados.push({
           ...x,
           imagen: "error",
-          detalle: e instanceof Error ? e.message : String(e),
+          detalle: detallePublico("No se pudo dejar la imagen del logotipo", e),
         });
       }
     }
@@ -1405,9 +1497,7 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
   async function reintentarImagenes(c: CuerpoPedidoPv, ya: Hecho): Promise<SalidaPedidoPv> {
     const suc = sucursalDe.get(c.idempotencia);
     if (!suc) return repetido(ya);
-    if (op.sesiones && !usuarioDeSesionFirmada(c.sesion, op.sesiones.secreto)) return repetido(ya);
     const cfg = op.imagen();
-    const texto = (e: unknown) => (e instanceof Error ? e.message : String(e));
     let cambio = false;
     const logos: LogoEnviado[] = [];
     for (const l of ya.logos) {
@@ -1430,7 +1520,7 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
         });
         cambio = true;
       } catch (e) {
-        logos.push({ ...l, detalle: texto(e) });
+        logos.push({ ...l, detalle: detallePublico("No se pudo dejar la imagen del logotipo", e) });
       }
     }
     const recodificados: NonNullable<Hecho["recodificados"]> = [];
@@ -1445,7 +1535,10 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
         recodificados.push({ ...original, imagen: s.simulado ? "simulada" : "copiada" });
         cambio = true;
       } catch (e) {
-        recodificados.push({ ...x, detalle: texto(e) });
+        recodificados.push({
+          ...x,
+          detalle: detallePublico("No se pudo copiar la imagen del logotipo", e),
+        });
       }
     }
     if (!cambio) return repetido(ya);
@@ -1490,7 +1583,9 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
         segundos: Math.ceil(pasados / 1000) + HOLGURA_DE_BUSQUEDA_S,
       });
     } catch (e) {
-      console.error(`[pedido-pv] ${c.idempotencia}: no se pudo resolver el dudoso (${String(e)})`);
+      console.error(
+        `[pedido-pv] ${c.idempotencia}: no se pudo resolver el dudoso (${sanearMensaje(String(e), op.sql ?? null)})`,
+      );
       return dudoso();
     }
     const conocidos = new Set([...hechos.values()].map((h) => `${h.serie}|${h.folio}`));
@@ -1542,6 +1637,27 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
       const f = validarForma(crudo);
       if (!f.ok) return f.salida;
       const c = f.datos;
+      /* LA SESIÓN PRIMERO, LA IDEMPOTENCIA DESPUÉS (auditoría 2026-12-14).
+       * Antes, con la llave de otro pedido y sin sesión se obtenían serie,
+       * folio y clave del cliente, y se podía resubir la imagen de un
+       * logotipo ajeno. Ahora nada de lo ya hecho se contesta sin una sesión
+       * vigente, y sólo a quien lo levantó. */
+      if (op.sesiones) {
+        const usuario = usuarioDeSesionFirmada(c.sesion, op.sesiones.secreto);
+        if (!usuario)
+          return falla(
+            401,
+            "sesion",
+            "Tu sesión venció o no es válida. Cierra sesión, vuelve a entrar y manda el pedido otra vez: no se duplica.",
+          );
+        const dueno = duenoDe.get(c.idempotencia);
+        if (dueno && dueno !== usuario)
+          return falla(
+            403,
+            "sesion",
+            "Este envío lo levantó otra persona; no se puede consultar ni repetir con tu sesión.",
+          );
+      }
       const enUno = (hacer: () => Promise<SalidaPedidoPv>) => {
         const p = hacer().finally(() => enVuelo.delete(c.idempotencia));
         enVuelo.set(c.idempotencia, p);

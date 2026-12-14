@@ -46,3 +46,21 @@ con la web de la carpeta en el 3197 y su bridge en el 8797 (`ERP_PUENTE_REMOTO=0
 `ERP_ALTA_CLIENTE_REAL=0`). Para que el navegador NO esté en contexto seguro (como `http://172.16.0.17:50797`),
 abrirlo con `--host-resolver-rules="MAP servidor.lan 127.0.0.1"` y entrar por `http://servidor.lan:50897`.
 El simulador no prueba el instalador, las tareas programadas ni HTTP.sys.
+
+## Seguridad (V11, auditoría del 14-dic-2026)
+
+- **`/erp/*` pide la sesión de quien entró.** El sitio manda la cabecera `X-Unitam-Sesion`
+  y el bridge la exige. `INSTALAR` deja `ERP_BRIDGE_LEGADO_SIN_LLAVE=0` cuando el sitio del
+  paquete ya la manda; si el sitio es un V10 viejo lo deja en `1` y lo AVISA (o se fuerza con
+  `-LegadoSinSesion`). En legado cualquiera que alcance el servidor lee clientes y pedidos.
+- **Nunca `sa`.** Con `sa` en `config\bridge.env` la instalación se detiene (`-PermitirSa`
+  la deja pasar, anotado como riesgo). Usuarios sugeridos: `instalar\usuarios-sql-sugeridos.sql`
+  (uno de lectura y otro con EXECUTE del pedido y del alta: `UNITAM_SQL_USER_ESCRITURA` y
+  `UNITAM_SQL_PASSWORD_ESCRITURA`). El instalador no crea usuarios de SQL.
+- **HTTPS.** Sin `-Thumbprint` la instalación sigue (un servidor interno sin certificado no
+  debe quedarse sin instalar) pero avisa en rojo: usuario, contraseña y sesión viajan en
+  claro. `-ExigirHttps` la detiene si falta el certificado.
+- **Cifrado al SQL.** `UNITAM_SQL_ENCRYPT=true` en cuanto el SQL Server hable TLS 1.2;
+  `UNITAM_SQL_TRUST_CERT=true` acepta su certificado autofirmado (cifra, no autentica).
+- **El secreto de las sesiones** (`%ProgramData%\unitam-bridge\sesion.secreto`) queda sólo
+  para SYSTEM y Administradores. Borrarlo cierra todas las sesiones.

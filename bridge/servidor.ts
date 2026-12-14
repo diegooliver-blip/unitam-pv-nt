@@ -5,10 +5,32 @@ import { gzipSync } from "node:zlib";
 import { randomUUID } from "node:crypto";
 import { crearApiV1, PREFIJO_V1, type ApiV1 } from "./api-v1";
 import { extraerLlave, SCOPES, verificarLlave, type RegistroDeLlave } from "./llaves";
-import { FallosDeFlete, LimiteDePeticiones, topeDeGetPorMinuto } from "./resiliencia";
-import { cargarEnvLocal, leerConfig, sanearMensaje, type ConfigBridge } from "./config";
+import {
+  crearSemaforos,
+  ErrorOcupado,
+  FallosDeFlete,
+  FallosDeSesion,
+  LimiteDePeticiones,
+  topeDeGetPorMinuto,
+  type Semaforos,
+} from "./resiliencia";
+import {
+  cargarEnvLocal,
+  leerConfig,
+  registrarSecreto,
+  sanearMensaje,
+  type ConfigBridge,
+} from "./config";
 import { dirname, join } from "node:path";
-import { firmarSesion, secretoDeSesiones, usuarioDeSesionFirmada } from "./sesion";
+import {
+  firmarSesion,
+  leerSesionFirmada,
+  revocarSesion,
+  secretoDeSesiones,
+  usarArchivoDeRevocadas,
+  usuarioDeSesionFirmada,
+} from "./sesion";
+import { enmascararRfc } from "./consultas-clientes";
 import { crearServicio, type Salida, type Servicio } from "./servicio";
 import { EjecutorSimulado } from "./simulado";
 import { EjecutorSql, ErrorDeRed } from "./sql";
@@ -113,8 +135,12 @@ export interface OpcionesServidor {
   /** Fallos de la contraseña del flete; por omisión el del proceso (lo
    *  comparten el puerto local y el del puente). */
   fallosDeFlete?: FallosDeFlete;
-  /** Fallos del inicio de sesión (por quien llama y por usuario). */
-  fallosDeSesion?: FallosDeFlete;
+  /** Fallos del inicio de sesión (por equipo, por usuario y globales). */
+  fallosDeSesion?: FallosDeSesion;
+  /** Topes de concurrencia por tipo de consulta; por omisión los del proceso. */
+  semaforos?: Semaforos;
+  /** Cómo se espera el retardo del inicio de sesión (las pruebas no esperan). */
+  esperar?: (ms: number) => Promise<void>;
   /** Secreto con que se firman las sesiones (`bridge/sesion.ts`). Sin él, el
    *  inicio de sesión no entrega firma (pruebas viejas). */
   secretoDeSesion?: string | null;
@@ -127,15 +153,18 @@ const LOOPBACK: ReadonlySet<string> = new Set(["127.0.0.1", "::1", "::ffff:127.0
 /** La IP con la que se cuenta el límite (y los fallos del flete). Detrás de
  *  IIS+ARR toda tablet llega como 127.0.0.1/::1 y compartían UN cubo de 240
  *  GET/min: con 2–3 tablets el bridge daba 429 («se desconecta»). Desde
- *  loopback, y sólo desde loopback, se cuenta por la PRIMERA IP de
- *  X-Forwarded-For (ARR la pone); de cualquier otra IP la cabecera se ignora. */
+ *  loopback, y sólo desde loopback, se cuenta por la ÚLTIMA IP de
+ *  X-Forwarded-For: es la que AGREGA el proxy propio (ARR) con la dirección
+ *  real de quien se le conectó. Lo de antes de ella lo escribe quien llama
+ *  (auditoría 2026-12-14: con la primera, cada intento de contraseña podía
+ *  decir que venía de otro equipo). De cualquier otra IP la cabecera se ignora. */
 export function ipDelCliente(
   remota: string | undefined,
   xff: string | string[] | undefined,
 ): string {
   const r = remota ?? "?";
   if (!LOOPBACK.has(r) || !xff) return r;
-  const crudo = (Array.isArray(xff) ? xff[0] : xff)?.split(",")[0]?.trim() ?? "";
+  const crudo = (Array.isArray(xff) ? xff[xff.length - 1] : xff)?.split(",").pop()?.trim() ?? "";
   const ipv6 = /^\[([^\]]+)\](?::\d+)?$/.exec(crudo);
   const v4 = /^([\d.]+):\d+$/.exec(crudo);
   const ip = (ipv6?.[1] ?? v4?.[1] ?? crudo).slice(0, 64);
@@ -146,7 +175,56 @@ export function ipDelCliente(
 const FALLOS_DE_FLETE = new FallosDeFlete();
 /* El ERP no bloquea por intentos y sus contraseñas son de 1 a 8 caracteres:
  * el tope lo pone el bridge. 8 fallos por tablet o 20 por usuario en 15 min. */
-const FALLOS_DE_SESION = new FallosDeFlete(8, 20);
+const FALLOS_DE_SESION = new FallosDeSesion();
+const SEMAFOROS = crearSemaforos();
+
+/** La cabecera con la firma de sesión que manda el navegador (la misma firma
+ *  que ya viajaba en el cuerpo del pedido). */
+export const CABECERA_DE_SESION = "x-unitam-sesion";
+
+/* QUÉ SE CONTESTA SIN SESIÓN (auditoría 2026-12-14). Todo lo demás entrega
+ * datos del negocio y exige sesión firmada SIEMPRE por el puerto del puente, y
+ * por el puerto local salvo `ERP_BRIDGE_LEGADO_SIN_LLAVE=1` (sitio V10 viejo). */
+export const GET_PUBLICOS: ReadonlySet<string> = new Set([
+  "/erp/health",
+  "/erp/capacidades",
+  "/erp/salud-escritura",
+  "/erp/sesion/vigente",
+]);
+/** POST que no piden la cabecera: el inicio y el cierre de sesión, y los que
+ *  ya validan la firma que viaja en su cuerpo. */
+export const POST_SIN_CABECERA: ReadonlySet<string> = new Set([
+  "/erp/iniciar-sesion",
+  "/erp/cerrar-sesion",
+  "/erp/pedido-pv",
+  "/erp/pedido-pv/revisar",
+  "/erp/vendedores",
+]);
+/** Consultas largas (historial, hoja, acumulados): semáforo aparte y más chico. */
+const PESADA =
+  /^\/erp\/(cliente\/[^/]+\/(pedidos|prendas|ventas-acumuladas)|pedido\/[^/]+\/[^/]+\/hoja|ventas-[a-z-]+)$/;
+const FORMA_CLAVE_LOGO = /^[A-Za-z0-9-]{2,15}$/;
+const FORMA_SUCURSAL = /^[A-Za-z0-9]{1,15}$/;
+const FORMA_POSICION = /^[A-Za-z0-9]{1,8}$/;
+/** El RFC genérico del SAT no es dato de nadie: público en general y extranjero. */
+const RFC_GENERICOS: ReadonlySet<string> = new Set(["XAXX010101000", "XEXX010101000"]);
+
+/** La LISTA de clientes nunca lleva el RFC completo: `XAX…000`. El completo
+ *  sólo sale en la ficha (una persona a la vez, con sesión). */
+export function listaConRfcEnmascarado(cuerpo: unknown): unknown {
+  const c = cuerpo as { datos?: unknown } | null;
+  if (!c || !Array.isArray(c.datos)) return cuerpo;
+  return {
+    ...c,
+    datos: c.datos.map((x: unknown) => {
+      const f = x as { rfc?: unknown } | null;
+      if (!f || typeof f.rfc !== "string") return x;
+      return RFC_GENERICOS.has(f.rfc.trim().toUpperCase())
+        ? x
+        : { ...f, rfc: enmascararRfc(f.rfc) };
+    }),
+  };
+}
 
 /** El informe de negocio (bridge/consultas-ventas.ts): agregados de años sobre el
  *  SQL que atiende a las sucursales. Siempre con llave `ventas:leer`, aunque
@@ -183,15 +261,17 @@ export function crearServidor(
    * decía «ERP sin conexión» y el precio caía a la copia del 10-sep. Mientras
    * `/erp/*` viva sin llave, la tablet lee la v1 por este alias con una llave
    * interna de SOLO LECTURA (sin imagen del logotipo ni flete). */
-  const apiLegado = op.legadoSinLlave
-    ? (op.apiLegado ??
-      crearApiV1({
-        servicio,
-        simulado: op.simulado ?? false,
-        verificar: () => LLAVE_DEL_ALIAS,
-        bitacora: op.bitacora,
-      }))
-    : null;
+  const apiLegado =
+    op.apiLegado ??
+    crearApiV1({
+      servicio,
+      simulado: op.simulado ?? false,
+      verificar: () => LLAVE_DEL_ALIAS,
+      bitacora: op.bitacora,
+    });
+  const semaforos = op.semaforos ?? SEMAFOROS;
+  const esperar = op.esperar ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const porElPuente = Boolean(op.llaveDelPuente);
   const atender = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     /* EL PUERTO DEL PUENTE REMOTO (2026-10-28, bridge/puente-remoto.ts): lo
      * que llega por el túnel exige la llave compartida en TODO, antes de
@@ -233,7 +313,10 @@ export function crearServidor(
       res.setHeader("Access-Control-Allow-Origin", origen);
       res.setHeader("Vary", "Origin");
       res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-      res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Api-Key");
+      res.setHeader(
+        "Access-Control-Allow-Headers",
+        "Content-Type, Authorization, X-Api-Key, X-Unitam-Sesion",
+      );
       res.setHeader("Access-Control-Expose-Headers", "X-Erp-Aviso, X-Erp-Al, ETag, Retry-After");
       /* Chrome (Private Network Access): una página pública (https://…vercel.app)
        * que pide a 127.0.0.1 manda antes un preflight con este encabezado; sin
@@ -245,47 +328,6 @@ export function crearServidor(
       // Preflight de un origen que no está en la lista: 403, no un 204 vacío.
       res.writeHead(origenPermitido ? 204 : 403).end();
       return;
-    }
-    /* LA IMAGEN DE UN LOGOTIPO DEL NT (2026-10-19, bridge/logotipos-lectura.ts).
-     * Antes del límite por IP: el buscador pide decenas de miniaturas juntas.
-     * Sólo GET, sólo lectura; binario con caché del navegador de un día. */
-    if (req.method === "GET") {
-      const u = new URL(req.url ?? "/", "http://bridge");
-      const clave = claveDeRutaImagen(u.pathname.replace(/\/+$/, ""));
-      if (clave !== null) {
-        const img = await imagenDelLogotipo(clave, u.searchParams.get("sucursal")).catch(
-          () => null,
-        );
-        res.setHeader("X-Content-Type-Options", "nosniff");
-        if (!img) {
-          res.setHeader("Cache-Control", "no-store");
-          res.writeHead(404).end();
-          return;
-        }
-        res.setHeader("Content-Type", img.tipo);
-        res.setHeader("Cache-Control", "public, max-age=86400");
-        res.writeHead(200).end(img.bytes);
-        return;
-      }
-    }
-    /* LA IMAGEN DE UNA POSICIÓN O CINTA DEL NT (2026-11-25, hoja del pedido;
-     * bridge/logotipos-lectura.ts). Sólo GET, sólo lectura. */
-    if (req.method === "GET") {
-      const u = new URL(req.url ?? "/", "http://bridge");
-      const pos = rutaImagenDePosicion(u.pathname.replace(/\/+$/, ""));
-      if (pos !== null) {
-        const img = await imagenDePosicion(pos.tipo, pos.clave).catch(() => null);
-        res.setHeader("X-Content-Type-Options", "nosniff");
-        if (!img) {
-          res.setHeader("Cache-Control", "no-store");
-          res.writeHead(404).end();
-          return;
-        }
-        res.setHeader("Content-Type", img.tipo);
-        res.setHeader("Cache-Control", "public, max-age=86400");
-        res.writeHead(200).end(img.bytes);
-        return;
-      }
     }
     const enviar = (s: Salida, cacheControl = "no-store") => {
       res.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -303,43 +345,145 @@ export function crearServidor(
         res.writeHead(s.status).end(gzipSync(json, { level: 6 }));
       } else res.writeHead(s.status).end(json);
     };
-    /* EL CONTORNO DE UN LOGOTIPO DEL NT (2026-10-23, bridge/logotipos-lectura.ts).
-     * Sólo GET, sólo lectura (SELECT TOP de pvuPuntContornoImgLogo). Lo pide el
-     * estudio para mostrar los puntos reales del original de una recodificación. */
+    const ref = () => randomUUID().slice(0, 8);
+    const rutaLimpia = new URL(req.url ?? "/", "http://bridge").pathname.replace(/\/+$/, "");
+    /* QUIÉN LLAMA. Por el puente todo llega de 127.0.0.1: se cuenta por la IP
+     * que Vercel manda en su cabecera (sólo se le cree porque ya se verificó la
+     * llave del puente). Por el puerto local, `ipDelCliente`. */
+    const delPuente = porElPuente
+      ? String(req.headers[CABECERA_CLIENTE_DEL_PUENTE] ?? "").slice(0, 64)
+      : "";
+    const ip = porElPuente
+      ? `puente:${delPuente || "?"}`
+      : ipDelCliente(req.socket.remoteAddress, req.headers["x-forwarded-for"]);
+    const limitar = (): boolean => {
+      if (limite.permitir(ip)) return true;
+      res.setHeader("Retry-After", "60");
+      enviar({
+        status: 429,
+        cuerpo: { error: "Demasiadas consultas al bridge; espera un minuto" },
+        aviso: null,
+      });
+      return false;
+    };
+    const ocupado = () => {
+      res.setHeader("Retry-After", "2");
+      enviar({
+        status: 503,
+        cuerpo: { error: "El bridge está ocupado; reintenta en unos segundos", codigo: "ocupado" },
+        aviso: null,
+      });
+    };
+    /* LA SESIÓN DE QUIEN LLAMA (cabecera X-Unitam-Sesion). */
+    const cabeceraDeSesion = req.headers[CABECERA_DE_SESION];
+    const firmaDeCabecera = (
+      Array.isArray(cabeceraDeSesion) ? cabeceraDeSesion[0] : cabeceraDeSesion
+    )?.trim();
+    const sesion = secreto && firmaDeCabecera ? leerSesionFirmada(firmaDeCabecera, secreto) : null;
+    const sinSesion = () =>
+      enviar({
+        status: 401,
+        cuerpo: {
+          ok: false,
+          error: {
+            codigo: "sin_sesion",
+            mensaje: "Inicia sesión para consultar el ERP",
+            ref: ref(),
+          },
+        },
+        aviso: null,
+      });
+    /* IMÁGENES Y CONTORNO (públicos: se cargan por <img>). Detrás del límite de
+     * frecuencia, con la FORMA de la clave revisada antes de tocar el SQL o el
+     * servidor de imágenes, y con tope de concurrencia propio. */
     if (req.method === "GET") {
-      const ruta = new URL(req.url ?? "/", "http://bridge").pathname.replace(/\/+$/, "");
-      const clave = claveDeRutaContorno(ruta);
-      if (clave !== null) {
+      const u = new URL(req.url ?? "/", "http://bridge");
+      const claveImg = claveDeRutaImagen(rutaLimpia);
+      const pos = claveImg === null ? rutaImagenDePosicion(rutaLimpia) : null;
+      if (claveImg !== null || pos !== null) {
+        if (!limitar()) return;
+        const suc = u.searchParams.get("sucursal");
+        const formaOk =
+          claveImg !== null
+            ? FORMA_CLAVE_LOGO.test(claveImg.trim()) &&
+              (suc === null || suc === "" || FORMA_SUCURSAL.test(suc.trim()))
+            : FORMA_POSICION.test(pos!.clave.trim());
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        if (!formaOk) {
+          res.setHeader("Cache-Control", "no-store");
+          res.writeHead(404).end();
+          return;
+        }
+        let img: Awaited<ReturnType<typeof imagenDelLogotipo>> = null;
         try {
-          const c = await contornoDelLogotipo(clave);
+          img = await semaforos.imagen.correr(() =>
+            (claveImg !== null
+              ? imagenDelLogotipo(claveImg, suc)
+              : imagenDePosicion(pos!.tipo, pos!.clave)
+            ).catch(() => null),
+          );
+        } catch (e) {
+          if (!(e instanceof ErrorOcupado)) throw e;
+          res.setHeader("Retry-After", "2");
+          res.setHeader("Cache-Control", "no-store");
+          res.writeHead(503).end();
+          return;
+        }
+        if (!img) {
+          res.setHeader("Cache-Control", "no-store");
+          res.writeHead(404).end();
+          return;
+        }
+        res.setHeader("Content-Type", img.tipo);
+        res.setHeader("Cache-Control", "public, max-age=86400");
+        res.writeHead(200).end(img.bytes);
+        return;
+      }
+      /* EL CONTORNO DE UN LOGOTIPO DEL NT (2026-10-23): SELECT TOP de
+       * pvuPuntContornoImgLogo, sólo lectura. */
+      const claveContorno = claveDeRutaContorno(rutaLimpia);
+      if (claveContorno !== null) {
+        if (!limitar()) return;
+        if (!FORMA_CLAVE_LOGO.test(claveContorno.trim())) {
+          enviar({ status: 400, cuerpo: { error: "Clave de logotipo no válida." }, aviso: null });
+          return;
+        }
+        try {
+          const c = await semaforos.imagen.correr(() => contornoDelLogotipo(claveContorno));
           if (!c)
             enviar({ status: 400, cuerpo: { error: "Clave de logotipo no válida." }, aviso: null });
           else enviar({ status: 200, cuerpo: c, aviso: null });
-        } catch {
-          enviar({
-            status: 503,
-            cuerpo: { error: "No se pudo leer el contorno del NT." },
-            aviso: null,
-          });
+        } catch (e) {
+          if (e instanceof ErrorOcupado) ocupado();
+          else
+            enviar({
+              status: 503,
+              cuerpo: { error: "No se pudo leer el contorno del NT." },
+              aviso: null,
+            });
         }
         return;
       }
     }
-    if (apiLegado && req.method === "GET" && /^\/erp\/v1(\/|\?|$)/.test(req.url ?? "")) {
-      req.url = PREFIJO_V1 + (req.url ?? "").slice("/erp/v1".length);
-      const r = await apiLegado.manejar(
-        req,
-        op.llaveDelPuente
-          ? `puente:${String(req.headers[CABECERA_CLIENTE_DEL_PUENTE] ?? "").slice(0, 64)}`
-          : ipDelCliente(req.socket.remoteAddress, req.headers["x-forwarded-for"]),
-      );
-      for (const [k, v] of Object.entries(r.encabezados)) res.setHeader(k, v);
-      if (r.status === 304) {
-        res.writeHead(304).end();
+    /* EL ALIAS `/erp/v1/*` (precios, existencias, catálogo): con sesión
+     * siempre; sin sesión sólo en el puerto local de un bridge en legado. */
+    if (req.method === "GET" && /^\/erp\/v1(\/|\?|$)/.test(req.url ?? "")) {
+      const abierto = Boolean(sesion) || (!porElPuente && Boolean(op.legadoSinLlave));
+      if (!abierto && porElPuente) {
+        if (limitar()) sinSesion();
         return;
       }
-      enviar({ status: r.status, cuerpo: r.cuerpo, aviso: null }, r.encabezados["Cache-Control"]);
-      return;
+      if (abierto) {
+        req.url = PREFIJO_V1 + (req.url ?? "").slice("/erp/v1".length);
+        const r = await apiLegado.manejar(req, ip);
+        for (const [k, v] of Object.entries(r.encabezados)) res.setHeader(k, v);
+        if (r.status === 304) {
+          res.writeHead(304).end();
+          return;
+        }
+        enviar({ status: r.status, cuerpo: r.cuerpo, aviso: null }, r.encabezados["Cache-Control"]);
+        return;
+      }
     }
     /* API v1: su propio límite por llave (detrás del túnel todas las peticiones
      * llegan de 127.0.0.1, así que un límite por IP las ahogaría juntas). */
@@ -386,36 +530,34 @@ export function crearServidor(
       return;
     }
 
-    /* Por el puente todo llega de 127.0.0.1: se cuenta por la IP de la laptop
-     * que Vercel manda (ya se verificó la llave). */
-    const delPuente = op.llaveDelPuente
-      ? String(req.headers[CABECERA_CLIENTE_DEL_PUENTE] ?? "").slice(0, 64)
-      : "";
-    const ip = delPuente
-      ? `puente:${delPuente}`
-      : ipDelCliente(req.socket.remoteAddress, req.headers["x-forwarded-for"]);
-    if (!limite.permitir(ip)) {
-      res.setHeader("Retry-After", "60");
-      enviar({
-        status: 429,
-        cuerpo: { error: "Demasiadas consultas al bridge; espera un minuto" },
-        aviso: null,
-      });
-      return;
-    }
-    /* Los /erp/* viejos también exigen llave (cualquier llave válida; el flete,
-     * además, `flete:autorizar`). Mismo 401 genérico que la v1. */
+    if (!limitar()) return;
+    /* QUIÉN PUEDE PASAR.
+     *  · Puerto del puente (internet): sesión firmada en TODO lo que no es
+     *    público, haya o no legado. La llave del puente sólo dice que la
+     *    petición viene de la plataforma, no quién la hace.
+     *  · Puerto local sin legado: sesión firmada o una llave de la API.
+     *  · Puerto local con ERP_BRIDGE_LEGADO_SIN_LLAVE=1: abierto (sitio V10
+     *    viejo, red interna), temporal. */
+    const esPublica =
+      (req.method === "GET" && GET_PUBLICOS.has(rutaLimpia)) ||
+      (req.method === "POST" && POST_SIN_CABECERA.has(rutaLimpia));
     let llave: RegistroDeLlave | null = null;
-    if (!op.legadoSinLlave) {
+    if (porElPuente) {
+      if (!sesion && !esPublica) {
+        sinSesion();
+        return;
+      }
+    } else if (!op.legadoSinLlave) {
       llave = verificar(extraerLlave(req.headers));
-      if (!llave) {
+      if (!llave && !sesion && !esPublica) {
         enviar({
           status: 401,
           cuerpo: {
+            ok: false,
             error: {
               codigo: "no_autorizado",
-              mensaje: "Llave ausente, inválida o vencida",
-              ref: randomUUID().slice(0, 8),
+              mensaje: "Sesión o llave ausente, inválida o vencida",
+              ref: ref(),
             },
           },
           aviso: null,
@@ -423,6 +565,7 @@ export function crearServidor(
         return;
       }
     }
+    const identificado = Boolean(sesion) || Boolean(llave);
     /* LAS VENTAS (auditoría 2026-11-12): llave propia siempre; por el puente,
      * nunca (Vercel no reenvía la llave de quien llama: siempre 401 ahí). */
     if (RUTAS_DE_VENTAS.has((req.url ?? "").split("?")[0]!.replace(/\/+$/, ""))) {
@@ -487,6 +630,12 @@ export function crearServidor(
         } catch {
           /* null → 400 de forma */
         }
+        /* La firma puede venir en la cabecera (contrato nuevo) o en el cuerpo. */
+        if (firmaDeCabecera && crudo && typeof crudo === "object" && !Array.isArray(crudo)) {
+          const c = crudo as { sesion?: unknown };
+          if (c.sesion === undefined || c.sesion === null || c.sesion === "")
+            c.sesion = firmaDeCabecera;
+        }
         (soloRevisar ? envio.revisar(crudo) : envio.manejar(crudo)).then(
           (s) => {
             console.log(`[bridge] POST ${rutaPv} ${s.status} ${Date.now() - inicioPv} ms`);
@@ -494,12 +643,13 @@ export function crearServidor(
           },
           (e: unknown) => {
             const msg = sanearMensaje(e instanceof Error ? e.message : String(e), cfg.sql);
-            console.error(`[bridge] POST /erp/pedido-pv: ${msg}`);
+            const r = ref();
+            console.error(`[bridge] POST /erp/pedido-pv ref=${r}: ${msg}`);
             enviar({
               status: 502,
               cuerpo: {
                 ok: false,
-                error: { tipo: "sql", mensaje: `No se pudo hablar con el ERP: ${msg}` },
+                error: { tipo: "sql", mensaje: `No se pudo hablar con el ERP (ref ${r}).`, ref: r },
               },
               aviso: null,
             });
@@ -585,7 +735,8 @@ export function crearServidor(
           .trim()
           .slice(0, 32);
         const fallos = op.fallosDeSesion ?? FALLOS_DE_SESION;
-        if (!fallos.permitir(ip, usuario)) {
+        const origenDeIntento = porElPuente ? "puente" : "interno";
+        const demasiados = () => {
           console.warn(`[bridge] POST /erp/iniciar-sesion 429 (demasiados intentos) ${ip}`);
           res.setHeader("Retry-After", "900");
           enviar({
@@ -595,46 +746,102 @@ export function crearServidor(
             },
             aviso: null,
           });
+        };
+        if (!fallos.permitir(ip, usuario, origenDeIntento)) {
+          demasiados();
           return;
         }
-        servicio
-          .iniciarSesion({
-            usuario,
-            contrasena: String(d.contrasena ?? ""),
-            sucursal: String(d.sucursal ?? "").slice(0, 32),
+        /* Retardo creciente con cada fallo, DENTRO del turno del semáforo: una
+         * ráfaga en paralelo no prueba más contraseñas que una fila. */
+        const bloqueado = Symbol("bloqueado");
+        semaforos.sesion
+          .correr(async () => {
+            const espera = fallos.retardoMs(ip, usuario, origenDeIntento);
+            if (espera > 0) await esperar(espera);
+            if (!fallos.permitir(ip, usuario, origenDeIntento)) return bloqueado;
+            const s = await servicio.iniciarSesion({
+              usuario,
+              contrasena: String(d.contrasena ?? ""),
+              sucursal: String(d.sucursal ?? "").slice(0, 32),
+            });
+            const sb = s.cuerpo as { ok?: unknown; motivo?: unknown } | null;
+            if (s.status === 200 && s.aviso !== "simulado" && typeof sb?.ok === "boolean") {
+              /* Sólo la contraseña equivocada cuenta como fallo; con la
+               * contraseña buena (aunque falte elegir sucursal) se limpia. */
+              const acerto = sb.ok || sb.motivo !== "credenciales";
+              fallos.anotar(ip, usuario, origenDeIntento, acerto);
+              /* Para poder decir POR QUÉ alguien no entró: hora, origen y
+               * motivo. Nunca el usuario ni la contraseña. */
+              console.warn(
+                `[bridge] ${new Date().toISOString()} iniciar-sesion desde ${ip}: ${sb.ok ? "entró" : `no entró (${String(sb.motivo)})`}`,
+              );
+            }
+            return s;
           })
           .then(
             (s) => {
-              const sb = s.cuerpo as { ok?: unknown; motivo?: unknown } | null;
-              if (s.status === 200 && s.aviso !== "simulado" && typeof sb?.ok === "boolean") {
-                /* Sólo la contraseña equivocada cuenta como fallo; con la
-                 * contraseña buena (aunque falte elegir sucursal) se limpia. */
-                const acerto = sb.ok || sb.motivo !== "credenciales";
-                fallos.anotar(ip, usuario, acerto);
-                /* Para poder decir POR QUÉ alguien no entró: hora, origen y
-                 * motivo. Nunca el usuario ni la contraseña. */
-                console.warn(
-                  `[bridge] ${new Date().toISOString()} iniciar-sesion desde ${ip}: ${sb.ok ? "entró" : `no entró (${String(sb.motivo)})`}`,
-                );
+              if (s === bloqueado) {
+                demasiados();
+                return;
               }
               /* Al entrar, la sesión sale FIRMADA: es lo que después autoriza
-               * cada pedido (`bridge/pedido-pv.ts`, `autorizar`). */
-              const dentro = s.cuerpo as { ok?: unknown; usuario?: { clave?: string } } | null;
+               * cada consulta y cada pedido (`bridge/pedido-pv.ts`, `autorizar`). */
+              const dentro = s.cuerpo as {
+                ok?: unknown;
+                usuario?: { clave?: string };
+                sucursal?: { clave?: string };
+              } | null;
               if (s.status === 200 && dentro?.ok === true && dentro.usuario?.clave && secreto)
                 enviar({
                   ...s,
-                  cuerpo: { ...dentro, sesion: firmarSesion(dentro.usuario.clave, secreto) },
+                  cuerpo: {
+                    ...dentro,
+                    sesion: firmarSesion(dentro.usuario.clave, secreto, Date.now(), {
+                      origen: porElPuente ? "p" : "l",
+                      ...(dentro.sucursal?.clave ? { sucursal: dentro.sucursal.clave } : {}),
+                    }),
+                  },
                 });
               else enviar(s);
             },
             (e: unknown) => {
+              if (e instanceof ErrorOcupado) {
+                ocupado();
+                return;
+              }
+              const r = ref();
               console.error(
-                `[bridge] iniciar-sesion: ${sanearMensaje(e instanceof Error ? e.message : String(e), cfg.sql)}`,
+                `[bridge] iniciar-sesion ref=${r}: ${sanearMensaje(e instanceof Error ? e.message : String(e), cfg.sql)}`,
               );
-              enviar({ status: 500, cuerpo: { error: "Error interno del bridge" }, aviso: null });
+              enviar({
+                status: 500,
+                cuerpo: { error: "Error interno del bridge", ref: r },
+                aviso: null,
+              });
             },
           );
         console.log("[bridge] POST /erp/iniciar-sesion");
+      });
+      return;
+    }
+    /* CERRAR SESIÓN (2026-12-14): esa firma deja de valer aquí hasta que
+     * venza. Contesta lo mismo valga o no la firma (no sirve de oráculo). */
+    if (req.method === "POST" && rutaLimpia === "/erp/cerrar-sesion") {
+      let cuerpo = "";
+      req.on("data", (c: Buffer) => {
+        if (cuerpo.length < 2048) cuerpo += c.toString("utf8");
+      });
+      req.on("end", () => {
+        let d: { sesion?: unknown } = {};
+        try {
+          d = JSON.parse(cuerpo || "{}");
+        } catch {
+          /* sin cuerpo: vale la cabecera */
+        }
+        const firma = typeof d?.sesion === "string" && d.sesion ? d.sesion : firmaDeCabecera;
+        if (secreto && firma) revocarSesion(firma, secreto);
+        enviar({ status: 200, cuerpo: { ok: true }, aviso: null });
+        console.log("[bridge] POST /erp/cerrar-sesion");
       });
       return;
     }
@@ -652,7 +859,7 @@ export function crearServidor(
         } catch {
           /* cuerpo inválido → 401 abajo */
         }
-        if (!secreto || !usuarioDeSesionFirmada(d.sesion, secreto)) {
+        if (!secreto || !usuarioDeSesionFirmada(d.sesion ?? firmaDeCabecera, secreto)) {
           enviar({ status: 401, cuerpo: { error: "Sesión vencida o inválida" }, aviso: null });
           return;
         }
@@ -683,9 +890,41 @@ export function crearServidor(
     const ruta = url.pathname.replace(/\/+$/, "");
     const fresco = url.searchParams.get("fresco") === "1";
     let salida: Salida;
-    try {
-      if (ruta === "/erp/health") salida = await servicio.salud();
-      else if (ruta === "/erp/salud-escritura") {
+    /* ¿LA SESIÓN SIGUE VIVA? Sin efectos: no toca el ERP ni renueva nada. */
+    if (ruta === "/erp/sesion/vigente") {
+      enviar(
+        sesion
+          ? {
+              status: 200,
+              cuerpo: {
+                ok: true,
+                usuario: sesion.usuario,
+                sucursal: sesion.sucursal,
+                vence: new Date(sesion.vence).toISOString(),
+                venceMs: sesion.vence,
+              },
+              aviso: null,
+            }
+          : { status: 401, cuerpo: { ok: false }, aviso: null },
+      );
+      return;
+    }
+    const atenderGet = async (): Promise<Salida> => {
+      let salida: Salida;
+      if (ruta === "/erp/health") {
+        salida = await servicio.salud();
+        /* La versión del SQL Server (@@VERSION) sólo para quien se identificó:
+         * a un desconocido le dice qué parches le faltan al servidor. */
+        const c = salida.cuerpo as { datos?: { version?: unknown; porSp?: unknown } } | null;
+        if (!identificado && c?.datos && typeof c.datos === "object")
+          salida = { ...salida, cuerpo: { ...c, datos: { ...c.datos, version: null } } };
+      } else if (ruta === "/erp/capacidades") {
+        salida = await servicio.capacidades();
+        const c = salida.cuerpo;
+        /* Lo que este bridge ya entiende (contrato 2026-12-14). */
+        if (salida.status === 200 && c && typeof c === "object")
+          salida = { ...salida, cuerpo: { ...c, sesionEnCabecera: true, cerrarSesion: true } };
+      } else if (ruta === "/erp/salud-escritura") {
         /* Sólo lee (SELECT 1 + HAS_PERMS_BY_NAME) por el MISMO pool del pedido. */
         const t0 = Date.now();
         const r = op.saludEscritura
@@ -697,13 +936,14 @@ export function crearServidor(
         if (r.status === 200) servicio.metricas.exito("salud-escritura", Date.now() - t0);
         else servicio.metricas.fallo("salud-escritura", new ErrorDeRed("salud-escritura"));
         salida = { status: r.status, cuerpo: r.cuerpo, aviso: null };
-      } else if (ruta === "/erp/clientes")
+      } else if (ruta === "/erp/clientes") {
         salida = await servicio.clientes(
           url.searchParams.get("q") ?? "",
           url.searchParams.get("clave") ?? undefined,
           url.searchParams.get("sucursal"),
         );
-      else if (/^\/erp\/cliente\/[^/]+\/pedidos$/.test(ruta))
+        salida = { ...salida, cuerpo: listaConRfcEnmascarado(salida.cuerpo) };
+      } else if (/^\/erp\/cliente\/[^/]+\/pedidos$/.test(ruta))
         salida = await servicio.pedidosDelCliente(
           decodeURIComponent(ruta.slice("/erp/cliente/".length, -"/pedidos".length)),
           Object.fromEntries(url.searchParams),
@@ -741,7 +981,6 @@ export function crearServidor(
           url.searchParams.get("sucursal"),
         );
       else if (ruta === "/erp/sucursales") salida = await servicio.sucursales();
-      else if (ruta === "/erp/capacidades") salida = await servicio.capacidades();
       else if (ruta === "/erp/productos") salida = await servicio.productos(fresco);
       else if (ruta.startsWith("/erp/articulo/"))
         salida = await servicio.articulo(
@@ -781,10 +1020,24 @@ export function crearServidor(
       else if (ruta === "/erp/reglas/mangas")
         salida = await servicio.reglasMangas(url.searchParams.get("sku") ?? "");
       else salida = { status: 404, cuerpo: { error: "Ruta desconocida" }, aviso: null };
+      return salida;
+    };
+    try {
+      /* Salud y capacidades no hacen fila: son las que dicen si hay ERP. */
+      salida =
+        ruta === "/erp/health" || ruta === "/erp/capacidades" || ruta === "/erp/salud-escritura"
+          ? await atenderGet()
+          : await (PESADA.test(ruta) ? semaforos.pesada : semaforos.lectura).correr(atenderGet);
     } catch (e) {
+      if (e instanceof ErrorOcupado) {
+        console.warn(`[bridge] GET ${rutaParaLog(ruta)} 503 (ocupado)`);
+        ocupado();
+        return;
+      }
       const msg = sanearMensaje(e instanceof Error ? e.message : String(e), cfg.sql);
-      console.error(`[bridge] ${ruta}: ${msg}`);
-      salida = { status: 500, cuerpo: { error: "Error interno del bridge" }, aviso: null };
+      const r = ref();
+      console.error(`[bridge] ${rutaParaLog(ruta)} ref=${r}: ${msg}`);
+      salida = { status: 500, cuerpo: { error: "Error interno del bridge", ref: r }, aviso: null };
     }
     // Log sin parámetros de búsqueda (pueden ser nombres de personas).
     console.log(`[bridge] GET ${rutaParaLog(ruta)} ${salida.status} ${Date.now() - inicio} ms`);
@@ -854,10 +1107,43 @@ async function main() {
     (process.env["ERP_BRIDGE_LEGADO_SIN_LLAVE"] ?? "").trim().toLowerCase(),
   );
   if (legadoSinLlave)
-    console.warn("[bridge] AVISO: /erp/* sin llave (ERP_BRIDGE_LEGADO_SIN_LLAVE=1, temporal)");
-  const accesoPv = cfg.simulado || !cfg.sql ? null : new AccesoPedidoPvSql(cfg.sql);
+    console.warn(
+      "[bridge] AVISO DE SEGURIDAD: ERP_BRIDGE_LEGADO_SIN_LLAVE=1 — el puerto LOCAL contesta /erp/* sin sesión (sólo para el sitio V10 viejo, en red interna). Con el sitio nuevo, apágalo. El puerto del puente exige sesión siempre.",
+    );
+  else console.log("[bridge] /erp/* exige sesión firmada (X-Unitam-Sesion) o llave de la API");
+  if (
+    ["1", "true", "si", "sí"].includes(
+      (process.env["ERP_PUENTE_REMOTO"] ?? "").trim().toLowerCase(),
+    ) &&
+    !(process.env["ERP_PUENTE_LLAVE"] ?? "").trim()
+  )
+    console.warn(
+      "[bridge] AVISO: el puente usa la llave del buzón (BUZON_PV_LLAVE). Dale la suya: ERP_PUENTE_LLAVE aquí y en Vercel, la MISMA en los dos lados.",
+    );
+  /* DOS CREDENCIALES (2026-12-14): con UNITAM_SQL_USER_ESCRITURA y su contraseña,
+   * el pedido y el alta de cliente (los únicos EXECUTE) entran con ese usuario y
+   * UNITAM_SQL_USER puede quedar de sólo lectura. Sin ellas, uno solo como siempre. */
+  const usuarioEscritura = (process.env["UNITAM_SQL_USER_ESCRITURA"] ?? "").trim();
+  const claveEscritura = (process.env["UNITAM_SQL_PASSWORD_ESCRITURA"] ?? "").trim();
+  const sqlEscritura =
+    cfg.sql && usuarioEscritura && claveEscritura
+      ? { ...cfg.sql, user: usuarioEscritura, password: claveEscritura }
+      : cfg.sql;
+  if (sqlEscritura && sqlEscritura !== cfg.sql) {
+    registrarSecreto(claveEscritura);
+    registrarSecreto(usuarioEscritura);
+    console.log("[bridge] SQL: lectura y escritura con usuarios distintos");
+  } else if (cfg.sql)
+    console.warn(
+      "[bridge] AVISO: un solo usuario de SQL lee y escribe (UNITAM_SQL_USER_ESCRITURA vacío)",
+    );
+  if (cfg.sql && !cfg.sql.encrypt)
+    console.warn("[bridge] AVISO: la conexión al SQL viaja sin cifrar (UNITAM_SQL_ENCRYPT)");
+  if (cfg.sql && /^sa$/i.test(cfg.sql.user))
+    console.warn("[bridge] AVISO DE SEGURIDAD: el bridge entra al SQL como 'sa'");
+  const accesoPv = cfg.simulado || !sqlEscritura ? null : new AccesoPedidoPvSql(sqlEscritura);
   /* Alta del cliente nuevo (spu_GuardaCliente): ENSAYO salvo ERP_ALTA_CLIENTE_REAL=1. */
-  const accesoAlta = cfg.simulado || !cfg.sql ? null : new AccesoAltaClienteSql(cfg.sql);
+  const accesoAlta = cfg.simulado || !sqlEscritura ? null : new AccesoAltaClienteSql(sqlEscritura);
   const altaReal = esAltaReal();
   const saludEscritura = () =>
     salidaSaludEscritura(
@@ -882,6 +1168,7 @@ async function main() {
   const secretoDeSesion = secretoDeSesiones(
     join(dirname(rutaRegistroPedidosPv()), "sesion.secreto"),
   );
+  usarArchivoDeRevocadas(join(dirname(rutaRegistroPedidosPv()), "sesiones-revocadas.json"));
   const pedidoPv =
     !accesoPv || !cfg.sql
       ? null
@@ -919,7 +1206,8 @@ async function main() {
   arrancarPuenteRemoto((llave) =>
     crearServidor(servicio, cfg, undefined, {
       simulado: cfg.simulado,
-      legadoSinLlave: true,
+      /* Por el puente NUNCA hay legado: todo lo que no es público pide sesión. */
+      legadoSinLlave: false,
       llaveDelPuente: llave,
       saludEscritura,
       secretoDeSesion,

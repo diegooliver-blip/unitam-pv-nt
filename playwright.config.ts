@@ -110,6 +110,9 @@ export default defineConfig({
        * toca. */
       VITE_ERP_BRIDGE_URL: "",
       VITE_ERP_MODO: "",
+      /* La sesión sembrada de `e2e/entrar.ts` («sesion-de-prueba») sólo vale
+       * si el SERVIDOR lo declara; producción nunca lo hace (2026-12-14). */
+      AUTH_MODO: "pruebas",
       IMAGEN_IA_PROVEEDOR: "simulado",
       IMAGEN_IA_SIMULADO_DIR: "e2e/fixtures/reconstruccion",
     },

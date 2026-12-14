@@ -18,6 +18,12 @@
 #   -DetenerSitioPredeterminado  Apaga "Default Web Site" si choca con -Puerto
 #   -SinAjustarTimeoutArr        No sube el timeout global del proxy de ARR (ver LEEME)
 #   -SinFirewall                 No crea reglas de firewall
+#   SEGURIDAD (V11, auditoria 14-dic-2026)
+#   -PermitirSa        Deja que el bridge entre al SQL como 'sa'. Sin esta bandera la
+#                      instalacion SE DETIENE si bridge.env trae 'sa'.
+#   -ExigirHttps       Detiene la instalacion si no se da -Thumbprint (sin ella solo avisa).
+#   -LegadoSinSesion   Deja /erp/* SIN sesion en el puerto local (solo si el sitio que
+#                      queda instalado es un V10 viejo que no manda la sesion).
 #
 # Repetible: correrlo otra vez actualiza; nunca sobrescribe config\servidor.env ni
 # config\bridge.env (solo ajusta en ellos las lineas del puerto). Nunca detiene un
@@ -37,7 +43,10 @@ param(
   [string]$UrlBridge = "",
   [switch]$DetenerSitioPredeterminado,
   [switch]$SinAjustarTimeoutArr,
-  [switch]$SinFirewall
+  [switch]$SinFirewall,
+  [switch]$PermitirSa,
+  [switch]$ExigirHttps,
+  [switch]$LegadoSinSesion
 )
 
 $ErrorActionPreference = "Stop"
@@ -206,7 +215,25 @@ Fijar-VariableEnv (Join-Path $Ruta "config\bridge.env") "ERP_BRIDGE_HOST" "127.0
 # V7: lo que en IIS SIEMPRE debe valer asi (cada valor distinto ya tumbo algo en V4-V6).
 $benv = Join-Path $Ruta "config\bridge.env"
 Fijar-VariableEnv $benv "ERP_PUENTE_REMOTO" "0"            # el tunel Cloudflare no se usa en IIS
-Fijar-VariableEnv $benv "ERP_BRIDGE_LEGADO_SIN_LLAVE" "1"  # sin esto la tablet recibe 401 en /erp/*
+# V11 (auditoria 14-dic-2026): /erp/* YA NO queda abierto. El sitio de este paquete
+# manda la sesion de quien entro (cabecera X-Unitam-Sesion) y el bridge la exige.
+# Solo se deja abierto (legado) si se pide con -LegadoSinSesion, o si el sitio que
+# trae el paquete todavia no manda la cabecera (para no dejar a las tablets en 401).
+$sitioMandaSesion = $false
+try {
+  $sitioMandaSesion = [bool](Get-ChildItem (Join-Path $Ruta "sitio") -Recurse -Include *.js, *.mjs -File -ErrorAction SilentlyContinue |
+    Select-String -Pattern "x-unitam-sesion" -SimpleMatch -List -ErrorAction SilentlyContinue | Select-Object -First 1)
+} catch { $sitioMandaSesion = $false }
+if ($LegadoSinSesion) {
+  Fijar-VariableEnv $benv "ERP_BRIDGE_LEGADO_SIN_LLAVE" "1"
+  Aviso "SEGURIDAD: -LegadoSinSesion -> /erp/* contesta SIN sesion a quien alcance este servidor (clientes, pedidos, precios). Quitalo en cuanto el sitio nuevo este en uso."
+} elseif (-not $sitioMandaSesion) {
+  Fijar-VariableEnv $benv "ERP_BRIDGE_LEGADO_SIN_LLAVE" "1"
+  Aviso "SEGURIDAD: el sitio de este paquete NO manda la sesion al bridge (es anterior a la V11): /erp/* se deja SIN sesion para no dejar las tablets en 401. Instala un paquete V11 completo para cerrarlo."
+} else {
+  Fijar-VariableEnv $benv "ERP_BRIDGE_LEGADO_SIN_LLAVE" "0"
+  Ok "bridge.env: /erp/* exige la sesion de quien entro (ERP_BRIDGE_LEGADO_SIN_LLAVE=0)"
+}
 function ValorEnv($archivo, $nombre) {
   $m = Select-String -Path $archivo -Pattern ("^\s*{0}\s*=(.*)$" -f $nombre) -ErrorAction SilentlyContinue | Select-Object -Last 1
   if ($m) { return $m.Matches[0].Groups[1].Value.Trim() } else { return "" }
@@ -226,7 +253,15 @@ if ($benvPaquete -and (Test-Path $benvPaquete) -and ((Resolve-Path $benvPaquete)
     Ok "bridge.env: usuario del SQL actualizado de '$usuarioViejo' a '$usuarioNuevo' (lo trae el paquete)"
   } elseif ($usuarioNuevo) { Ok "bridge.env: el usuario del SQL ya es '$usuarioViejo'" }
 }
-if ((ValorEnv $benv "UNITAM_SQL_USER") -eq "sa") { Aviso "bridge.env: el bridge entra al SQL como 'sa'. Debe ser el usuario propio de la plataforma: cambialo en config\bridge.env y corre COMPROBAR.cmd -Reiniciar bridge." }
+# V11: con 'sa' NO se instala. Un fallo de la plataforma con 'sa' es un fallo con TODO el
+# SQL Server (todas las bases, xp_cmdshell). Usuario propio: instalar\usuarios-sql-sugeridos.sql
+if ((ValorEnv $benv "UNITAM_SQL_USER") -in @("sa", "SA", "Sa", "sA") -or (ValorEnv $benv "UNITAM_SQL_USER_ESCRITURA") -in @("sa", "SA", "Sa", "sA")) {
+  if (-not $PermitirSa) {
+    throw "bridge.env: el bridge entraria al SQL como 'sa' (administrador de TODO el servidor). La instalacion se detiene. Crea el usuario propio de la plataforma (instalar\usuarios-sql-sugeridos.sql), ponlo en config\bridge.env y vuelve a correr INSTALAR. Si de verdad no hay otra opcion hoy: INSTALAR con -PermitirSa (queda anotado como riesgo)."
+  }
+  Aviso "SEGURIDAD: el bridge entra al SQL como 'sa' porque se pidio con -PermitirSa. Cambialo por el usuario propio (instalar\usuarios-sql-sugeridos.sql) cuanto antes."
+}
+if ((ValorEnv $benv "UNITAM_SQL_ENCRYPT") -notin @("1", "true", "si", "yes")) { Aviso "bridge.env: la conexion al SQL viaja SIN cifrar (UNITAM_SQL_ENCRYPT). Si el SQL Server ya habla TLS 1.2, ponla en true (ver LEEME, Seguridad)." }
 if ((ValorEnv $benv "ERP_BRIDGE_SIMULADO") -notin @("", "0")) { Aviso "bridge.env: ERP_BRIDGE_SIMULADO esta prendido -> el bridge da DATOS DE EJEMPLO, no los del ERP." }
 if ((ValorEnv $benv "ERP_LOGOTIPOS_SIMULAR") -notin @("", "0")) { Aviso "bridge.env: ERP_LOGOTIPOS_SIMULAR no es 0 -> los logotipos NO se dan de alta de verdad." }
 if ((ValorEnv $benv "ERP_ALTA_CLIENTE_REAL") -ne "1") { Aviso "bridge.env: ERP_ALTA_CLIENTE_REAL no es 1 -> los clientes nuevos no se dan de alta en el ERP." }
@@ -252,6 +287,13 @@ $plantilla = $plantilla.Replace("{{PUERTO_WEB}}", "$PuertoWeb").Replace("{{DESTI
 
 # Credenciales: solo SYSTEM y Administradores (por SID: sirve en Windows en espanol).
 & icacls (Join-Path $Ruta "config") /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" | Out-Null
+# V11: el secreto con que el bridge firma las sesiones (sesion.secreto), las sesiones
+# cerradas y la bitacora de pedidos viven en %ProgramData%\unitam-bridge. Heredaban
+# lectura para "Usuarios": cualquier cuenta del servidor podia leer el secreto y
+# firmarse una sesion. Solo SYSTEM (el servicio) y Administradores.
+$datosBridge = Join-Path $env:ProgramData "unitam-bridge"
+New-Item -ItemType Directory -Force $datosBridge | Out-Null
+& icacls $datosBridge /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" /T /C | Out-Null
 & icacls (Join-Path $Ruta "sitio") /grant "*S-1-5-32-568:(OI)(CI)RX" | Out-Null
 Ok "Archivos listos; web.config generado (web $PuertoWeb, /erp/ -> $($inst.UrlBridge))"
 
@@ -329,7 +371,17 @@ if ($Thumbprint) {
   (Get-WebBinding -Name $NombreSitio -Protocol https -Port $PuertoHttps -HostHeader $NombreHost).AddSslCertificate($cert.Thumbprint, "my")
   Ok "HTTPS en el $PuertoHttps con $($cert.Subject)"
 } else {
-  Aviso "Sin HTTPS: la huella de evidencia de la firma y copiar al portapapeles NO funcionan por http (ver LEEME)."
+  if ($ExigirHttps) { throw "Se pidio -ExigirHttps y no se dio -Thumbprint: la instalacion se detiene. Instala el certificado en Equipo local > Personal y pasa su huella con -Thumbprint." }
+  Write-Host ""
+  Write-Host "  ############################################################################" -ForegroundColor Red
+  Write-Host "  #  SIN HTTPS: usuario, contrasena del ERP y sesion viajan EN CLARO por la   #" -ForegroundColor Red
+  Write-Host "  #  red. Cualquiera en la misma red puede leerlos y entrar como esa persona. #" -ForegroundColor Red
+  Write-Host "  #  Ademas la huella de evidencia de la firma y copiar al portapapeles NO    #" -ForegroundColor Red
+  Write-Host "  #  funcionan por http. Remedio: INSTALAR -Thumbprint <huella> (ver LEEME).  #" -ForegroundColor Red
+  Write-Host "  #  Para que la instalacion NO siga sin certificado: -ExigirHttps.           #" -ForegroundColor Red
+  Write-Host "  ############################################################################" -ForegroundColor Red
+  Write-Host ""
+  Aviso "Sin HTTPS: credenciales y sesion en claro por la red (ver LEEME, Seguridad)."
 }
 # V9b (7-dic-2026): arrancar el sitio NUNCA corta la instalacion. `Start-Website` lanza
 # una excepcion COM (0x800710D8, "The object identifier does not represent a valid

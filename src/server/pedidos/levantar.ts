@@ -24,7 +24,13 @@ import { QUE_HACER, SolicitudLevantarPedido, type RespuestaLevantarPedido } from
 type ContextoLeido = {
   requestId?: string;
   usuario?: { id: string } | null;
+  sesion?: import("@/lib/erp/sesion-firmada").SesionValidada | null;
 };
+
+const bloqueado = (motivo: string): RespuestaLevantarPedido => ({
+  ok: false,
+  error: { codigo: "BLOQUEADO", mensaje: QUE_HACER.BLOQUEADO, motivos: [motivo] },
+});
 
 export const levantarPedido = createServerFn({ method: "POST" })
   .inputValidator(validarCon(SolicitudLevantarPedido))
@@ -37,6 +43,7 @@ export const levantarPedido = createServerFn({ method: "POST" })
       adaptador,
       { prioridadParaLevantar, consultarPrioridadViva },
       { listasFueraDelPedido },
+      S,
     ] = await Promise.all([
       import("./repositorio"),
       import("./servicio"),
@@ -45,15 +52,37 @@ export const levantarPedido = createServerFn({ method: "POST" })
       import("./precio-vivo.server"),
       import("@/server/clientes/prioridad-del-cliente.server"),
       import("@/lib/erp/listas-del-cliente"),
+      import("@/lib/erp/sesion-firmada"),
     ]);
     const ctx = (context ?? {}) as ContextoLeido;
+    /* LA CUENTA MANDA (seguridad, 2026-12-14). Sin sesión validada no se
+     * levanta (el middleware ya lo frenó; esto es el cinturón por si alguien
+     * lo desmonta), quien captura es el usuario de la SESIÓN —nunca el del
+     * cuerpo— y la sucursal del pedido tiene que ser de esa cuenta. El
+     * vendedor (`agente`) lo vuelve a juzgar el bridge contra el ERP al
+     * escribir (`autorizar`): aquí no hay con qué. */
+    const sesion = ctx.sesion ?? null;
+    if (!sesion) {
+      const { ErrorDePlataforma } = await import("@/server/plataforma/errores");
+      throw new ErrorDePlataforma("NO_AUTENTICADO");
+    }
+    if (!S.sucursalDelPedidoPermitida(sesion, data.sucursal))
+      return bloqueado(S.MENSAJE_SUCURSAL_AJENA);
+    const cierra = S.respaldoCierra(process.env);
     /* LAS LISTAS DEL CLIENTE (2026-10-14). Sólo las que su prioridad del ERP
      * habilita (`RM00101.CUSTPRIORITY`, copia en `prioridad.server.ts`): el
      * guardado del ERP rechazaría DISTRIBUIDOR o MAYOREO a un cliente de
      * prioridad 0 (`spu_Pedidos_Ins_Upd:432-444`). Se frena antes de levantar.
      * 2026-12-14 · la prioridad es la VIVA del ERP (`fncClasifCli`, la misma que
      * arma el selector de la pantalla); la copia sólo decide si el ERP no contesta. */
-    const p = await prioridadParaLevantar(data.cliente.clave, consultarPrioridadViva);
+    const viva = await prioridadParaLevantar(
+      data.cliente.clave,
+      consultarPrioridadViva,
+      data.sucursal,
+    );
+    /* EL RESPALDO CIERRA (2026-12-14): con la copia —el ERP no contestó— sólo
+     * levantan las listas para todos. Ver `respaldoCierra`. */
+    const p = S.prioridadQueJuzga(viva, cierra);
     const conBordado = data.partidas.filter((x) => x.renglones.some((r) => r.bordados.length > 0));
     const fuera = listasFueraDelPedido(
       {
@@ -62,6 +91,7 @@ export const levantarPedido = createServerFn({ method: "POST" })
       },
       p.prioridad,
       p.distribuidorAutorizado,
+      data.sucursal,
     );
     if (fuera.length > 0) {
       return {
@@ -69,20 +99,27 @@ export const levantarPedido = createServerFn({ method: "POST" })
         error: {
           codigo: "BLOQUEADO",
           mensaje: QUE_HACER.BLOQUEADO,
-          motivos: fuera.map(
-            (f) =>
-              `Lista ${f.lista} en ${f.elemento === "bordado" ? "el bordado" : "la prenda"}: ${f.motivo}. Cambia la lista ${f.elemento === "bordado" ? "del bordado" : "de la prenda"}.`,
+          motivos: [...(p.degradada ? [S.MENSAJE_ERP_SIN_CONFIRMAR_LISTA] : [])].concat(
+            fuera.map(
+              (f) =>
+                `Lista ${f.lista} en ${f.elemento === "bordado" ? "el bordado" : "la prenda"}: ${f.motivo}. Cambia la lista ${f.elemento === "bordado" ? "del bordado" : "de la prenda"}.`,
+            ),
           ),
         },
       };
     }
     const repos = await abrirRepositorios();
     /* EL PRECIO VIVO DEL ERP (IV00108), leído aquí y nunca del navegador.
-     * Si el ERP no contesta, la copia del 2026-09-10 entra DECLARADA. */
+     * Si el ERP no contesta: con camino al ERP en este servidor el pedido se
+     * FRENA (2026-12-14); sin camino (la tablet le habla directo al bridge) la
+     * copia del 2026-09-10 entra DECLARADA y el bridge recalcula al escribir. */
     const precios = await vivo.cargarPreciosVivos(data.partidas, adaptador.consultarPreciosDelErp);
+    /* Con camino al ERP y sin respuesta, no se cobra con la lista del 10-sep. */
+    if (cierra && S.hayPrecioSinConfirmar(precios))
+      return bloqueado(S.MENSAJE_ERP_SIN_CONFIRMAR_PRECIO);
     const r = await levantarCon(data, repos, {
       requestId: ctx.requestId ?? null,
-      usuarioId: ctx.usuario?.id ?? null,
+      usuarioId: sesion.usuario,
       ahora: new Date(),
       precios,
     });

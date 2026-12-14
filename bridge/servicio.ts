@@ -613,8 +613,10 @@ export function crearServicio(op: Opciones) {
       try {
         version = await ejecutor.version();
       } catch (e) {
-        aviso =
-          e instanceof ErrorDeRed ? NO_DISPONIBLE : `${NO_DISPONIBLE}: ${(e as Error).message}`;
+        /* El texto del error del SQL no sale en la salud (es pública). */
+        if (!(e instanceof ErrorDeRed))
+          console.error(`[bridge] salud: ${sanearMensaje((e as Error).message, null)}`);
+        aviso = NO_DISPONIBLE;
       }
       const sql = version !== null;
       const desdeSnapshot = !sql && existsSync(op.dirSnapshot);

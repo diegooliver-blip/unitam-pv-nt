@@ -4,6 +4,7 @@ import { renderErrorPage } from "./lib/error-page";
 import { aplicarCabecerasDeSeguridad } from "./lib/cabeceras-seguridad";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
 import { contextoDePlataforma } from "@/server/plataforma/contexto";
+import { adjuntarSesion } from "@/lib/erp/sesion-en-cabecera";
 import { origenDelSitio } from "@/lib/csrf-detras-de-proxy";
 
 /* CSP, Permissions-Policy e higiene sobre CADA respuesta que sale de la app.
@@ -47,8 +48,10 @@ const csrfMiddleware = createCsrfMiddleware({
  * `contextoDePlataforma` lo VERIFICA en el servidor, asigna el request id,
  * aplica el límite de frecuencia, escribe la línea de log y tipa los errores.
  * El CSRF de arriba frena a navegadores de otros sitios, no a scripts: la
- * autenticación es la de `contextoDePlataforma` (ver AUTH_MODO allí). */
+ * autenticación es la de `contextoDePlataforma` (ver AUTH_MODO allí).
+ * `adjuntarSesion` pone la sesión firmada del bridge en `X-Unitam-Sesion`
+ * (2026-12-14): sin ella sólo contestan las funciones públicas. */
 export const startInstance = createStart(() => ({
-  functionMiddleware: [attachSupabaseAuth, contextoDePlataforma],
+  functionMiddleware: [attachSupabaseAuth, adjuntarSesion, contextoDePlataforma],
   requestMiddleware: [securityHeadersMiddleware, errorMiddleware, csrfMiddleware],
 }));

@@ -39,20 +39,45 @@ async function abrirRedis(): Promise<ClienteRedis> {
   return clienteRedis(cred);
 }
 
-const EntradaDeEncolar = z.object({
-  /* La forma fina la valida el bridge con `CuerpoPedidoPvZ`; aquí sólo la
-   * llave y el tamaño. */
-  cuerpo: z
-    .object({ idempotencia: z.string(), json: z.unknown(), imagenes: z.array(z.unknown()) })
-    .passthrough(),
+/* FORMA ESTRICTA (seguridad, 2026-12-14): las MISMAS llaves de
+ * `CuerpoPedidoPvZ` (bridge/pedido-pv.ts) y ninguna más. Antes era
+ * `passthrough` y sin sesión: cualquiera dejaba 4 MB de lo que fuera, 7 días,
+ * en el Redis compartido. El detalle de `json` y `clienteNuevo` lo sigue
+ * validando el bridge; aquí tienen que ser objetos. */
+export const EntradaDeEncolar = z.strictObject({
+  cuerpo: z.strictObject({
+    idempotencia: z.string().max(100),
+    json: z.record(z.string(), z.unknown()),
+    imagenes: z
+      .array(z.strictObject({ ref_logo: z.string().max(10), jpg: z.string().min(1) }))
+      .max(40)
+      .default([]),
+    clienteNuevo: z.record(z.string(), z.unknown()).optional(),
+    sesion: z.string().max(600).optional(),
+  }),
 });
+
+/** Envíos NUEVOS por cuenta y hora (contador en Redis: vale para todas las
+ *  instancias). Un mostrador levanta unos cuantos por hora. */
+export const MAX_ENVIOS_POR_HORA = 120;
 
 export type RespuestaDeEncolar = { ok: true; id: string; estado: EstadoDelEnvio };
 
 export const encolarPedidoPv = createServerFn({ method: "POST" })
   .middleware([contextoDePlataforma])
   .inputValidator(validarCon(EntradaDeEncolar))
-  .handler(async ({ data }): Promise<RespuestaDeEncolar> => {
+  .handler(async ({ data, context }): Promise<RespuestaDeEncolar> => {
+    /* Sólo con sesión validada, y la sesión que viaja DENTRO del cuerpo (la
+     * que el bridge comprueba al escribir) tiene que ser de la misma persona. */
+    const sesion = context.sesion;
+    if (!sesion) throw new ErrorDePlataforma("NO_AUTENTICADO");
+    const { leerSesionFirmada, FIRMA_DE_PRUEBA } = await import("@/lib/erp/sesion-firmada");
+    const delCuerpo = (data.cuerpo.sesion ?? "").trim();
+    if (delCuerpo && !(sesion.dePrueba && delCuerpo === FIRMA_DE_PRUEBA)) {
+      const l = leerSesionFirmada(delCuerpo, Date.now());
+      if (!l.ok || l.sesion.usuario.toUpperCase() !== sesion.usuario.toUpperCase())
+        throw new ErrorDePlataforma("NO_AUTENTICADO");
+    }
     const id = data.cuerpo.idempotencia;
     if (!idDeEnvioValido(id))
       throw new ErrorDePlataforma("ENTRADA_INVALIDA", "La llave del pedido no es válida.");
@@ -69,6 +94,12 @@ export const encolarPedidoPv = createServerFn({ method: "POST" })
      * la cola uno que lleva >10 min «en cola»/«tomado» (pudo perderse). */
     const ahora = new Date();
     if (!puedeEncolar(previo, ahora.getTime())) return { ok: true, id, estado: previo!.estado };
+    const { sumarCompartido } = await import("@/server/plataforma/sesion-del-bridge.server");
+    if ((await sumarCompartido(`buzon:tope:${sesion.usuario}`, 3600)) > MAX_ENVIOS_POR_HORA)
+      throw new ErrorDePlataforma(
+        "DEMASIADAS_PETICIONES",
+        "Esta cuenta dejó demasiados pedidos en el buzón en la última hora. Espera y vuelve a intentar.",
+      );
     const reg = nuevoRegistro(id, data.cuerpo, ahora);
     /* SET y LPUSH en UNA transacción (MULTI/EXEC): nunca queda un registro
      * «en-cola» sin su id en la cola. */

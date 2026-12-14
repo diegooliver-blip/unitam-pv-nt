@@ -17,6 +17,8 @@
  * la puerta de Vercel (`src/server/erp/puente.ts`) y el navegador
  * (`src/lib/erp/ruta-al-bridge.ts`). Espejo: `evals/datos/reglas-puente-remoto.ts`. */
 
+import { CABECERA_DE_SESION, leerSesionFirmada } from "./sesion-firmada";
+
 export const RUTA_DEL_PUENTE = "/api/puente";
 export const RUTA_REGISTRO_DEL_PUENTE = `${RUTA_DEL_PUENTE}/registro`;
 export const RUTA_SALUD_DEL_PUENTE = `${RUTA_DEL_PUENTE}/salud`;
@@ -75,14 +77,90 @@ export function caminoDelPuentePermitido(metodo: string, camino: string): boolea
   if (/^\/erp\/ventas-/i.test(camino)) return false;
   const m = metodo.toUpperCase();
   if (m === "GET" || m === "HEAD")
-    return !/^\/erp\/(pedido-pv|autorizar-flete|iniciar-sesion|vendedores)\/?$/.test(camino);
+    return !/^\/erp\/(pedido-pv|autorizar-flete|iniciar-sesion|cerrar-sesion|vendedores)\/?$/.test(
+      camino,
+    );
   /* `pedido-pv/revisar` sólo compara (bitácora CIE-02): no llama al SP ni guarda nada. */
   /* `iniciar-sesion` (2026-12-07) también sólo lee y compara. */
+  /* `cerrar-sesion` (2026-12-14) revoca en el bridge la firma que se cierra. */
   if (m === "POST")
-    return /^\/erp\/(autorizar-flete|iniciar-sesion|vendedores|pedido-pv\/revisar)\/?$/.test(
+    return /^\/erp\/(autorizar-flete|iniciar-sesion|cerrar-sesion|vendedores|pedido-pv\/revisar)\/?$/.test(
       camino,
     );
   return false;
+}
+
+/* ── La sesión en cada llamada (seguridad, 2026-12-14) ─────────────────────
+ *
+ * Hasta hoy la puerta no le pedía nada al visitante y ella misma ponía la
+ * llave: `GET /api/puente/erp/clientes?q=mar` sin sesión devolvía 50 clientes
+ * con RFC. Ahora todo camino con datos exige la sesión firmada que el bridge
+ * entregó al iniciar sesión (`bridge/sesion.ts`, `firmarSesion`), en esta
+ * cabecera. La pone UN solo lugar del navegador (`ruta-al-bridge.ts`). */
+
+/** Cabecera con la sesión firmada (navegador → puerta → bridge). */
+export const CABECERA_SESION = CABECERA_DE_SESION.toLowerCase();
+/** Valor de `x-puente` cuando la puerta (o el bridge) rechazan la sesión. */
+export const ESTADO_SIN_SESION = "sin-sesion";
+/** Lo que el bridge nuevo anuncia en `GET /erp/capacidades`. */
+export const CAPACIDAD_SESION_EN_CABECERA = "sesionEnCabecera";
+/** Donde el bridge nuevo dice si una sesión sigue vigente (200 / 401). */
+export const RUTA_SESION_VIGENTE = "/erp/sesion/vigente";
+
+/** ¿Este camino se puede pedir SIN sesión? Sólo lo que hace falta antes de
+ *  entrar (iniciar sesión, capacidades, salud, ping) y las imágenes que carga
+ *  un `<img>` (que no puede mandar cabeceras): logotipo, posición y cinta.
+ *  Todo lo demás —clientes, ficha, historial, pedidos, hoja, catálogo con
+ *  precios y existencias, logotipos, contornos, listas, flete, vendedores— es
+ *  PROTEGIDO. Lo que no se reconoce es protegido. */
+export function caminoPublicoDelPuente(metodo: string, camino: string): boolean {
+  const ruta = (camino.split("?")[0] ?? "").replace(/\/+$/, "");
+  const m = metodo.toUpperCase();
+  if (m === "POST") return ruta === "/erp/iniciar-sesion";
+  if (m !== "GET" && m !== "HEAD") return false;
+  if (ruta === "/erp/capacidades" || ruta === "/erp/health" || ruta === "/erp/ping") return true;
+  return (
+    /^\/erp\/logotipos\/[^/]+\/imagen$/.test(ruta) ||
+    /^\/erp\/(posiciones|cintas)\/[^/]+\/imagen$/.test(ruta)
+  );
+}
+
+/** ¿El cuerpo de `/erp/capacidades` anuncia la sesión en cabecera? */
+export function anunciaSesionEnCabecera(cuerpo: unknown): boolean {
+  if (!cuerpo || typeof cuerpo !== "object") return false;
+  const c = cuerpo as Record<string, unknown>;
+  const d = c["datos"];
+  return (
+    c[CAPACIDAD_SESION_EN_CABECERA] === true ||
+    (!!d &&
+      typeof d === "object" &&
+      (d as Record<string, unknown>)[CAPACIDAD_SESION_EN_CABECERA] === true)
+  );
+}
+
+export type FormaDeSesion = "ok" | "ausente" | "malformada" | "vencida";
+
+/** La FORMA de una sesión firmada, sin el secreto (que sólo tiene el bridge).
+ *  Formato de `firmarSesion` (`bridge/sesion.ts`): `<cuerpo>.<firma>`, los dos
+ *  en base64url; el cuerpo es `{"u":"USUARIO","e":<vence en ms>,…}` y la firma
+ *  un HMAC-SHA256 (32 bytes = 43 caracteres); 600 caracteres como mucho. El
+ *  vencimiento va en claro: una sesión vencida se rechaza aquí mismo. La lee
+ *  `leerSesionFirmada` (`sesion-firmada.ts`), la misma de las funciones de
+ *  servidor: una sola regla.
+ *
+ *  OJO: esto NO prueba que la firma sea auténtica —alguien que conozca el
+ *  formato puede armar una con forma buena—. Quien de verdad la comprueba es
+ *  el bridge. Con un bridge viejo (sin `sesionEnCabecera`) es defensa PARCIAL. */
+export function formaDeSesion(firma: unknown, ahora: number): FormaDeSesion {
+  const r = leerSesionFirmada(typeof firma === "string" ? firma : null, ahora);
+  if (r.ok) return "ok";
+  return r.motivo === "ausente" ? "ausente" : r.motivo === "vencida" ? "vencida" : "malformada";
+}
+
+/** Cuándo vence una sesión con forma buena (ms), o null. */
+export function vencimientoDeSesion(firma: string): number | null {
+  const r = leerSesionFirmada(firma, 0);
+  return r.ok ? r.sesion.vence : null;
 }
 
 /* ── El registro vigente ───────────────────────────────────────────────── */

@@ -72,8 +72,18 @@ import {
   leerLista,
   planDePegado,
   resumenDelPlan,
+  TOPE_DE_CARACTERES,
+  TOPE_DE_RENGLONES,
   type ModoDePegado,
 } from "@/lib/textos/pegar-lista";
+
+/* Pegar lista sin trabar la tablet (2026-12-14 · seguridad): hasta
+ * `LECTURA_INMEDIATA` caracteres se lee en cada tecla (una lista normal); de
+ * ahí en adelante, cuando se deja de escribir. De los que sobran se enseñan
+ * `SOBRAN_A_LA_VISTA` y se cuenta el resto. */
+const LECTURA_INMEDIATA = 4_000;
+const ESPERA_DE_LECTURA_MS = 180;
+const SOBRAN_A_LA_VISTA = 10;
 
 /* EL TEXTO BORDADO COMPLETO · camino «Un texto» de 4.1 (Diego, 2026-10-16).
  *
@@ -296,6 +306,16 @@ export function TextoCompleto({
   const [quitando, setQuitando] = useState<number | null>(null);
   const [pegar, setPegar] = useState<string | null>(null);
   const [modoPegar, setModoPegar] = useState<ModoDePegado>("vacias");
+  /* Lo último que se leyó de una lista LARGA (la corta se lee al instante). */
+  const [pegarLeido, setPegarLeido] = useState<string | null>(null);
+  useEffect(() => {
+    if (pegar == null || pegar.length <= LECTURA_INMEDIATA) {
+      setPegarLeido(null);
+      return;
+    }
+    const espera = setTimeout(() => setPegarLeido(pegar), ESPERA_DE_LECTURA_MS);
+    return () => clearTimeout(espera);
+  }, [pegar]);
   /* Sin lugar elegido no se captura (Diego, 24-nov vuelta 5: «no me pregunta
    * dónde asignar el texto»): la prenda pregunta primero. */
   const [elegido, setElegido] = useState(true);
@@ -451,23 +471,29 @@ export function TextoCompleto({
     (t.nombresPorPieza ?? filasPorPieza()).map((f) => ({ ...f, textos: [...f.textos] }));
   const yaEscritos = (t.nombresPorPieza ?? []).length - sinNombre;
   const modoEfectivo: ModoDePegado = yaEscritos > 0 ? modoPegar : "todas";
-  const plan =
-    pegar == null
-      ? null
-      : planDePegado(
-          filasParaPegar(),
-          leerLista(pegar, Object.keys(piezasPorTalla)).nombres,
-          modoEfectivo,
-        );
+  /* La lectura NO corre en cada tecla sobre un texto grande (2026-12-14 ·
+   * seguridad): una lista corta se lee al instante, como siempre; una larga
+   * espera a que se deje de escribir (`ESPERA_DE_LECTURA_MS`). Al confirmar se
+   * lee SIEMPRE lo que hay en el cuadro, nunca una lectura atrasada. */
+  const paraLeer =
+    pegar == null ? null : pegar.length <= LECTURA_INMEDIATA ? pegar : (pegarLeido ?? "");
+  const leerYPlanear = (texto: string) => {
+    const leida = leerLista(texto, Object.keys(piezasPorTalla));
+    return { leida, plan: planDePegado(filasParaPegar(), leida.nombres, modoEfectivo) };
+  };
+  const lectura = paraLeer == null ? null : leerYPlanear(paraLeer);
+  const plan = lectura?.plan ?? null;
   const repartir = () => {
-    if (!plan || plan.asignaciones.length === 0) return;
-    ponNombres(plan.filas, true);
+    if (pegar == null) return;
+    const alDia = paraLeer === pegar && plan ? plan : leerYPlanear(pegar).plan;
+    if (alDia.asignaciones.length === 0) return;
+    ponNombres(alDia.filas, true);
     setPegar(null);
   };
   const pegarDelPortapapeles = async () => {
     try {
       const copiado = await navigator.clipboard.readText();
-      if (copiado.trim()) setPegar(copiado);
+      if (copiado.trim()) setPegar(copiado.slice(0, TOPE_DE_CARACTERES));
     } catch {
       /* Sin permiso del navegador: se pega a mano en el cuadro. */
     }
@@ -677,7 +703,8 @@ export function TextoCompleto({
         <div className="mt-2" data-testid="pegar-lista-cuadro">
           <textarea
             value={pegar}
-            onChange={(ev) => setPegar(ev.target.value)}
+            onChange={(ev) => setPegar(ev.target.value.slice(0, TOPE_DE_CARACTERES))}
+            maxLength={TOPE_DE_CARACTERES}
             rows={5}
             autoFocus
             data-testid="lista-de-nombres"
@@ -750,6 +777,14 @@ export function TextoCompleto({
                         pasa de {LARGO_MAX_TEXTO} letras: recórtalo
                       </span>
                     )}
+                    {a.tallaAjena != null && (
+                      <span
+                        className="text-warning-foreground"
+                        data-testid={`pegar-talla-ajena-${a.pieza + 1}`}
+                      >
+                        trae una talla que no está en el pedido ({a.tallaAjena}): revisa el nombre
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -762,9 +797,27 @@ export function TextoCompleto({
                 {plan.sobran.length === 1 ? "Sobra" : "Sobran"} y no se{" "}
                 {plan.sobran.length === 1 ? "pone" : "ponen"}:{" "}
                 {plan.sobran
+                  .slice(0, SOBRAN_A_LA_VISTA)
                   .map((x) => `${x.nombre}${x.talla ? ` (talla ${x.talla})` : ""}`)
                   .join(", ")}
+                {plan.sobran.length > SOBRAN_A_LA_VISTA
+                  ? ` y ${plan.sobran.length - SOBRAN_A_LA_VISTA} más`
+                  : ""}
                 . {plan.sobran[0]!.motivo}
+              </p>
+            )}
+            {lectura?.leida.recortada && (
+              <p
+                className="mt-1.5 text-[13px] font-semibold text-destructive"
+                data-testid="pegar-recortada"
+              >
+                La lista es demasiado larga y sólo se leyó el principio (hasta {TOPE_DE_RENGLONES}{" "}
+                textos). Pégala por partes.
+              </p>
+            )}
+            {paraLeer !== pegar && (
+              <p className="mt-1 text-[12px] text-muted-foreground" data-testid="pegar-leyendo">
+                Leyendo la lista…
               </p>
             )}
             {plan.conservados > 0 && (

@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { CABECERA_DE_SESION } from "@/lib/erp/sesion-firmada";
 import { z } from "zod";
 
 import { contextoDePlataforma } from "@/server/plataforma/contexto";
@@ -773,6 +774,28 @@ export const publicarLogo = createServerFn({ method: "POST" })
     }
     const error = validar(data.dataUrl);
     if (error) return { ok: false, error, almacen: paraLaPantalla(await revisarAlmacen()) };
+    /* SÓLO UN QR REGISTRADO Y VIGENTE ACEPTA SUBIDAS (seguridad, 2026-12-14).
+     * Antes cualquier id con forma válida guardaba 4 MB en el almacén
+     * compartido. Lo registra la tablet CON SESIÓN al sondear (`consultarLogo`
+     * o `/api/relevo-logo`), y cada QR tiene tope de subidas. Las e2e
+     * (`AUTH_MODO=pruebas`) abren `/subir/<sesion>` sin tablet: ahí no se exige. */
+    const B = await import("@/server/plataforma/sesion-del-bridge.server");
+    const { qrAceptaPublicacion, MENSAJE_QR_SIN_REGISTRO, modoDeAuth } =
+      await import("@/lib/erp/sesion-firmada");
+    if (modoDeAuth(process.env) !== "pruebas") {
+      const [registrado, publicadas] = await Promise.all([
+        B.qrRegistrado(data.sesion),
+        B.publicacionesDelQr(data.sesion),
+      ]);
+      if (!qrAceptaPublicacion(registrado, publicadas))
+        return {
+          ok: false,
+          error: MENSAJE_QR_SIN_REGISTRO,
+          almacen: paraLaPantalla(await revisarAlmacen()),
+          id,
+        };
+      await B.contarPublicacionDelQr(data.sesion);
+    }
     const guardado = await guardar(data.sesion, {
       id,
       dataUrl: data.dataUrl,
@@ -872,6 +895,7 @@ function consultaRemota(
   base: string,
   sesion: string,
   acuse: readonly string[] | undefined,
+  firma = "",
 ): Promise<ConsultaDelRelevo | null> {
   if (Date.now() < pausaRemotaHasta) return Promise.resolve(null);
   const q = new URLSearchParams({ sesion });
@@ -883,7 +907,12 @@ function consultaRemota(
     const control = new AbortController();
     const reloj = setTimeout(() => control.abort(), TOPE_REMOTO_MS);
     try {
-      const r = await fetch(`${base}${RUTA_RELEVO_LOGO}?${q}`, { signal: control.signal });
+      /* La sesión de la tablet viaja al servidor público: sin ella no
+       * registra el QR ni entrega nada (2026-12-14). */
+      const r = await fetch(`${base}${RUTA_RELEVO_LOGO}?${q}`, {
+        signal: control.signal,
+        headers: firma ? { [CABECERA_DE_SESION]: firma } : {},
+      });
       if (!r.ok) {
         anotarRemoto(false);
         return null;
@@ -911,11 +940,30 @@ function consultaRemota(
 export async function relevoPorApi(request: Request): Promise<Response> {
   const u = new URL(request.url);
   const sesion = u.searchParams.get("sesion") ?? "";
-  if (request.method !== "GET" || !sesionValida(sesion))
-    return new Response(JSON.stringify({ error: "Sesión inválida." }), {
-      status: 400,
-      headers: { "content-type": "application/json" },
+  const json = (status: number, cuerpo: unknown, extra: Record<string, string> = {}) =>
+    new Response(JSON.stringify(cuerpo), {
+      status,
+      headers: { "content-type": "application/json", "cache-control": "no-store", ...extra },
     });
+  if (request.method !== "GET" || !sesionValida(sesion))
+    return json(400, { error: "Sesión inválida." });
+  /* LÍMITE DE FRECUENCIA Y SESIÓN (seguridad, 2026-12-14). Quien llama es otro
+   * servidor (IIS) que sondea por todas sus tablets: 900/min por IP. Y trae
+   * la sesión firmada de la tablet que preguntó; sin ella no hay respuesta. */
+  const { almacenDeLimites, ipDelCliente } = await import("@/server/plataforma/limites");
+  const paso = await almacenDeLimites().consumir(
+    `relevoPorApi|ip:${ipDelCliente(request.headers)}`,
+    { maximo: 900, ventanaMs: 60_000 },
+  );
+  if (!paso.permitido)
+    return json(
+      429,
+      { error: "Demasiadas consultas." },
+      { "retry-after": String(Math.ceil(paso.reintentarEnMs / 1000)) },
+    );
+  const B = await import("@/server/plataforma/sesion-del-bridge.server");
+  if (!(await B.sesionDeLaPeticion(request.headers)).ok) return json(401, { error: "Sin sesión." });
+  await B.registrarQr(sesion);
   const crudo = u.searchParams.get("acuse");
   const acuse = crudo === null ? undefined : crudo.split(",").filter(Boolean).slice(0, 16);
   const r = await consultaLocal(sesion, acuse);
@@ -927,15 +975,22 @@ export async function relevoPorApi(request: Request): Promise<Response> {
 export const consultarLogo = createServerFn({ method: "GET" })
   .middleware([contextoDePlataforma])
   .inputValidator(validarCon(EntradaDeConsultar))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     if (!sesionValida(data.sesion)) {
       throw new ErrorDePlataforma("ENTRADA_INVALIDA", "Sesión inválida.");
     }
+    /* La tablet (con sesión: esta función es protegida) REGISTRA su QR al
+     * sondear: sólo un QR registrado acepta la subida del celular. */
+    if (!context.sesion) throw new ErrorDePlataforma("NO_AUTENTICADO");
+    const B = await import("@/server/plataforma/sesion-del-bridge.server");
+    await B.registrarQr(data.sesion);
     const local = await consultaLocal(data.sesion, data.acuse);
     const base = baseRemota();
     if (local.listo || !base) return local;
     /* Lo que subió el celular a la dirección pública. */
-    const remota = await consultaRemota(base, data.sesion, data.acuse);
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const firma = getRequest().headers.get(CABECERA_DE_SESION) ?? "";
+    const remota = await consultaRemota(base, data.sesion, data.acuse, firma);
     return remota?.listo ? remota : local;
   });
 

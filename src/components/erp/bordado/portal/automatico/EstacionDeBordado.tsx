@@ -21,6 +21,7 @@
  * Todo el movimiento es `transform`, `opacity`, `clip-path` y `stroke-*`
  * (`automatico.css`); con `prefers-reduced-motion` sólo quedan fundidos. */
 
+import { ELEMENTOS_DE_GEOMETRIA, FIGURAS_SVG, sanearSvg } from "@/lib/svg-seguro";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Check, CircleAlert, FastForward, Minus } from "lucide-react";
 import "./automatico.css";
@@ -92,8 +93,7 @@ const ahora = () => (typeof performance !== "undefined" ? performance.now() : Da
  * `stroke-dashoffset` de 1 a 0 la dibuja completa, mida lo que mida. Si el
  * vector es demasiado pesado para animarse figura por figura, se revela con
  * una cortina en vez de trabarse. */
-const FIGURAS = new Set(["path", "polygon", "polyline", "rect", "circle", "ellipse", "line"]);
-const PERMITIDOS = new Set(["svg", "g", "title", ...FIGURAS]);
+const FIGURAS = FIGURAS_SVG;
 const MAX_FIGURAS_ANIMADAS = 700;
 
 function svgDibujable(url: string | undefined): string | null {
@@ -108,21 +108,11 @@ function svgDibujable(url: string | undefined): string | null {
     const svg = doc.documentElement;
     if (svg.nodeName.toLowerCase() !== "svg" || doc.getElementsByTagName("parsererror").length)
       return null;
-    const limpiar = (el: Element) => {
-      for (const a of Array.from(el.attributes))
-        if (/^on/i.test(a.name) || /href/i.test(a.name) || a.name === "style")
-          el.removeAttribute(a.name);
-    };
-    limpiar(svg);
+    /* La lista blanca compartida (`@/lib/svg-seguro`): sólo geometría. */
+    if (!sanearSvg(svg, { elementos: ELEMENTOS_DE_GEOMETRIA })) return null;
     const figuras: Element[] = [];
     for (const el of Array.from(svg.querySelectorAll("*"))) {
-      const nombre = el.nodeName.toLowerCase();
-      if (!PERMITIDOS.has(nombre)) {
-        el.remove();
-        continue;
-      }
-      limpiar(el);
-      if (FIGURAS.has(nombre)) figuras.push(el);
+      if (FIGURAS.has(el.nodeName.toLowerCase())) figuras.push(el);
     }
     if (figuras.length === 0 || figuras.length > MAX_FIGURAS_ANIMADAS) return null;
     figuras.forEach((f, i) => {

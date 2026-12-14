@@ -119,9 +119,17 @@ const tunel: typeof fetch = async (entrada, init) => {
 };
 const P = "https://unitam-pv-nt.vercel.app";
 const op = { env, redis, fetch: tunel };
+/* Desde el 2026-12-14 la puerta exige sesión en lo protegido (su espejo:
+ * `reglas-puerta-del-puente-con-sesion.ts`); aquí va una con forma buena. */
+const SESION = {
+  "x-unitam-sesion": `${Buffer.from(JSON.stringify({ u: "JBARRIOS", e: Date.now() + 3_600_000 })).toString("base64url")}.${Buffer.alloc(32, 1).toString("base64url")}`,
+};
 await (async () => {
   olvidarRegistroDelPuente();
-  let r = await puertaDelPuente(new Request(`${P}/api/puente/erp/clientes?q=abc`), op);
+  let r = await puertaDelPuente(
+    new Request(`${P}/api/puente/erp/clientes?q=abc`, { headers: SESION }),
+    op,
+  );
   ok(
     r?.status === 503 && r.headers.get("x-puente") === "sin-tunel",
     "sin registro = 503 sin-tunel",
@@ -152,7 +160,10 @@ await (async () => {
     op,
   );
   ok(r?.status === 200, "registro con llave y ping bueno = 200");
-  r = await puertaDelPuente(new Request(`${P}/api/puente/erp/clientes?q=abc`), op);
+  r = await puertaDelPuente(
+    new Request(`${P}/api/puente/erp/clientes?q=abc`, { headers: SESION }),
+    op,
+  );
   const ultimo = vistos.at(-1);
   ok(
     r?.status === 200 && ultimo?.url === "https://a-b.trycloudflare.com/erp/clientes?q=abc",

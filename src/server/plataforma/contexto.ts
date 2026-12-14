@@ -1,5 +1,7 @@
 import { createMiddleware } from "@tanstack/react-start";
 
+import { FUNCIONES_PUBLICAS, type ModoDeAuth, type SesionValidada } from "@/lib/erp/sesion-firmada";
+
 import {
   aErrorTipado,
   ESTADO_HTTP,
@@ -35,7 +37,17 @@ import {
  *  AUTH_MODO  ·  PUNTO #1 PARA LA REVISIÓN DE ARQUITECTURA (AWS)
  * ═══════════════════════════════════════════════════════════════════════════
  *
- *  "registrar" (POR OMISIÓN HOY) → una llamada sin sesión válida PASA, con
+ *  ── 2026-12-14 · AUDITORÍA DE SEGURIDAD: LA SESIÓN ES OBLIGATORIA ──────────
+ *  Lo de abajo describe el modo viejo y queda como historia. HOY: toda función
+ *  que no esté en `FUNCIONES_PUBLICAS` (`lib/erp/sesion-firmada.ts`) exige la
+ *  sesión firmada del bridge en `X-Unitam-Sesion` (la pone
+ *  `lib/erp/sesion-en-cabecera.ts`); se valida su forma y vigencia y, si el
+ *  bridge anuncia `sesionEnCabecera`, se le pregunta si sigue viva
+ *  (`sesion-del-bridge.server.ts`). `AUTH_MODO` sin definir = "obligatorio";
+ *  "registrar" ya no existe; "pruebas" acepta la sesión sembrada de las e2e y
+ *  nunca vale en producción de Vercel.
+ *
+ *  "registrar" (HISTORIA) → una llamada sin sesión válida PASA, con
  *      `context.usuario = null`, y se registra como `sin-autenticar`. Existe
  *      solo porque todavía NO HAY PANTALLA DE LOGIN: con "obligatorio" la app
  *      entera dejaría de funcionar. Esto significa que hoy
@@ -65,6 +77,9 @@ export type EstadoDeAuth = "autenticado" | "sin-autenticar" | "token-invalido" |
 
 export type ContextoDePlataforma = {
   requestId: string;
+  /** La sesión firmada del bridge, ya validada. `null` sólo en una función
+   *  pública (`FUNCIONES_PUBLICAS`) llamada sin sesión. */
+  sesion: SesionValidada | null;
   /** `null` cuando no hay sesión válida (solo posible en modo "registrar" o
    *  en una función de `SIN_CUENTA`). */
   usuario: UsuarioVerificado | null;
@@ -76,10 +91,7 @@ export type ContextoDePlataforma = {
 /** Funciones que se llaman desde un aparato SIN cuenta: el celular del
  *  cliente. Por nombre de la función (`serverFnMeta.name`). Cada entrada
  *  necesita su propia defensa, y aquí se dice cuál. */
-export const SIN_CUENTA: ReadonlyMap<string, string> = new Map([
-  ["publicarLogo", "sesión del QR (≥16 caracteres aleatorios, TTL 10 min) + límite por IP"],
-  ["estadoDelRelevo", "solo lectura, no revela datos + límite por IP"],
-]);
+export const SIN_CUENTA: ReadonlyMap<string, string> = new Map(Object.entries(FUNCIONES_PUBLICAS));
 
 const ID_SANO = /^[A-Za-z0-9-]{8,64}$/;
 
@@ -155,7 +167,7 @@ type Linea = {
   resultado: "ok" | "error";
   codigo?: CodigoDeError;
   auth: EstadoDeAuth;
-  modo: "obligatorio" | "registrar";
+  modo: ModoDeAuth;
 };
 
 function registrar(l: Linea): void {
@@ -183,7 +195,7 @@ export const contextoDePlataforma = createMiddleware({ type: "function" }).serve
     setResponseHeader("x-request-id", requestId);
 
     let auth: EstadoDeAuth = "sin-autenticar";
-    let modo: "obligatorio" | "registrar" = "obligatorio";
+    let modo: ModoDeAuth = "obligatorio";
 
     try {
       modo = authModo();
@@ -205,8 +217,16 @@ export const contextoDePlataforma = createMiddleware({ type: "function" }).serve
           auth = "sin-autenticar";
         }
       }
-      if (!usuario && exenta) auth = "exento";
-      if (!usuario && !exenta && modo === "obligatorio") {
+      /* 1b · LA SESIÓN DEL BRIDGE: la que de verdad autoriza (2026-12-14). */
+      const { sesionDeLaPeticion } = await import("./sesion-del-bridge.server");
+      const s = await sesionDeLaPeticion(cabeceras);
+      const sesion: SesionValidada | null = s.ok ? s.sesion : null;
+      if (sesion) {
+        auth = "autenticado";
+        usuario ??= { id: sesion.usuario, rol: null };
+      } else if (exenta) auth = "exento";
+      else {
+        if (s.ok === false && s.motivo !== "ausente") auth = "token-invalido";
         throw new ErrorDePlataforma("NO_AUTENTICADO");
       }
 
@@ -226,7 +246,7 @@ export const contextoDePlataforma = createMiddleware({ type: "function" }).serve
       }
 
       /* 3 · Adelante, con el contexto a la mano del handler. */
-      const contexto: ContextoDePlataforma = { requestId, usuario, actor, auth };
+      const contexto: ContextoDePlataforma = { requestId, sesion, usuario, actor, auth };
       const resultado = await next({ context: contexto });
       registrar({ fn, requestId, ms: Date.now() - t0, resultado: "ok", auth, modo });
       return resultado;

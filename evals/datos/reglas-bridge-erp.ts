@@ -610,7 +610,7 @@ try {
     nf.status === 404 && !JSON.stringify(nf.json).includes("script"),
   );
 
-  const sinLlave = await fetch(`${base}/erp/health`);
+  const sinLlave = await fetch(`${base}/erp/sucursales`);
   comprobar("/erp/* sin llave → 401 (API v1)", sinLlave.status === 401);
   const post = await fetch(`${base}/erp/productos`, {
     method: "POST",
@@ -716,7 +716,15 @@ try {
     return { s, url: `http://127.0.0.1:${(s.address() as AddressInfo).port}` };
   };
   const local = await abrir({ legadoSinLlave: true });
-  const remoto = await abrir({ legadoSinLlave: true, llaveDelPuente: "secreto-del-puente" });
+  /* Por el puente el flete pide sesión firmada (auditoría 2026-12-14). */
+  const SECRETO_V = "secreto-de-sesiones-de-prueba-0123456789";
+  const { firmarSesion: firmarV } = await import("../../bridge/sesion");
+  const sesionV = firmarV("ANA", SECRETO_V);
+  const remoto = await abrir({
+    legadoSinLlave: true,
+    llaveDelPuente: "secreto-del-puente",
+    secretoDeSesion: SECRETO_V,
+  });
   try {
     const st = async (u: string, h: Record<string, string> = {}) =>
       (await fetch(u, { headers: h })).status;
@@ -752,6 +760,7 @@ try {
           headers: {
             "x-puente-llave": "secreto-del-puente",
             "x-puente-cliente": ip,
+            "x-unitam-sesion": sesionV,
             "content-type": "application/json",
           },
           body: JSON.stringify({ sucursal: "PRUEBAS", contrasena: "mala" }),

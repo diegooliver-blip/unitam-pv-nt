@@ -204,8 +204,10 @@ try {
   comprobar("el límite de una llave no frena a otra", otra.status === 200);
 
   // Legado /erp/* exige llave.
-  const leg = await get("/erp/health");
-  const legOk = await get("/erp/health", completa);
+  /* /erp/health es pública desde el 2026-12-14 (sin versión del SQL); la
+   * regla se prueba con una ruta de datos. */
+  const leg = await get("/erp/sucursales");
+  const legOk = await get("/erp/sucursales", completa);
   comprobar("/erp/* sin llave → 401", leg.status === 401 && codigo(leg.json) === "no_autorizado");
   comprobar("/erp/* con llave → 200", legOk.status === 200);
   const pre = await fetch(`${base}/api/v1/salud`, {

@@ -23,13 +23,40 @@ export type NombreLeido = {
   renglon: number;
   /** Pasa del largo que guarda el ERP: se marca, no se recorta. */
   largo: boolean;
+  /** El renglón trae pegada una talla que NO está en el pedido («Ana - XXXL»,
+   *  «Luis (44)»): no se borra nada, se marca para que la revisen; si no, se
+   *  bordaría literal. `null` = no trae ninguna. */
+  tallaAjena: string | null;
 };
 
-export type ListaLeida = { nombres: NombreLeido[] };
+export type ListaLeida = {
+  nombres: NombreLeido[];
+  /** Lo pegado pasaba de los topes (`TOPE_DE_CARACTERES`, `TOPE_DE_RENGLONES`)
+   *  y sólo se leyó hasta ahí. Se dice en pantalla; nunca se calla. */
+  recortada: boolean;
+};
+
+/* TOPES DE LECTURA (2026-12-14 · seguridad). Lo pegado es texto libre de un
+ * chat: sin tope, un renglón de 128 000 guiones dejaba la tablet 50 s sin
+ * responder. Ninguno recorta un pedido real: el más grande del mostrador no
+ * llega a mil piezas ni un nombre a 300 letras. */
+export const TOPE_DE_CARACTERES = 200_000;
+export const TOPE_DE_RENGLONES = 2_000;
+export const TOPE_POR_RENGLON = 300;
 
 /* Marcas invisibles que WhatsApp mete al copiar (dirección del texto, ancho
  * cero) y espacios raros. */
-const INVISIBLES = /[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g;
+const INVISIBLES =
+  /[\u00AD\u061C\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF\uFFF9-\uFFFB]/g;
+/* Caracteres de control (NUL, BEL, ESC, DEL, C1…): no son letras, no se
+ * bordan y no deben viajar al ERP. El tabulador se vuelve espacio (ESPACIOS)
+ * y los saltos de renglón parten la lista (SALTO), así que aquí no entran. */
+// eslint-disable-next-line no-control-regex
+const DE_CONTROL = /[\u0000-\u0008\u000E-\u001F\u007F-\u009F]/g;
+/* Saltos de renglón: los de siempre, más salto vertical, de página, NEL y los
+ * separadores de línea y de párrafo de Unicode (los mete Word y algún chat). */
+// eslint-disable-next-line no-control-regex
+const SALTO = /\r\n|[\r\n\u000B\u000C\u0085\u2028\u2029]/;
 const ESPACIOS = /[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000\t]/g;
 
 /* «[12/12/26 10:31] Ana:», «[12/12/26, 10:31:05 a. m.] Ana López:» y la
@@ -48,21 +75,59 @@ const NUMERO_CON_SIGNO = /^\d{1,3}\s*[-–—:]\s*(?=\S)/;
 const SEPARADOR = "[-–—:,;|/]";
 
 const limpio = (s: string) =>
-  s.replace(INVISIBLES, "").replace(ESPACIOS, " ").replace(/\s+/g, " ").trim();
+  s
+    .replace(INVISIBLES, "")
+    .replace(DE_CONTROL, "")
+    .replace(ESPACIOS, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/* Recorte de extremos SIN expresiones regulares: un «uno o más… hasta el final» vuelve a empezar en
+ * cada posición y sobre «a-----…-----b» es cuadrático (50 s con 128 000
+ * guiones). Dos índices que caminan hacia adentro son lineales siempre. */
+const ENVOLTURA = new Set([..."*_~`\"'“”«»"]);
+const COLGANTE = new Set([...",;:|/–—-"]);
+const esEspacio = (c: string) => c === " " || c.trim() === "";
+function recortar(s: string, fuera: (c: string) => boolean): string {
+  let a = 0;
+  let b = s.length;
+  while (a < b && fuera(s[a]!)) a++;
+  while (b > a && fuera(s[b - 1]!)) b--;
+  return a === 0 && b === s.length ? s : s.slice(a, b);
+}
 
 /** Quita el formato de chat que envuelve el nombre: *negritas*, _cursivas_,
  *  ~tachado~, comillas y la puntuación que queda colgando. */
 function sinAdornos(s: string): string {
-  let t = s;
-  for (let i = 0; i < 3; i++)
-    t = t
-      .replace(/^[*_~`"'“”«»]+/, "")
-      .replace(/[*_~`"'“”«»]+$/, "")
-      .trim();
-  return t
-    .replace(/[\s,;:|/–—-]+$/, "")
-    .replace(/^[\s,;:|/–—-]+/, "")
-    .trim();
+  const t = recortar(s, (c) => ENVOLTURA.has(c) || esEspacio(c));
+  return recortar(t, (c) => COLGANTE.has(c) || esEspacio(c));
+}
+
+/* TALLA AJENA. Sólo las tallas del pedido se leen como talla (no se adivina
+ * ninguna). Pero si el renglón termina o empieza con algo que TIENE forma de
+ * talla y va con signo («- XXXL», «(44)», «talla 3XL»), el nombre se quedaría
+ * con eso pegado y se bordaría literal: se marca. Con signo siempre: «Juan M»
+ * o «Ana G» pueden ser una inicial y no se marcan. */
+const FORMA_DE_TALLA =
+  "(?:\\d{0,1}X{0,4}(?:CH|S|M|G|L|EG)|X{1,4}|EEG|UNI(?:TALLA)?|\\d{1,2}(?:\\.5)?(?:\\s?[A-Z]{1,2})?)";
+const AJENA_AL_FINAL = new RegExp(
+  `(?:[-–—:,;|/]\\s?(?:talla\\s?|t\\.\\s?)?(${FORMA_DE_TALLA})|\\(\\s?(?:talla\\s?|t\\.\\s?)?(${FORMA_DE_TALLA})\\s?\\)|\\stalla\\s(${FORMA_DE_TALLA}))$`,
+  "i",
+);
+const AJENA_AL_INICIO = new RegExp(
+  `^(?:talla\\s?|t\\.\\s?)?(${FORMA_DE_TALLA})\\s?[-–—:|/]\\s?(?=\\S)`,
+  "i",
+);
+const SOLO_TALLA = new RegExp(`^(?:talla\\s?|t\\.\\s?)?(${FORMA_DE_TALLA})$`, "i");
+/** La talla ajena que trae pegada un nombre YA leído (sin talla del pedido). */
+function tallaAjenaDe(nombre: string): string | null {
+  /* Sólo la cola y la cabeza: nada que recorrer en un nombre largo. */
+  const cola = nombre.slice(-24);
+  const fin = AJENA_AL_FINAL.exec(cola);
+  if (fin) return (fin[1] ?? fin[2] ?? fin[3] ?? "").toUpperCase() || null;
+  const ini = AJENA_AL_INICIO.exec(nombre.slice(0, 24));
+  if (ini) return (ini[1] ?? "").toUpperCase() || null;
+  return null;
 }
 
 const paraComparar = (s: string) =>
@@ -106,7 +171,9 @@ export function leerLista(pegado: string, tallas: readonly string[] = []): Lista
     : null;
   const tallaDe = (s: string | undefined) => (s ? (deTalla.get(paraComparar(s)) ?? null) : null);
 
-  let renglones = pegado.split(/\r\n|\r|\n/).map((crudo, i) => ({
+  let recortada = pegado.length > TOPE_DE_CARACTERES;
+  const dentro = recortada ? pegado.slice(0, TOPE_DE_CARACTERES) : pegado;
+  let renglones = dentro.split(SALTO).map((crudo, i) => ({
     texto: limpio(crudo).replace(SELLO, ""),
     renglon: i + 1,
   }));
@@ -118,7 +185,23 @@ export function leerLista(pegado: string, tallas: readonly string[] = []): Lista
     if (partes.length > 1 && !esNombreYTalla)
       renglones = partes.map((texto) => ({ texto, renglon: 1 }));
   }
-  const sinVineta = renglones.map((r) => ({ ...r, texto: r.texto.replace(VINETA, "").trim() }));
+  if (renglones.length > TOPE_DE_RENGLONES) {
+    renglones = renglones.slice(0, TOPE_DE_RENGLONES);
+    recortada = true;
+  }
+  /* Un renglón más largo que cualquier nombre: se lee su principio y, como
+   * pasa del largo del ERP, sale marcado «recórtalo» (no se esconde). */
+  const cortados = new Set<number>();
+  renglones = renglones.map((r, i) => {
+    if (r.texto.length <= TOPE_POR_RENGLON) return r;
+    cortados.add(i);
+    return { ...r, texto: r.texto.slice(0, TOPE_POR_RENGLON) };
+  });
+  const sinVineta = renglones.map((r, i) => ({
+    ...r,
+    texto: r.texto.replace(VINETA, "").trim(),
+    cortado: cortados.has(i),
+  }));
   /* «1 Ana / 2 Luis / 3 Eva»: el número suelto es numeración si va de corrido;
    * si no, puede ser una talla («38 Ana») y se deja para la lectura de talla. */
   const sueltos = sinVineta.map((r) => NUMERO_SUELTO.exec(r.texto)?.[1]);
@@ -158,14 +241,22 @@ export function leerLista(pegado: string, tallas: readonly string[] = []): Lista
       texto = texto.replace(NUMERO_CON_SIGNO, "").replace(deCorrido ? /^$/ : NUMERO_SUELTO, "");
     const nombre = sinAdornos(texto);
     if (nombre === "") continue;
+    const soloTalla = talla == null ? SOLO_TALLA.exec(nombre) : null;
     nombres.push({
       nombre,
       talla: talla ?? tallaDelBloque,
       renglon: r.renglon,
-      largo: nombre.length > LARGO_MAX_TEXTO,
+      /* Un renglón cortado por el tope perdió su final: nunca pasa por bueno. */
+      largo: nombre.length > LARGO_MAX_TEXTO || r.cortado,
+      tallaAjena:
+        talla != null
+          ? null
+          : soloTalla && nombre.length >= 2 && !/^\d+$/.test(nombre)
+            ? (soloTalla[1] ?? "").toUpperCase()
+            : tallaAjenaDe(nombre),
     });
   }
-  return { nombres };
+  return { nombres, recortada };
 }
 
 /* ── A qué pieza va cada nombre ─────────────────────────────────────────── */
@@ -188,6 +279,8 @@ export type AsignacionDePegado = {
   /** El renglón pegado decía la talla y por eso cayó en esta pieza. */
   porTalla: boolean;
   largo: boolean;
+  /** Trae pegada una talla que no está en el pedido: revisar el nombre. */
+  tallaAjena: string | null;
 };
 
 export type SobranteDePegado = { nombre: string; talla: string | null; motivo: string };
@@ -204,6 +297,8 @@ export type PlanDePegado = {
   sinTexto: number;
   /** Nombres que pasan del largo del ERP (`LARGO_MAX_TEXTO`). */
   largos: number;
+  /** Nombres con una talla pegada que no está en el pedido. */
+  conTallaAjena: number;
   /** Las filas como quedarían. No se aplica nada hasta que se confirme. */
   filas: FilaDePieza[];
 };
@@ -255,6 +350,7 @@ export function planDePegado(
       reemplaza: antes !== "" && antes !== n.nombre,
       porTalla: n.talla === f.talla,
       largo: n.largo,
+      tallaAjena: n.tallaAjena ?? null,
     });
     return { ...f, textos: [n.nombre, ...f.textos.slice(1)] };
   });
@@ -266,6 +362,7 @@ export function planDePegado(
     conservados: filas.filter((f, i) => puesto[i] == null && escrito(f) !== "").length,
     sinTexto: nuevas.filter((f) => escrito(f) === "").length,
     largos: asignaciones.filter((a) => a.largo).length,
+    conTallaAjena: asignaciones.filter((a) => a.tallaAjena != null).length,
     filas: nuevas,
   };
 }

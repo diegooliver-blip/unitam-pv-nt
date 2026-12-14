@@ -1,7 +1,15 @@
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
 import { guardarSucursal } from "@/lib/bordado";
-import { fijarIdentidad, sucursalDelEnvio } from "@/lib/erp/identidad";
+import { olvidarBorrador } from "@/lib/borrador";
+import { olvidarSiYaSeEnvio } from "@/lib/pedido-levantado";
+import {
+  alRechazarLaSesion,
+  fijarIdentidad,
+  firmaDeLaSesion,
+  sucursalDelEnvio,
+} from "@/lib/erp/identidad";
+import { rutaAlBridge } from "@/lib/erp/ruta-al-bridge";
 
 /* LA SESIÓN DE QUIEN ATIENDE (2026-12-07 · orden de Diego).
  *
@@ -84,6 +92,41 @@ export function nombreParaMostrar(nombre: string): string {
     .replace(/(^|[\s\-/.])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase());
 }
 
+/** AL SALIR, LA TABLET NO SE QUEDA CON LO DEL CLIENTE (2026-12-14 ·
+ *  seguridad; la tablet es compartida). Al «Cerrar sesión» y al vencer la
+ *  sesión se van el borrador (con sus imágenes) y el pedido ya enviado. Un
+ *  pedido PENDIENTE de envío se queda: sólo lo manda quien lo levantó y tiene
+ *  su propia caducidad (`pedido-levantado.ts`). */
+export function limpiarLoDelCliente(): void {
+  try {
+    olvidarBorrador();
+    olvidarSiYaSeEnvio();
+  } catch {
+    /* sin almacenamiento no hay nada que limpiar */
+  }
+}
+
+/** ¿Lo guardado es una sesión bien formada que ya venció? */
+export function sesionVencida(crudo: string | null, ahora: number): boolean {
+  if (!crudo) return false;
+  try {
+    const vence = (JSON.parse(crudo) as { vence?: unknown }).vence;
+    return typeof vence === "number" && vence <= ahora;
+  } catch {
+    return false;
+  }
+}
+
+/** La sesión venció: su firma sale del disco y con ella lo del cliente. */
+function retirarVencida() {
+  try {
+    localStorage.removeItem(LLAVE_SESION);
+  } catch {
+    /* nada que borrar */
+  }
+  limpiarLoDelCliente();
+}
+
 let ultimoCrudo: string | null | undefined;
 let ultima: Sesion | null = null;
 const oyentes = new Set<() => void>();
@@ -157,15 +200,18 @@ export function leerSesion(): Sesion | null {
     if (enMemoria.vence > Date.now()) return enMemoria;
     enMemoria = null;
     fijarIdentidad(null);
+    limpiarLoDelCliente();
   }
-  const crudo = leerCrudo();
+  let crudo = leerCrudo();
+  /* Vencida: no se queda en el disco esperando a que alguien la pise. */
+  if (sesionVencida(crudo, Date.now())) {
+    retirarVencida();
+    crudo = null;
+  }
   if (crudo !== ultimoCrudo) {
     ultimoCrudo = crudo;
     ultima = interpretarSesion(crudo, Date.now());
     fijarIdentidad(identidadDe(ultima));
-  } else if (ultima && ultima.vence <= Date.now()) {
-    ultima = null;
-    fijarIdentidad(null);
   }
   return ultima;
 }
@@ -201,8 +247,27 @@ export function abrirSesion(d: DatosDeSesion, ahora = Date.now()): void {
   escribir({ v: 2, ...d, vendedor: unico, desde: ahora, vence: ahora + DURACION_MS });
 }
 
-export function cerrarSesion(): void {
+/** `porRechazo`: la cerró el ERP a media captura (firma rechazada), no la
+ *  persona: el borrador se CONSERVA para retomarlo al volver a entrar. */
+export function cerrarSesion(opciones: { porRechazo?: boolean } = {}): void {
+  /* La firma que se cierra deja de valer también en el bridge (2026-12-14):
+   * sin esto seguía sirviendo hasta sus 12 h a quien la hubiera copiado. Es un
+   * aviso: si el bridge no contesta (o es de antes y no tiene la ruta), la
+   * sesión local se cierra igual. Una sesión que el ERP ya rechazó no trae
+   * firma aquí y no avisa nada. */
+  const firma = firmaDeLaSesion();
+  if (firma && typeof window !== "undefined")
+    void rutaAlBridge
+      .pedir("/erp/cerrar-sesion", {
+        method: "POST",
+        headers: { accept: "application/json", "content-type": "application/json" },
+        body: JSON.stringify({ sesion: firma }),
+      })
+      .catch(() => {
+        /* sin bridge: nada que revocar */
+      });
   escribir(null);
+  if (!opciones.porRechazo) limpiarLoDelCliente();
 }
 
 /** Cambiar de sucursal sin salir: sólo a una de las suyas. Quien no es
@@ -256,4 +321,9 @@ export function useSesion(): EstadoDeSesion {
 
 /* Al cargar el módulo en el navegador la identidad queda puesta antes de que
  * se monte el pedido (que la lee al montar). */
-if (typeof window !== "undefined") leerSesion();
+if (typeof window !== "undefined") {
+  leerSesion();
+  /* El ERP rechazó la firma (venció o el bridge cambió de secreto): se cierra
+   * la sesión y la pantalla vuelve al acceso (`identidad.ts`, 2026-12-14). */
+  alRechazarLaSesion(() => cerrarSesion({ porRechazo: true }));
+}

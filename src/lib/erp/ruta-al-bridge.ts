@@ -1,8 +1,14 @@
 import { modoDeConexion } from "@/lib/erp/modo-de-conexion";
+import { firmaDeLaSesion, sesionRechazada } from "@/lib/erp/identidad";
 import {
+  anunciaSesionEnCabecera,
   CABECERA_ESTADO_DEL_PUENTE,
+  CABECERA_SESION,
+  caminoPublicoDelPuente,
+  ESTADO_SIN_SESION,
   motivoDeLaPuerta,
   RUTA_DEL_PUENTE,
+  RUTA_SESION_VIGENTE,
   type MotivoSinErp,
 } from "@/lib/erp/puente-remoto";
 
@@ -26,13 +32,34 @@ import {
  * Las pantallas no se enteran: `bridge-cliente.ts`, la imagen y el contorno del
  * NT piden por aquí. Si ninguno contesta se lanza `ErrorDeRuta` con el motivo
  * (sin túnel, PC del ERP sin contestar, sin internet) para que el aviso del pie
- * diga la verdad. */
+ * diga la verdad.
+ *
+ * LA SESIÓN VIAJA EN CADA LLAMADA (seguridad, 2026-12-14). `pedir` es el ÚNICO
+ * lugar que pone la cabecera `X-Unitam-Sesion` con la firma de quien inició
+ * sesión; ninguna pantalla la arma por su cuenta.
+ *   · por el `puente` (mismo origen): SIEMPRE. La puerta contesta 401 sin ella,
+ *     así que sin sesión ni siquiera se sale a la red.
+ *   · al bridge `local` del MISMO sitio (IIS, base «/.»): siempre; no hay CORS
+ *     y un bridge de antes la ignora.
+ *   · al bridge `local` de otro origen (http://127.0.0.1:8787): SÓLO si sus
+ *     capacidades anuncian `sesionEnCabecera`. Un bridge de antes no admite la
+ *     cabecera en su CORS y el navegador tumbaría la consulta en el preflight.
+ * Los caminos públicos (iniciar sesión, capacidades, salud, ping) no la llevan.
+ * Un 401 por sesión vencida o ausente cierra la sesión local (`alRechazar`) y
+ * la pantalla vuelve al acceso; sólo cuenta para la firma vigente (sin bucles). */
 
 export type Ruta = "local" | "puente";
 
 export const LLAVE_RUTA_RECORDADA = "unitam:erp-ruta";
 export const RECORDAR_PUENTE_MS = 12 * 60 * 60 * 1000;
 export const TIEMPO_PING_LOCAL_MS = 2_500;
+/** Tope para preguntarle al bridge local sus capacidades o si la sesión vale. */
+export const TIEMPO_CAPACIDADES_MS = 4_000;
+/** Un bridge que hoy no admite la cabecera se vuelve a preguntar pasado esto
+ *  (el día que lo actualizan, las tablets abiertas se enteran solas). */
+export const REPREGUNTAR_CAPACIDADES_MS = 5 * 60_000;
+/** Si la pregunta falló (red, tiempo), se reintenta mucho antes. */
+export const REPREGUNTAR_TRAS_FALLA_MS = 30_000;
 
 export class ErrorDeRuta extends Error {
   constructor(
@@ -56,6 +83,11 @@ export type OpcionesDeRuta = {
   ahora?: () => number;
   /** Para pruebas: ¿el navegador dice que está en línea? */
   enLinea?: () => boolean;
+  /** La firma de la sesión vigente ("" = nadie ha entrado). Sin esta opción la
+   *  ruta no sabe de sesiones (como antes del 2026-12-14). */
+  sesion?: () => string;
+  /** El ERP rechazó esa firma: cerrar la sesión local. */
+  alRechazar?: (firma: string) => void;
 };
 
 function almacenPorOmision(): Almacen | null {
@@ -136,23 +168,104 @@ export function crearRutaAlBridge(op: OpcionesDeRuta) {
 
   const baseDe = (r: Ruta) => (r === "local" ? local : puente) as string;
 
+  /* ── La sesión en la cabecera ── */
+  const localEsDelMismoSitio = esBaseDelMismoSitio(local ?? undefined);
+  let capacidad: { admite: boolean; t: number; firme: boolean } | null = null;
+  let preguntando: Promise<boolean> | null = null;
+  const conTope = async (url: string, init: RequestInit = {}): Promise<Response> => {
+    const h = hacer();
+    if (!h) throw new Error("sin fetch");
+    const corte = new AbortController();
+    const reloj = setTimeout(() => corte.abort(), TIEMPO_CAPACIDADES_MS);
+    try {
+      return await h(url, { ...init, signal: corte.signal });
+    } finally {
+      clearTimeout(reloj);
+    }
+  };
+  /** ¿El bridge local admite `X-Unitam-Sesion`? (`GET /erp/capacidades`). */
+  async function localAdmiteLaCabecera(fresco = false): Promise<boolean> {
+    if (localEsDelMismoSitio) return true;
+    if (capacidad && !fresco) {
+      const vale = capacidad.admite
+        ? true
+        : ahora() - capacidad.t <
+          (capacidad.firme ? REPREGUNTAR_CAPACIDADES_MS : REPREGUNTAR_TRAS_FALLA_MS);
+      if (vale) return capacidad.admite;
+    }
+    preguntando ??= (async () => {
+      try {
+        const res = await conTope(`${local}/erp/capacidades`, {
+          headers: { accept: "application/json" },
+        });
+        /* El cuerpo se lee aunque sea 503 (el ERP no contestó lo del envío). */
+        const cuerpo: unknown = await res.json().catch(() => null);
+        capacidad = { admite: anunciaSesionEnCabecera(cuerpo), t: ahora(), firme: cuerpo !== null };
+      } catch {
+        capacidad = { admite: false, t: ahora(), firme: false };
+      } finally {
+        preguntando = null;
+      }
+      return capacidad.admite;
+    })();
+    return preguntando;
+  }
+  /** ¿El bridge local dice que esta firma ya no vale? Sólo un 401 explícito
+   *  cuenta: ante la duda (red, 404, 5xx) la sesión NO se cierra. */
+  async function localRechazaLaSesion(firma: string): Promise<boolean> {
+    try {
+      const res = await conTope(local + RUTA_SESION_VIGENTE, {
+        headers: { accept: "application/json", [CABECERA_SESION]: firma },
+      });
+      return res.status === 401;
+    } catch {
+      return false;
+    }
+  }
+  const conSesion = (init: RequestInit, firma: string): RequestInit => {
+    if (!firma) return init;
+    const cabeceras = new Headers(init.headers);
+    cabeceras.set(CABECERA_SESION, firma);
+    return { ...init, headers: cabeceras };
+  };
+
   /** Pide `camino` (p. ej. `/erp/clientes?q=x`) por la ruta vigente. Devuelve la
    *  respuesta HTTP tal cual, salvo las fallas propias del puente, que lanzan
    *  `ErrorDeRuta` con su motivo. */
   async function pedir(camino: string, init: RequestInit = {}): Promise<Response> {
     const h = hacer();
     if (!h) throw new Error("sin fetch");
+    /* La firma se lee UNA vez y antes de cualquier espera: es la que se manda
+     * y la que se da por rechazada (el aviso de «cerrar sesión» sale con la
+     * que se está cerrando). */
+    const protegido = !caminoPublicoDelPuente(init.method ?? "GET", camino);
+    const firma = protegido ? (op.sesion?.() ?? "") : "";
     const r = await decidir();
     if (!r) throw new Error("sin bridge configurado");
     const porPuente = async () => {
+      /* Sin sesión la puerta contesta 401: no se sale a la red para oírlo. */
+      if (protegido && op.sesion && !firma)
+        return new Response(JSON.stringify({ ok: false, error: "sin sesión" }), {
+          status: 401,
+          headers: {
+            "content-type": "application/json",
+            [CABECERA_ESTADO_DEL_PUENTE]: ESTADO_SIN_SESION,
+          },
+        });
       let res: Response;
       try {
-        res = await h(baseDe("puente") + camino, init);
+        res = await h(baseDe("puente") + camino, conSesion(init, firma));
       } catch (e) {
         if (esDeRed(e))
           throw new ErrorDeRuta(enLinea() ? "tunel-caido" : "sin-red", "el puente no contestó");
         throw e;
       }
+      if (
+        res.status === 401 &&
+        firma &&
+        res.headers.get(CABECERA_ESTADO_DEL_PUENTE) === ESTADO_SIN_SESION
+      )
+        op.alRechazar?.(firma);
       if (!res.ok) {
         const m = motivoDeLaPuerta(res.status, res.headers.get(CABECERA_ESTADO_DEL_PUENTE));
         if (m && res.headers.get(CABECERA_ESTADO_DEL_PUENTE) !== "ok")
@@ -162,7 +275,19 @@ export function crearRutaAlBridge(op: OpcionesDeRuta) {
     };
     if (r === "puente") return porPuente();
     try {
-      return await h(baseDe("local") + camino, init);
+      let mandada = !!firma && (await localAdmiteLaCabecera());
+      let res = await h(baseDe("local") + camino, conSesion(init, mandada ? firma : ""));
+      if (res.status === 401 && firma) {
+        /* Sin cabecera y 401: quizá acaban de actualizar el bridge. Se le
+         * vuelve a preguntar y, si ya la admite, la misma petición con ella. */
+        if (!mandada && (await localAdmiteLaCabecera(true))) {
+          mandada = true;
+          res = await h(baseDe("local") + camino, conSesion(init, firma));
+        }
+        if (mandada && res.status === 401 && (await localRechazaLaSesion(firma)))
+          op.alRechazar?.(firma);
+      }
+      return res;
     } catch (e) {
       /* Por red (el bridge local se fue) y con puente: misma petición por él. */
       if (!esDeRed(e) || !puente || init.signal?.aborted) throw e;
@@ -236,4 +361,6 @@ const BASE_LOCAL: string | null =
 export const rutaAlBridge: RutaAlBridge = crearRutaAlBridge({
   local: BASE_LOCAL,
   puente: typeof window === "undefined" ? null : basePuenteDelEntorno(ENV, BASE_LOCAL !== null),
+  sesion: firmaDeLaSesion,
+  alRechazar: sesionRechazada,
 });

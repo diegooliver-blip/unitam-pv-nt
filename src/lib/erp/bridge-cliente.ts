@@ -27,7 +27,8 @@ import {
 import { fuenteDeServerFns, type FuenteDelErp, type RecursoDelErp } from "@/lib/erp/fuente-del-erp";
 import { HojaDelPedidoRpt } from "@/lib/erp/hoja-rpt";
 import { modoDeConexion, type ModoDeConexion } from "@/lib/erp/modo-de-conexion";
-import { firmaDeLaSesion, sucursalDeConsulta } from "@/lib/erp/identidad";
+import { firmaDeLaSesion, sesionRechazada, sucursalDeConsulta } from "@/lib/erp/identidad";
+import { rfcUtilDeLaLista } from "@/lib/erp/rfc-enmascarado";
 import { SUCURSAL_DE_CONSULTA } from "@/lib/erp/hardcodes";
 import { TEXTO_DEL_MOTIVO, type MotivoSinErp } from "@/lib/erp/puente-remoto";
 import {
@@ -341,6 +342,8 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
       puente: op.puente ?? null,
       ...(op.fetch ? { fetch: op.fetch } : {}),
       almacen,
+      sesion: firmaDeLaSesion,
+      alRechazar: sesionRechazada,
     });
 
   let estado: EstadoDelBridge = activo ? { modo: "sin-consultar" } : { modo: "sin-erp" };
@@ -539,6 +542,10 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
       /* Un 4xx del bridge (400 parámetro, 404 no existe) lo contestó un bridge
        * VIVO: el dato falta, pero no se pinta «ERP sin conexión» (V8). */
       if (err instanceof ErrorHttpDelBridge && err.esDeLaPeticion) return copia;
+      /* 401 = la sesión no vale o no hay (2026-12-14): lo contestó un bridge o
+       * una puerta VIVOS. No es «ERP sin conexión» y sin sesión no se enseña ni
+       * la copia; `ruta-al-bridge.ts` ya cerró la sesión si era la vigente. */
+      if (err instanceof ErrorHttpDelBridge && err.status === 401) return null;
       fijarEstado(
         copia
           ? { modo: "copia", al: copia.al, ...(motivo ? { motivo } : {}) }
@@ -559,10 +566,22 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
       return () => void oyentes.delete(f);
     },
     salud: () => pedir("/erp/health", SaludDelErp, "salud"),
-    clientes: (q: string) =>
-      pedir(`/erp/clientes?q=${encodeURIComponent(q.trim())}`, z.array(ClienteDelErp), "clientes", {
-        q: q.trim(),
-      }),
+    /** LA LISTA NO TRAE EL RFC COMPLETO (2026-12-14): la puerta y el bridge
+     *  nuevo lo enmascaran (`XAX…000`). Una máscara no es un RFC: aquí se
+     *  entrega `null` y la pantalla toma el completo de la FICHA del cliente
+     *  elegido (`cliente()`, protegida por sesión; `encabezadoDesdeFicha`). Con
+     *  un bridge de antes, en directo, el RFC completo sigue llegando igual. */
+    clientes: async (q: string) => {
+      const r = await pedir(
+        `/erp/clientes?q=${encodeURIComponent(q.trim())}`,
+        z.array(ClienteDelErp),
+        "clientes",
+        { q: q.trim() },
+      );
+      return r?.datos
+        ? { ...r, datos: r.datos.map((c) => ({ ...c, rfc: rfcUtilDeLaLista(c.rfc) })) }
+        : r;
+    },
     /** Ficha del cliente elegido (`_Sel` + su fila del `_Lkp`). */
     cliente: (clave: string) =>
       pedir(`/erp/cliente/${encodeURIComponent(clave.trim())}`, FichaClienteDelErp, "cliente", {

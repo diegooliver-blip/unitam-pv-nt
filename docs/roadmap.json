@@ -1028,5 +1028,9 @@
       "fecha": "2026-12-14T21:00:00-06:00",
       "texto": "V11 · ajustes de Diego del 14-dic: los hilos se eligen justo después del recorte y el estudio de hilos es interactivo; lista de prenda y de personalización dentro del estudio de bordado; carrito nuevo en tarjetas compactas con resumen fijo y «Tamaño e hilos» por prenda; cada nombre bordado con su previa en el resumen; pegar la lista completa de textos y candado de texto incompleto; listas de precios mezcladas (MEDIO MAYOREO y FL DISTRIBUIDOR ya tienen precios; prioridad del cliente leída en vivo); logotipos del catálogo primero los de la sucursal y el propio sin recodificación; botón «Existencias» (tienda, almacén y fecha de producción). Pendiente: reiniciar los bridges para que la prioridad viva surta efecto."
     }
+    ,{
+      "fecha": "2026-12-14T23:30:00-06:00",
+      "texto": "V11 · seguridad: la lista de clientes del ERP se podía leer desde internet sin sesión (con RFC completo). Ahora la puerta del puente, las funciones de servidor y el bridge exigen la sesión firmada; el RFC de la lista va enmascarado; inicio de sesión resistente a fuerza bruta y a bloqueo de cuentas; topes de concurrencia, de entradas y de imágenes; errores saneados; instalador sin `sa`. El cierre completo necesita reiniciar el bridge con el código nuevo."
+    }
   ]
 }

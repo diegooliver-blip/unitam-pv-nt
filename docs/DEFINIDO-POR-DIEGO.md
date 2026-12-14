@@ -3777,3 +3777,32 @@ Diego: «calibra los 57 modelos». Y sobre los topes de las reglas: «Subir tope
   ERP lo dice y ofrece reintentar; nunca cifra de relleno. La rejilla de tallas sigue sin conteos (2026-10-06
   intacta). `ExistenciasDeLaPrenda.tsx`, `lib/erp/existencias-de-la-prenda.ts`, `reglas-existencias-de-la-prenda`.
 
+## 2026-12-14 (noche) · Seguridad: nada del ERP sin sesión
+
+Diego, tras la auditoría que encontró la lista de clientes legible desde internet sin sesión: «ve atendiendo y
+resolviendo todo lo que encuentres, desde fugas de información… hazla súper segura, sin comprometer datos, conexiones
+ni la misma plataforma».
+
+- **Ningún dato del ERP sale sin sesión iniciada.** La sesión firmada del bridge viaja en la cabecera
+  `X-Unitam-Sesion` en toda llamada al ERP y a las funciones de servidor. La puerta `/api/puente/erp/*`, las funciones
+  de servidor y el bridge rechazan con 401 lo que no la trae. Públicos, con límite de frecuencia: iniciar sesión,
+  capacidades, salud, las imágenes que carga un `<img>` y lo que usa el celular del QR. Lo que no esté en la lista de
+  públicos nace protegido.
+- **El RFC completo sólo sale en la ficha del cliente, con sesión.** La lista de la búsqueda lo trae enmascarado.
+- **Usuario y sucursal salen de la sesión, no del cuerpo de la petición.** Una sucursal que no es de la cuenta se
+  rechaza.
+- **Si el ERP no contesta, no se levanta con lista privilegiada ni con precio de copia** cuando el servidor tiene
+  acceso directo al ERP.
+- **El inicio de sesión no bloquea cuentas por fallos que llegan de internet**: tope por equipo, tope global y
+  retardo creciente. Cerrar sesión revoca la firma en el bridge y limpia el borrador de la tablet.
+- **El pedido pendiente de envío caduca a las 72 h**, avisando desde 24 h antes y dejando constancia; la firma del
+  cliente se borra del disco de la tablet cuando el ERP confirma.
+- **Entradas con tope:** «Pegar lista» (200 000 caracteres, 2 000 textos, 300 por renglón; lo que pasa se avisa),
+  imágenes de hasta 60 megapíxeles o 16 384 px por lado, cantidades de hasta 999 por renglón.
+- **El instalador se detiene si el usuario de SQL es `sa`** (salvo `-PermitirSa`) y `ERP_BRIDGE_LEGADO_SIN_LLAVE` nace
+  apagado.
+- **Queda apagada, a propósito:** la exigencia de digitalización cobrada en todo logotipo nuevo
+  (`ERP_PEDIDO_EXIGIR_DIGITALIZACION=1` la enciende); se prende cuando se pruebe con pedidos reales.
+- Reglas: `reglas-puerta-del-puente-con-sesion`, `reglas-sesion-obligatoria`, `reglas-bridge-con-sesion`,
+  `reglas-svg-seguro`, `reglas-dimensiones-de-cabecera`, `reglas-cabeceras-de-estaticos`, `reglas-pegar-lista`.
+

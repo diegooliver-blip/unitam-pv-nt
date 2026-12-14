@@ -1,3 +1,4 @@
+import { sanearMensaje } from "./config";
 import {
   debeProcesar,
   destinoDelRescate,
@@ -221,6 +222,13 @@ export async function procesarUno(op: OpcionesDelBuzon): Promise<string | null> 
       };
     }
   } catch (e) {
+    /* El texto del error (puede traer servidor, usuario o URL internas) se
+     * queda en la bitácora local: al buzón —que vive en internet— sólo va una
+     * referencia (auditoría 2026-12-14). */
+    const ref = Math.random().toString(36).slice(2, 10);
+    log(
+      `[buzon] ${reg.id} ref=${ref}: ${sanearMensaje(e instanceof Error ? e.message : String(e), null)}`,
+    );
     final = {
       ...reg,
       estado: "error",
@@ -228,7 +236,7 @@ export async function procesarUno(op: OpcionesDelBuzon): Promise<string | null> 
       resultado: {
         ok: false,
         tipo: "sql",
-        mensaje: `No se pudo hablar con el ERP: ${e instanceof Error ? e.message : String(e)}`,
+        mensaje: `No se pudo hablar con el ERP (ref ${ref}). Avisa a Sistemas con esta referencia.`,
       },
     };
   }

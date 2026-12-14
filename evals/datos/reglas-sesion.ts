@@ -40,7 +40,7 @@ import { join } from "node:path";
 import type { AddressInfo } from "node:net";
 import { crearServicio } from "../../bridge/servicio";
 import { crearServidor } from "../../bridge/servidor";
-import { FallosDeFlete } from "../../bridge/resiliencia";
+import { FallosDeSesion } from "../../bridge/resiliencia";
 import type { Ejecutor } from "../../bridge/sql";
 
 let fallas = 0;
@@ -437,7 +437,13 @@ void (async () => {
   const servidor = crearServidor(servicio, { origenes: [], sql: null }, undefined, {
     bitacora: null,
     legadoSinLlave: true,
-    fallosDeSesion: new FallosDeFlete(3, 100, 60_000),
+    fallosDeSesion: new FallosDeSesion({
+      porIpInterno: 3,
+      porUsuarioInterno: 100,
+      ventanaMs: 60_000,
+    }),
+    /* El retardo creciente existe (reglas-bridge-con-sesion.ts); aquí no se espera. */
+    esperar: async () => {},
   });
   await new Promise<void>((r) => servidor.listen(0, "127.0.0.1", r));
   const url = `http://127.0.0.1:${(servidor.address() as AddressInfo).port}/erp/iniciar-sesion`;

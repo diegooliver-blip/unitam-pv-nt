@@ -275,3 +275,179 @@ export class FallosDeFlete {
       for (const [k, c] of this.cuentas) if (t - c.desde >= this.ventanaMs) this.cuentas.delete(k);
   }
 }
+
+/* ── SEGURIDAD (auditoría 2026-12-14) ───────────────────────────────────────
+ *
+ * LOS INTENTOS DEL INICIO DE SESIÓN. Las contraseñas del ERP son de 1 a 8
+ * caracteres y no distinguen mayúsculas; esa política no es de la plataforma,
+ * así que se compensa aquí con topes y retardos:
+ *   · por equipo (IP no falseable, `ipDelCliente`): tope de fallos en 15 min;
+ *   · por usuario: SÓLO cuentan los fallos de la red interna. Antes 20 fallos
+ *     de cualquiera bloqueaban 15 min a esa persona: desde internet un tercero
+ *     dejaba fuera a quien quisiera;
+ *   · por el puente (internet): tope por IP más chico, tope GLOBAL del puente
+ *     (lo que se bloquea es la entrada remota, nunca la cuenta ni el mostrador)
+ *     y retardo creciente por IP, por usuario y global;
+ *   · global: pasado un umbral de fallos, todo intento espera un poco más. */
+export type OrigenDeIntento = "interno" | "puente";
+export type OpcionesDeFallosDeSesion = {
+  porIpInterno?: number;
+  porIpPuente?: number;
+  porUsuarioInterno?: number;
+  globalPuente?: number;
+  ventanaMs?: number;
+  retardoMaximoMs?: number;
+  reloj?: () => number;
+};
+export class FallosDeSesion {
+  private readonly cuentas = new Map<string, { desde: number; n: number }>();
+  private readonly o: Required<OpcionesDeFallosDeSesion>;
+  constructor(o: OpcionesDeFallosDeSesion = {}) {
+    this.o = {
+      porIpInterno: 8,
+      porIpPuente: 5,
+      porUsuarioInterno: 20,
+      globalPuente: 150,
+      ventanaMs: 15 * 60_000,
+      retardoMaximoMs: 8_000,
+      reloj: Date.now,
+      ...o,
+    };
+  }
+  private vigente(k: string, t: number): number {
+    const c = this.cuentas.get(k);
+    if (!c) return 0;
+    if (t - c.desde >= this.o.ventanaMs) {
+      this.cuentas.delete(k);
+      return 0;
+    }
+    return c.n;
+  }
+  private sumar(k: string, t: number) {
+    const c = this.vigente(k, t) > 0 ? this.cuentas.get(k) : undefined;
+    if (c) c.n += 1;
+    else this.cuentas.set(k, { desde: t, n: 1 });
+  }
+  private usuario = (u: string) => u.trim().toUpperCase();
+  /** false = bloqueado: no se consulta el ERP. */
+  permitir(ip: string, usuario: string, origen: OrigenDeIntento): boolean {
+    const t = this.reloj();
+    if (origen === "puente")
+      return (
+        this.vigente(`ip:${ip}`, t) < this.o.porIpPuente &&
+        this.vigente("global:puente", t) < this.o.globalPuente
+      );
+    return (
+      this.vigente(`ip:${ip}`, t) < this.o.porIpInterno &&
+      this.vigente(`usr:${this.usuario(usuario)}`, t) < this.o.porUsuarioInterno
+    );
+  }
+  private reloj(): number {
+    return this.o.reloj();
+  }
+  /** Milisegundos que este intento espera ANTES de preguntarle al ERP. */
+  retardoMs(ip: string, usuario: string, origen: OrigenDeIntento): number {
+    const t = this.reloj();
+    const escalon = (n: number, gratis: number) =>
+      n <= gratis ? 0 : Math.min(this.o.retardoMaximoMs, 250 * 2 ** Math.min(n - gratis, 10));
+    const porIp = escalon(this.vigente(`ip:${ip}`, t), 1);
+    const global = escalon(Math.floor(this.vigente("global", t) / 25), 1);
+    if (origen !== "puente") return Math.max(porIp, global);
+    /* Por el puente el usuario no se bloquea, pero cada fallo suyo lo hace más lento. */
+    const porUsuario = escalon(this.vigente(`usrp:${this.usuario(usuario)}`, t), 2);
+    const delPuente = escalon(Math.floor(this.vigente("global:puente", t) / 10), 1);
+    return Math.max(porIp, global, porUsuario, delPuente);
+  }
+  anotar(ip: string, usuario: string, origen: OrigenDeIntento, acerto: boolean): void {
+    const t = this.reloj();
+    if (acerto) {
+      this.cuentas.delete(`ip:${ip}`);
+      return;
+    }
+    this.sumar(`ip:${ip}`, t);
+    this.sumar("global", t);
+    if (origen === "puente") {
+      this.sumar("global:puente", t);
+      this.sumar(`usrp:${this.usuario(usuario)}`, t);
+    } else this.sumar(`usr:${this.usuario(usuario)}`, t);
+    if (this.cuentas.size > 5000)
+      for (const [k, c] of this.cuentas)
+        if (t - c.desde >= this.o.ventanaMs) this.cuentas.delete(k);
+  }
+}
+
+/** El bridge está atendiendo todo lo que puede: 503 «ocupado, reintenta». */
+export class ErrorOcupado extends Error {
+  constructor() {
+    super("ocupado");
+    this.name = "ErrorOcupado";
+  }
+}
+
+/** TOPE DE CONCURRENCIA por tipo de consulta. Los pools del SQL son de 3 y 5
+ *  conexiones: sin esto, una ráfaga encolaba sin fin y todo contestaba tarde.
+ *  `activas` a la vez, una cola corta de `cola`, y quien espera más de
+ *  `esperaMs` (o no cabe) recibe 503 en vez de colgarse. */
+export class Semaforo {
+  private corriendo = 0;
+  private readonly fila: { pasar: () => void; reloj: NodeJS.Timeout; vencio: () => void }[] = [];
+  constructor(
+    private readonly activas: number,
+    private readonly cola: number,
+    private readonly esperaMs: number,
+  ) {}
+  get enUso(): number {
+    return this.corriendo;
+  }
+  get enCola(): number {
+    return this.fila.length;
+  }
+  async correr<T>(hacer: () => Promise<T>): Promise<T> {
+    if (this.corriendo >= this.activas) {
+      if (this.fila.length >= this.cola) throw new ErrorOcupado();
+      await new Promise<void>((pasar, rechazar) => {
+        const turno = {
+          pasar: () => {
+            clearTimeout(turno.reloj);
+            pasar();
+          },
+          vencio: () => rechazar(new ErrorOcupado()),
+          reloj: setTimeout(() => {
+            const i = this.fila.indexOf(turno);
+            if (i >= 0) this.fila.splice(i, 1);
+            turno.vencio();
+          }, this.esperaMs),
+        };
+        this.fila.push(turno);
+      });
+    } else this.corriendo += 1;
+    try {
+      return await hacer();
+    } finally {
+      /* El turno pasa directo al siguiente de la fila (la cuenta no baja). */
+      const sig = this.fila.shift();
+      if (sig) sig.pasar();
+      else this.corriendo -= 1;
+    }
+  }
+}
+
+export type TipoDeConsulta = "lectura" | "pesada" | "imagen" | "sesion";
+export type Semaforos = Record<TipoDeConsulta, Semaforo>;
+const entero = (v: string | undefined, porOmision: number, min: number, max: number) => {
+  const n = Number((v ?? "").trim());
+  return Number.isInteger(n) && n >= min && n <= max ? n : porOmision;
+};
+/** Los topes por omisión. Las colas son largas a propósito: una pantalla del
+ *  catálogo pide ~40 artículos y un buscador decenas de miniaturas; el tope es
+ *  para frenar una ráfaga, no para negarle la pantalla a una tablet.
+ *  `ERP_BRIDGE_CONCURRENCIA` (2–64) cambia las lecturas simultáneas. */
+export function crearSemaforos(env: Record<string, string | undefined> = process.env): Semaforos {
+  const lecturas = entero(env["ERP_BRIDGE_CONCURRENCIA"], 12, 2, 64);
+  return {
+    lectura: new Semaforo(lecturas, 400, 15_000),
+    pesada: new Semaforo(3, 30, 20_000),
+    imagen: new Semaforo(8, 300, 12_000),
+    sesion: new Semaforo(4, 40, 20_000),
+  };
+}

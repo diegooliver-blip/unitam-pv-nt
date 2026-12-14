@@ -1,5 +1,7 @@
 import { createServerOnlyFn } from "@tanstack/react-start";
 
+import { modoDeAuth, type ModoDeAuth } from "@/lib/erp/sesion-firmada";
+
 /* EL ENTORNO DEL SERVIDOR, EN UN SOLO LUGAR.
  *
  * Toda variable que solo existe en el servidor se lee aquí, tipada y validada
@@ -49,7 +51,7 @@ export type EntornoServidor = {
    *  Ver `src/server/plataforma/contexto.ts`. Por omisión "registrar" porque
    *  todavía no hay pantalla de login; producción pasa a "obligatorio" en
    *  cuanto la haya. */
-  authModo: "obligatorio" | "registrar";
+  authModo: ModoDeAuth;
   /** La reconstrucción del logotipo por un modelo de imagen, cuando la foto
    *  no alcanza. Ver `src/server/logotipos/reconstruir.ts`. Nunca lanza: un
    *  proveedor sin su llave se registra y se contesta «no disponible». */
@@ -97,16 +99,12 @@ export function leerConfigDeImagenIA(
   };
 }
 
-function leerAuthModo(): "obligatorio" | "registrar" {
-  const v = leer("AUTH_MODO")?.toLowerCase();
-  if (v === undefined || v === "registrar") return "registrar";
-  if (v === "obligatorio") return "obligatorio";
-  /* Un valor mal escrito NO abre la puerta: se cierra. Es preferible una
-   * tablet que pide sesión a un servidor que creyó estar protegido. */
-  console.error(
-    `[entorno] AUTH_MODO="${v.slice(0, 20)}" no es "obligatorio" ni "registrar": se usa "obligatorio".`,
-  );
-  return "obligatorio";
+/* 2026-12-14 (auditoría de seguridad): sin definir vale "obligatorio". El valor
+ * "registrar", que dejaba pasar la llamada anónima, ya no existe; "pruebas"
+ * (sesión sembrada de las e2e) sólo si se declara y nunca en producción de
+ * Vercel. La regla vive en `lib/erp/sesion-firmada.ts` (`modoDeAuth`). */
+function leerAuthModo(): ModoDeAuth {
+  return modoDeAuth(process.env);
 }
 
 export class ErrorDeEntorno extends Error {
