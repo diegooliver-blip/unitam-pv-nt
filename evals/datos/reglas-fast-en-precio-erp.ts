@@ -1,3 +1,4 @@
+import { HILOS_DISPONIBLES } from "@/lib/catalogo-hilos";
 import { anticipoDe } from "@/lib/anticipo";
 import { TEXTO_INICIAL } from "@/lib/bordado";
 import {
@@ -89,7 +90,9 @@ const logoNuevo = (): Eleccion => ({
 const soloTexto = (): Eleccion => ({
   ...ELECCION_INICIAL,
   modo: "texto",
-  texto: { ...TEXTO_INICIAL, texto: "DRA. PRUEBA" },
+  /* Con su hilo: desde el 2026-12-14 un texto sin hilo no se levanta
+   * (`textos/texto-incompleto.ts`). */
+  texto: { ...TEXTO_INICIAL, texto: "DRA. PRUEBA", hiloClave: HILOS_DISPONIBLES[0]!.clave },
   generado: true,
 });
 

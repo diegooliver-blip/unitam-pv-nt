@@ -123,6 +123,38 @@ export function filtrarPorAlcance<T extends { cveSucursal: string }>(
   return [...filas];
 }
 
+/* ── POR OMISIÓN, SÓLO LA SUCURSAL PROPIA (Diego, 2026-12-14) ──────────────
+ * «Primero quiero que muestres SÓLO los de esa sucursal y ya si le pican al
+ * botón de TODAS las sucursales, ahí sí que puedan verlas… si el logotipo es
+ * de la propia sucursal, NO se maneja como copia o como RECODIFICACIÓN».
+ * El interruptor nace apagado en cada apertura del buscador: no se guarda. */
+
+export const TODAS_LAS_SUCURSALES_POR_OMISION = false;
+export const ETIQUETA_TODAS_LAS_SUCURSALES = "Todas las sucursales";
+
+/** Qué se le pide al bridge (`/logotipos/buscar?alcance=`): apagado, sólo los
+ *  de la sucursal (filtra el SQL, no la tablet); encendido, propias + ajenas. */
+export const alcanceDeConsulta = (todas: boolean): "todas" | "sucursal" =>
+  todas ? "todas" : "sucursal";
+
+/** Lo que se lista: apagado, sólo los de `sucursalQuePide` (aunque la fuente
+ *  traiga más); encendido, todo, cada uno con su dueña. */
+export function logotiposALaVista<T extends { cveSucursal: string }>(
+  filas: readonly T[],
+  todas: boolean,
+  sucursalQuePide: string,
+): T[] {
+  return filtrarPorAlcance(filas, todas ? "todas" : "esta", sucursalQuePide);
+}
+
+/** ¿La dueña conocida es la sucursal que pide? Sin dueña no se afirma. */
+export const esDeLaSucursal = (dueña: string | null | undefined, sucursalQuePide: string) =>
+  norm(dueña) !== "" && norm(dueña) === norm(sucursalQuePide);
+
+/** Nunca una lista vacía muda: se dice de qué sucursal no hay. */
+export const avisoSinLogotiposDe = (sucursalQuePide: string, termino = "") =>
+  `No hay logotipos de ${norm(sucursalQuePide)}${termino.trim() ? ` con «${termino.trim()}»` : ""}.`;
+
 /* ── DIGITALIZACIONES POR SUCURSAL: VIVO O COPIA ──────────────────────── */
 
 export type ResumenPorSucursal = {

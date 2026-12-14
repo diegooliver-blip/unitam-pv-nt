@@ -25,6 +25,9 @@ async function alEstudioConLogoDelIndice(page: Page) {
   await page.locator("button[data-bordar]").click();
   await page.getByTestId("ver-indice").click();
   await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
+  /* Desde el 2026-12-14 el buscador nace en «sólo esta sucursal»: sin ERP (compilación de
+   * pruebas) el índice guardado se ve al encender «Todas las sucursales». */
+  await page.getByTestId("todas-las-sucursales").click();
   await page.locator('[data-testid="de-donde-sale"] ul button').first().click({ timeout: 15_000 });
   await aceptarRecodificacionSiAparece(page);
 }

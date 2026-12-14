@@ -4,6 +4,7 @@ import {
   alCarrito,
   clienteNuevo,
   cruzarElMarcado,
+  cruzarLosHilos,
   marcarDesdeElCarrito,
   botonUsarLogotipo,
 } from "./entrar";
@@ -53,6 +54,8 @@ async function terminarElLogo(page: Page) {
    * sólo salen si la pantalla aún los ofrece. */
   if (await seguir.isVisible()) {
     await seguir.click();
+    /* 2026-12-14: [Usar] encadena los hilos; «Elegir después» los cruza. */
+    await cruzarLosHilos(page);
     const hayHilos = await hilos
       .waitFor({ state: "visible", timeout: 3000 })
       .then(() => true)

@@ -3,6 +3,7 @@ import { MOTIVO_SIN_AGENTE, MOTIVO_SIN_GENERAR, type PasoQueResuelve } from "@/l
 import { porVerificar, tieneBordadoSinGenerar } from "@/lib/bordado-para-todas";
 import { partidasConPendienteReal } from "@/lib/copias-ya-vistas";
 import { medidasFueraDelBastidor } from "@/lib/medida-libre";
+import { lugarDeTextoIncompleto, textosIncompletos } from "@/lib/textos/texto-incompleto";
 
 /* QUÉ PASO RESUELVE QUÉ ALARMA (Diego, 2026-10-15 noche).
  *
@@ -59,6 +60,9 @@ export function lugarFueraDelBastidor(
 export function destinoDeAlarma(alarma: Alarma, partidas: readonly Partida[]): DestinoDeAlarma {
   const fuera = lugarFueraDelBastidor(alarma.que, partidas);
   if (fuera) return { a: "bordar", partida: fuera.partida, clave: fuera.clave };
+  /* 2026-12-14 · un texto bordado sin terminar lleva al estudio de ESE texto. */
+  const texto = lugarDeTextoIncompleto(alarma.que, partidas);
+  if (texto) return { a: "bordar", partida: texto.partida, clave: texto.clave };
   if (alarma.que === MOTIVO_SIN_GENERAR) {
     const p = prendaSinGenerar(partidas);
     if (p) return { a: "bordar", partida: p.id };
@@ -93,6 +97,9 @@ export function destinoDeAlerta(
   const fuera =
     lugarFueraDelBastidor(alerta.porque, partidas) ?? lugarFueraDelBastidor(alerta.que, partidas);
   if (fuera) return { a: "bordar", partida: fuera.partida, clave: fuera.clave };
+  const texto =
+    lugarDeTextoIncompleto(alerta.porque, partidas) ?? lugarDeTextoIncompleto(alerta.que, partidas);
+  if (texto) return { a: "bordar", partida: texto.partida, clave: texto.clave };
   if (alerta.que === MOTIVO_SIN_GENERAR || alerta.porque === MOTIVO_SIN_GENERAR) {
     const p = prendaSinGenerar(partidas);
     if (p) return { a: "bordar", partida: p.id };
@@ -146,10 +153,16 @@ export function irAlSubPaso(p: SubPasoDelCierre): void {
  *  sin generar (o se quitó del pedido). Los demás no se vigilan solos. */
 export function destinoResuelto(d: DestinoDeAlarma, partidas: readonly Partida[]): boolean {
   if (d.a !== "bordar") return false;
-  if (d.clave)
+  if (d.clave) {
+    /* Un texto incompleto en ESA posición sigue sin resolver (2026-12-14): antes todo destino
+     * con clave que no fuera una medida fuera del bastidor se daba por resuelto, y «Ir a
+     * arreglarlo» regresaba solo al resumen sin abrir el texto. */
+    if (textosIncompletos(partidas).some((t) => t.partida === d.partida && t.clave === d.clave))
+      return false;
     return !medidasFueraDelBastidor(partidas).some(
       (f) => f.partida === d.partida && f.clave === d.clave,
     );
+  }
   const x = partidas.find((q) => q.id === d.partida);
   return !x || !tieneBordadoSinGenerar(x);
 }

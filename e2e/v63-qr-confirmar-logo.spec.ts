@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { abrirTalla, clienteNuevo, cruzarElMarcado } from "./entrar";
+import { abrirTalla, clienteNuevo, cruzarElMarcado, cruzarLosHilos } from "./entrar";
 
 /* EL LOGO DEL QR SE CONFIRMA ANTES DEL ESTUDIO (Diego, 2026-10-23).
  *
@@ -84,6 +84,7 @@ test("el logo del QR llega directo a la tarjeta «Así quedó», sin «¿Así es
   /* [Usar] vive en la barra única de abajo (DEFINIDO 2026-12-01 noche). */
   await page.getByTestId("tarjeta-usar").click();
   await expect(tarjeta).toHaveCount(0);
+  await cruzarLosHilos(page);
   await expect(page.getByTestId("de-donde-sale")).toHaveCount(0);
   await expect(
     page.getByTestId("subpasos-del-estudio").locator('[aria-current="step"]'),

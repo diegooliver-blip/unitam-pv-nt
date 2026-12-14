@@ -23,3 +23,53 @@ export async function prioridadDelCliente(
     distribuidorAutorizado: RFC_AUTORIZADO.has(h),
   };
 }
+
+/* LA PRIORIDAD CON QUE SE LEVANTA · el ERP vivo manda, la copia es respaldo
+ * (Diego, 2026-12-14: «sólo me dejas levantar pedidos con menudeo»).
+ *
+ * La copia de arriba es de CUSTPRIORITY a secas y de una fecha fija; el ERP juzga
+ * con `fncClasifCli(cliente, subtotal, CUSTPRIORITY)` (`spu_Pedidos_Ins_Upd.sql:180-182`),
+ * que sube a 19 o 20 por las ventas de 6 meses. La tablet ya enseña las listas con
+ * esa prioridad viva (`GET /clientes/:clave/listas`), así que el servidor rechazaba
+ * con la copia lo que la pantalla ofrecía. Ahora pregunta lo mismo que la pantalla;
+ * sólo si el ERP no contesta decide la copia. El bridge vuelve a juzgar al escribir,
+ * ya con el subtotal del pedido (`bridge/pedido-pv.ts`, `clasificacion`). */
+export type ConsultaDePrioridadViva = (clave: string) => Promise<number | null>;
+
+export async function prioridadParaLevantar(
+  clave: string | null | undefined,
+  consultarVivo: ConsultaDePrioridadViva,
+): Promise<{
+  prioridad: PrioridadDeCliente;
+  distribuidorAutorizado: boolean;
+  origen: "erp" | "copia";
+}> {
+  const copia = await prioridadDelCliente(clave);
+  const c = (clave ?? "").trim();
+  if (!c) return { ...copia, origen: "copia" };
+  let viva: number | null = null;
+  try {
+    viva = await consultarVivo(c);
+  } catch {
+    viva = null;
+  }
+  if (viva == null || !Number.isFinite(viva)) return { ...copia, origen: "copia" };
+  return { prioridad: viva, distribuidorAutorizado: copia.distribuidorAutorizado, origen: "erp" };
+}
+
+/** El adaptador real: la misma ruta que usa la pantalla. `null` = no contestó. */
+export const consultarPrioridadViva: ConsultaDePrioridadViva = async (clave) => {
+  const [{ llamarApi, sobre, seg, TIMEOUTS_MS }, { listasDelCliente }, { consultaConSucursal }] =
+    await Promise.all([
+      import("@/server/erp/cliente-api.server"),
+      import("@/lib/erp/api-v1/clientes"),
+      import("@/lib/erp/sucursal-de-consulta"),
+    ]);
+  const r = await llamarApi(`/clientes/${seg(clave)}/listas`, {
+    query: consultaConSucursal("listasDelCliente"),
+    esquema: sobre(listasDelCliente),
+    timeoutMs: TIMEOUTS_MS.detalle,
+    nullSi404: true,
+  });
+  return r ? r.datos.prioridad : null;
+};

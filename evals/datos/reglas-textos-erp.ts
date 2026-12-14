@@ -500,15 +500,25 @@ comprobar(
   pvPP.pendientes.filter((p) => /texto|nombre/i.test(p.campo + p.motivo)).length === 0,
   JSON.stringify(pvPP.pendientes),
 );
-const regFalta = await registroDe(false, false, {
-  ...TEXTO,
-  nombresPorPieza: [
-    { talla: "40", cantidad: 16, textos: ["ANA"] },
-    { talla: "44", cantidad: 2, textos: ["LUIS"] },
-    { talla: "44", cantidad: 1, textos: [""] },
-    { talla: "46", cantidad: 10, textos: ["JOSÉ"] },
-  ],
-});
+/* 2026-12-14 · el servidor ya no levanta un pedido con una pieza sin texto
+ * (`textos/texto-incompleto.ts`, candado de Diego). La defensa de `armar` se
+ * sigue probando: se levanta la lista completa y se vacía UNA pieza en el
+ * registro, como si el candado no existiera. */
+const regFalta = structuredClone(
+  await registroDe(false, false, {
+    ...TEXTO,
+    nombresPorPieza: [
+      { talla: "40", cantidad: 16, textos: ["ANA"] },
+      { talla: "44", cantidad: 2, textos: ["LUIS"] },
+      { talla: "44", cantidad: 1, textos: ["EVA"] },
+      { talla: "46", cantidad: 10, textos: ["JOSÉ"] },
+    ],
+  }),
+);
+for (const p of regFalta.solicitud.partidas)
+  for (const r of p.renglones)
+    for (const b of r.bordados)
+      for (const n of b.texto.nombresPorPieza ?? []) if (n.textos[0] === "EVA") n.textos[0] = "";
 const pvFalta = armarPedidoPv({ registro: regFalta, claves: { [llave]: "LN0042" } });
 comprobar(
   "PV · una pieza sin nombre → Pendiente de captura (no viaja con el nombre de otra)",

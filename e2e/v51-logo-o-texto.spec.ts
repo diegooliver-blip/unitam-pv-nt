@@ -4,6 +4,7 @@ import {
   alCarrito,
   clienteNuevo,
   cruzarElMarcado,
+  cruzarLosHilos,
   marcarDesdeElCarrito,
   ubicarElTexto,
 } from "./entrar";
@@ -51,6 +52,14 @@ async function subirPng(page: Page, color: string) {
 async function imssDelIndice(page: Page) {
   await page.getByTestId("ver-indice").click();
   await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
+  /* SÓLO LOS DE LA SUCURSAL POR OMISIÓN (Diego, 2026-12-14): los de otra
+   * sucursal salen con el interruptor «Todas las sucursales» encendido. */
+  {
+    const todas = page.getByTestId("todas-las-sucursales");
+    await expect(todas).toBeVisible();
+    if ((await todas.getAttribute("aria-checked")) !== "true") await todas.click();
+    await expect(todas).toHaveAttribute("aria-checked", "true");
+  }
   const vivo = page.locator('[data-testid="logotipo-en-vivo"][data-estado="recodificacion"]');
   const estatico = page
     .locator('[data-testid="de-donde-sale"] ul button')
@@ -122,6 +131,7 @@ test("estudio: «Subir nuevo bordado» pregunta Logotipo o Texto; el texto cae e
     .first();
   await expect(usar).toBeVisible({ timeout: 30_000 });
   await usar.click();
+  await cruzarLosHilos(page);
   await enElEstudio(page);
 
   await page.removeLocatorHandler(

@@ -1,6 +1,12 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { alCarrito, clienteNuevo, cruzarElMarcado, marcarDesdeElCarrito } from "./entrar";
+import {
+  alCarrito,
+  clienteNuevo,
+  cruzarElMarcado,
+  cruzarLosHilos,
+  marcarDesdeElCarrito,
+} from "./entrar";
 
 /* v50 · EL PEDIDO SOBREVIVE A LA RECARGA CON UN LOGOTIPO GRANDE (Diego,
  * 2026-12-02: «le doy en cargar y me regresa a la primera pantalla»).
@@ -49,6 +55,7 @@ async function pedidoConLogo(page: Page) {
   await page.setInputFiles(ENTRADA, { name: "escudo.png", mimeType: "image/png", buffer: png });
   await expect(page.getByTestId("tarjeta-del-logotipo")).toBeVisible({ timeout: 120_000 });
   await page.getByTestId("tarjeta-usar").click();
+  await cruzarLosHilos(page);
   await expect(page.getByTestId("logotipo-para-asignar")).toHaveCount(1, { timeout: 15_000 });
 }
 

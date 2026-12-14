@@ -4,6 +4,7 @@ import {
   alCarrito,
   clienteNuevo,
   cruzarElMarcado,
+  cruzarLosHilos,
   marcarDesdeElCarrito,
   botonUsarLogotipo,
 } from "./entrar";
@@ -127,8 +128,10 @@ test("tres logotipos por un QR llegan a la bandeja sin posición; «agregar otro
     await expect(siguiente.or(seguir).or(hilos).or(logos.first()).first()).toBeVisible({
       timeout: 15_000,
     });
-    if (await seguir.isVisible()) await seguir.click();
-    else if (await hilos.isVisible()) {
+    if (await seguir.isVisible()) {
+      await seguir.click();
+      await cruzarLosHilos(page);
+    } else if (await hilos.isVisible()) {
       await expect(hilos).toBeEnabled({ timeout: 15_000 });
       await hilos.click();
     } else if (await siguiente.isVisible()) await siguiente.click();

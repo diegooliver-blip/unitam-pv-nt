@@ -312,7 +312,15 @@ export function Gotero({ srcVista, srcLimpio, mapa, activo, onTocar, resaltar }:
           presionado.current = null;
         }}
       >
-        <img src={srcVista} alt="El logotipo elegido" className="hl-img" draggable={false} />
+        {/* Al cambiar un hilo la previa llega con otra imagen: la llave la
+         * vuelve a montar y entra con un fundido corto (`hl-revela`). */}
+        <img
+          key={srcVista}
+          src={srcVista}
+          alt="El logotipo elegido"
+          className="hl-img"
+          draggable={false}
+        />
         <canvas
           ref={velo}
           className="hl-velo"

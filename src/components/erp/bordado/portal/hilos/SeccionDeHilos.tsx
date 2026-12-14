@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   agregarHilo,
   areasHuerfanas,
@@ -68,6 +68,10 @@ type Props = {
    *  (/logotipo, el ajuste) siguen siendo sólo vista. */
   fondoFinal?: FondoFinal;
   onFondoFinal?: (f: FondoFinal) => void;
+  /** LOS HILOS, EN EL MISMO PROCESO DEL LOGOTIPO (Diego, 2026-12-14). Cuando
+   *  el estudio llega encadenado tras subir y recortar, trae esta salida:
+   *  «Elegir después» sigue sin tocar los hilos leídos (no bloquea). */
+  onDespues?: () => void;
 };
 
 export type FondoFinal = "transparente" | "claro" | "oscuro";
@@ -139,9 +143,22 @@ export function SeccionDeHilos({
   bloqueo = null,
   fondoFinal,
   onFondoFinal,
+  onDespues,
 }: Props) {
   const [mapa, setMapa] = useState<MapaDeHilos>(() => inicial ?? mapaVacio());
+  /* Encadenado, el estudio puede abrirse mientras el sistema aún lee los
+   * hilos: la lectura se adopta al llegar, sólo si nadie ha tocado nada. */
+  const tocado = useRef(false);
+  useEffect(() => {
+    if (inicial && !tocado.current) setMapa((m) => (m.areas.length === 0 ? inicial : m));
+  }, [inicial]);
   const [activo, setActivo] = useState<HiloActivo | null>(null);
+  /* EL HILO ENFOCADO (2026-12-14): tocar un color del logotipo sin hilo activo
+   * no pinta nada: enfoca la ficha de ese hilo y abre sus parecidos. Es sólo
+   * vista; pintar sigue pidiendo activar un hilo. */
+  const [enfocado, setEnfocado] = useState<string | null>(null);
+  const [zonaSuelta, setZonaSuelta] = useState<string | null>(null);
+  const refLista = useRef<HTMLUListElement>(null);
   const [anuncio, setAnuncio] = useState("");
   const [recien, setRecien] = useState<string | null>(null);
   const [motivo, setMotivo] = useState<string | null>(null);
@@ -158,6 +175,7 @@ export function SeccionDeHilos({
 
   const cambiar = (m: MapaDeHilos) => {
     if (bloqueo) return;
+    tocado.current = true;
     setMapa(m);
     onMapa(m);
   };
@@ -169,9 +187,17 @@ export function SeccionDeHilos({
     [mapa],
   );
   const resaltar = useMemo(
-    () => ficha.find((r) => r.clave === (asomado ?? activo?.clave))?.zonas ?? [],
-    [ficha, activo, asomado],
+    () =>
+      ficha.find((r) => r.clave === (asomado ?? activo?.clave ?? enfocado))?.zonas ??
+      (zonaSuelta && !asomado && !activo ? [zonaSuelta] : []),
+    [ficha, activo, asomado, enfocado, zonaSuelta],
   );
+  /* La ficha enfocada se trae a la vista dentro de su lista (nunca la página). */
+  useEffect(() => {
+    if (!enfocado) return;
+    const li = refLista.current?.querySelector<HTMLElement>(`[data-enfocado="si"]`);
+    li?.scrollIntoView({ block: "nearest", behavior: sinMovimiento() ? "auto" : "smooth" });
+  }, [enfocado]);
   const claves = useMemo(() => hilos.map((h) => h.clave), [hilos]);
   const enElMapa = useMemo(() => new Set(claves), [claves]);
   const reglas = useMemo(() => {
@@ -209,6 +235,8 @@ export function SeccionDeHilos({
 
   const elegir = (h: HiloActivo) => {
     setActivo(h);
+    setEnfocado(h.clave);
+    setZonaSuelta(null);
     setMotivo(null);
     anunciar(`Hilo activo: ${h.clave} ${h.nombre}. Toca la zona donde va.`);
   };
@@ -220,6 +248,7 @@ export function SeccionDeHilos({
   const quitar = (clave: string) => {
     cambiar(quitarHilo(mapa, clave));
     if (activo?.clave === clave) setActivo(null);
+    if (enfocado === clave) setEnfocado(null);
     anunciar(`${clave} quitado. Sus zonas quedan sin hilo.`);
   };
 
@@ -229,9 +258,21 @@ export function SeccionDeHilos({
       return;
     }
     if (!activo) {
-      anunciar("Primero elige un hilo de la lista o del catálogo.");
+      /* SELECCIÓN DIRECTA: el color tocado enfoca su hilo, sin pintar. */
+      if (area.hiloClave) {
+        setZonaSuelta(null);
+        setEnfocado(area.hiloClave);
+        anunciar(
+          `${area.hiloClave} ${area.hiloNombre ?? ""}: elige uno parecido para cambiarlo o déjalo así.`,
+        );
+      } else {
+        setEnfocado(null);
+        setZonaSuelta(area.id);
+        anunciar("Esa zona todavía no tiene hilo: elige uno de la ficha o del catálogo y tócala.");
+      }
       return;
     }
+    setZonaSuelta(null);
     if (!enElMapa.has(activo.clave)) {
       const h = POR_CLAVE.get(activo.clave);
       const m = h ? motivoDe(h) : null;
@@ -259,13 +300,22 @@ export function SeccionDeHilos({
     }
     const nuevo = r.zonas.reduce((acc, id) => asignarHilo(acc, id, h), mapa);
     cambiar(nuevo);
-    setActivo({ clave: h.clave, nombre: h.nombre, rgb: h.rgb });
+    /* Si se venía pintando, se sigue pintando con el nuevo; si sólo estaba
+     * enfocado (toque directo), el cambio no deja ningún hilo «cargado». */
+    if (activo) setActivo({ clave: h.clave, nombre: h.nombre, rgb: h.rgb });
+    setEnfocado(h.clave);
     setRecien(h.clave);
     setMotivo(null);
     anunciar(`${r.clave} cambiado por ${h.clave} ${h.nombre}.`);
   };
 
   const bloqueada = reglas.bloqueos.length > 0;
+  /* LOS TRES ESTADOS, CONTADOS: elegido (puesto a mano o agregado), sugerido
+   * (lo leyó el sistema) y sin elegir (zonas sin hilo). */
+  const esAMano = (clave: string) =>
+    mapa.areas.some((a) => a.hiloClave === clave && a.origen === "manual");
+  const sugeridos = ficha.filter((r) => r.nivel && !esAMano(r.clave)).length;
+  const elegidos = ficha.length - sugeridos;
 
   return (
     <section className="hl-seccion" aria-labelledby="hl-titulo" data-testid="seccion-hilos">
@@ -273,7 +323,7 @@ export function SeccionDeHilos({
         <div>
           <p className="hl-ceja">Estudio de hilos</p>
           <h2 id="hl-titulo" className="hl-h2">
-            Los hilos
+            {onDespues ? "Ahora, los hilos de tu logotipo" : "Los hilos"}
           </h2>
           <p className="hl-resumen tabular-nums" data-testid="hilos-resumen">
             {hilos.length} {hilos.length === 1 ? "color" : "colores"} ·{" "}
@@ -286,6 +336,26 @@ export function SeccionDeHilos({
         </div>
         {/* SENCILLO (Diego, 2026-10-20: «formal, profesional, sin
          * complicarte»): sólo la cuenta contra el tope del ERP (12). */}
+        <ul className="hl-estados tabular-nums" data-testid="hilos-estados">
+          <li className="hl-estado" data-estado="elegido" data-cuenta={elegidos}>
+            <span className="hl-estado__n" key={elegidos}>
+              {elegidos}
+            </span>{" "}
+            {elegidos === 1 ? "elegido" : "elegidos"}
+          </li>
+          <li className="hl-estado" data-estado="sugerido" data-cuenta={sugeridos}>
+            <span className="hl-estado__n" key={sugeridos}>
+              {sugeridos}
+            </span>{" "}
+            {sugeridos === 1 ? "sugerido" : "sugeridos"}
+          </li>
+          <li className="hl-estado" data-estado="sin-elegir" data-cuenta={huerfanas.length}>
+            <span className="hl-estado__n" key={huerfanas.length}>
+              {huerfanas.length}
+            </span>{" "}
+            sin elegir
+          </li>
+        </ul>
         <span
           className="hl-contador tabular-nums"
           data-lleno={claves.length >= MAX_HILOS_ERP ? "si" : "no"}
@@ -387,10 +457,24 @@ export function SeccionDeHilos({
               {activo ? (
                 <>
                   <Miniatura rgb={activo.rgb} />
-                  Pintando con <b className="tabular-nums">{activo.clave}</b> {activo.nombre}
+                  <span className="hl-activo__txt">
+                    Pintando con <b className="tabular-nums">{activo.clave}</b> {activo.nombre}:
+                    toca la zona donde va
+                  </span>
+                  <button
+                    type="button"
+                    className="hl-activo__soltar"
+                    onClick={() => {
+                      setActivo(null);
+                      anunciar("Listo: ya no se pinta con ningún hilo.");
+                    }}
+                    data-testid="hilos-soltar"
+                  >
+                    Dejar de pintar
+                  </button>
                 </>
               ) : (
-                "Ningún hilo activo: elige uno para empezar."
+                "Toca un color del logotipo o su ficha para cambiar el hilo."
               )}
             </p>
           </div>
@@ -407,6 +491,7 @@ export function SeccionDeHilos({
                 />
               ) : (
                 <ul
+                  ref={refLista}
                   className="hl-lista hl-lista--ficha"
                   role="listbox"
                   aria-label="Hilos del logotipo"
@@ -414,9 +499,8 @@ export function SeccionDeHilos({
                   {ficha.map((r) => {
                     const cat = POR_CLAVE.get(r.clave);
                     const esActivo = activo?.clave === r.clave;
-                    const aMano = mapa.areas.some(
-                      (a) => a.hiloClave === r.clave && a.origen === "manual",
-                    );
+                    const aMano = esAMano(r.clave);
+                    const esEnfocado = !esActivo && enfocado === r.clave;
                     return (
                       <li
                         key={`${r.clave}-${recien === r.clave ? "n" : "v"}`}
@@ -427,6 +511,8 @@ export function SeccionDeHilos({
                         aria-selected={esActivo}
                         className="hl-chip hl-renglon"
                         data-activo={esActivo ? "si" : "no"}
+                        data-enfocado={esActivo || enfocado === r.clave ? "si" : "no"}
+                        data-estado={r.nivel && !aMano ? "sugerido" : "elegido"}
                         data-nivel={aMano ? "mano" : (r.nivel ?? "mano")}
                         data-testid={`hilo-${r.clave}`}
                       >
@@ -482,23 +568,36 @@ export function SeccionDeHilos({
                         >
                           ×
                         </button>
-                        {esActivo && r.alternativas.length > 0 && r.zonas.length > 0 && (
-                          <div className="hl-alternativas" data-testid={`alternativas-${r.clave}`}>
-                            <span className="hl-alternativas__titulo">Otros parecidos:</span>
-                            {r.alternativas.map((alt) => (
-                              <button
-                                key={alt.clave}
-                                type="button"
-                                className="hl-alternativa"
-                                onClick={() => cambiarPor(r, alt)}
-                                aria-label={`Cambiar ${r.clave} por ${alt.clave} ${alt.nombre}`}
-                              >
-                                <Miniatura rgb={alt.rgb} />
-                                <span className="hl-mono">{alt.clave}</span>
-                              </button>
-                            ))}
-                          </div>
-                        )}
+                        {(esActivo || esEnfocado) &&
+                          r.alternativas.length > 0 &&
+                          r.zonas.length > 0 && (
+                            <div
+                              className="hl-alternativas"
+                              data-testid={`alternativas-${r.clave}`}
+                            >
+                              <span className="hl-alternativas__titulo">Cambiar por:</span>
+                              {r.alternativas.map((alt, j) => (
+                                <button
+                                  key={alt.clave}
+                                  type="button"
+                                  className="hl-alternativa"
+                                  style={{ ["--j" as string]: j }}
+                                  onClick={() => cambiarPor(r, alt)}
+                                  onPointerDown={(e) => e.stopPropagation()}
+                                  aria-label={`Cambiar ${r.clave} por ${alt.clave} ${alt.nombre}`}
+                                  data-testid={`cambiar-por-${alt.clave}`}
+                                >
+                                  <Miniatura rgb={alt.rgb} />
+                                  <span className="hl-alternativa__txt">
+                                    <span className="hl-mono">{alt.clave}</span>
+                                    <span className="hl-alternativa__nombre">
+                                      {POR_CLAVE.get(alt.clave)?.erp?.nombre ?? alt.nombre}
+                                    </span>
+                                  </span>
+                                </button>
+                              ))}
+                            </div>
+                          )}
                       </li>
                     );
                   })}
@@ -575,6 +674,16 @@ export function SeccionDeHilos({
             Volver
           </button>
           <div className="hl-pie__der">
+            {onDespues && (
+              <button
+                type="button"
+                className="hl-boton hl-boton--despues"
+                onClick={onDespues}
+                data-testid="hilos-despues"
+              >
+                Elegir después
+              </button>
+            )}
             {bloqueada && (
               <span className="hl-motivo" data-testid="hilos-por-que-no">
                 {reglas.bloqueos[0]!.que}

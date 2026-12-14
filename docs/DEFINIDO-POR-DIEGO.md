@@ -3705,3 +3705,75 @@ Diego: «calibra los 57 modelos». Y sobre los topes de las reglas: «Subir tope
 - **Huecos que quedan declarados:** las 25 fotos de tienda no tienen espalda ni laterales; las tres Fort
   Lauder no dejan leer cuello y hombros (se dibujan con sus zonas medidas); `PLCSPCPD0910C` trae el punto
   «a 4 cm del cuello» de la espalda 2.4 % más arriba que sus hermanas.
+
+## 2026-12-14 (tarde) · Los ajustes de Diego: hilos, estudio, carrito, textos, listas, logotipos y existencias
+
+- **Los hilos, en el mismo proceso del logotipo.** «Después de subir el logotipo, hacer el recorte, en ese mismo
+  proceso que escojan sus hilos y que el estudio de hilos sea mucho más interactivo, con un diseño más dinámico, con
+  animaciones bonitas.» [Usar] de la tarjeta «Así quedó» abre el estudio de hilos de ese logotipo («Ahora, los hilos
+  de tu logotipo»), con «Siguiente: dónde va» y «Elegir después» (no bloquea: los hilos leídos se quedan y se cambian
+  luego en «Hilos y fondo»). Sustituye, para un logotipo solo, «[Usar] lleva directo al estudio» del 2026-12-01; el
+  lote ([Usar todos]) sigue directo. Tocar un color del logotipo enfoca su ficha y abre «Cambiar por» (muestra, clave
+  y nombre del catálogo); el cambio se ve en la previa con un fundido; tres estados contados arriba (elegido ·
+  sugerido · sin elegir). Animaciones sólo transform/opacity, quietas con movimiento reducido. La lógica de hilos y lo
+  que viaja al NT no cambian. Los 6 taps no cambian. `paso3/Logo.tsx`, `portal/hilos/SeccionDeHilos.tsx`, `Gotero.tsx`,
+  `hilos.css`; e2e `v112`.
+- **La prenda y su personalización se eligen dentro del estudio de bordado.** «Una lista desplegable para poder
+  seleccionar alguna prenda y poder ir personalizando específicamente esa, con la personalización 1 o 2 o 3 o 4… para
+  que al final no tengan que estar personalizando hasta la hoja del pedido.» En el estudio (no en «1 Logotipo»),
+  «Prenda: … ▾» enseña todas las prendas del pedido con miniatura, piezas y qué personalización lleva, y cambia la
+  previa CONSERVANDO lo asignado (ya no pregunta reiniciar: ajusta la regla del 2026-10-28); «Lleva: … ▾» decide
+  «Igual que la Personalización N» o «Su propia personalización», que se numera sola al ponerle su juego. La hoja del
+  pedido sigue pudiendo hacerlo. `lib/personalizacion/prenda-en-el-estudio.ts`, `paso3/PrendaDelEstudio.tsx`,
+  `reglas-prenda-en-el-estudio`, e2e `v113`.
+- **El pedido en tarjetas con resumen fijo. Sustituye el punto 9 del 2026-12-09 (tabla ancha).** «CAMBIA
+  COMPLETAMENTE EL FORMATO QUE LE PUSISTE AL CARRITO… bonito, minimalista, limpio, no amontonado… copia alguno de los
+  más utilizados.» Dos columnas, el formato más usado en comercio en línea: a la izquierda una tarjeta compacta por
+  prenda (foto, nombre en una línea, clave·color·lista·piezas, importe, fichas de talla con − / + y precio, logotipo
+  o texto y su estado); a la derecha el resumen de la cuenta, fijo. Agregar/quitar talla, modelo·color y listas van
+  tras «Más opciones»; los avisos nunca se pliegan. A 1536×730 se ven al menos 4 prendas enteras.
+  `CarritoHoja.tsx`, `carrito-tabla.css`.
+- **Tamaño e hilos, siempre a la mano y escondidos.** «Que siempre puedan editar el tamaño de los logos y puedan
+  hacer cambios en la selección de hilos… si están en el carrito, que ahí mismo… pero esas opciones deben de estar
+  escondidas dentro de un botón o lista desplegable.» Cada prenda con bordado trae «Tamaño e hilos ▾» con «Cambiar
+  tamaño del logotipo» y «Cambiar hilos», que abren el estudio en ESA prenda, directo en ese control
+  (`intencion-del-estudio.ts`).
+- **Así se borda cada nombre, en el resumen.** «10 prendas, y cada una lleva un nombre bordado diferente: en el
+  resumen del pedido se vea la previsualización de cómo se va a bordar cada uno de los 10 nombres.» Con «Texto
+  distinto por prenda», la hoja del pedido enseña UNA miniatura por pieza, dibujada con el mismo motor de la previa
+  (su letra, su hilo y su medida), rotulada con talla y número de pieza y con el texto debajo; encabezado con el
+  conteo. Una pieza sin texto dice «Falta el texto». El documento impreso lista los N textos por pieza con su talla.
+  `cierre/AsiSeBordaCadaNombre.tsx`, `lib/textos/nombres-por-pieza.ts`, `reglas-cada-nombre-en-el-resumen`, e2e `v114`.
+- **Listas mezcladas en un pedido.** «Aunque escojan bordado con lista de distribuidor pero las prendas con medio
+  mayoreo… 8 a menudeo y 2 a mayoreo.» Cada partida lleva su lista y el bordado la suya, y así llegan a
+  `Usp_InsPedidoPv` (`cve_lp` por renglón y por logotipo). Los únicos candados por lista son los del ERP: MAYOREO pide
+  prioridad 19/20 y DISTRIBUIDOR 20 (`spu_Pedidos_Ins_Upd:439-451`), con la prioridad de
+  `fncClasifCli(cliente, subtotal, CUSTPRIORITY)` leída en vivo (la copia sólo si el ERP no contesta); OUTLET, PLATINO
+  y FL DISTRIBUIDOR por sucursal; y sin precio en IV00108 para esa lista no se cobra (se declara, no se rellena). La
+  copia de precios trae MEDIO MAYOREO y FL DISTRIBUIDOR (se cruza por el ID del ERP, no por 10 letras). Ajusta la
+  entrada del 2026-10-14 «Cada cliente sólo usa las listas que el ERP le habilita». `reglas-listas-mezcladas`.
+- **Textos: pegar la lista completa.** «Mi clienta me mandó la lista por WhatsApp… que sea fácil que se pegue toda
+  una lista completa sin tener que estar escribiendo nombre por nombre.» «Pegar lista» (con «Texto distinto por
+  prenda») lee lo pegado tal como llega del chat: un texto por renglón, con numeración, viñetas, sellos de WhatsApp y
+  renglones vacíos; «nombre - talla» y «talla nombre» mandan el texto a una pieza de ESA talla. Nada se aplica sin
+  vista previa y confirmación. El que pasa de 50 letras se marca, no se recorta. `lib/textos/pegar-lista.ts`,
+  `reglas-pegar-lista`.
+- **Candado de texto incompleto.** «No dejes avanzar si no se han seleccionado los textos completos o si no se
+  seleccionan los hilos del texto.» Un texto bordado incompleto (vacío, renglón faltante, piezas sin su texto o
+  renglón sin hilo) frena «Levantar» en tablet y servidor y no deja firmar; el motivo dice posición, prenda y pieza y
+  lleva a ese texto. «Generar» sigue opcional y los candados de logotipos no cambian.
+  `lib/textos/texto-incompleto.ts`, `reglas-texto-incompleto`.
+- **Logotipos del catálogo: primero los de la sucursal.** «Primero quiero que muestres SÓLO los de esa sucursal y ya
+  si le pican al botón de TODAS las sucursales, ahí sí que puedan verlas.» Interruptor «Todas las sucursales»,
+  apagado en cada apertura y sin guardarse. Sin ninguno: «No hay logotipos de <sucursal>» con el botón para buscar en
+  todas. Sustituye los chips «Todas / De esta / De otras» del 2026-10-16.
+- **El logotipo de la propia sucursal NO es copia ni recodificación** («ya es de la propia sucursal y sólo se debe
+  seleccionar normalmente»): sin aviso, sin «Recodificar y usar», sin cargo ni partida. La dueña que trae el renglón
+  del ERP manda sobre la supuesta (NORTE) cuando la ficha no llega. `reglas-logotipos-sucursal-propia`.
+- **Botón «Existencias» en la hoja de la prenda.** «Cuántas piezas hay en sucursal y cuántas hay en almacén… y cuándo
+  llegan a tienda», como «Agregar productos» del NT (`spu_PedidoPartida_Sel`, `ProductosPedido.cs:184-195`). Abre una
+  hoja aparte con la consulta al ERP en ese momento: por talla, piezas En tienda (sucursal de la sesión) y En almacén
+  (ALM PT), y con el «+» de cada talla, las órdenes de producción con cantidad y fecha programada. Sin respuesta del
+  ERP lo dice y ofrece reintentar; nunca cifra de relleno. La rejilla de tallas sigue sin conteos (2026-10-06
+  intacta). `ExistenciasDeLaPrenda.tsx`, `lib/erp/existencias-de-la-prenda.ts`, `reglas-existencias-de-la-prenda`.
+

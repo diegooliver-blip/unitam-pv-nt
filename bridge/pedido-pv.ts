@@ -430,6 +430,23 @@ export type ClasificacionDelCliente = {
   prioridad: PrioridadDeCliente;
   distribuidorAutorizado: boolean;
 };
+/** `SQL_CLASIFICACION` con el subtotal del pedido en `fncClasifCli` (la de las
+ *  listas del selector lo llama con 0: todavía no hay pedido). */
+export const SQL_CLASIFICACION_DEL_PEDIDO = SQL_CLASIFICACION.replace(
+  "fncClasifCli(r.CUSTNMBR, 0, r.CUSTPRIORITY)",
+  "fncClasifCli(r.CUSTNMBR, @monto, r.CUSTPRIORITY)",
+);
+/** La prioridad del guardado: lo que diga `fncClasifCli`, que sólo sube; si no
+ *  contestó, CUSTPRIORITY. Nunca menos que CUSTPRIORITY. */
+export function prioridadDelGuardado(
+  gp: number | null | undefined,
+  clasif: number | null | undefined,
+): PrioridadDeCliente {
+  const n = [gp, clasif]
+    .map((x) => (x == null ? null : Number(x)))
+    .filter((x): x is number => x != null && Number.isFinite(x));
+  return n.length ? Math.max(...n) : null;
+}
 const listaConocida = (x: string): boolean => {
   const t = x.trim().toUpperCase();
   return t === "MENUDEO" || listaValida(t) !== "MENUDEO";
@@ -579,7 +596,12 @@ export interface AccesoPedidoPv {
   posicionesInvalidas?(items: PosicionDeBordado[]): Promise<string[]>;
   /** Prioridad del cliente en el ERP (RM00101.CUSTPRIORITY) y si su RFC es
    *  distribuidor autorizado. Sin ficha (cliente nuevo) → prioridad null. */
-  clasificacion?(clave: string, sucursal?: string): Promise<ClasificacionDelCliente>;
+  clasificacion?(
+    clave: string,
+    sucursal?: string,
+    /** Subtotal del pedido: `fncClasifCli` lo suma a las ventas de 6 meses. */
+    monto?: number,
+  ): Promise<ClasificacionDelCliente>;
   /** Lo que el ERP dice HOY de quien levanta, de la sucursal y del vendedor
    *  (`pvcatusuarios`, `pvcatusu_suc`, `pvcatsucfolio`), y si el
    *  `Usp_InsPedidoPv` instalado ya escribe en la sucursal que se le manda. */
@@ -720,19 +742,34 @@ export class AccesoPedidoPvSql implements AccesoPedidoPv {
     };
   }
 
-  async clasificacion(clave: string, sucursal?: string): Promise<ClasificacionDelCliente> {
+  /* LA PRIORIDAD CON QUE EL ERP JUZGA EL PEDIDO (Diego, 2026-12-14). El guardado
+   * del NT no usa CUSTPRIORITY a secas: `spu_Pedidos_Ins_Upd.sql:180-182` hace
+   * `@Distr = fncClasifCli(cliente, SUBTOTAL DEL PEDIDO, CUSTPRIORITY)`, que
+   * suma el subtotal a las ventas de 6 meses del RFC (≥ 50 000 → 20,
+   * ≥ 35 000 → 19) y nunca baja un 19 o un 20. Hasta hoy aquí se leía sólo
+   * CUSTPRIORITY y se rechazaba MAYOREO/DISTRIBUIDOR a clientes que el ERP sí
+   * deja guardar. Sólo SELECT. */
+  async clasificacion(
+    clave: string,
+    sucursal?: string,
+    monto = 0,
+  ): Promise<ClasificacionDelCliente> {
     const r = await this.firme.leer((pool) =>
       pool
         .request()
         .input("clave", sql.VarChar(15), clave.trim())
         .input("suc", sql.VarChar(20), (sucursal ?? SUCURSAL_DE_ENVIO).trim().toUpperCase())
-        .query<{ prioridadGp: number | null; rfcAutorizados: number | null }>(SQL_CLASIFICACION),
+        .input("monto", sql.Numeric(18, 2), Number.isFinite(monto) && monto > 0 ? monto : 0)
+        .query<{
+          prioridadGp: number | null;
+          prioridadClasif: number | null;
+          rfcAutorizados: number | null;
+        }>(SQL_CLASIFICACION_DEL_PEDIDO),
     );
     const f = r.recordset[0];
     if (!f) return { prioridad: null, distribuidorAutorizado: false };
-    const p = f.prioridadGp == null ? null : Number(f.prioridadGp);
     return {
-      prioridad: p != null && Number.isFinite(p) ? p : null,
+      prioridad: prioridadDelGuardado(f.prioridadGp, f.prioridadClasif),
       distribuidorAutorizado: Number(f.rfcAutorizados ?? 0) > 0,
     };
   }
@@ -1123,7 +1160,11 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
     if (op.acceso.clasificacion) {
       const fuera = listasNoPermitidas(
         j,
-        await op.acceso.clasificacion(j.general.cve_cte, j.general.cve_sucursal),
+        await op.acceso.clasificacion(
+          j.general.cve_cte,
+          j.general.cve_sucursal,
+          Number(j.pedidoEnc.subtotal) || 0,
+        ),
       );
       if (fuera.length)
         return falla(

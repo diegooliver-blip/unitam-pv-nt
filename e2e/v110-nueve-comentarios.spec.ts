@@ -6,6 +6,7 @@ import {
   clienteNuevo,
   confirmarPosicionPocoUsada,
   cruzarElMarcado,
+  cruzarLosHilos,
   marcarDesdeElCarrito,
   ubicarElTexto,
 } from "./entrar";
@@ -55,6 +56,7 @@ async function alEstudio(page: Page, sku = "CACSML0A2203C", piezas = 2, color = 
   await marcarDesdeElCarrito(page, /./);
   await subirPng(page, color);
   await page.getByTestId("tarjeta-usar").click();
+  await cruzarLosHilos(page);
   await enElEstudio(page);
 }
 
@@ -178,7 +180,11 @@ const NUEVE = [
   "PLCSCCHD1010C",
 ];
 
-test("3 · carrito: 9 prendas, hoja ancha, sin scroll de lado; chevron y cantidades", async ({
+/* TARJETAS COMPACTAS + RESUMEN FIJO (Diego, 2026-12-14; sustituye la tabla del
+ * 9-dic): cada prenda plegada mide ≤ 130 px, se ven al menos 4 enteras a
+ * 1536×730, las 9 caben en ≤ 2 pantallas de desplazamiento, nada se sale de
+ * lado y el resumen (total y «Pagar ahora») queda siempre a la vista. */
+test("3 · carrito: 9 prendas en tarjetas compactas, sin scroll de lado, resumen a la vista; «Más opciones» y cantidades", async ({
   page,
 }) => {
   await clienteNuevo(page, "CLIENTE V110");
@@ -203,11 +209,35 @@ test("3 · carrito: 9 prendas, hoja ancha, sin scroll de lado; chevron y cantida
         clientHeight: cuerpo.clientHeight,
         altoFila: Math.round(filas[0]!.getBoundingClientRect().height),
         altoFilaMax: Math.round(Math.max(...filas.map((f) => f.getBoundingClientRect().height))),
+        /* El nombre va en UNA línea con elipsis: cortado sólo vale con `title`. */
         cortadas: [...h.querySelectorAll<HTMLElement>(".carrito-fila__nombre, .carrito-fila__datos")]
-          .filter((e) => e.scrollWidth > e.clientWidth + 1)
+          .filter((e) => e.scrollWidth > e.clientWidth + 1 && e.title !== (e.textContent ?? ""))
           .map((e) => (e.textContent ?? "").slice(0, 40)),
+        letraMinima: Math.min(
+          ...[
+            ...h.querySelectorAll<HTMLElement>(
+              ".carrito-fila p, .carrito-fila span, .carrito-fila button",
+            ),
+          ]
+            .filter((e) => e.getClientRects().length > 0 && (e.textContent ?? "").trim() !== "")
+            .map((e) => parseFloat(getComputedStyle(e).fontSize)),
+        ),
+        resumen: (() => {
+          const r = h.querySelector<HTMLElement>(".carrito-pie")!.getBoundingClientRect();
+          const b = h
+            .querySelector<HTMLElement>(
+              '[data-testid="pagar-ahora"], [data-testid="personalizar-el-bordado"]',
+            )
+            ?.getBoundingClientRect();
+          return {
+            izquierda: Math.round(r.left),
+            derecha: Math.round(r.right),
+            botonAbajo: b ? Math.round(b.bottom) : null,
+          };
+        })(),
+        ventana: { ancho: innerWidth, alto: innerHeight },
         anchoPrenda: Math.round(
-          h.querySelector<HTMLElement>(".carrito-fila__info")!.getBoundingClientRect().width,
+          h.querySelector<HTMLElement>(".carrito-fila__nombre")!.getBoundingClientRect().width,
         ),
         filasALaVista: filas.filter((f) => {
           const b = f.getBoundingClientRect();
@@ -221,7 +251,7 @@ test("3 · carrito: 9 prendas, hoja ancha, sin scroll de lado; chevron y cantida
   const total = hoja.locator(".carrito-pie__total");
   const antes = (await total.innerText()).replace(/\s+/g, " ");
 
-  /* El chevron de una fila. */
+  /* «Más opciones» de una prenda. */
   await hoja.getByTestId("carrito-mas-opciones").first().click();
   await expect(hoja.getByTestId("editor-partida").first()).toBeVisible();
   await page.waitForTimeout(600);
@@ -243,14 +273,21 @@ test("3 · carrito: 9 prendas, hoja ancha, sin scroll de lado; chevron y cantida
     .toBe(antes);
   console.log("V110-3 TOTAL", JSON.stringify({ antes, mas }));
 
-  expect(m.anchoHoja).toBeGreaterThanOrEqual(1400);
-  expect(m.cortadas, "nombre y «clave · color · lista · piezas» completos").toEqual([]);
-  expect(m.altoFilaMax).toBeLessThanOrEqual(57);
+  expect(m.anchoHoja).toBeLessThanOrEqual(m.ventana.ancho);
+  expect(m.cortadas, "lo que se corta lleva el texto completo en `title`").toEqual([]);
+  expect(m.altoFilaMax, "tarjeta plegada compacta").toBeLessThanOrEqual(130);
+  expect(m.letraMinima, "nada debajo de 12 px").toBeGreaterThanOrEqual(12);
   expect(m.scrollWidth).toBeLessThanOrEqual(m.clientWidth + 1);
   expect(m.paginaDeLado).toBe(false);
-  expect(m.scrollHeight, "las 9 filas caben sin scroll vertical").toBeLessThanOrEqual(
-    m.clientHeight + 1,
+  expect(m.filasALaVista, "al menos 4 prendas enteras a la vista").toBeGreaterThanOrEqual(4);
+  expect(m.scrollHeight, "las 9 prendas en ≤ 2 pantallas de desplazamiento").toBeLessThanOrEqual(
+    m.clientHeight * 2,
   );
+  /* El resumen no se va con el desplazamiento: entero dentro de la ventana. */
+  expect(m.resumen.derecha).toBeLessThanOrEqual(m.ventana.ancho);
+  expect(m.resumen.izquierda).toBeGreaterThan(0);
+  expect(m.resumen.botonAbajo, "el botón del resumen a la vista").not.toBeNull();
+  expect(m.resumen.botonAbajo!).toBeLessThanOrEqual(m.ventana.alto);
 });
 
 test("4 · aviso de hilo contra prenda: logotipo negro subido sobre prenda negra", async ({
@@ -283,6 +320,7 @@ test("4 · aviso de hilo contra prenda: logotipo negro subido sobre prenda negra
   await subirPng(page, "#000000");
   await cap(page, "04-tarjeta-logotipo-negro");
   await page.getByTestId("tarjeta-usar").click();
+  await cruzarLosHilos(page);
   await enElEstudio(page);
   const menu = await abrirMenuDelPunto(page, "Pecho izquierdo");
   await menu.locator('[data-testid="menu-del-punto-renglon"]:enabled').first().click();

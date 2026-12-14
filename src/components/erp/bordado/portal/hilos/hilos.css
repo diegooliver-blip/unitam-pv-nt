@@ -1363,3 +1363,211 @@
   background: inherit;
   padding-bottom: var(--space-2);
 }
+
+/* ── ESTUDIO INTERACTIVO (Diego, 2026-12-14: «que el estudio de hilos sea
+ * mucho más interactivo, con un diseño más dinámico, con animaciones bonitas»)
+ * ────────────────────────────────────────────────────────────────────────────
+ * Tocar un color del logotipo enfoca su ficha y abre «Cambiar por»; la previa
+ * se funde al cambiar de hilo; los tres estados (elegido · sugerido · sin
+ * elegir) se cuentan arriba y se marcan en cada ficha. Todo con transform y
+ * opacity, 140–240 ms (tokens), y quieto con movimiento reducido. Sin adornos
+ * en bucle: sigue valiendo «sencillo y formal» (2026-10-20). */
+.hl-estados {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 0 auto;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-xs);
+  color: var(--muted-foreground);
+}
+.hl-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  white-space: nowrap;
+}
+.hl-estado::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted-foreground);
+}
+.hl-estado[data-estado="elegido"]::before {
+  background: var(--success);
+}
+.hl-estado[data-estado="sugerido"]::before {
+  background: var(--tela-azure);
+}
+.hl-estado[data-estado="sin-elegir"]::before {
+  background: var(--warning);
+}
+.hl-estado[data-cuenta="0"] {
+  opacity: 0.55;
+}
+.hl-estado__n {
+  display: inline-block;
+  font-weight: 700;
+  color: var(--foreground);
+}
+.hl-cabeza > .hl-estados + .hl-contador {
+  margin-left: 0;
+}
+/* La ficha lleva su estado en una orilla de color: elegido o sugerido. */
+.hl-chip[data-estado]::before {
+  content: "";
+  position: absolute;
+  inset: 6px auto 6px 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--tela-azure);
+  opacity: 0.55;
+  transform-origin: center;
+}
+.hl-chip[data-estado="elegido"]::before {
+  background: var(--success);
+  opacity: 1;
+}
+.hl-chip[data-enfocado="si"] {
+  border-color: var(--tela-azure);
+  box-shadow: 0 0 0 3px var(--azure-soft);
+}
+.hl-chip[data-enfocado="si"] {
+  flex-wrap: wrap;
+}
+/* «Cambiar por»: fichas con muestra, clave y nombre del catálogo. */
+.hl-alternativa {
+  border-radius: calc(var(--radius) + 2px);
+  padding: var(--space-1) var(--space-2);
+  gap: var(--space-2);
+  text-align: left;
+}
+.hl-alternativa__txt {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  min-width: 0;
+}
+.hl-alternativa__nombre {
+  max-width: 14ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-xs);
+  color: var(--muted-foreground);
+}
+.hl-activo__txt {
+  min-width: 0;
+}
+.hl-activo__soltar {
+  margin-left: auto;
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.hl-boton--despues {
+  background: transparent;
+  border-color: transparent;
+  color: var(--tela-navy);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hl-img {
+    animation: hl-revela var(--duration-base) var(--ease-out-expo);
+  }
+  .hl-chip[data-enfocado="si"] {
+    animation: hl-enfoca var(--duration-base) var(--ease-out-expo);
+  }
+  .hl-chip[data-enfocado="si"] .hl-carrete-vivo {
+    animation: hl-muestra var(--duration-base) var(--ease-out-expo);
+  }
+  .hl-alternativas__titulo,
+  .hl-alternativa {
+    animation: hl-sube var(--duration-base) var(--ease-out-expo) backwards;
+    animation-delay: calc(var(--j, 0) * 45ms + 40ms);
+  }
+  .hl-alternativa,
+  .hl-activo__soltar,
+  .hl-estado {
+    transition:
+      transform var(--duration-fast) var(--ease-out-expo),
+      opacity var(--duration-fast) var(--ease-out-expo);
+  }
+  .hl-alternativa:active,
+  .hl-activo__soltar:active {
+    transform: scale(0.96);
+  }
+  .hl-estado__n {
+    animation: hl-cuenta var(--duration-base) var(--ease-out-expo);
+  }
+  .hl-activo > * {
+    animation: hl-sube var(--duration-fast) var(--ease-out-expo);
+  }
+}
+@keyframes hl-revela {
+  from {
+    opacity: 0.35;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes hl-enfoca {
+  from {
+    transform: scale(0.975);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes hl-muestra {
+  from {
+    transform: scale(0.7);
+    opacity: 0.4;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes hl-sube {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes hl-cuenta {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 900px) {
+  .hl-estados {
+    display: none;
+  }
+}

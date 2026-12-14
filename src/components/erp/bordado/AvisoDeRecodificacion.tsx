@@ -25,9 +25,14 @@ import { SOLO_COLOR_NO_MEDIDAS } from "@/lib/erp/logotipos-por-sucursal";
  * la exportación de Sucursal Norte, `server/logotipos/catalogo.ts`): se usa y se
  * dice en pantalla que no se confirmó en el ERP. Reglas en `recodificacion.ts`. */
 
-const fichaDelIndice = (clave: string): FichaDelLogotipo => ({
+/* LA DUEÑA QUE YA SE SABE MANDA SOBRE LA SUPUESTA (Diego, 2026-12-14): el
+ * renglón del buscador en vivo trae `cve_sucursal` del ERP. Si la ficha no
+ * llega, se usa ésa; sólo sin ninguna de las dos se supone la del índice.
+ * Antes se suponía NORTE siempre, y un logotipo de la propia sucursal salía
+ * con aviso de otra sucursal y «Usar y recodificar». */
+const fichaDelIndice = (clave: string, dueñaConocida?: string | null): FichaDelLogotipo => ({
   cveLogo: clave,
-  cveSucursal: SUCURSAL_DEL_INDICE,
+  cveSucursal: dueñaConocida?.trim().toUpperCase() || SUCURSAL_DEL_INDICE,
   estatus: "Autorizado",
   impreso: false,
   fechaOriginal: null,
@@ -44,6 +49,8 @@ export function useEvaluacionDeRecodificacion(
   clave: string | null,
   sucursalQuePide: string,
   lista: string,
+  /** `pvcatlogotipos.cve_sucursal` del renglón elegido, si se conoce. */
+  dueñaConocida?: string | null,
 ): {
   evaluacion: Evaluacion | null;
   confirmado: boolean;
@@ -56,7 +63,7 @@ export function useEvaluacionDeRecodificacion(
   return useMemo(() => {
     if (!clave) return { evaluacion: null, confirmado: false, cargando: false, ficha: null };
     const confirmado = esFicha(datos);
-    const ficha = confirmado ? datos : fichaDelIndice(clave);
+    const ficha = confirmado ? datos : fichaDelIndice(clave, dueñaConocida);
     const l = listaValida(lista);
     return {
       evaluacion: evaluarRecodificacion(ficha, sucursalQuePide, (imp) =>
@@ -66,7 +73,7 @@ export function useEvaluacionDeRecodificacion(
       cargando: !!cargando && !confirmado,
       ficha: confirmado ? ficha : null,
     };
-  }, [clave, datos, cargando, sucursalQuePide, lista]);
+  }, [clave, datos, cargando, sucursalQuePide, lista, dueñaConocida]);
 }
 
 /** Lo que se marca en la elección al aceptar. */
@@ -95,12 +102,15 @@ export function AvisoDeRecodificacion({
   clave,
   sucursalQuePide,
   lista,
+  dueñaConocida = null,
   onUsar,
   onCancelar,
 }: {
   clave: string;
   sucursalQuePide: string;
   lista: string;
+  /** La dueña que ya trae el renglón del buscador (ERP vivo), si se conoce. */
+  dueñaConocida?: string | null;
   /** `original`: técnica, escalón y medida del original (PB 10609): el
    *  recodificado de otra tienda nace con ellos y no se cambian. */
   onUsar: (recodificar: Recodificar | null, original?: EleccionDelOriginal) => void;
@@ -111,7 +121,7 @@ export function AvisoDeRecodificacion({
     confirmado,
     cargando,
     ficha,
-  } = useEvaluacionDeRecodificacion(clave, sucursalQuePide, lista);
+  } = useEvaluacionDeRecodificacion(clave, sucursalQuePide, lista, dueñaConocida);
   const dueña = e?.deSucursal || SUCURSAL_DEL_INDICE;
   const [obs, setObs] = useState(() => observacionDeRecodificacion(clave, dueña));
   /* Opción B: el contorno re-recortado del original, si el suyo es malo. */

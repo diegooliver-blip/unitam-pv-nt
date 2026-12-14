@@ -116,6 +116,8 @@ export function Logo({
   onAvanceEnPantalla,
   onTarjetaEnPantalla,
   volverALaTarjeta = 0,
+  abrirEnHilos = false,
+  onHilosAbiertos,
   saludados,
   mapaLeido,
   setMapaLeido,
@@ -252,6 +254,11 @@ export function Logo({
   /** «Atrás» desde el estudio (Diego, 2026-12-04): un contador que, al subir,
    *  abre el 4.1 en la tarjeta «Así quedó tu logotipo» y no en el arreglo. */
   volverALaTarjeta?: number;
+  /** «Cambiar hilos» pedido desde el carrito (Diego, 2026-12-14): abre directo
+   *  el estudio de hilos de este logotipo. `onHilosAbiertos` avisa que ya se
+   *  atendió, para que no se vuelva a abrir solo. */
+  abrirEnHilos?: boolean;
+  onHilosAbiertos?: () => void;
 }) {
   /* La sucursal decide la tasa de IVA, y la tasa decide lo que se le dice al
    * cliente que cuesta la digitalización. 16 % nacional, 8 % en frontera. */
@@ -593,6 +600,9 @@ export function Logo({
   /* DE DÓNDE SE ABRIERON LOS HILOS (2026-11-13): desde el arreglo («Hilos y
    * fondo») «Volver» regresa al arreglo, no a «¿Así está bien?». */
   const hilosDesdeArreglo = useRef(false);
+  /* Los hilos abiertos por [Usar] de la tarjeta (2026-12-14): el estudio se
+   * presenta como el paso siguiente y trae «Elegir después». */
+  const hilosEncadenados = useRef(false);
   /* EL ESTUDIO DE HILOS ENTRA COMPLETO A LA VISTA (Diego, 2026-10-24): con la
    * ventana baja (1920×950, 1536×730) el título y la franja del arte lo
    * empujaban y «Siguiente» quedaba bajo la barra. Al abrirse, la escena se
@@ -1476,8 +1486,17 @@ export function Logo({
               enCola={cuantasEnLaCola()}
               onUsar={() => {
                 if (loteActivo()) return seguirElLote();
-                usarEste();
-                onAlTamano?.();
+                /* LOS HILOS, EN EL MISMO PROCESO (Diego, 2026-12-14: «después
+                 * de subir el logotipo, hacer el recorte, en ese mismo proceso
+                 * que escojan sus hilos»). [Usar] ya no salta al estudio: abre
+                 * los hilos de este logotipo, que siguen reteniendo; su
+                 * «Siguiente» o su «Elegir después» son los que sueltan. El
+                 * lote ([Usar todos]) no se detiene aquí. */
+                marca41("usar");
+                setRecepcion(false);
+                hilosDesdeArreglo.current = false;
+                hilosEncadenados.current = true;
+                setSeccionHilos(true);
               }}
               onCorregir={() => {
                 activarLote(false);
@@ -1580,6 +1599,16 @@ export function Logo({
    * el paso se queda abierto. */
   const retener = () => onRetener(true);
   const soltar = () => onRetener(false);
+  /* Igual que «Hilos y fondo» del arreglo: retiene, y su «Volver» regresa ahí. */
+  useEffect(() => {
+    if (!abrirEnHilos || !el.logo) return;
+    retener();
+    hilosDesdeArreglo.current = true;
+    hilosEncadenados.current = false;
+    setSeccionHilos(true);
+    onHilosAbiertos?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sólo cuando se pide
+  }, [abrirEnHilos]);
   /* Si el 4.1 abrió directo en el código vivo del pedido, la reja se cierra
    * como cuando se toca «Con QR desde su celular». */
   useEffect(() => {
@@ -2087,7 +2116,21 @@ export function Logo({
               }
               etiquetaContinuar={onAlTamano ? "Siguiente: dónde va" : "Continuar"}
               bloqueo={edicionDelLogo(el).hilos ? null : edicionDelLogo(el).motivo}
+              {...(hilosEncadenados.current
+                ? {
+                    /* «Elegir después» no bloquea: los hilos leídos se quedan
+                     * como están y se cambian luego desde el arreglo. */
+                    onDespues: () => {
+                      hilosEncadenados.current = false;
+                      hilosDesdeArreglo.current = false;
+                      setSeccionHilos(false);
+                      soltar();
+                      onAlTamano?.();
+                    },
+                  }
+                : {})}
               onContinuar={() => {
+                hilosEncadenados.current = false;
                 hilosDesdeArreglo.current = false;
                 setSeccionHilos(false);
                 soltar();
@@ -2095,6 +2138,7 @@ export function Logo({
                 onAlTamano?.();
               }}
               onVolver={() => {
+                hilosEncadenados.current = false;
                 setSeccionHilos(false);
                 if (hilosDesdeArreglo.current) hilosDesdeArreglo.current = false;
                 else setRecepcion(true);

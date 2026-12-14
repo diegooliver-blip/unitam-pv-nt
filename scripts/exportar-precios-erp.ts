@@ -10,7 +10,7 @@
  * primero y la lista oficial queda de respaldo. */
 import sql from "mssql";
 import fs from "node:fs";
-import { LISTAS } from "../src/lib/precios";
+import { ID_DE_LISTA_EN_ERP, LISTAS } from "../src/lib/precios";
 import { PRENDAS } from "../src/lib/catalogo-oficial";
 
 const env = Object.fromEntries(
@@ -32,7 +32,10 @@ const p = await sql.connect({
   options: { encrypt: false, trustServerCertificate: true },
   requestTimeout: 120000,
 });
-const corta = new Map(LISTAS.map((l) => [l.slice(0, 10), l]));
+/* 2026-12-14 · por el ID del ERP (`ID_DE_LISTA_EN_ERP`), no por las 10 primeras
+ * letras del nombre: «MEDIO MAYO» y «FL DISTRIB» no son `MED MAYORE` ni
+ * `FLDISTRIBU`, y esas dos listas se quedaban fuera de la copia. */
+const corta = new Map(LISTAS.map((l) => [ID_DE_LISTA_EN_ERP[l], l]));
 const filas = (
   await p
     .request()

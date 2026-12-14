@@ -28,6 +28,7 @@ import { MarcaDemo } from "@/components/MarcaDemo";
 import { partirFolio } from "@/lib/folio";
 import { formaDe, metodoDePago, type Pago } from "@/lib/pago";
 import { observacionesDeApartado } from "@/lib/entrega-parcial";
+import { renglonesImpresosDeNombres } from "@/lib/textos/nombres-por-pieza";
 
 /* El documento que el cliente se lleva · R27.
  *
@@ -160,11 +161,19 @@ export function DocumentoPedido({
              * taller, que es justo lo que el campo vino a evitar. */
             const bordados = p.renglones.flatMap((r) =>
               bordadosDeRenglon(r).map((b) => {
-                const que = b.modo === "texto" ? b.texto.texto : nombreDeLogo(b.logo, b.logoNombre);
+                /* Con texto distinto por prenda no se imprime el primer nombre
+                 * como si fuera el de todas: la lista por pieza va abajo. */
+                const porPieza = b.modo === "texto" && (b.texto.nombresPorPieza?.length ?? 0) > 0;
+                const que = porPieza
+                  ? "texto distinto por prenda"
+                  : b.modo === "texto"
+                    ? b.texto.texto
+                    : nombreDeLogo(b.logo, b.logoNombre);
                 const nota = b.nota?.trim();
                 return `${r.talla}: ${que}${nota ? ` — ${nota}` : ""}`;
               }),
             );
+            const nombresPorPieza = renglonesImpresosDeNombres(p);
             return (
               <tr key={p.id}>
                 <td>{String(i + 1).padStart(3, "0")}</td>
@@ -180,6 +189,17 @@ export function DocumentoPedido({
                       <span className="hoja-chico">Bordado — {bordados.join(" · ")}</span>
                     </>
                   )}
+                  {/* 2026-12-14 (orden de Diego) · los N textos por pieza, con su
+                   * talla y su número de pieza; la que falta se dice. */}
+                  {nombresPorPieza.map((linea) => (
+                    <span
+                      key={linea}
+                      className="hoja-chico hoja-bloque"
+                      data-testid="documento-nombres-por-pieza"
+                    >
+                      Nombres bordados — {linea}
+                    </span>
+                  ))}
                   {cargosDe(p).map((c) => (
                     <span key={c.concepto} className="hoja-chico hoja-bloque">
                       {c.concepto}

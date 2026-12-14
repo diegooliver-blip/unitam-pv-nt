@@ -6,6 +6,7 @@ import {
   aceptarRecodificacionSiAparece,
   tocarPunto,
   botonUsarLogotipo,
+  cruzarLosHilos,
 } from "./entrar";
 
 /* v43 · ASIGNAR NUNCA BORRA UN LOGOTIPO YA COLOCADO (Diego, 2026-10-15 tarde).
@@ -31,7 +32,10 @@ async function alDondeVa(page: Page) {
   const seguir = botonUsarLogotipo(page).or(page.getByTestId("tarjeta-usar"));
   const hilos = page.getByTestId("hilos-continuar");
   await expect(siguiente.or(seguir).or(hilos).first()).toBeVisible({ timeout: 15_000 });
-  if (await seguir.isVisible()) await seguir.click();
+  if (await seguir.isVisible()) {
+    await seguir.click();
+    await cruzarLosHilos(page);
+  }
   if (await hilos.isVisible()) {
     await expect(hilos).toBeEnabled({ timeout: 15_000 });
     await hilos.click();
@@ -48,6 +52,9 @@ test("tocar el logotipo y una parte que ya lo lleva no la apaga", async ({ page 
   await expect(subpaso(page)).toContainText("Logotipo");
   await page.getByTestId("ver-indice").click();
   await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
+  /* Desde el 2026-12-14 el buscador nace en «sólo esta sucursal»: sin ERP (compilación de
+   * pruebas) el índice guardado se ve al encender «Todas las sucursales». */
+  await page.getByTestId("todas-las-sucursales").click();
   await page.locator('[data-testid="de-donde-sale"] ul button').first().click({ timeout: 15_000 });
   await aceptarRecodificacionSiAparece(page);
   await alDondeVa(page);

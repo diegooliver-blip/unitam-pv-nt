@@ -1024,5 +1024,9 @@
       "fecha": "2026-12-14T16:00:00-06:00",
       "texto": "V11 · calibración de los 57 modelos con foto del 11-dic: 72 fotos medidas a ojo, puntos por clave en 389 modelos, ningún modelo ya entregado se movió. Polo Prime y Fort Lauder entran a las posiciones principales con su tipo real del ERP. Las cinco reglas de calibración vuelven a verde."
     }
+    ,{
+      "fecha": "2026-12-14T21:00:00-06:00",
+      "texto": "V11 · ajustes de Diego del 14-dic: los hilos se eligen justo después del recorte y el estudio de hilos es interactivo; lista de prenda y de personalización dentro del estudio de bordado; carrito nuevo en tarjetas compactas con resumen fijo y «Tamaño e hilos» por prenda; cada nombre bordado con su previa en el resumen; pegar la lista completa de textos y candado de texto incompleto; listas de precios mezcladas (MEDIO MAYOREO y FL DISTRIBUIDOR ya tienen precios; prioridad del cliente leída en vivo); logotipos del catálogo primero los de la sucursal y el propio sin recodificación; botón «Existencias» (tienda, almacén y fecha de producción). Pendiente: reiniciar los bridges para que la prioridad viva surta efecto."
+    }
   ]
 }

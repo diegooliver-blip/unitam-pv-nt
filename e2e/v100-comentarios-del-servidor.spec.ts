@@ -6,6 +6,7 @@ import {
   altaRapida,
   clienteNuevo,
   cruzarElMarcado,
+  cruzarLosHilos,
   entrar,
   logotipoListo,
   personalizarDelCarrito,
@@ -164,6 +165,7 @@ test("2 y 3 · atrás regresa a la tarjeta; tocar un punto pregunta la posición
   await page.screenshot({ path: `${CAP}/2-tarjeta-de-regreso.png` });
   /* [Usar] regresa al estudio con el logotipo donde estaba. */
   await page.getByTestId("tarjeta-usar").click();
+  await cruzarLosHilos(page);
   await page.waitForTimeout(800);
   expect(await pasoActual(page)).toContain("Estudio de bordado");
   await expect(page.locator("button.prenda-marca")).toHaveCount(1);

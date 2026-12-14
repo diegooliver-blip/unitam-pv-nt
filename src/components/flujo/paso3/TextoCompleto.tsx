@@ -67,6 +67,13 @@ const CONVERSIONES: readonly [ConversionDeTexto, string][] = [
   ["oracion", "Oración"],
 ];
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
+import { LARGO_MAX_TEXTO } from "@/lib/erp/textos-bordados";
+import {
+  leerLista,
+  planDePegado,
+  resumenDelPlan,
+  type ModoDePegado,
+} from "@/lib/textos/pegar-lista";
 
 /* EL TEXTO BORDADO COMPLETO · camino «Un texto» de 4.1 (Diego, 2026-10-16).
  *
@@ -288,6 +295,7 @@ export function TextoCompleto({
   const numeroDe = (i: number) => asignacion?.renglones[i] ?? i + 1;
   const [quitando, setQuitando] = useState<number | null>(null);
   const [pegar, setPegar] = useState<string | null>(null);
+  const [modoPegar, setModoPegar] = useState<ModoDePegado>("vacias");
   /* Sin lugar elegido no se captura (Diego, 24-nov vuelta 5: «no me pregunta
    * dónde asignar el texto»): la prenda pregunta primero. */
   const [elegido, setElegido] = useState(true);
@@ -436,17 +444,33 @@ export function TextoCompleto({
       true,
     );
   const base = (lineas[0] ?? "").trim();
-  const repartir = (bloque: string) => {
-    const nombres = bloque
-      .split(/\r?\n/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const filas = (t.nombresPorPieza ?? filasPorPieza()).map((f, k) => ({
-      ...f,
-      textos: [nombres[k] ?? f.textos[0] ?? ""],
-    }));
-    ponNombres(filas, true);
+  /* PEGAR LISTA (orden de Diego, 2026-12-14): lo pegado se lee con
+   * `leerLista` y `planDePegado` dice a qué pieza va cada texto ANTES de
+   * aplicar; aquí sólo se enseña ese plan y se confirma. */
+  const filasParaPegar = () =>
+    (t.nombresPorPieza ?? filasPorPieza()).map((f) => ({ ...f, textos: [...f.textos] }));
+  const yaEscritos = (t.nombresPorPieza ?? []).length - sinNombre;
+  const modoEfectivo: ModoDePegado = yaEscritos > 0 ? modoPegar : "todas";
+  const plan =
+    pegar == null
+      ? null
+      : planDePegado(
+          filasParaPegar(),
+          leerLista(pegar, Object.keys(piezasPorTalla)).nombres,
+          modoEfectivo,
+        );
+  const repartir = () => {
+    if (!plan || plan.asignaciones.length === 0) return;
+    ponNombres(plan.filas, true);
     setPegar(null);
+  };
+  const pegarDelPortapapeles = async () => {
+    try {
+      const copiado = await navigator.clipboard.readText();
+      if (copiado.trim()) setPegar(copiado);
+    } catch {
+      /* Sin permiso del navegador: se pega a mano en el cuadro. */
+    }
   };
 
   /* ── El cobro ─────────────────────────────────────────────────────────── */
@@ -649,27 +673,132 @@ export function TextoCompleto({
           </button>
         )}
       </div>
-      {pegar != null && (
-        <div className="mt-2">
+      {pegar != null && plan && (
+        <div className="mt-2" data-testid="pegar-lista-cuadro">
           <textarea
             value={pegar}
             onChange={(ev) => setPegar(ev.target.value)}
-            rows={4}
+            rows={5}
+            autoFocus
             data-testid="lista-de-nombres"
-            placeholder="Un nombre por renglón; se reparten en orden"
+            aria-label="Lista de textos para pegar"
+            placeholder={
+              "Pega aquí la lista, un texto por renglón.\nSirve tal como llega del chat: «1. Ana», «- Luis», «Eva - CH»."
+            }
             className="w-full rounded-xl border border-input bg-card px-3 py-2 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
           />
-          <div className="mt-1 flex gap-2">
+          {yaEscritos > 0 && (
+            <div
+              className="mt-1 flex flex-wrap gap-2"
+              role="radiogroup"
+              aria-label="Qué hacer con los textos ya escritos"
+            >
+              {(
+                [
+                  ["vacias", `Llenar sólo las piezas vacías (${sinNombre})`],
+                  ["todas", "Reemplazar desde la pieza 1"],
+                ] as const
+              ).map(([modo, etiqueta]) => (
+                <button
+                  key={modo}
+                  type="button"
+                  role="radio"
+                  aria-checked={modoPegar === modo}
+                  data-testid={`pegar-modo-${modo}`}
+                  onClick={() => setModoPegar(modo)}
+                  className={`press tc-tap inline-flex min-h-11 items-center rounded-xl border px-3 text-sm font-semibold ${
+                    modoPegar === modo
+                      ? "border-primary bg-brand-50 text-primary"
+                      : "border-border text-foreground"
+                  }`}
+                >
+                  {etiqueta}
+                </button>
+              ))}
+            </div>
+          )}
+          {/* LA VISTA PREVIA: nada se aplica hasta confirmar. */}
+          <div
+            className="mt-2 rounded-xl border border-border bg-muted px-3 py-2"
+            data-testid="pegar-vista-previa"
+            data-leidos={plan.leidos}
+            data-asignados={plan.asignaciones.length}
+            data-sobran={plan.sobran.length}
+            data-sin-texto={plan.sinTexto}
+            aria-live="polite"
+          >
+            <p className="text-[13px] font-bold text-foreground" data-testid="pegar-resumen">
+              {resumenDelPlan(plan)}
+            </p>
+            {plan.asignaciones.length > 0 && (
+              <ul className="mt-1.5 max-h-44 space-y-0.5 overflow-y-auto text-[13px] tabular-nums">
+                {plan.asignaciones.map((a) => (
+                  <li
+                    key={a.pieza}
+                    className="flex flex-wrap items-baseline gap-x-2"
+                    data-testid={`pegar-pieza-${a.pieza + 1}`}
+                  >
+                    <span className="font-bold text-muted-foreground">
+                      Pieza {a.pieza + 1} · talla {a.talla}
+                    </span>
+                    <span className="font-semibold text-foreground">{a.nombre}</span>
+                    {a.reemplaza && (
+                      <span className="text-warning-foreground">reemplaza a «{a.antes}»</span>
+                    )}
+                    {a.largo && (
+                      <span className="text-destructive">
+                        pasa de {LARGO_MAX_TEXTO} letras: recórtalo
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {plan.sobran.length > 0 && (
+              <p
+                className="mt-1.5 text-[13px] font-semibold text-warning-foreground"
+                data-testid="pegar-sobran"
+              >
+                {plan.sobran.length === 1 ? "Sobra" : "Sobran"} y no se{" "}
+                {plan.sobran.length === 1 ? "pone" : "ponen"}:{" "}
+                {plan.sobran
+                  .map((x) => `${x.nombre}${x.talla ? ` (talla ${x.talla})` : ""}`)
+                  .join(", ")}
+                . {plan.sobran[0]!.motivo}
+              </p>
+            )}
+            {plan.conservados > 0 && (
+              <p className="mt-1 text-[12px] text-muted-foreground">
+                {plan.conservados === 1
+                  ? "1 texto ya escrito se queda como está."
+                  : `${plan.conservados} textos ya escritos se quedan como están.`}
+              </p>
+            )}
+          </div>
+          <div className="mt-2 flex flex-wrap gap-2">
             <button
               type="button"
               data-testid="repartir-lista"
-              onClick={() => repartir(pegar)}
-              className="press tc-tap inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-primary px-3 text-sm font-bold text-primary-foreground"
+              disabled={plan.asignaciones.length === 0}
+              onClick={repartir}
+              className="press tc-tap inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-primary px-3 text-sm font-bold text-primary-foreground disabled:opacity-50"
             >
-              <Check className="size-4" /> Repartir
+              <Check className="size-4" />{" "}
+              {plan.asignaciones.length === 0
+                ? "Poner los textos"
+                : `Poner ${plan.asignaciones.length} ${plan.asignaciones.length === 1 ? "texto" : "textos"}`}
             </button>
             <button
               type="button"
+              data-testid="pegar-del-portapapeles"
+              onClick={() => void pegarDelPortapapeles()}
+              className="press tc-tap inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border px-3 text-sm font-semibold"
+            >
+              <ClipboardList className="size-4" /> Pegar lo copiado
+            </button>
+            <button
+              type="button"
+              data-testid="cancelar-pegar-lista"
               onClick={() => setPegar(null)}
               className="press tc-tap inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border px-3 text-sm font-semibold"
             >

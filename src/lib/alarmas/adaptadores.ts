@@ -10,6 +10,11 @@ import type { Alerta, NivelDeAlerta } from "@/lib/reglas/catalogo";
 import { destinoDeAlerta, lugarFueraDelBastidor, prendaSinGenerar } from "@/lib/resolver-alarma";
 import { logosSinPosicion, motivoSinPosicion } from "@/lib/logo-sin-posicion";
 import { medidasFueraDelBastidor } from "@/lib/medida-libre";
+import {
+  lugarDeTextoIncompleto,
+  textosIncompletos,
+  type QueLeFaltaAlTexto,
+} from "@/lib/textos/texto-incompleto";
 import type { AvisoEnCola, SeveridadEnCola } from "@/lib/avisos-prenda/cola";
 import type { AvisoDePrenda } from "@/lib/avisos-prenda/motor";
 import type { Notificacion } from "@/lib/notificaciones";
@@ -35,6 +40,16 @@ const enCarrito = (partidas: readonly Partida[], id?: string): DestinoDeAlarmaUn
   control: "carrito-partida",
 });
 
+/* 2026-12-14 · el texto bordado sin terminar (`textos/texto-incompleto.ts`). */
+const TIP_DE_TEXTO: Record<QueLeFaltaAlTexto, string> = {
+  vacio: "Escribe el texto o quítalo de la prenda.",
+  renglon: "Escribe el renglón que falta o elige la clave de 1 renglón.",
+  piezas: "Escribe el texto de cada pieza; con «Pegar lista» se llenan todas de una vez.",
+  hilo: "Elige el color del hilo de ese texto.",
+};
+const puntoDeTexto = (t: { partida: string; clave: string; falta: string }) =>
+  `texto-incompleto-${t.partida}-${t.clave}-${t.falta}`;
+
 /** El lugar y el tip de cada punto del cierre (`PuntoDeCierre.id`). */
 export function lugarDelPunto(punto: string, partidas: readonly Partida[]): Lugar {
   const sinPos = logosSinPosicion(partidas).find(
@@ -42,7 +57,7 @@ export function lugarDelPunto(punto: string, partidas: readonly Partida[]): Luga
   );
   if (sinPos)
     return {
-      tip: `Elige dónde va el logotipo ${sinPos.nombre} o quítalo de la prenda.`,
+      tip: `Elige dónde va ${sinPos.esTexto ? "el texto" : "el logotipo"} ${sinPos.nombre} o quítalo de la prenda.`,
       destino: {
         pantalla: "estudio",
         partidaId: sinPos.partida,
@@ -64,6 +79,18 @@ export function lugarDelPunto(punto: string, partidas: readonly Partida[]): Luga
         control: "panel-del-tamano",
       },
       cita: "ManualMedidasEditor.cs:2797-2869 · src/lib/medida-libre.ts",
+    };
+  const texto = textosIncompletos(partidas).find((t) => punto === puntoDeTexto(t));
+  if (texto)
+    return {
+      tip: TIP_DE_TEXTO[texto.falta],
+      destino: {
+        pantalla: "estudio",
+        partidaId: texto.partida,
+        clave: texto.clave,
+        control: "texto-completo",
+      },
+      cita: "src/lib/textos/texto-incompleto.ts · textosIncompletos",
     };
   switch (punto) {
     case "cliente":
@@ -238,6 +265,8 @@ export function alarmaDeAlerta(a: Alerta, partidas: readonly Partida[]): AlarmaD
 export function puntoDelBloqueo(b: BloqueoConPaso, partidas: readonly Partida[]): string {
   const q = b.que;
   if (q === MOTIVO_SIN_AGENTE) return "agente";
+  const texto = lugarDeTextoIncompleto(q, partidas);
+  if (texto) return puntoDeTexto(texto);
   if (b.paso === "firma") return "firma";
   if (b.paso === "cobro") return "cobro";
   if (q === "El pedido está vacío.") return "prendas";

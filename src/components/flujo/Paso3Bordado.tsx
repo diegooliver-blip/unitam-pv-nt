@@ -33,6 +33,26 @@ import { bancoDelPedido, huellaDeLogotipo } from "@/lib/banco-de-logotipos";
 import type { Partida } from "@/lib/calculo";
 import { PersonalizarPorGrupos } from "./paso3/PersonalizarPorGrupos";
 import { claveDeEdicion } from "@/lib/personalizacion/grupos-de-piezas";
+import { PrendaDelEstudio } from "./paso3/PrendaDelEstudio";
+import {
+  empezarPersonalizacionPropia,
+  igualarPersonalizacion,
+} from "@/lib/personalizacion/prenda-en-el-estudio";
+import {
+  INTENCION_DEL_ESTUDIO,
+  pedirEnElEstudio,
+  tomarIntencionDelEstudio,
+  type IntencionDelEstudio,
+} from "@/lib/intencion-del-estudio";
+
+/** La prenda de la intención que dejó el carrito, SIN consumirla: la toma el
+ *  `Editor` de esa prenda al montarse (se vuelve a dejar tal cual). */
+function prendaDeLaIntencion(): string | null {
+  const i = tomarIntencionDelEstudio();
+  if (!i) return null;
+  pedirEnElEstudio(i);
+  return i.partidaId;
+}
 
 /** Los logotipos distintos ya asignados a una posición en esta prenda. */
 const logosAsignados = (p: Partida): number =>
@@ -81,7 +101,15 @@ export function Paso3Bordado({
    *  cierre a bordar una prenda concreta. */
   partidaInicial?: string | undefined;
 }) {
-  const { partidas, opciones, marcarGenerado, setEleccion, quitarPosicion } = usePedido();
+  const {
+    partidas,
+    opciones,
+    marcarGenerado,
+    setEleccion,
+    quitarPosicion,
+    actualizarPartida,
+    setFirma,
+  } = usePedido();
   /* Posiciones marcadas sin logotipo que se preguntan antes de generar
    * (Diego, 2026-10-24; `paso3/PosicionSinLogotipo.tsx`). */
   const [porPreguntar, setPorPreguntar] = useState<PosicionVacia[]>([]);
@@ -94,7 +122,13 @@ export function Paso3Bordado({
    * prendas de arriba del estudio cambia ésta; lo de las demás vive en el
    * pedido y no se pierde. */
   const [activa, setActiva] = useState(
-    (partidaInicial && partidas.some((p) => p.id === partidaInicial) ? partidaInicial : null) ??
+    () =>
+      /* «Tamaño e hilos» del carrito (2026-12-14): manda la prenda del recado. */
+      (() => {
+        const id = prendaDeLaIntencion();
+        return id && partidas.some((p) => p.id === id) ? id : null;
+      })() ??
+      (partidaInicial && partidas.some((p) => p.id === partidaInicial) ? partidaInicial : null) ??
       partidas.find(llevaBordado)?.id ??
       partidas[0]?.id ??
       "",
@@ -170,10 +204,45 @@ export function Paso3Bordado({
     if (subpaso !== "logotipo") abrirEnDonde(p.id);
     setActiva(p.id);
   }
-  function cambiarDePrenda(p: Partida) {
-    if (logosAsignados(p) > 0) setPorCambiar(p);
-    else irAPrenda(p, false);
+  /* LA PERSONALIZACIÓN DE LA PRENDA SE DECIDE AQUÍ (Diego, 2026-12-14): «igual
+   * que la N» o «la suya», sin llegar a la hoja del pedido. El cálculo es de
+   * `prenda-en-el-estudio.ts`; aquí se escribe lo que cambió, se tira la firma
+   * (lo firmado ya no es lo que se va a bordar) y el estudio se vuelve a abrir
+   * sobre la prenda tal como quedó. */
+  const [vuelta, setVuelta] = useState(0);
+  function escribirPersonalizacion(nuevas: readonly Partida[], id: string) {
+    let cambio = false;
+    for (const n of nuevas) {
+      if (n === partidas.find((p) => p.id === n.id)) continue;
+      cambio = true;
+      actualizarPartida(n.id, {
+        renglones: n.renglones,
+        llevaBordado: n.llevaBordado,
+        aplicada: n.aplicada,
+        noAplicado: n.noAplicado,
+      } as unknown as Partial<Partida>);
+    }
+    if (!cambio) return;
+    setFirma(null);
+    setSkuVisto(undefined);
+    abrirEnDonde(id);
+    setVuelta((v) => v + 1);
   }
+  /* El recado del carrito llega con el estudio YA abierto (la hoja del carrito
+   * se abre encima): se enfoca esa prenda y el `Editor` se vuelve a montar para
+   * tomarlo. */
+  useEffect(() => {
+    const alPedir = (ev: Event) => {
+      const i = (ev as CustomEvent<IntencionDelEstudio>).detail;
+      if (!i) return;
+      setVista("editor");
+      setSkuVisto(undefined);
+      setActiva(i.partidaId);
+      setVuelta((v) => v + 1);
+    };
+    window.addEventListener(INTENCION_DEL_ESTUDIO, alPedir);
+    return () => window.removeEventListener(INTENCION_DEL_ESTUDIO, alPedir);
+  }, []);
 
   /* Del modelado se vuelve al editor, no al momento anterior: el modelado es
    * un paso de esta pantalla, no una pantalla aparte. */
@@ -449,10 +518,38 @@ export function Paso3Bordado({
               onConfirmar={() => irAPrenda(porCambiar, true)}
             />
           )}
-          <PersonalizarPorGrupos partida={partida} onVerTalla={setSkuVisto} />
+          {/* «PRENDA: … ▾» Y «LLEVA: … ▾» (Diego, 2026-12-14): qué prenda se ve
+           * en la previa y a qué personalización pertenece, decidido aquí. Vive
+           * sólo dentro del estudio (DEFINIDO 2026-10-28), no en «1 Logotipo»,
+           * y nunca con un arte a medio recibir. Cambiar de prenda CONSERVA lo
+           * suyo; empezar de cero es «Su propia personalización». */}
+          <div className="relative z-30 flex flex-wrap items-start gap-x-2">
+            {enEstudio && !arteEnCurso && !enHilos && (
+              <div className="mb-1">
+                <PrendaDelEstudio
+                  partidas={prendasDelPedido}
+                  activa={partida}
+                  onPrenda={(p) => irAPrenda(p, false)}
+                  onIgualar={(origenId) =>
+                    escribirPersonalizacion(
+                      igualarPersonalizacion(partidas, partida.id, origenId),
+                      partida.id,
+                    )
+                  }
+                  onPropia={() =>
+                    escribirPersonalizacion(
+                      empezarPersonalizacionPropia(partidas, partida.id),
+                      partida.id,
+                    )
+                  }
+                />
+              </div>
+            )}
+            <PersonalizarPorGrupos partida={partida} onVerTalla={setSkuVisto} />
+          </div>
           <ProveedorArteEnCurso value={reportarArte}>
             <Editor
-              key={partida.id + claveDeEdicion(partida)}
+              key={`${partida.id}${claveDeEdicion(partida)}#${vuelta}`}
               partida={partida}
               onSubpaso={setSubpaso}
               skuVisto={skuVisto}

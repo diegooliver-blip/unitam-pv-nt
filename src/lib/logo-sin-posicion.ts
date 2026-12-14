@@ -25,6 +25,8 @@ export type LogoSinPosicion = {
   descripcion: string;
   clave: string;
   nombre: string;
+  /** Lo estacionado es un TEXTO, no un logotipo: el aviso lo dice así. */
+  esTexto?: true;
 };
 
 /** La clave estacionada de un juego de elecciones, o `null`. */
@@ -93,6 +95,7 @@ export function logosSinPosicion(partidas: readonly Partida[]): LogoSinPosicion[
           descripcion: p.descripcion,
           clave,
           nombre: nombreDelEstacionado(e),
+          ...(e.modo === "texto" ? { esTexto: true as const } : {}),
         });
       }
     }
@@ -101,7 +104,8 @@ export function logosSinPosicion(partidas: readonly Partida[]): LogoSinPosicion[
 
 /** Lo que dice el cierre, con el paso que lo arregla. */
 export function motivoSinPosicion(l: LogoSinPosicion): string {
-  return `Falta elegir dónde va el logotipo ${l.nombre} (${l.descripcion}): en el estudio, 4.2 Dónde va.`;
+  /* Un TEXTO sin lugar se dice texto (2026-12-14): el cierre anunciaba «el logotipo Ana López». */
+  return `Falta elegir dónde va ${l.esTexto ? "el texto" : "el logotipo"} ${l.nombre} (${l.descripcion}): en el estudio, 4.2 Dónde va.`;
 }
 
 /** DÓNDE SE ESTACIONA UN LOGOTIPO NUEVO (v46 · A1, 1-dic). El cajón es una

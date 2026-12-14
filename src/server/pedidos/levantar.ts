@@ -35,7 +35,7 @@ export const levantarPedido = createServerFn({ method: "POST" })
       tiempos,
       vivo,
       adaptador,
-      { prioridadDelCliente },
+      { prioridadParaLevantar, consultarPrioridadViva },
       { listasFueraDelPedido },
     ] = await Promise.all([
       import("./repositorio"),
@@ -50,8 +50,10 @@ export const levantarPedido = createServerFn({ method: "POST" })
     /* LAS LISTAS DEL CLIENTE (2026-10-14). Sólo las que su prioridad del ERP
      * habilita (`RM00101.CUSTPRIORITY`, copia en `prioridad.server.ts`): el
      * guardado del ERP rechazaría DISTRIBUIDOR o MAYOREO a un cliente de
-     * prioridad 0 (`spu_Pedidos_Ins_Upd:432-444`). Se frena antes de levantar. */
-    const p = await prioridadDelCliente(data.cliente.clave);
+     * prioridad 0 (`spu_Pedidos_Ins_Upd:432-444`). Se frena antes de levantar.
+     * 2026-12-14 · la prioridad es la VIVA del ERP (`fncClasifCli`, la misma que
+     * arma el selector de la pantalla); la copia sólo decide si el ERP no contesta. */
+    const p = await prioridadParaLevantar(data.cliente.clave, consultarPrioridadViva);
     const conBordado = data.partidas.filter((x) => x.renglones.some((r) => r.bordados.length > 0));
     const fuera = listasFueraDelPedido(
       {

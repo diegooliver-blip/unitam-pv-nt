@@ -6,6 +6,7 @@ import {
   asignarPosicion,
   abrirAccionesDelLogotipo,
   botonUsarLogotipo,
+  cruzarLosHilos,
   logotipoListo,
 } from "./entrar";
 
@@ -83,6 +84,8 @@ test("el ajuste del bordado pasa dentro del formulario, sin tapar el pedido", as
    * estudio, sin el «Estudio de hilos» de en medio. */
   await botonUsarLogotipo(page).click();
   await expect(logotipoListo(page)).toHaveCount(0);
+  /* 2026-12-14: [Usar] encadena los hilos; «Elegir después» los cruza. */
+  await cruzarLosHilos(page);
   await expect(page.getByTestId("hilos-continuar")).toHaveCount(0);
   // Orden del 15-oct: Hilos lleva a «Dónde va» (4.2) y de ahí al tamaño.
   await asignarPosicion(page, "Pecho izquierdo");

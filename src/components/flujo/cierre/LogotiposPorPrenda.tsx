@@ -25,6 +25,18 @@ import {
 import { CargandoEnLinea } from "../../estados/Cargando";
 import { EstadoVacio } from "../../estados/EstadoVacio";
 import { sucursalDelEnvio } from "@/lib/erp/identidad";
+import { useLogotiposEnSucursales } from "@/lib/erp/bridge-cliente";
+import { SUCURSAL_DEL_INDICE } from "@/lib/erp/recodificacion";
+import {
+  alcanceDeConsulta,
+  avisoSinLogotiposDe,
+  esDeLaSucursal,
+  ETIQUETA_TODAS_LAS_SUCURSALES,
+  logotiposALaVista,
+  LogotipoEnSucursal,
+  TODAS_LAS_SUCURSALES_POR_OMISION,
+} from "@/lib/erp/logotipos-por-sucursal";
+import { z } from "zod";
 
 /* LOGOTIPOS POR PRENDA Y POSICIÓN EN EL RESUMEN (Diego, 2026-10-06).
  *
@@ -130,7 +142,38 @@ function SelectorDeLogotipo({
   const [pestana, setPestana] = useState<"cliente" | "todos">("cliente");
   const [q, setQ] = useState("");
   const [filas, setFilas] = useState<LogotipoDelIndice[] | null>(null);
-  const [elegido, setElegido] = useState<LogotipoDelIndice | null>(null);
+  const [elegido, setElegido] = useState<(LogotipoDelIndice & { dueña?: string }) | null>(null);
+  /* POR OMISIÓN SÓLO LA SUCURSAL PROPIA (Diego, 2026-12-14): interruptor
+   * apagado en cada apertura, sin guardarse. «Buscar en todos» pregunta al ERP
+   * filtrando allá (`alcance=sucursal`); sin ERP queda el índice de NORTE, que
+   * apagado sólo se enseña si NORTE es la sucursal del pedido. */
+  const [todas, setTodas] = useState(TODAS_LAS_SUCURSALES_POR_OMISION);
+  const suc = sucursalDelEnvio();
+  const termino = q.trim().slice(0, 15);
+  const enVivo = useLogotiposEnSucursales(
+    pestana === "todos" && termino.length >= 2 ? termino : null,
+    suc,
+    alcanceDeConsulta(todas),
+  );
+  const vivos = (() => {
+    const v = z.array(LogotipoEnSucursal).safeParse(enVivo.r?.datos);
+    return pestana === "todos" && v.success ? v.data : null;
+  })();
+  const indiceALaVista = todas || esDeLaSucursal(SUCURSAL_DEL_INDICE, suc);
+  const lista: (LogotipoDelIndice & { dueña?: string })[] | null = vivos
+    ? logotiposALaVista(vivos, todas, suc).map((f) => ({
+        clave: f.cveLogo,
+        descripcion: f.descripcion,
+        arte: false,
+        delCliente: false,
+        dueña: f.cveSucursal,
+      }))
+    : filas === null
+      ? null
+      : indiceALaVista
+        ? filas
+        : [];
+  const sinPropios = !todas && lista?.length === 0 && (vivos !== null || (filas?.length ?? 0) > 0);
   const [destinos, setDestinos] = useState<Set<string>>(
     () => new Set([`${partida.id}|${posicion}`]),
   );
@@ -167,6 +210,7 @@ function SelectorDeLogotipo({
     elegido?.clave ?? null,
     sucursalDelEnvio(),
     encabezado.lista,
+    elegido?.dueña ?? null,
   );
 
   const aplicar = (recodificar: Recodificar | null) => {
@@ -232,13 +276,42 @@ function SelectorDeLogotipo({
           className="mt-2 min-h-11 w-full rounded-lg border border-border bg-card px-3 text-sm"
         />
       )}
+      <div className="mt-2 flex flex-wrap items-center gap-2" data-testid="alcance-de-logotipos">
+        <span className="text-[11px] text-muted-foreground">
+          {todas ? "De todas las sucursales" : `Sólo los de ${suc}`}
+        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={todas}
+          data-testid="todas-las-sucursales"
+          onClick={() => setTodas((v) => !v)}
+          className={pestanaCls(todas)}
+        >
+          {ETIQUETA_TODAS_LAS_SUCURSALES}
+        </button>
+      </div>
       <ul className="mt-2 max-h-56 space-y-1 overflow-y-auto">
-        {filas === null && (
+        {sinPropios && (
+          <li className="text-xs text-muted-foreground" data-testid="sin-logotipos-de-la-sucursal">
+            {vivos !== null
+              ? avisoSinLogotiposDe(suc, termino)
+              : `${avisoSinLogotiposDe(suc)} El índice guardado es de ${SUCURSAL_DEL_INDICE}.`}{" "}
+            <button
+              type="button"
+              onClick={() => setTodas(true)}
+              className="press min-h-11 font-semibold text-primary"
+            >
+              Buscar en todas las sucursales
+            </button>
+          </li>
+        )}
+        {lista === null && (
           <li>
             <CargandoEnLinea className="text-xs" texto="Buscando…" />
           </li>
         )}
-        {filas?.length === 0 && (
+        {lista?.length === 0 && !sinPropios && (
           <li>
             <EstadoVacio
               compacto
@@ -250,7 +323,7 @@ function SelectorDeLogotipo({
             />
           </li>
         )}
-        {filas?.map((f) => (
+        {lista?.map((f) => (
           <li key={f.clave}>
             <button
               type="button"
@@ -261,7 +334,10 @@ function SelectorDeLogotipo({
               }`}
             >
               <span className="font-semibold">{f.descripcion}</span>
-              <span className="text-muted-foreground">{f.clave}</span>
+              <span className="text-muted-foreground">
+                {f.clave}
+                {f.dueña && !esDeLaSucursal(f.dueña, suc) ? ` · de ${f.dueña}` : ""}
+              </span>
             </button>
           </li>
         ))}

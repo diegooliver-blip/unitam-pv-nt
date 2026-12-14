@@ -55,6 +55,7 @@ import {
   tallasSoloCotizacion,
 } from "@/lib/cierre";
 import { bordadosImposibles, falta3D } from "@/lib/limites-logo";
+import { motivosDeTextoIncompleto } from "@/lib/textos/texto-incompleto";
 import { AVISO_CORTE_EN_POSICION, tallasConCorteEnConflicto } from "@/lib/manga-del-renglon";
 import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
 import { useCobro } from "./cierre/useCobro";
@@ -244,6 +245,7 @@ export function Paso4Cerrar({
      * elimínalo»): ya no bloquea levantar. La lógica queda en
      * `lib/solicitud-de-logotipo.ts`, sin uso en pantalla. */
   ];
+  const textosSinTerminar = opciones.incluirLogo ? motivosDeTextoIncompleto(partidas) : [];
   const bloqueoDelErp = bloqueoPorRevisionDelErp(
     revision,
     deLaCaptura.some((m) => m.paso === "cliente" || m.paso === "pedido"),
@@ -768,8 +770,26 @@ export function Paso4Cerrar({
             )}
             {hayBordado && !rechazoDelErp && (
               <>
-                <FaltaEnFirma impedimentos={impedimentos} />
-                <SeccionFirma evidenciaFirma={evidenciaFirma} />
+                {/* 2026-12-14 (orden de Diego) · con un texto bordado sin terminar
+                 * no se firma: el motivo se dice aquí, tocable, y lleva a ese
+                 * texto (`textos/texto-incompleto.ts`). */}
+                <FaltaEnFirma
+                  impedimentos={impedimentos.map((m) =>
+                    textosSinTerminar.includes(m.que) ? { ...m, paso: "firma" as const } : m,
+                  )}
+                />
+                {textosSinTerminar.length > 0 ? (
+                  <p
+                    role="status"
+                    data-testid="firma-espera-textos"
+                    className="cierre-tela__aviso text-center text-xs"
+                    data-tono="fuerte"
+                  >
+                    La firma se abre cuando los textos bordados estén completos.
+                  </p>
+                ) : (
+                  <SeccionFirma evidenciaFirma={evidenciaFirma} />
+                )}
               </>
             )}
             {levantar}

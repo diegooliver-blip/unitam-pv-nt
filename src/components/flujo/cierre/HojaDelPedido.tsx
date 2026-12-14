@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ImageOff, Minus, Pencil, Plus, Trash2, X } from "lucide-react";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
+import { AsiSeBordaCadaNombre } from "@/components/flujo/cierre/AsiSeBordaCadaNombre";
 import { MiniDeTexto } from "@/components/flujo/cierre/MiniDePersonalizacion";
 import { EditorDePartida } from "@/components/EditorDePartida";
 import { ZoomAlCursor } from "@/components/ZoomAlCursor";
@@ -412,6 +413,10 @@ export function HojaDelPedido() {
                         </tfoot>
                       </table>
                     )}
+
+                    {/* 2026-12-14 (orden de Diego) · con texto distinto por prenda,
+                     * una miniatura bordada POR PIEZA, no sólo la del primer nombre. */}
+                    <AsiSeBordaCadaNombre partida={v.partida} />
 
                     {/* 2026-10-23 · «Personalización N» o sus interruptores. */}
                     <PersonalizacionesDeLaPrenda

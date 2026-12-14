@@ -229,6 +229,8 @@ import {
   tomarAbrirEnLogotipo,
   tomarClaveAlAbrir,
 } from "@/lib/resolver-alarma";
+import { tomarIntencionDelEstudio } from "@/lib/intencion-del-estudio";
+import { claveDelLogotipoPuesto } from "@/lib/personalizacion/prenda-en-el-estudio";
 
 /* ── Editor ──────────────────────────────────────────────────────────────── */
 
@@ -657,8 +659,19 @@ export function Editor({
    * elección que ya lleva logotipo, o la primera; su técnica, y si es un logo
    * del cliente en el ERP, su tipo, su «3D» y su giro. Sin elección, el
    * bordado plano sin girar de siempre. */
+  /* LO QUE SE PIDIÓ DESDE EL CARRITO (Diego, 2026-12-14; «Tamaño e hilos» de la
+   * prenda, `intencion-del-estudio.ts`): el estudio abre EN el logotipo ya
+   * puesto de esta prenda y directo en su tamaño o en sus hilos. Se toma una
+   * sola vez; sin logotipo puesto, el estudio abre como siempre. */
+  const [intencion] = useState(() => {
+    const i = tomarIntencionDelEstudio(partida.id);
+    const clave = i && renglon ? claveDelLogotipoPuesto(renglon.elecciones) : null;
+    return i && clave ? { que: i.que, clave } : null;
+  });
+  const [hilosPorAbrir, setHilosPorAbrir] = useState(intencion?.que === "hilos");
   const [enfocada, setEnfocada] = useState<string>(
     () =>
+      intencion?.clave ??
       /* La alarma «medida fuera del bastidor» abre en ESA posición (2026-11-25). */
       (() => {
         const c = tomarClaveAlAbrir(partida.id);
@@ -1125,7 +1138,10 @@ export function Editor({
   /* Desde la alarma «bordado sin generar» se entra ya en el tamaño, donde
    * está GENERAR (`abrirEnGenerar`, resolver-alarma.ts). */
   const [alTamano, setAlTamano] = useState<Record<string, boolean>>(() =>
-    el && tomarAbrirEnGenerar(partida.id) ? { [enfocada]: true } : {},
+    /* «Cambiar tamaño» desde el carrito abre igual: en el tamaño de ESE logotipo. */
+    (el && tomarAbrirEnGenerar(partida.id)) || intencion?.que === "tamano"
+      ? { [enfocada]: true }
+      : {},
   );
   const primerPendiente = !el ? 2 : !contestado3 || !alTamano[enfocada] ? 3 : 4;
   /** El texto que se escribe en el panel del estudio (v46, 1-dic): con él enfocado el
@@ -1155,6 +1171,8 @@ export function Editor({
    * sólo falta decidir a qué puntos de ESTA prenda van. */
   const [seccion, setSeccion] = useState<"donde" | "que">(() => {
     const b = bancoDelPedido(partidasDelPedido);
+    /* Tamaño o hilos pedidos desde el carrito: ambos viven en esta sección. */
+    if (intencion) return "que";
     /* «Personalizar esta prenda» → LOGOTIPO (Diego, 2026-11-13): siempre 4.1. */
     if (tomarAbrirEnLogotipo(partida.id)) return "que";
     /* Llegó desde la tira de prendas del estudio (`abrirEnDonde`). */
@@ -5432,6 +5450,9 @@ export function Editor({
                            * prenda, su estado interno (camino automático, mapa
                            * leído) no se cruza de uno a otro. */
                           key={`${renglon.sku}:${enfocada}`}
+                          /* «Cambiar hilos» del carrito (2026-12-14): una sola vez. */
+                          abrirEnHilos={hilosPorAbrir && enfocada === intencion?.clave}
+                          onHilosAbiertos={() => setHilosPorAbrir(false)}
                           pedirReemplazo={reemplazo?.clave === enfocada ? reemplazo.n : 0}
                           pedirEditar={editarEn?.clave === enfocada ? editarEn.n : 0}
                           onEditarAtendido={() => setEditarEn(null)}

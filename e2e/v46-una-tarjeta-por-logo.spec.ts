@@ -1,6 +1,12 @@
 import { existsSync, readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { alCarrito, clienteNuevo, cruzarElMarcado, marcarDesdeElCarrito } from "./entrar";
+import {
+  alCarrito,
+  clienteNuevo,
+  cruzarElMarcado,
+  cruzarLosHilos,
+  marcarDesdeElCarrito,
+} from "./entrar";
 
 /* v46 · UNA SOLA TARJETA POR LOGOTIPO (Diego, 2026-12-01 noche).
  *
@@ -59,6 +65,8 @@ test("llega el logotipo: una tarjeta y [Usar] lleva al estudio en 1 toque", asyn
   /* [Usar] vive en la barra única de abajo (DEFINIDO 2026-12-01 noche). */
   await page.getByTestId("tarjeta-usar").click();
   toques++;
+  /* 2026-12-14: [Usar] encadena los hilos; «Elegir después» es un toque más. */
+  if (await cruzarLosHilos(page)) toques++;
   await expect(
     page.getByTestId("subpasos-del-estudio").locator('[aria-current="step"]'),
   ).toContainText("Estudio de bordado", { timeout: 15_000 });

@@ -14,7 +14,7 @@
 import fs from "node:fs";
 import { cargarEnvLocal, leerConfig } from "../bridge/config";
 import { crearConsultorSql } from "../bridge/consultar-catalogo";
-import { LISTAS, PRODUCTOS } from "../src/lib/precios";
+import { ID_DE_LISTA_EN_ERP, LISTAS, PRODUCTOS } from "../src/lib/precios";
 import { FOTOS } from "../src/lib/fotos";
 
 cargarEnvLocal(process.env.UNITAM_ENV_LOCAL);
@@ -55,10 +55,13 @@ const precios = await corre(
     "WHERE CURNCYID = 'MXP' AND UOMPRICE > 0 AND LEN(RTRIM(ITEMNMBR)) BETWEEN 14 AND 16",
 );
 
-/* Igual que `exportar-precios-erp.ts`: las listas se cruzan por sus 10 primeras
+/* (Hasta el 2026-12-14) las listas se cruzaban por sus 10 primeras
  * letras, así que MEDIO MAYOREO y FL DISTRIBUIDOR (`MED MAYORE`, `FLDISTRIBU` en
  * el ERP) no entran a la copia; esas dos listas se cobran con el precio vivo. */
-const corta = new Map(LISTAS.map((l) => [l.slice(0, 10), l]));
+/* 2026-12-14 · por el ID del ERP (`ID_DE_LISTA_EN_ERP`), no por las 10 primeras
+ * letras del nombre: «MEDIO MAYO» y «FL DISTRIB» no son `MED MAYORE` ni
+ * `FLDISTRIBU`, y esas dos listas se quedaban fuera de la copia. */
+const corta = new Map(LISTAS.map((l) => [ID_DE_LISTA_EN_ERP[l], l]));
 const precioDe = new Map<string, Record<string, number>>();
 for (const f of precios) {
   const lista = corta.get(String(f.l));

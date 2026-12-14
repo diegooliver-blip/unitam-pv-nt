@@ -27,6 +27,7 @@ import { bordadosImposibles, falta3D, motivo3D } from "@/lib/limites-logo";
 import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
 import { bordadosDeRenglon } from "@/lib/calculo";
 import { logosSinPosicion, motivoSinPosicion } from "@/lib/logo-sin-posicion";
+import { textosIncompletos } from "@/lib/textos/texto-incompleto";
 import { tecnicasQueLaPartidaNoAcepta } from "@/lib/erp/familia";
 import { TIPOS_PERSONALIZACION } from "@/lib/datos-reales";
 import { logosEncimados, motivoEncimados } from "@/lib/logos-encimados";
@@ -554,6 +555,11 @@ export function bloqueosConPaso(c: ContextoDeLevantar): BloqueoConPaso[] {
 
   /* 2026-10-15 · un logotipo elegido en 4.1 sin posición en 4.2. */
   for (const l of logosSinPosicion(c.partidas)) falta("pedido", motivoSinPosicion(l));
+  /* 2026-12-14 (orden de Diego) · un TEXTO bordado sin terminar no avanza:
+   * vacío, con piezas sin su texto o sin el hilo elegido. Cada motivo dice la
+   * prenda y la pieza y lleva a ese texto (`textos/texto-incompleto.ts`). No
+   * toca a los logotipos ni a «generar», que sigue opcional. */
+  for (const t of textosIncompletos(conLogos)) falta("pedido", t.que);
   /* 2026-10-15 · medida escrita fuera del bastidor: del 2026-10-16 al 24-nov sólo
    * avisaba; desde el 2026-11-24 (Diego, orden 11) vuelve a frenar «Levantar». */
   for (const f of medidasFueraDelBastidor(c.partidas))

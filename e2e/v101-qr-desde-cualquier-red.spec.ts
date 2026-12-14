@@ -1,5 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { abrirTalla, altaRapida, cruzarElMarcado, entrar, esperarHidratado } from "./entrar";
+import {
+  abrirTalla,
+  altaRapida,
+  cruzarElMarcado,
+  cruzarLosHilos,
+  entrar,
+  esperarHidratado,
+} from "./entrar";
 
 /* v101 · EL QR DESDE CUALQUIER RED, DE PUNTA A PUNTA (Diego, 2026-12-04).
  *
@@ -90,6 +97,7 @@ test("el celular entra por internet, la imagen llega a la tablet y ahí se pregu
 
   /* Y el ERP va en vivo por el mismo sitio (el paquete no perdió «/.»). */
   await page.getByTestId("tarjeta-usar").click();
+  await cruzarLosHilos(page);
   await page.waitForTimeout(2500);
   const puntos = await page.getByTestId("posicion-libre-en-la-prenda").count();
   const pie = await page.locator("footer, [role=contentinfo]").first().innerText();

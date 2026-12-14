@@ -38,10 +38,13 @@ import {
   type Recodificar,
 } from "@/lib/erp/recodificacion";
 import {
+  alcanceDeConsulta,
+  avisoSinLogotiposDe,
   estadoEnLaSucursal,
-  filtrarPorAlcance,
+  ETIQUETA_TODAS_LAS_SUCURSALES,
+  logotiposALaVista,
   LogotipoEnSucursal,
-  type Alcance,
+  TODAS_LAS_SUCURSALES_POR_OMISION,
 } from "@/lib/erp/logotipos-por-sucursal";
 import { z } from "zod";
 import { AvisoDeRecodificacion } from "./AvisoDeRecodificacion";
@@ -207,10 +210,16 @@ export function DeDondeSale({
   /* RECODIFICACIÓN (Diego, 2026-10-16): antes de aceptar un logotipo del
    * índice se revisa de qué sucursal es; si es de otra, se avisa y se cobra la
    * digitalización (`AvisoDeRecodificacion`). Los de esta sucursal pasan solos. */
-  const [porConfirmar, setPorConfirmar] = useState<{ clave: string; nombre: string } | null>(null);
-  const elegirDelCatalogo = (clave: string, nombre: string) => {
+  const [porConfirmar, setPorConfirmar] = useState<{
+    clave: string;
+    nombre: string;
+    dueña: string | null;
+  } | null>(null);
+  /* `dueña`: la sucursal que el renglón del ERP ya trae (2026-12-14). Con ella
+   * un logotipo de la propia sucursal entra normal aunque la ficha no llegue. */
+  const elegirDelCatalogo = (clave: string, nombre: string, dueña: string | null = null) => {
     setRecientes(guardarReciente(clave));
-    setPorConfirmar({ clave, nombre });
+    setPorConfirmar({ clave, nombre, dueña });
   };
   const otraSucursal = norm(SUCURSAL_DEL_INDICE) !== norm(sucursal);
 
@@ -219,22 +228,38 @@ export function DeDondeSale({
    * sucursal + 100 de las demás) y cada renglón dice su dueña y qué pasa si se
    * usa (`estadoEnLaSucursal`). Elegir una sucursal en «Ver las sucursales»
    * enseña sus digitalizaciones. Sin bridge, el índice de NORTE de siempre. */
-  const [alcance, setAlcance] = useState<Alcance>("todas");
+  /* POR OMISIÓN SÓLO LA SUCURSAL PROPIA (Diego, 2026-12-14): el interruptor
+   * «Todas las sucursales» nace apagado cada vez que se abre esta hoja y no se
+   * guarda. Apagado, el bridge filtra por sucursal (`alcance=sucursal`) y se
+   * enseñan sus digitalizaciones aun sin escribir nada; encendido, la rama
+   * general del NT (propias + ajenas), cada una con su dueña. */
+  const [todas, setTodas] = useState(TODAS_LAS_SUCURSALES_POR_OMISION);
   const [sucursalVista, setSucursalVista] = useState<string | null>(null);
   const termino = q.trim().slice(0, 15);
   const enVivo = useLogotiposEnSucursales(
-    verIndice && (termino.length >= 2 || sucursalVista) ? termino : null,
+    verIndice && (termino.length >= 2 || sucursalVista || !todas) ? termino : null,
     sucursalVista ?? sucursal,
-    sucursalVista ? "sucursal" : "todas",
+    sucursalVista ? "sucursal" : alcanceDeConsulta(todas),
   );
   const vivos = useMemo(() => {
     const v = z.array(LogotipoEnSucursal).safeParse(enVivo.r?.datos);
     return v.success ? v.data : null;
   }, [enVivo.r]);
   const vivosVisibles = useMemo(
-    () => (vivos ? filtrarPorAlcance(vivos, sucursalVista ? "todas" : alcance, sucursal) : []),
-    [vivos, alcance, sucursal, sucursalVista],
+    () => (vivos ? logotiposALaVista(vivos, todas || Boolean(sucursalVista), sucursal) : []),
+    [vivos, todas, sucursal, sucursalVista],
   );
+  /* Sin ERP el índice es el de NORTE: apagado, sólo se enseña si ésa es la
+   * sucursal del pedido. */
+  const filasALaVista = todas || !otraSucursal ? filas : [];
+  const sinPropios =
+    !todas &&
+    !sucursalVista &&
+    !cargando &&
+    !enVivo.cargando &&
+    (vivos !== null
+      ? vivosVisibles.length === 0
+      : otraSucursal && !sinIndice && q.trim().length >= 2);
 
   /* HISTORIAL DE USO (Diego, 2026-10-15): con cliente registrado, sus
    * logotipos van del que usó más recientemente al más viejo, cada uno con su
@@ -531,35 +556,56 @@ export function DeDondeSale({
               onElegir={setSucursalVista}
             />
 
-            {vivos !== null && !sucursalVista && (
+            {!sucursalVista && (
               <div
-                className="mt-2.5 flex flex-wrap gap-1.5"
+                className="mt-2.5 flex flex-wrap items-center gap-2"
                 role="group"
                 aria-label="De qué sucursal"
                 data-testid="alcance-de-busqueda"
               >
-                {(
-                  [
-                    ["todas", "Todas"],
-                    ["esta", `De ${sucursal}`],
-                    ["otras", "De otras sucursales"],
-                  ] as const
-                ).map(([a, etiqueta]) => (
-                  <button
-                    key={a}
-                    type="button"
-                    aria-pressed={alcance === a}
-                    onClick={() => setAlcance(a)}
-                    className={`press min-h-11 rounded-xl border px-3 text-[13px] font-semibold ${
-                      alcance === a
-                        ? "border-azure bg-azure-soft text-foreground"
-                        : "border-border bg-card text-muted-foreground"
-                    }`}
-                  >
-                    {etiqueta} · {filtrarPorAlcance(vivos, a, sucursal).length}
-                  </button>
-                ))}
+                <span className="text-[13px] text-muted-foreground" data-testid="alcance-actual">
+                  {todas ? (
+                    "Logotipos de todas las sucursales"
+                  ) : (
+                    <>
+                      Sólo los logotipos de <b className="text-foreground">{sucursal}</b>
+                    </>
+                  )}
+                </span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={todas}
+                  data-testid="todas-las-sucursales"
+                  onClick={() => setTodas((v) => !v)}
+                  className={`press min-h-11 rounded-xl border px-3 text-[13px] font-semibold ${
+                    todas
+                      ? "border-azure bg-azure-soft text-foreground"
+                      : "border-border bg-card text-muted-foreground"
+                  }`}
+                >
+                  {ETIQUETA_TODAS_LAS_SUCURSALES}
+                </button>
               </div>
+            )}
+
+            {sinPropios && (
+              <p
+                role="status"
+                className="mt-2.5 text-[13px] text-muted-foreground"
+                data-testid="sin-logotipos-de-la-sucursal"
+              >
+                {vivos !== null
+                  ? avisoSinLogotiposDe(sucursal, termino)
+                  : `No se pudieron consultar en el ERP los logotipos de ${sucursal}; el índice guardado es de ${SUCURSAL_DEL_INDICE}.`}{" "}
+                <button
+                  type="button"
+                  onClick={() => setTodas(true)}
+                  className="press min-h-11 font-semibold text-azure"
+                >
+                  Buscar en todas las sucursales
+                </button>
+              </p>
             )}
 
             {sucursalVista && (
@@ -576,7 +622,7 @@ export function DeDondeSale({
               </p>
             )}
 
-            {vivos !== null && (
+            {vivos !== null && !sinPropios && (
               <ul
                 className="mt-2.5 grid max-h-[min(56vh,36rem)] content-start gap-2 overflow-y-auto rounded-xl border border-border p-2 xl:grid-cols-2"
                 data-testid="logotipos-en-vivo"
@@ -593,7 +639,7 @@ export function DeDondeSale({
                         type="button"
                         data-testid="logotipo-en-vivo"
                         data-estado={est.tipo}
-                        onClick={() => elegirDelCatalogo(f.cveLogo, f.descripcion)}
+                        onClick={() => elegirDelCatalogo(f.cveLogo, f.descripcion, f.cveSucursal)}
                         className="press flex w-full items-center gap-3 rounded-lg border border-border px-3 py-2.5 text-left active:bg-azure-soft"
                       >
                         {/* Miniatura si la imagen está publicada; si no, lo dice
@@ -683,9 +729,9 @@ export function DeDondeSale({
               </p>
             )}
 
-            {vivos === null && filas.length > 0 && (
+            {vivos === null && filasALaVista.length > 0 && (
               <ul className="mt-2.5 grid max-h-[min(56vh,36rem)] content-start gap-2 overflow-y-auto rounded-xl border border-border p-2 xl:grid-cols-2">
-                {filas.map((f, i) => (
+                {filasALaVista.map((f, i) => (
                   <li
                     key={f.clave}
                     className="brota"
@@ -748,6 +794,7 @@ export function DeDondeSale({
               q.trim().length >= 2 &&
               !cargando &&
               !sinIndice &&
+              !sinPropios &&
               filas.length === 0 && (
                 <EstadoVacio
                   compacto
@@ -764,6 +811,7 @@ export function DeDondeSale({
           clave={porConfirmar.clave}
           sucursalQuePide={sucursal}
           lista={encabezado.lista}
+          dueñaConocida={porConfirmar.dueña}
           onCancelar={() => setPorConfirmar(null)}
           onUsar={(recodificar, original) => {
             const p = porConfirmar;

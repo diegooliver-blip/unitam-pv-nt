@@ -991,3 +991,96 @@
   background: var(--tela-papel);
   font-weight: 600;
 }
+
+/* «ASÍ SE BORDA CADA NOMBRE» (Diego, 2026-12-14): una miniatura por pieza con
+ * texto distinto por prenda (`AsiSeBordaCadaNombre.tsx`). Rejilla compacta que
+ * se acomoda sola al ancho de la ficha; las miniaturas entran por tandas. */
+.hoja-nombres {
+  margin-top: 12px;
+  border: 1px solid var(--hoja-linea);
+  border-radius: 10px;
+  background: var(--hoja-gris);
+}
+.hoja-nombres__titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-height: 44px;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+.hoja-nombres__nombre {
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+.hoja-nombres__donde {
+  font-size: 0.75rem;
+  color: var(--hoja-tenue);
+}
+.hoja-nombres__conteo {
+  margin-left: auto;
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.hoja-nombres__conteo[data-completo="no"] {
+  color: var(--tela-aviso);
+}
+.hoja-nombres__comun {
+  margin: 0;
+  padding: 0 12px 6px;
+  font-size: 0.75rem;
+  color: var(--hoja-tenue);
+}
+.hoja-nombres__rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0 12px 12px;
+  list-style: none;
+}
+.hoja-nombres__pieza {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid var(--hoja-linea);
+  border-radius: 8px;
+  background: var(--tela-fondo);
+}
+.hoja-nombres__pieza[data-falta="si"] {
+  border-style: dashed;
+  border-color: var(--tela-aviso);
+}
+.hoja-nombres__rotulo {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--hoja-tenue);
+  font-variant-numeric: tabular-nums;
+}
+.hoja-nombres__mini {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--hoja-gris);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+/* Hilo claro (blanco, crema): fondo navy para que el bordado se lea. */
+.hoja-nombres__mini[data-hilo-claro="si"] {
+  background: color-mix(in oklab, var(--tela-navy) 78%, var(--tela-fondo));
+}
+.hoja-nombres__mini[data-falta="si"] {
+  background: color-mix(in oklab, var(--tela-aviso) 12%, var(--tela-fondo));
+  color: var(--tela-navy);
+}
+.hoja-nombres__texto {
+  overflow-wrap: anywhere;
+  font-size: 0.8125rem;
+  line-height: 1.25;
+}

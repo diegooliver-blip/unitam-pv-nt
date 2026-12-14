@@ -25,6 +25,14 @@ test("logotipo de otra sucursal: aviso, cancelar, aceptar y cargo en el carrito"
 
   await page.getByTestId("ver-indice").click();
   await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
+  /* SÓLO LOS DE LA SUCURSAL POR OMISIÓN (Diego, 2026-12-14): los de otra
+   * sucursal salen con el interruptor «Todas las sucursales» encendido. */
+  {
+    const todas = page.getByTestId("todas-las-sucursales");
+    await expect(todas).toBeVisible();
+    if ((await todas.getAttribute("aria-checked")) !== "true") await todas.click();
+    await expect(todas).toHaveAttribute("aria-checked", "true");
+  }
   /* Con bridge (2026-10-18) el buscador es el vivo de todas las sucursales y
    * cada renglón dice su dueña; sin bridge, el índice de NORTE. */
   const vivo = page.locator('[data-testid="logotipo-en-vivo"][data-estado="recodificacion"]');

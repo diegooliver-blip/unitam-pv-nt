@@ -105,6 +105,22 @@ export const botonUsarLogotipo = (page: Page | Locator) =>
 export const botonCorregirLogotipo = (page: Page | Locator) =>
   page.getByTestId("tarjeta-corregir").or(page.getByTestId("resultado-corregir")).first();
 
+/** LOS HILOS, EN EL MISMO PROCESO (Diego, 2026-12-14): tras [Usar] aparece
+ *  «Ahora, los hilos de tu logotipo». Lo cruza con «Elegir después» si sale
+ *  (en lote, o con un logotipo del índice, no sale: por eso no se exige).
+ *  Devuelve si lo cruzó. */
+export async function cruzarLosHilos(page: Page, espera = 4000): Promise<boolean> {
+  const despues = page.getByTestId("hilos-despues");
+  const encadenado = await despues
+    .waitFor({ state: "visible", timeout: espera })
+    .then(() => true)
+    .catch(() => false);
+  if (!encadenado) return false;
+  await despues.click();
+  await expect(despues).toHaveCount(0, { timeout: 15_000 });
+  return true;
+}
+
 /** Toca [Usar] y llega al estudio. Si el camino de excepción abre el «Estudio
  *  de hilos» de antes, lo cruza con su «Siguiente: dónde va». */
 export async function aceptarLogotipo(
@@ -117,6 +133,15 @@ export async function aceptarLogotipo(
   await usar.click();
   if (eraTarjeta) {
     await expect(page.getByTestId("tarjeta-del-logotipo")).toHaveCount(0, { timeout: 15_000 });
+    /* LOS HILOS, EN EL MISMO PROCESO (Diego, 2026-12-14): [Usar] abre el
+     * estudio de hilos de ese logotipo; «Elegir después» sigue sin tocarlos.
+     * En lote ([Usar todos]) no aparece: por eso se espera sin exigirlo. */
+    const despues = page.getByTestId("hilos-despues");
+    const encadenado = await despues
+      .waitFor({ state: "visible", timeout: 3000 })
+      .then(() => true)
+      .catch(() => false);
+    if (encadenado) await despues.click();
     return;
   }
   const hilos = page.getByTestId("hilos-continuar");

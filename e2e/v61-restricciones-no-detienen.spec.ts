@@ -23,6 +23,14 @@ test("logo de otra sucursal sin posición: Tamaño y ajustes abre y Generar avan
   await page.locator("button[data-bordar]").click();
   await page.getByTestId("ver-indice").click();
   await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
+  /* SÓLO LOS DE LA SUCURSAL POR OMISIÓN (Diego, 2026-12-14): los de otra
+   * sucursal salen con el interruptor «Todas las sucursales» encendido. */
+  {
+    const todas = page.getByTestId("todas-las-sucursales");
+    await expect(todas).toBeVisible();
+    if ((await todas.getAttribute("aria-checked")) !== "true") await todas.click();
+    await expect(todas).toHaveAttribute("aria-checked", "true");
+  }
   const vivo = page.locator('[data-testid="logotipo-en-vivo"][data-estado="recodificacion"]');
   const estatico = page.getByTestId("etiqueta-otra-sucursal");
   await expect(vivo.first().or(estatico.first())).toBeVisible({ timeout: 20_000 });

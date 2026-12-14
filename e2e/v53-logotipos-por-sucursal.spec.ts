@@ -58,7 +58,16 @@ test("buscador vivo: dueña por renglón, filtro y aviso con sólo color", async
   test.skip(!hay, "Sin bridge del ERP: el buscador vivo no aplica");
 
   await expect(page.getByTestId("alcance-de-busqueda")).toBeVisible();
-  await page.getByRole("button", { name: /^De otras sucursales/ }).click();
+  /* Sin chips desde el 2026-12-14: por omisión sólo los de la sucursal y los
+   * de otras salen con el interruptor «Todas las sucursales». */
+  await expect(page.getByTestId("alcance-actual")).toContainText(/Sólo los logotipos de/);
+  const todas = page.getByTestId("todas-las-sucursales");
+  await expect(todas).toHaveAttribute("aria-checked", "false");
+  await expect(
+    page.locator('[data-testid="logotipo-en-vivo"][data-estado="recodificacion"]'),
+  ).toHaveCount(0);
+  await todas.click();
+  await expect(todas).toHaveAttribute("aria-checked", "true");
   const recod = page.locator('[data-testid="logotipo-en-vivo"][data-estado="recodificacion"]');
   await expect(recod.first()).toBeVisible();
   const etiqueta = (await recod.first().getByTestId("estado-en-sucursal").innerText()).trim();

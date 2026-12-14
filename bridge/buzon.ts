@@ -113,7 +113,7 @@ export function accesoDeEnsayo(real: AccesoPedidoPv | null): AccesoPedidoPv {
      * (quién levanta y en qué sucursal, listas, recargo Fast, logotipos,
      * descontinuados). `ejecutar` y `pedidosRecientes` nunca. */
     ...(real?.identidad ? { identidad: (u, s, a) => real.identidad!(u, s, a) } : {}),
-    ...(real?.clasificacion ? { clasificacion: (c, s) => real.clasificacion!(c, s) } : {}),
+    ...(real?.clasificacion ? { clasificacion: (c, s, m) => real.clasificacion!(c, s, m) } : {}),
     ...(real?.recargosFast ? { recargosFast: (x) => real.recargosFast!(x) } : {}),
     ...(real?.logotiposDelCatalogo
       ? { logotiposDelCatalogo: (x) => real.logotiposDelCatalogo!(x) }

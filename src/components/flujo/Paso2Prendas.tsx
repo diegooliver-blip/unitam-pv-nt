@@ -50,6 +50,7 @@ import { listaErp, precioDelRenglon, tablaDeLaRespuesta } from "@/server/pedidos
 import { HistorialDePedidos } from "./HistorialDePedidos";
 import { BotonPedidoDesdeArchivo } from "./pedido-desde-archivo/PedidoDesdeArchivo";
 import { TarjetaPrenda } from "./TarjetaPrenda";
+import { BotonExistencias } from "./ExistenciasDeLaPrenda";
 import { EsqueletoRejilla } from "@/components/estados/Cargando";
 import { LoQueSueleComprar } from "./LoQueSueleComprar";
 import {
@@ -1237,6 +1238,17 @@ function FichaPrenda({
                   </button>
                 </div>
               )}
+
+              {/* EXISTENCIAS A PETICIÓN (Diego 2026-12-14): tienda, almacén y
+               * cuándo llega, como en «Agregar productos» del NT. Hoja aparte:
+               * la rejilla de tallas sigue sin conteos (DEFINIDO 2026-10-06). */}
+              <BotonExistencias
+                sku={prenda.sku}
+                descripcion={modelo.descripcion}
+                etiquetaDeTalla={(t) => ETIQUETA.get(t)}
+                ordenDeTalla={(t) => ORDEN.get(t)}
+                className="mt-2 inline-flex min-h-11 items-center self-start rounded-[var(--tela-radio-s)] border border-[var(--tela-navy)] px-4 text-sm font-semibold text-[var(--tela-navy)]"
+              />
 
               {skus.length > 0 && (
                 /* SUC-1 (bitácora de ingenieros, 2026-12-04): el encabezado de
