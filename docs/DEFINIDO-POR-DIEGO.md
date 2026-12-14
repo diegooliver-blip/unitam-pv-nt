@@ -3677,3 +3677,31 @@ en ese Excel … quiero ver la plataforma con la mayor cantidad de fotos posible
 - **Calibración pendiente (no es de esta entrega):** los 57 modelos con foto nueva del día usan la calibración de su
   familia. `reglas-calibracion-por-clave` y `reglas-calibracion-sin-choques` quedan en rojo por ellos (estaban en
   verde en la V10.3); se dejan en rojo, sin mover sus trinquetes, hasta medir esas fotos.
+
+## 2026-12-14 · V11 · calibración de los 57 modelos con foto del 11-dic
+
+Diego: «calibra los 57 modelos». Y sobre los topes de las reglas: «Subir topes con motivo».
+
+- **Los modelos ya medidos no se mueven.** Las fotos nuevas se SUMAN a los grupos de silueta
+  (`agrupar.ts --sumar`), sólo se trasladan los modelos de las tandas (`generar.ts --solo-tandas`) y la
+  herencia entre hermanos conserva el hermano de antes. Comprobado: 0 filas viejas cambiadas en la medida
+  por modelo y 0 modelos viejos cambiados en los puntos por clave.
+- **72 fotos representantes medidas a ojo sobre rejilla** (28 de frente, 13 de espalda, 31 laterales) en
+  `scripts/calibrar-modelos/medidas/tanda-1211-*.json`: cuello, mangas, pecho, parte baja, espalda y
+  obstáculos (tapeta, etiquetas, logos de fábrica).
+- **Cuatro tipos de prenda del ERP se suman a las principales** (leídos en vivo, sólo lectura): 83 y 84
+  Polo Prime, 118 y 119 Polo Fort Lauder. Los 43 tipos de antes quedan letra por letra
+  (`generar-principales-por-tipo.ts --sumar`). Fort Lauder no tiene posición de pecho izquierdo en el ERP:
+  hueco declarado.
+- **El dibujo del NT de la Polo Prime es una foto con fondo gris**: sus hombros y mangas se midieron a mano
+  (`datos-reales/derivados/nt-dibujos/landmarks-a-mano.json`).
+- **Prendas blancas sobre fondo blanco**: tolerancia de fondo por foto (`tela.ts`); la playera blanca de
+  tienda `PLCSCRGB0502U` lleva su silueta medida a mano porque ninguna tolerancia la separa del fondo.
+- **Fotos de tienda (sólo frente, dobladas, tendidas o en modelo)**: si el punto heredado de un hermano no
+  cae donde el pecho medido en esa foto, la herencia se retira y manda la medida de la propia foto.
+- **Topes de las reglas subidos con su desglose escrito** (`reglas-calibracion-por-clave`,
+  `-sin-choques`, `reglas-aplicar-a-todas-las-familias`): los 342 modelos de antes siguen dentro de sus
+  topes; lo que sube lo aportan sólo los modelos nuevos, casi todo de las 25 fotos de tienda.
+- **Huecos que quedan declarados:** las 25 fotos de tienda no tienen espalda ni laterales; las tres Fort
+  Lauder no dejan leer cuello y hombros (se dibujan con sus zonas medidas); `PLCSPCPD0910C` trae el punto
+  «a 4 cm del cuello» de la espalda 2.4 % más arriba que sus hermanas.

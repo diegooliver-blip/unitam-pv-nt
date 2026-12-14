@@ -1,0 +1,87 @@
+{
+  "CAISML0A4033C-lado-izq": {
+    "manga": "larga",
+    "manga_pt": { "x": 61, "y": 29, "ancho": 26 },
+    "puno": { "x": 51, "y": 96.5, "ancho": 13 },
+    "nota": "mezclilla oscura; puño cortado por el borde inferior"
+  },
+  "PLCSCCHD1001C-lado-izq": {
+    "manga": "corta",
+    "manga_pt": { "x": 57, "y": 26, "ancho": 24 },
+    "puno": null,
+    "nota": "tela negra: costuras apenas visibles"
+  },
+  "PLCSCCHD1002C-lado-izq": {
+    "manga": "corta",
+    "manga_pt": { "x": 57, "y": 26, "ancho": 24 },
+    "puno": null,
+    "nota": "prenda blanca sobre fondo blanco"
+  },
+  "PLCSCCHD1010C-lado-izq": {
+    "manga": "corta",
+    "manga_pt": { "x": 55, "y": 22, "ancho": 22 },
+    "puno": null
+  },
+  "PLCSCCHD1011C-lado-izq": {
+    "manga": "corta",
+    "manga_pt": { "x": 54, "y": 26, "ancho": 24 },
+    "puno": null
+  },
+  "PLCSCCHD1016C-lado-izq": {
+    "manga": "corta",
+    "manga_pt": { "x": 55, "y": 24, "ancho": 24 },
+    "puno": null
+  },
+  "PLCSDCHD1001D-lado-izq": {
+    "manga": "corta",
+    "manga_pt": { "x": 62, "y": 15.5, "ancho": 20 },
+    "puno": null,
+    "nota": "tela negra, manga muy corta (bastilla y25); costuras apenas visibles"
+  },
+  "PLCSDCHD1002D-lado-izq": {
+    "manga": "corta",
+    "manga_pt": { "x": 57, "y": 23, "ancho": 22 },
+    "puno": null,
+    "nota": "prenda blanca sobre fondo blanco"
+  },
+  "PLCSDCHD1010D-lado-izq": {
+    "manga": "corta",
+    "manga_pt": { "x": 59.5, "y": 21.5, "ancho": 22 },
+    "puno": null
+  },
+  "PLCSDCHD1016D-lado-izq": {
+    "manga": "corta",
+    "manga_pt": { "x": 59.5, "y": 19, "ancho": 24 },
+    "puno": null
+  },
+  "PLCSPCPD0901C-lado-izq": {
+    "manga": "corta",
+    "manga_pt": { "x": 57, "y": 27, "ancho": 24 },
+    "puno": null,
+    "nota": "bastilla de resorte y41-45"
+  },
+  "PLCSPCPD0902C-lado-izq": {
+    "manga": "corta",
+    "manga_pt": { "x": 54, "y": 26, "ancho": 24 },
+    "puno": null,
+    "nota": "prenda blanca sobre fondo blanco"
+  },
+  "PLCSPDPD0901D-lado-izq": {
+    "manga": "corta",
+    "manga_pt": { "x": 61.5, "y": 21, "ancho": 24 },
+    "puno": null,
+    "nota": "bastilla de resorte y29-35"
+  },
+  "PLCSPDPD0902D-lado-izq": {
+    "manga": "corta",
+    "manga_pt": { "x": 60.5, "y": 20, "ancho": 24 },
+    "puno": null,
+    "nota": "prenda blanca sobre fondo blanco; bastilla de resorte y28-34"
+  },
+  "PLCSPDPD0909D-lado-izq": {
+    "manga": "corta",
+    "manga_pt": { "x": 57.5, "y": 19, "ancho": 22 },
+    "puno": null,
+    "nota": "bastilla de resorte y26-32"
+  }
+}

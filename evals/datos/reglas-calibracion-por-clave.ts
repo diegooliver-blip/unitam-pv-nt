@@ -74,7 +74,21 @@ const porFamilia = (malos: string[]) => {
  *  (posiciones-de-la-prenda.ts:101) no exige de línea 08; I3/I9b = anclas que no
  *  medimos en la foto (bolsa, cinta, costura); I6a = espalda sin punto traducido
  *  en su nivel. Meta de todos: 0. */
-const TOPE = { I1b: 37, I3: 5375, I6a: 30, I9b: 99 } as const;
+/* 2026-12-14 (orden de Diego: «subir topes con motivo»). Los topes se fijaron con 342 modelos
+ * con foto; el 11-dic entraron 57. Los 342 de antes siguen dentro de lo suyo (I3 5 309,
+ * I6a 30, I9b 98, I8 0, I9a 0); lo demás lo aportan SÓLO los modelos nuevos:
+ *  · I3 +1 082: 688 de las polos de tienda PLCSCTPS64/PLCSDTPS64 (dobladas: sin marco legible,
+ *    todas sus claves caen en las zonas medidas a mano), 164 de las playeras de cuello redondo
+ *    de tienda (el dibujo del NT de cuello redondo no deja leer un hombro) y 230 de Dry Action,
+ *    Prime y demás, en la proporción de las polos de antes.
+ *  · I6a +3: Fort Lauder (su foto de tienda no tiene espalda).
+ *  · I8 2: PLCSDTPS64 0801XJ «MANGA DERECHA CARGADO A LA ESPALDA» vive en la región «Manga
+ *    Izquierda» del NT; se dibuja en la manga que dice su descripción.
+ *  · I9a 375 e I9b +506: fotos de tienda con la prenda TENDIDA (mangas abiertas a la altura
+ *    del pecho) o doblada; el orden vertical manga↔pecho del dibujo del NT, que cuelga, no se
+ *    cumple en esa foto.
+ * Siguen siendo trinquetes: sólo pueden bajar. */
+const TOPE = { I1b: 37, I3: 6391, I6a: 33, I8: 2, I9a: 375, I9b: 604 } as const;
 
 function invariante(id: string, que: string, malos: string[], total: number, tope = 0) {
   const ok = malos.length <= tope;
@@ -488,6 +502,7 @@ const TORSO = new Set(["pecho", "bolsa", "bajo-bolsa", "espalda", "frente-inferi
     `lado contrario al del ERP (${modelosMal.size} modelos; ${excepciones} de regiones 113/181 exceptuadas)`,
     malos,
     total,
+    TOPE.I8,
   );
 }
 
@@ -560,7 +575,13 @@ const TORSO = new Set(["pecho", "bolsa", "bajo-bolsa", "espalda", "frente-inferi
   console.log(
     `          (exceptuadas ${inversionesPorDescripcion} inversiones puestas por la medida en cm de su descripción; con las dos claves por clave: ${inversionesPorClave} inversiones, ${colapsosPorClave} colapsos)`,
   );
-  invariante("I9a", "orden vertical invertido contra el ERP (|ΔPoscTop| ≥ 30)", inversiones, pares);
+  invariante(
+    "I9a",
+    "orden vertical invertido contra el ERP (|ΔPoscTop| ≥ 30)",
+    inversiones,
+    pares,
+    TOPE.I9a,
+  );
   console.log(
     `          (colapsos exceptuados: ${colapsosMismaMedida} con la misma medida en cm, ${colapsosDeLaMedidaAMano} de dos claves sin punto por clave en la medida a mano)`,
   );

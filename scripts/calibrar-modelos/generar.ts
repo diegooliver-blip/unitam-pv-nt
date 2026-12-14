@@ -13,7 +13,7 @@
  * cuello, para no bajarlo al pecho); si no lo hay, el punto se
  * descarta y esa foto se dibuja con la calibración de su familia (declarado).
  *
- *   npx tsx scripts/calibrar-modelos/generar.ts
+ *   npx tsx scripts/calibrar-modelos/generar.ts [--solo-tandas]
  */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { puntosFuera, telaDe, type Tela } from "./tela";
@@ -56,6 +56,16 @@ function acercar(m: Mascara, p: Pt, radio: number): Pt | null {
 }
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
+
+const SOLO = process.argv.includes("--solo-tandas")
+  ? new Set(
+      (
+        JSON.parse(readFileSync("scripts/fotos-tandas.json", "utf8")) as {
+          tandas: { modelos: string[] }[];
+        }
+      ).tandas.flatMap((t) => t.modelos),
+    )
+  : null;
 
 async function main() {
   const medidas: Record<string, Medida> = {};
@@ -139,7 +149,15 @@ async function main() {
           };
         };
         for (const k of PUNTOS) {
-          const q = trasladar(k, med[k] as Pt | null | undefined, /^cuello/.test(k) ? 3 : 6);
+          /* Punto propio (2026-12-14): la foto comparte silueta con su representante pero ese
+           * punto cae en otro lado (PLCSCPPJ6241C: la manga queda 4 % más abajo que en la
+           * PLCSCPPJ6201C). Su medida propia gana y se usa tal cual, sin trasladar. */
+          propio = propia?.[k] !== undefined;
+          const q = trasladar(
+            k,
+            (propio ? propia![k] : med[k]) as Pt | null | undefined,
+            /^cuello/.test(k) ? 3 : 6,
+          );
           if (q !== undefined) fila[k] = q;
         }
         /* REGIONES COMPLETAS (2026-10-26): zonas de la familia y obstáculos. */
@@ -167,6 +185,9 @@ async function main() {
             for (const o of p ? obstaculosTapados(k, p, fila.obstaculos as Obstaculo[]) : [])
               informe.tapados.push(`${foto}.zonas.${k} sobre ${o.tipo}`);
         }
+        /* `--solo-tandas` (2026-12-14): sólo se escriben los modelos de scripts/fotos-tandas.json
+         * (los que llegaron con fotos nuevas); las filas de los demás quedan como estaban. */
+        if (SOLO && !SOLO.has(modelo)) continue;
         salida[foto] = { ...salida[foto], ...fila };
         /* Medida propia SIN obstáculos (`"obstaculos": []`, 2026-11-02): la foto
          * está lisa donde la representante no (espalda sin malla); los heredados

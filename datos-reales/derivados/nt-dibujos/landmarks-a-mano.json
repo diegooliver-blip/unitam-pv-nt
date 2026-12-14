@@ -1,0 +1,35 @@
+{
+  "_fuente": "Referencias medidas A MANO sobre rejilla al 5 % en el dibujo del NT (2026-12-14), sólo donde el detector (silueta-prenda.ts) no las lee: los «dibujos» de la Polo Prime son fotos con fondo gris. Coordenadas en % del dibujo, lados DE LA IMAGEN. Se enciman sobre landmarks.json al generar los puntos por clave (generar-por-clave.ts); lo que aquí no aparece queda como lo leyó el detector. Sólo dibujos de los tipos 83 y 84, que no tenían ningún modelo con foto antes del 2026-12-11.",
+  "dibujos": {
+    "PT_PLAYERA/vista_frente_polo_prime_dama": {
+      "nota": "hombro imgIzq = espejo del imgDer leído por el detector sobre el eje 50.6, comprobado en la rejilla; puntas = centro de la bastilla de cada manga",
+      "hombros": { "imgIzq": { "x": 13.8, "y": 15.9 } },
+      "mangas": {
+        "imgIzq": { "hombro": { "x": 13.8, "y": 15.9 }, "punta": { "x": 10.5, "y": 39 } },
+        "imgDer": { "hombro": { "x": 87.4, "y": 15.9 }, "punta": { "x": 89.5, "y": 37.5 } }
+      }
+    },
+    "PT_PLAYERA/vista_espalda_polo_prime_dama": {
+      "nota": "esquina hombro–manga de cada lado y centro de la bastilla de cada manga",
+      "hombros": { "imgIzq": { "x": 14.5, "y": 17.5 }, "imgDer": { "x": 86, "y": 18 } },
+      "mangas": {
+        "imgIzq": { "hombro": { "x": 14.5, "y": 17.5 }, "punta": { "x": 12, "y": 40.5 } },
+        "imgDer": { "hombro": { "x": 86, "y": 18 }, "punta": { "x": 88.5, "y": 42 } }
+      }
+    },
+    "PT_PLAYERA/vista_frente_polo_prime_cab": {
+      "nota": "hombros del detector; puntas = centro de la bastilla de cada manga",
+      "mangas": {
+        "imgIzq": { "hombro": { "x": 6, "y": 20.9 }, "punta": { "x": 13, "y": 46.5 } },
+        "imgDer": { "hombro": { "x": 92.4, "y": 18.2 }, "punta": { "x": 88.5, "y": 45.5 } }
+      }
+    },
+    "PT_PLAYERA/vista_espalda_polo_prime_cab": {
+      "nota": "hombros del detector; la punta imgIzq del detector caía en la etiqueta del costado (21, 80.5)",
+      "mangas": {
+        "imgIzq": { "hombro": { "x": 8, "y": 19.9 }, "punta": { "x": 12, "y": 45.5 } },
+        "imgDer": { "hombro": { "x": 90, "y": 16.9 }, "punta": { "x": 88.5, "y": 43.8 } }
+      }
+    }
+  }
+}

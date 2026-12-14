@@ -1,0 +1,650 @@
+{
+  "PLCSDTPS64U8D-frente": {
+    "manga": "corta",
+    "cuelloDer": {
+      "x": 43.5,
+      "y": 23.5,
+      "ancho": 3.5,
+      "giro": -20
+    },
+    "cuelloIzq": {
+      "x": 56.3,
+      "y": 23.8,
+      "ancho": 3.5,
+      "giro": 20
+    },
+    "mangaDer": {
+      "x": 13.5,
+      "y": 33,
+      "ancho": 9
+    },
+    "mangaIzq": {
+      "x": 85,
+      "y": 35,
+      "ancho": 7
+    },
+    "punoDer": null,
+    "punoIzq": null,
+    "zonas": {
+      "pecho-derecho": {
+        "x": 35,
+        "y": 33,
+        "ancho": 12
+      },
+      "pecho-izquierdo": {
+        "x": 65,
+        "y": 33,
+        "ancho": 12
+      },
+      "frente-centrado": {
+        "x": 50,
+        "y": 48,
+        "ancho": 20
+      },
+      "parte-baja-derecha": {
+        "x": 34,
+        "y": 77,
+        "ancho": 12
+      },
+      "parte-baja-izquierda": {
+        "x": 66,
+        "y": 77,
+        "ancho": 12
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "botones",
+        "x0": 47.5,
+        "y0": 25.5,
+        "x1": 52.5,
+        "y1": 40
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 45.5,
+        "y0": 18,
+        "x1": 54,
+        "y1": 23.5
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 89,
+        "y0": 26.5,
+        "x1": 94,
+        "y1": 31.5
+      }
+    ],
+    "nota": "polo dama gris claro, extendida; logotipo de fábrica en la manga izquierda (medido como obstáculo), la manga izquierda se corrió para no tocarlo"
+  },
+  "PLCSMCRD1001U-frente": {
+    "manga": "corta",
+    "cuelloDer": {
+      "x": 40.5,
+      "y": 28.5,
+      "ancho": 5,
+      "giro": 0
+    },
+    "cuelloIzq": {
+      "x": 59.5,
+      "y": 28.5,
+      "ancho": 5,
+      "giro": 0
+    },
+    "mangaDer": {
+      "x": 15.5,
+      "y": 35.5,
+      "ancho": 12
+    },
+    "mangaIzq": {
+      "x": 84.5,
+      "y": 35.5,
+      "ancho": 12
+    },
+    "punoDer": null,
+    "punoIzq": null,
+    "zonas": {
+      "pecho-derecho": {
+        "x": 37,
+        "y": 36,
+        "ancho": 12
+      },
+      "pecho-izquierdo": {
+        "x": 63,
+        "y": 36,
+        "ancho": 12
+      },
+      "frente-centrado": {
+        "x": 50,
+        "y": 40,
+        "ancho": 24
+      },
+      "parte-baja-derecha": {
+        "x": 36,
+        "y": 75,
+        "ancho": 12
+      },
+      "parte-baja-izquierda": {
+        "x": 64,
+        "y": 75,
+        "ancho": 12
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "etiqueta",
+        "x0": 45.5,
+        "y0": 25,
+        "x1": 54,
+        "y1": 29
+      }
+    ],
+    "nota": "sin hoja; cuello redondo, playera negra extendida, sin bolsa; etiqueta estampada dentro del cuello"
+  },
+  "PLCSMLPJ6210C-frente": {
+    "manga": "larga",
+    "cuelloDer": {
+      "x": 43,
+      "y": 3.5,
+      "ancho": 4,
+      "giro": -15
+    },
+    "cuelloIzq": {
+      "x": 69.5,
+      "y": 9.5,
+      "ancho": 4,
+      "giro": 15
+    },
+    "mangaDer": {
+      "x": 16,
+      "y": 21,
+      "ancho": 9
+    },
+    "mangaIzq": {
+      "x": 88,
+      "y": 26,
+      "ancho": 9
+    },
+    "punoDer": {
+      "x": 17,
+      "y": 60.5,
+      "ancho": 6
+    },
+    "punoIzq": {
+      "x": 89,
+      "y": 86,
+      "ancho": 6
+    },
+    "zonas": {
+      "pecho-derecho": {
+        "x": 38,
+        "y": 22,
+        "ancho": 11
+      },
+      "pecho-izquierdo": {
+        "x": 70,
+        "y": 22,
+        "ancho": 11
+      },
+      "frente-centrado": {
+        "x": 53,
+        "y": 38,
+        "ancho": 20
+      },
+      "parte-baja-derecha": {
+        "x": 42,
+        "y": 77,
+        "ancho": 10
+      },
+      "parte-baja-izquierda": {
+        "x": 67,
+        "y": 77,
+        "ancho": 12
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "botones",
+        "x0": 49.5,
+        "y0": 4.5,
+        "x1": 58.5,
+        "y1": 24.5
+      }
+    ],
+    "nota": "foto de tienda: modelo de pie, girado, la prenda llena la imagen y el cuello se corta arriba (hoja derecha casi fuera de cuadro); la mano derecha tapa la parte baja derecha (x 14-36, y 60-78), la zona se corrió hacia el centro; prenda azul marino, puños poco visibles"
+  },
+  "PLCSMLPJ6241C-frente": {
+    "manga": "larga",
+    "cuelloDer": {
+      "x": 42.5,
+      "y": 3,
+      "ancho": 4,
+      "giro": -10
+    },
+    "cuelloIzq": {
+      "x": 65,
+      "y": 5.5,
+      "ancho": 3.5,
+      "giro": 30
+    },
+    "mangaDer": {
+      "x": 16.5,
+      "y": 20,
+      "ancho": 7
+    },
+    "mangaIzq": {
+      "x": 87.5,
+      "y": 24,
+      "ancho": 8
+    },
+    "punoDer": {
+      "x": 12.5,
+      "y": 70,
+      "ancho": 7
+    },
+    "punoIzq": {
+      "x": 86.5,
+      "y": 78.5,
+      "ancho": 7
+    },
+    "zonas": {
+      "pecho-derecho": {
+        "x": 35,
+        "y": 24,
+        "ancho": 12
+      },
+      "pecho-izquierdo": {
+        "x": 67,
+        "y": 24,
+        "ancho": 12
+      },
+      "frente-centrado": {
+        "x": 51,
+        "y": 40,
+        "ancho": 20
+      },
+      "parte-baja-derecha": {
+        "x": 36,
+        "y": 74,
+        "ancho": 12
+      },
+      "parte-baja-izquierda": {
+        "x": 65,
+        "y": 74,
+        "ancho": 12
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "botones",
+        "x0": 47,
+        "y0": 3.5,
+        "x1": 55.5,
+        "y1": 25.5
+      }
+    ],
+    "nota": "foto de tienda: modelo de pie, la prenda llena la imagen y el cuello se corta arriba (sólo se ve la parte baja de las hojas); gris jaspe, manos sujetando la bastilla"
+  },
+  "PLCSPCPD0901C-frente": {
+    "manga": "corta",
+    "cuelloDer": {
+      "x": 41.5,
+      "y": 14,
+      "ancho": 4,
+      "giro": -15
+    },
+    "cuelloIzq": {
+      "x": 59.5,
+      "y": 14,
+      "ancho": 4,
+      "giro": 15
+    },
+    "mangaDer": {
+      "x": 12.5,
+      "y": 32,
+      "ancho": 9
+    },
+    "mangaIzq": {
+      "x": 87.5,
+      "y": 33,
+      "ancho": 9
+    },
+    "punoDer": null,
+    "punoIzq": null,
+    "zonas": {
+      "pecho-derecho": {
+        "x": 35,
+        "y": 29,
+        "ancho": 12
+      },
+      "pecho-izquierdo": {
+        "x": 65,
+        "y": 29,
+        "ancho": 12
+      },
+      "frente-centrado": {
+        "x": 50.5,
+        "y": 44,
+        "ancho": 20
+      },
+      "parte-baja-derecha": {
+        "x": 36,
+        "y": 84,
+        "ancho": 12
+      },
+      "parte-baja-izquierda": {
+        "x": 64,
+        "y": 84,
+        "ancho": 12
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "botones",
+        "x0": 47.5,
+        "y0": 14,
+        "x1": 54,
+        "y1": 31
+      }
+    ],
+    "nota": "polo negra en maniquí invisible, sin bolsa"
+  },
+  "PLCSPCPD0902C-frente": {
+    "manga": "corta",
+    "cuelloDer": {
+      "x": 37.5,
+      "y": 14.5,
+      "ancho": 4.5,
+      "giro": -10
+    },
+    "cuelloIzq": {
+      "x": 61,
+      "y": 14.5,
+      "ancho": 4.5,
+      "giro": 10
+    },
+    "mangaDer": {
+      "x": 10.5,
+      "y": 34,
+      "ancho": 8
+    },
+    "mangaIzq": {
+      "x": 86,
+      "y": 35,
+      "ancho": 9
+    },
+    "punoDer": null,
+    "punoIzq": null,
+    "zonas": {
+      "pecho-derecho": {
+        "x": 33,
+        "y": 29,
+        "ancho": 12
+      },
+      "pecho-izquierdo": {
+        "x": 63,
+        "y": 29,
+        "ancho": 12
+      },
+      "frente-centrado": {
+        "x": 48,
+        "y": 44,
+        "ancho": 20
+      },
+      "parte-baja-derecha": {
+        "x": 34,
+        "y": 84,
+        "ancho": 12
+      },
+      "parte-baja-izquierda": {
+        "x": 62,
+        "y": 84,
+        "ancho": 12
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "botones",
+        "x0": 45,
+        "y0": 16,
+        "x1": 51,
+        "y1": 31
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 46.5,
+        "y0": 11,
+        "x1": 51.5,
+        "y1": 15
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 77,
+        "y0": 77.5,
+        "x1": 81,
+        "y1": 80.5
+      }
+    ],
+    "nota": "polo BLANCA sobre fondo blanco en maniquí invisible, corrida a la izquierda (tapeta en x≈48); costura de la manga apenas visible; etiqueta lateral en la costura izquierda"
+  },
+  "PLCSPCPD0945C-frente": {
+    "manga": "corta",
+    "cuelloDer": {
+      "x": 38.5,
+      "y": 9.5,
+      "ancho": 4,
+      "giro": -15
+    },
+    "cuelloIzq": {
+      "x": 62,
+      "y": 9.5,
+      "ancho": 4,
+      "giro": 15
+    },
+    "mangaDer": {
+      "x": 10.5,
+      "y": 30,
+      "ancho": 9
+    },
+    "mangaIzq": {
+      "x": 88.5,
+      "y": 30,
+      "ancho": 9
+    },
+    "punoDer": null,
+    "punoIzq": null,
+    "zonas": {
+      "pecho-derecho": {
+        "x": 34,
+        "y": 25,
+        "ancho": 12
+      },
+      "pecho-izquierdo": {
+        "x": 64,
+        "y": 25,
+        "ancho": 12
+      },
+      "frente-centrado": {
+        "x": 49.5,
+        "y": 39,
+        "ancho": 20
+      },
+      "parte-baja-derecha": {
+        "x": 36,
+        "y": 84,
+        "ancho": 12
+      },
+      "parte-baja-izquierda": {
+        "x": 64,
+        "y": 84,
+        "ancho": 12
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "botones",
+        "x0": 46,
+        "y0": 9.5,
+        "x1": 53,
+        "y1": 26
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 46,
+        "y0": 7.5,
+        "x1": 51,
+        "y1": 10
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 80,
+        "y0": 75,
+        "x1": 84,
+        "y1": 78.5
+      }
+    ],
+    "nota": "polo roja en maniquí invisible, sin bolsa; etiqueta lateral en la costura izquierda"
+  },
+  "PLCSPDPD0902D-frente": {
+    "manga": "corta",
+    "cuelloDer": {
+      "x": 39,
+      "y": 10.5,
+      "ancho": 4.5,
+      "giro": -15
+    },
+    "cuelloIzq": {
+      "x": 61.5,
+      "y": 10.5,
+      "ancho": 4.5,
+      "giro": 15
+    },
+    "mangaDer": {
+      "x": 16.5,
+      "y": 29,
+      "ancho": 8
+    },
+    "mangaIzq": {
+      "x": 84,
+      "y": 28,
+      "ancho": 8
+    },
+    "punoDer": null,
+    "punoIzq": null,
+    "zonas": {
+      "pecho-derecho": {
+        "x": 36,
+        "y": 27,
+        "ancho": 11
+      },
+      "pecho-izquierdo": {
+        "x": 65,
+        "y": 27,
+        "ancho": 11
+      },
+      "frente-centrado": {
+        "x": 50.5,
+        "y": 40,
+        "ancho": 18
+      },
+      "parte-baja-derecha": {
+        "x": 35,
+        "y": 82,
+        "ancho": 12
+      },
+      "parte-baja-izquierda": {
+        "x": 65,
+        "y": 82,
+        "ancho": 12
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "botones",
+        "x0": 48,
+        "y0": 9.5,
+        "x1": 54,
+        "y1": 29
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 78.5,
+        "y0": 71.5,
+        "x1": 81,
+        "y1": 74.5
+      }
+    ],
+    "nota": "polo dama BLANCA sobre fondo blanco en maniquí invisible; tapeta de 4 botones; etiqueta lateral en la costura izquierda"
+  },
+  "PLCSTPCJ6302C-frente": {
+    "manga": "corta",
+    "cuelloDer": {
+      "x": 43.2,
+      "y": 24.5,
+      "ancho": 3,
+      "giro": -20
+    },
+    "cuelloIzq": {
+      "x": 57,
+      "y": 24.5,
+      "ancho": 3,
+      "giro": 20
+    },
+    "mangaDer": {
+      "x": 14,
+      "y": 34.5,
+      "ancho": 12
+    },
+    "mangaIzq": {
+      "x": 86,
+      "y": 34.5,
+      "ancho": 12
+    },
+    "punoDer": null,
+    "punoIzq": null,
+    "zonas": {
+      "pecho-derecho": {
+        "x": 36,
+        "y": 34,
+        "ancho": 12
+      },
+      "pecho-izquierdo": {
+        "x": 64,
+        "y": 34,
+        "ancho": 12
+      },
+      "frente-centrado": {
+        "x": 50,
+        "y": 48,
+        "ancho": 20
+      },
+      "parte-baja-derecha": {
+        "x": 36,
+        "y": 71,
+        "ancho": 12
+      },
+      "parte-baja-izquierda": {
+        "x": 64,
+        "y": 71,
+        "ancho": 12
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "botones",
+        "x0": 47.5,
+        "y0": 27,
+        "x1": 52,
+        "y1": 37.5
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 48,
+        "y0": 21.5,
+        "x1": 52,
+        "y1": 25
+      }
+    ],
+    "nota": "polo BLANCA extendida sobre fondo blanco, contorno muy tenue; costura del hombro no se distingue, manga medida por el contorno"
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "PLCSCCHD1002C-espalda": {
+    "cuelloAtras": { "x": 50.5, "y": 15, "ancho": 10 },
+    "zonas": { "espalda-alta": { "x": 50.5, "y": 24, "ancho": 26 } },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 37, "y0": 8.5, "x1": 64, "y1": 11 }
+    ],
+    "nota": "prenda blanca sobre fondo blanco; costura = pegue del cuello; se transparenta apenas la etiqueta interior (x50-54, y11-12.5), va por dentro"
+  },
+  "PLCSCCHD1011C-espalda": {
+    "cuelloAtras": { "x": 50, "y": 17, "ancho": 10 },
+    "zonas": { "espalda-alta": { "x": 50, "y": 25.5, "ancho": 26 } },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 34.5, "y0": 10.8, "x1": 65.5, "y1": 13.3 }
+    ],
+    "nota": "costura = pegue del cuello"
+  },
+  "PLCSCCHD1016C-espalda": {
+    "cuelloAtras": { "x": 50, "y": 12.5, "ancho": 10 },
+    "zonas": { "espalda-alta": { "x": 50, "y": 21, "ancho": 26 } },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 34.5, "y0": 4.8, "x1": 65, "y1": 8.2 }
+    ],
+    "nota": "costura = pegue del cuello (doble pespunte, y 5-6.2 al centro, baja a 8 en las orillas)"
+  },
+  "PLCSCCHD1046C-espalda": {
+    "cuelloAtras": { "x": 51, "y": 14.5, "ancho": 10 },
+    "zonas": { "espalda-alta": { "x": 51, "y": 23, "ancho": 26 } },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 36, "y0": 7, "x1": 67, "y1": 10.3 }
+    ],
+    "nota": "costura = pegue del cuello; prenda corrida ~1 % a la derecha"
+  },
+  "PLCSDCHD1002D-espalda": {
+    "cuelloAtras": { "x": 49.5, "y": 16.5, "ancho": 10 },
+    "zonas": { "espalda-alta": { "x": 49.5, "y": 25.5, "ancho": 26 } },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 32.5, "y0": 10.3, "x1": 66, "y1": 12.4 }
+    ],
+    "nota": "prenda blanca sobre fondo blanco; costura = pegue del cuello; se transparenta apenas la etiqueta interior (x46-50, y15-18.5), va por dentro"
+  },
+  "PLCSDCHD1011D-espalda": {
+    "cuelloAtras": { "x": 50, "y": 15, "ancho": 10 },
+    "zonas": { "espalda-alta": { "x": 50, "y": 23.5, "ancho": 26 } },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 30, "y0": 8.7, "x1": 70, "y1": 10.6 }
+    ],
+    "nota": "costura = pegue del cuello"
+  },
+  "PLCSDCHD1027D-espalda": {
+    "cuelloAtras": { "x": 50.5, "y": 18, "ancho": 10 },
+    "zonas": { "espalda-alta": { "x": 50.5, "y": 26.5, "ancho": 26 } },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 31.5, "y0": 10.3, "x1": 69, "y1": 13.6 }
+    ],
+    "nota": "costura = pegue del cuello (doble pespunte)"
+  },
+  "PLCSDCHD1046D-espalda": {
+    "cuelloAtras": { "x": 50, "y": 15.5, "ancho": 10 },
+    "zonas": { "espalda-alta": { "x": 50, "y": 24, "ancho": 26 } },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 31.5, "y0": 8.5, "x1": 68, "y1": 11.3 }
+    ],
+    "nota": "costura = pegue del cuello"
+  },
+  "PLCSPCPD0902C-espalda": {
+    "cuelloAtras": { "x": 49.5, "y": 15.5, "ancho": 10 },
+    "zonas": { "espalda-alta": { "x": 49.5, "y": 24, "ancho": 26 } },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 35.5, "y0": 6.8, "x1": 63.5, "y1": 10.3 },
+      { "tipo": "etiqueta", "x0": 46, "y0": 7.5, "x1": 52, "y1": 11 }
+    ],
+    "nota": "prenda blanca sobre fondo blanco; etiqueta gris bajo el pegue del cuello (x46.4-51.6, y7.7-10.6), no se distingue si es exterior o se transparenta: se marca y el cuello va debajo de ella"
+  },
+  "PLCSPDPD0901D-espalda": {
+    "cuelloAtras": { "x": 50, "y": 18, "ancho": 10 },
+    "zonas": { "espalda-alta": { "x": 50, "y": 26.5, "ancho": 26 } },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 32, "y0": 11.4, "x1": 68.5, "y1": 13.5 }
+    ],
+    "nota": "costura = pegue del cuello"
+  },
+  "PLCSPDPD0902D-espalda": {
+    "cuelloAtras": { "x": 51, "y": 14, "ancho": 10 },
+    "zonas": { "espalda-alta": { "x": 51, "y": 22.5, "ancho": 26 } },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 33, "y0": 7.2, "x1": 69.5, "y1": 9.4 }
+    ],
+    "nota": "prenda blanca sobre fondo blanco; costura = pegue del cuello; prenda corrida ~1 % a la derecha"
+  },
+  "PLCSPDPD0909D-espalda": {
+    "cuelloAtras": { "x": 50.5, "y": 21.5, "ancho": 10 },
+    "zonas": { "espalda-alta": { "x": 50.5, "y": 30, "ancho": 26 } },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 31.5, "y0": 14.8, "x1": 69.5, "y1": 17.2 }
+    ],
+    "nota": "costura = pegue del cuello; la prenda sale más abajo en el encuadre (cuello empieza en y 11)"
+  },
+  "PLCSPDPD0945D-espalda": {
+    "cuelloAtras": { "x": 51, "y": 22.5, "ancho": 10 },
+    "zonas": { "espalda-alta": { "x": 51, "y": 31, "ancho": 26 } },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 32.5, "y0": 15.6, "x1": 70, "y1": 17.9 }
+    ],
+    "nota": "costura = pegue del cuello; la prenda sale más abajo en el encuadre (cuello empieza en y 11.5)"
+  }
+}

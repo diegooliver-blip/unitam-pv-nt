@@ -1,0 +1,691 @@
+{
+  "PLCSCCHD1002C-frente": {
+    "manga": "corta",
+    "cuelloDer": {
+      "x": 40,
+      "y": 13.2,
+      "ancho": 4,
+      "giro": -20
+    },
+    "cuelloIzq": {
+      "x": 58.5,
+      "y": 13,
+      "ancho": 4,
+      "giro": 20
+    },
+    "mangaDer": {
+      "x": 13,
+      "y": 33,
+      "ancho": 10
+    },
+    "mangaIzq": {
+      "x": 85.5,
+      "y": 32,
+      "ancho": 10
+    },
+    "punoDer": null,
+    "punoIzq": null,
+    "zonas": {
+      "pecho-derecho": {
+        "x": 35,
+        "y": 30,
+        "ancho": 12
+      },
+      "pecho-izquierdo": {
+        "x": 63,
+        "y": 30,
+        "ancho": 12
+      },
+      "frente-centrado": {
+        "x": 49,
+        "y": 43,
+        "ancho": 20
+      },
+      "parte-baja-derecha": {
+        "x": 34,
+        "y": 80,
+        "ancho": 12
+      },
+      "parte-baja-izquierda": {
+        "x": 64,
+        "y": 80,
+        "ancho": 12
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "botones",
+        "x0": 44,
+        "y0": 14,
+        "x1": 51.5,
+        "y1": 29.5
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 38,
+        "y0": 7.5,
+        "x1": 57,
+        "y1": 13.5
+      }
+    ],
+    "nota": "polo blanca sobre fondo blanco, en maniquí invisible y algo girada (tapeta en x≈48); orilla derecha de la tapeta no se distingue"
+  },
+  "PLCSCCHD10L8C-frente": {
+    "manga": "corta",
+    "cuelloDer": {
+      "x": 38,
+      "y": 18.5,
+      "ancho": 4,
+      "giro": -15
+    },
+    "cuelloIzq": {
+      "x": 62.5,
+      "y": 18.5,
+      "ancho": 4,
+      "giro": 15
+    },
+    "mangaDer": {
+      "x": 12,
+      "y": 36,
+      "ancho": 10
+    },
+    "mangaIzq": {
+      "x": 88,
+      "y": 36,
+      "ancho": 10
+    },
+    "punoDer": null,
+    "punoIzq": null,
+    "zonas": {
+      "pecho-derecho": {
+        "x": 35,
+        "y": 31,
+        "ancho": 12
+      },
+      "pecho-izquierdo": {
+        "x": 65,
+        "y": 31,
+        "ancho": 12
+      },
+      "frente-centrado": {
+        "x": 50,
+        "y": 47,
+        "ancho": 20
+      },
+      "parte-baja-derecha": {
+        "x": 35,
+        "y": 83,
+        "ancho": 12
+      },
+      "parte-baja-izquierda": {
+        "x": 65,
+        "y": 83,
+        "ancho": 12
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "botones",
+        "x0": 45.5,
+        "y0": 19.5,
+        "x1": 56,
+        "y1": 37.5
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 40,
+        "y0": 15.5,
+        "x1": 60,
+        "y1": 19
+      }
+    ],
+    "nota": "polo gris en maniquí invisible, cuello abierto: la tapeta se abre hacia la derecha de la foto arriba de y≈24"
+  },
+  "PLCSCFLS6401C-frente": {
+    "manga": "corta",
+    "cuelloDer": {
+      "x": 45.5,
+      "y": 25,
+      "ancho": 4,
+      "giro": -30
+    },
+    "cuelloIzq": {
+      "x": 54.5,
+      "y": 25,
+      "ancho": 4,
+      "giro": 30
+    },
+    "mangaDer": {
+      "x": 13,
+      "y": 35.5,
+      "ancho": 10
+    },
+    "mangaIzq": {
+      "x": 87,
+      "y": 35.5,
+      "ancho": 10
+    },
+    "punoDer": null,
+    "punoIzq": null,
+    "zonas": {
+      "pecho-derecho": {
+        "x": 34,
+        "y": 34.5,
+        "ancho": 12
+      },
+      "pecho-izquierdo": {
+        "x": 68,
+        "y": 34.5,
+        "ancho": 9
+      },
+      "frente-centrado": {
+        "x": 50.5,
+        "y": 48,
+        "ancho": 20
+      },
+      "parte-baja-derecha": {
+        "x": 35,
+        "y": 72,
+        "ancho": 12
+      },
+      "parte-baja-izquierda": {
+        "x": 66,
+        "y": 72,
+        "ancho": 12
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "botones",
+        "x0": 48.5,
+        "y0": 26,
+        "x1": 52.5,
+        "y1": 40
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 48,
+        "y0": 21.5,
+        "x1": 52.5,
+        "y1": 24
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 58,
+        "y0": 32.8,
+        "x1": 61.5,
+        "y1": 36.5
+      }
+    ],
+    "nota": "foto de tienda, prenda tendida con mangas abiertas; emblema redondo de fábrica en el pecho izquierdo (58–61.5, 33–36.5, anotado como etiqueta): el pecho izquierdo va a su lado, más hacia la manga"
+  },
+  "PLCSCPPJ6201C-frente": {
+    "manga": "corta",
+    "cuelloDer": {
+      "x": 45,
+      "y": 25,
+      "ancho": 4,
+      "giro": -30
+    },
+    "cuelloIzq": {
+      "x": 54.2,
+      "y": 25,
+      "ancho": 4,
+      "giro": 30
+    },
+    "mangaDer": {
+      "x": 14,
+      "y": 34,
+      "ancho": 8
+    },
+    "mangaIzq": {
+      "x": 86,
+      "y": 34.5,
+      "ancho": 10
+    },
+    "punoDer": null,
+    "punoIzq": null,
+    "zonas": {
+      "pecho-derecho": {
+        "x": 35,
+        "y": 33,
+        "ancho": 12
+      },
+      "pecho-izquierdo": {
+        "x": 63,
+        "y": 33,
+        "ancho": 12
+      },
+      "frente-centrado": {
+        "x": 49.3,
+        "y": 47,
+        "ancho": 20
+      },
+      "parte-baja-derecha": {
+        "x": 35,
+        "y": 70,
+        "ancho": 12
+      },
+      "parte-baja-izquierda": {
+        "x": 63,
+        "y": 70,
+        "ancho": 12
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "botones",
+        "x0": 46.5,
+        "y0": 25.5,
+        "x1": 51.5,
+        "y1": 39.5
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 48.5,
+        "y0": 20.5,
+        "x1": 52,
+        "y1": 24
+      }
+    ],
+    "nota": "foto de tienda, prenda negra tendida con mangas abiertas; bastilla en y≈79"
+  },
+  "PLCSCPPJ6202C-frente": {
+    "manga": "corta",
+    "cuelloDer": {
+      "x": 43.3,
+      "y": 25,
+      "ancho": 4,
+      "giro": -20
+    },
+    "cuelloIzq": {
+      "x": 57.3,
+      "y": 25,
+      "ancho": 4,
+      "giro": 20
+    },
+    "mangaDer": {
+      "x": 14,
+      "y": 34.5,
+      "ancho": 10
+    },
+    "mangaIzq": {
+      "x": 85.5,
+      "y": 34.5,
+      "ancho": 10
+    },
+    "punoDer": null,
+    "punoIzq": null,
+    "zonas": {
+      "pecho-derecho": {
+        "x": 35,
+        "y": 33,
+        "ancho": 12
+      },
+      "pecho-izquierdo": {
+        "x": 63,
+        "y": 33,
+        "ancho": 12
+      },
+      "frente-centrado": {
+        "x": 49,
+        "y": 46,
+        "ancho": 20
+      },
+      "parte-baja-derecha": {
+        "x": 35,
+        "y": 70,
+        "ancho": 12
+      },
+      "parte-baja-izquierda": {
+        "x": 63,
+        "y": 70,
+        "ancho": 12
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "botones",
+        "x0": 47,
+        "y0": 26.5,
+        "x1": 51,
+        "y1": 38.5
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 48,
+        "y0": 22,
+        "x1": 52,
+        "y1": 25
+      }
+    ],
+    "nota": "foto de tienda, polo blanca sobre fondo blanco, tendida; orillas y hojas del cuello apenas se distinguen"
+  },
+  "PLCSCPPJ6210C-frente": {
+    "manga": "corta",
+    "cuelloDer": {
+      "x": 42.8,
+      "y": 24.5,
+      "ancho": 4,
+      "giro": -20
+    },
+    "cuelloIzq": {
+      "x": 57.7,
+      "y": 24.5,
+      "ancho": 4,
+      "giro": 20
+    },
+    "mangaDer": {
+      "x": 14.5,
+      "y": 35.5,
+      "ancho": 10
+    },
+    "mangaIzq": {
+      "x": 85.5,
+      "y": 35.5,
+      "ancho": 10
+    },
+    "punoDer": null,
+    "punoIzq": null,
+    "zonas": {
+      "pecho-derecho": {
+        "x": 36,
+        "y": 34,
+        "ancho": 12
+      },
+      "pecho-izquierdo": {
+        "x": 64,
+        "y": 34,
+        "ancho": 12
+      },
+      "frente-centrado": {
+        "x": 50,
+        "y": 48,
+        "ancho": 20
+      },
+      "parte-baja-derecha": {
+        "x": 36,
+        "y": 71,
+        "ancho": 12
+      },
+      "parte-baja-izquierda": {
+        "x": 64,
+        "y": 71,
+        "ancho": 12
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "botones",
+        "x0": 47.5,
+        "y0": 26.5,
+        "x1": 52,
+        "y1": 40
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 48,
+        "y0": 24,
+        "x1": 52.5,
+        "y1": 27
+      }
+    ],
+    "nota": "foto de tienda de baja resolución, prenda marino tendida; pico de las hojas del cuello poco definido"
+  },
+  "PLCSCRGB0501U-frente": {
+    "manga": "corta",
+    "cuelloDer": {
+      "x": 44.5,
+      "y": 28,
+      "ancho": 4,
+      "giro": 0
+    },
+    "cuelloIzq": {
+      "x": 57.5,
+      "y": 28,
+      "ancho": 4,
+      "giro": 0
+    },
+    "mangaDer": {
+      "x": 14,
+      "y": 37,
+      "ancho": 10
+    },
+    "mangaIzq": {
+      "x": 85,
+      "y": 38,
+      "ancho": 10
+    },
+    "punoDer": null,
+    "punoIzq": null,
+    "zonas": {
+      "pecho-derecho": {
+        "x": 36,
+        "y": 34,
+        "ancho": 12
+      },
+      "pecho-izquierdo": {
+        "x": 65,
+        "y": 34,
+        "ancho": 12
+      },
+      "frente-centrado": {
+        "x": 50.5,
+        "y": 45,
+        "ancho": 20
+      },
+      "parte-baja-derecha": {
+        "x": 36,
+        "y": 71,
+        "ancho": 12
+      },
+      "parte-baja-izquierda": {
+        "x": 65,
+        "y": 71,
+        "ancho": 12
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "etiqueta",
+        "x0": 49.5,
+        "y0": 24,
+        "x1": 52.5,
+        "y1": 26.5
+      }
+    ],
+    "nota": "sin hoja: es playera de cuello redondo (no polo), sin tapeta ni botones; foto de tienda tendida"
+  },
+  "PLCSCRGB0502U-frente": {
+    "manga": "corta",
+    "cuelloDer": {
+      "x": 43,
+      "y": 26.5,
+      "ancho": 4,
+      "giro": 0
+    },
+    "cuelloIzq": {
+      "x": 56.5,
+      "y": 26.5,
+      "ancho": 4,
+      "giro": 0
+    },
+    "mangaDer": {
+      "x": 13,
+      "y": 37.5,
+      "ancho": 9
+    },
+    "mangaIzq": {
+      "x": 87,
+      "y": 37,
+      "ancho": 9
+    },
+    "punoDer": null,
+    "punoIzq": null,
+    "zonas": {
+      "pecho-derecho": {
+        "x": 36,
+        "y": 33,
+        "ancho": 12
+      },
+      "pecho-izquierdo": {
+        "x": 64,
+        "y": 33,
+        "ancho": 12
+      },
+      "frente-centrado": {
+        "x": 50,
+        "y": 44,
+        "ancho": 20
+      },
+      "parte-baja-derecha": {
+        "x": 36,
+        "y": 72,
+        "ancho": 12
+      },
+      "parte-baja-izquierda": {
+        "x": 64,
+        "y": 72,
+        "ancho": 12
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "etiqueta",
+        "x0": 48,
+        "y0": 21.5,
+        "x1": 51,
+        "y1": 24.2
+      }
+    ],
+    "nota": "sin hoja: playera de cuello redondo, BLANCA sobre fondo blanco (orillas de mangas y cuerpo casi invisibles, medidas con poca certeza)"
+  },
+  "PLCSCRGB05T4U-frente": {
+    "manga": "corta",
+    "cuelloDer": {
+      "x": 41.5,
+      "y": 26.5,
+      "ancho": 4,
+      "giro": 0
+    },
+    "cuelloIzq": {
+      "x": 55,
+      "y": 26.5,
+      "ancho": 4,
+      "giro": 0
+    },
+    "mangaDer": {
+      "x": 12.5,
+      "y": 36.5,
+      "ancho": 10
+    },
+    "mangaIzq": {
+      "x": 85,
+      "y": 36,
+      "ancho": 10
+    },
+    "punoDer": null,
+    "punoIzq": null,
+    "zonas": {
+      "pecho-derecho": {
+        "x": 34,
+        "y": 33,
+        "ancho": 12
+      },
+      "pecho-izquierdo": {
+        "x": 62.5,
+        "y": 33,
+        "ancho": 12
+      },
+      "frente-centrado": {
+        "x": 48.5,
+        "y": 44,
+        "ancho": 20
+      },
+      "parte-baja-derecha": {
+        "x": 34,
+        "y": 72,
+        "ancho": 12
+      },
+      "parte-baja-izquierda": {
+        "x": 62.5,
+        "y": 72,
+        "ancho": 12
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "etiqueta",
+        "x0": 47,
+        "y0": 21,
+        "x1": 50,
+        "y1": 24.8
+      }
+    ],
+    "nota": "sin hoja: playera de cuello redondo gris jaspe; prenda corrida a la izquierda de la foto (centro en x≈48.5)"
+  },
+  "PLCSCRGB05T5U-frente": {
+    "manga": "corta",
+    "cuelloDer": {
+      "x": 43,
+      "y": 26,
+      "ancho": 4,
+      "giro": 0
+    },
+    "cuelloIzq": {
+      "x": 55.5,
+      "y": 26,
+      "ancho": 4,
+      "giro": 0
+    },
+    "mangaDer": {
+      "x": 14,
+      "y": 33.5,
+      "ancho": 10
+    },
+    "mangaIzq": {
+      "x": 86,
+      "y": 34,
+      "ancho": 10
+    },
+    "punoDer": null,
+    "punoIzq": null,
+    "zonas": {
+      "pecho-derecho": {
+        "x": 35,
+        "y": 32,
+        "ancho": 12
+      },
+      "pecho-izquierdo": {
+        "x": 64,
+        "y": 32,
+        "ancho": 12
+      },
+      "frente-centrado": {
+        "x": 49.5,
+        "y": 43,
+        "ancho": 20
+      },
+      "parte-baja-derecha": {
+        "x": 35,
+        "y": 69,
+        "ancho": 12
+      },
+      "parte-baja-izquierda": {
+        "x": 64,
+        "y": 69,
+        "ancho": 12
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "etiqueta",
+        "x0": 47.3,
+        "y0": 21.3,
+        "x1": 50,
+        "y1": 23.3
+      }
+    ],
+    "nota": "sin hoja: playera de cuello redondo marino jaspe; bastilla en y≈78.5"
+  }
+}

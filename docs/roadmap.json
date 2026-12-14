@@ -604,9 +604,9 @@
         {
           "id": "calibracion-fotos-nuevas-11dic",
           "titulo": "Calibrar las posiciones en los 57 modelos con foto nueva del 11-dic",
-          "estado": "pendiente",
-          "fecha": "2026-12-11",
-          "detalle": "Hoy usan la calibración de su familia. reglas-calibracion-por-clave (I2, I3, I5) y reglas-calibracion-sin-choques (C1×5 en prendas blancas, C2 90>85, C5 839>695) en rojo; en la V10.3 estaban en verde. La regeneración automática (landmarks + por clave) y el reagrupado mueven modelos ya entregados: hay que hacerlo sin tocar los grupos viejos."
+          "estado": "hecho",
+          "fecha": "2026-12-14",
+          "detalle": "72 fotos representantes medidas a ojo (28 frente, 13 espalda, 31 laterales); puntos por clave en 389 modelos (antes 332) sin mover ninguno de los ya entregados. Tipos 83/84 (Polo Prime) y 118/119 (Fort Lauder) sumados a las principales desde el ERP vivo. Dibujo del NT de la Polo Prime medido a mano. Las cinco reglas de calibración en verde; topes subidos con su desglose (orden de Diego). Huecos: las 25 fotos de tienda sólo tienen frente. V11."
         }
       ]
     }
@@ -1019,6 +1019,10 @@
     {
       "fecha": "2026-12-11T13:00:00-06:00",
       "texto": "V11 · auditoría de fotos: el Excel de septiembre contaba 401 SKUs de mercadotecnia, no los 608 de la plataforma. Reales hoy: 399 con foto (364 completos, 35 incompletos), 209 sin foto, faltan 932 fotos. Entraron 27 productos más con fotos reales que ya estaban en la máquina. Queda pendiente calibrar los 57 modelos nuevos."
+    }
+    ,{
+      "fecha": "2026-12-14T16:00:00-06:00",
+      "texto": "V11 · calibración de los 57 modelos con foto del 11-dic: 72 fotos medidas a ojo, puntos por clave en 389 modelos, ningún modelo ya entregado se movió. Polo Prime y Fort Lauder entran a las posiciones principales con su tipo real del ERP. Las cinco reglas de calibración vuelven a verde."
     }
   ]
 }

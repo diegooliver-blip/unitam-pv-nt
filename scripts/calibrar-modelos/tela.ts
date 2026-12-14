@@ -39,9 +39,52 @@ const TOLERANCIA_POR_FOTO: Readonly<Record<string, number>> = {
   "CAEJSLBS6602C-lado-izq": 8,
   "BLEJSLBS6602D-lado-der": 8,
   "BLEJSLBS6602D-lado-izq": 8,
+  /* Polos blancas de las fotos del 2026-12-11 (medido el 2026-12-14): con 40 el relleno se come
+   * media prenda (la espalda de PLCSCCHD1002C quedaba en 26 % de la caja; de 20 a 3 mide 54 %,
+   * estable) y las medidas a ojo de su propia foto salían «fuera de la tela».
+   * PLCSCRGB0502U-frente no entra: ninguna tolerancia separa esa playera del fondo (SILUETA_A_MANO). */
+  "PLCSCCHD1002C-frente": 20,
+  "PLCSCCHD1002C-espalda": 20,
+  "PLCSCPPJ6202C-frente": 20,
+  "PLCSDCHD1002D-lado-der": 20,
+  "PLCSDCHD1002D-lado-izq": 20,
+  "PLCSPCPD0902C-frente": 20,
+  "PLCSPCPD0902C-espalda": 20,
+  "PLCSPCPD0902C-lado-izq": 20,
+  "PLCSPDPD0902D-frente": 12,
+  "PLCSPDPD0902D-lado-izq": 20,
+  "PLCSTPCJ6302C-frente": 20,
 };
 
-export async function telaDe(foto: string): Promise<Tela> {
+/* SILUETA MEDIDA A MANO (2026-12-14): foto donde NINGUNA tolerancia separa la prenda del fondo
+ * (playera blanca de tienda sobre blanco: con 12 el relleno deja 39 % y con 11 ya es toda la
+ * imagen). La tela son estos rectángulos [x0, y0, x1, y1] en % de la caja 3:4, medidos sobre
+ * rejilla al 5 % y por dentro del contorno que se ve a ojo: torso, manga derecha de quien la
+ * usa (izquierda de la foto) y manga izquierda. */
+const SILUETA_A_MANO: Readonly<Record<string, readonly (readonly number[])[]>> = {
+  "PLCSCRGB0502U-frente": [
+    [21, 25, 81, 81],
+    [5, 32, 21, 43],
+    [81, 31, 95, 43],
+  ],
+};
+
+export async function telaDe(foto: string, tolerancia?: number): Promise<Tela> {
+  const aMano = tolerancia == null ? SILUETA_A_MANO[foto] : undefined;
+  if (aMano)
+    return {
+      /* Sin coordenadas (NaN) responde «tela», igual que la máscara de píxeles. */
+      es: (x, y) =>
+        Number.isNaN(x) ||
+        Number.isNaN(y) ||
+        aMano.some(([x0, y0, x1, y1]) => x >= x0! && x <= x1! && y >= y0! && y <= y1!),
+      caja: [
+        Math.min(...aMano.map((r) => r[0]!)),
+        Math.min(...aMano.map((r) => r[1]!)),
+        Math.max(...aMano.map((r) => r[2]!)),
+        Math.max(...aMano.map((r) => r[3]!)),
+      ],
+    };
   const img = sharp(`public/prendas/${foto}.webp`);
   const { width: W = 0, height: H = 0 } = await img.metadata();
   const alto = Math.round((W * 4) / 3);
@@ -57,7 +100,7 @@ export async function telaDe(foto: string): Promise<Tela> {
     .raw()
     .toBuffer({ resolveWithObject: true });
   const f = [data[0]!, data[1]!, data[2]!];
-  const tol = TOLERANCIA_POR_FOTO[foto] ?? 40;
+  const tol = tolerancia ?? TOLERANCIA_POR_FOTO[foto] ?? 40;
   const parecido = (i: number) =>
     Math.abs(data[i * 3]! - f[0]!) +
       Math.abs(data[i * 3 + 1]! - f[1]!) +

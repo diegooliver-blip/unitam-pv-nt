@@ -103,6 +103,13 @@ export function juzgar(f: FotoLandmarks, L: Landmarks) {
     bajar(f.cuelloArriba, "la prenda toca el borde de arriba de la foto: cuello cortado");
   if (L.caja.y1 > 99.5)
     bajar(f.bastillaCentro, "la prenda toca el borde de abajo de la foto: bastilla cortada");
+  // Cuello a media prenda (2026-12-14): en una prenda blanca sobre fondo blanco la silueta se
+  // rompe y el «cuello» sale donde empieza a verse la tela (PLCSPCPD0902C-espalda: y 64). Ningún
+  // cuello de frente o espalda queda abajo del 35 % de la caja.
+  if (!lateral && f.cuelloArriba.p && f.cuelloArriba.p.y > 35) {
+    for (const d of [f.cuelloArriba, f.cuelloAbajo])
+      bajar(d, "cuello leído a media prenda: la silueta no se separa del fondo");
+  }
   // Orden vertical: cuello arriba < hombro < axila.
   for (const [h, a] of [
     [f.hombroImgIzq, f.axilaImgIzq],

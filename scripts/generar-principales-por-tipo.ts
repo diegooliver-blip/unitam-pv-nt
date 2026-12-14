@@ -45,12 +45,29 @@ const q = crearConsultorSql(cfg.sql);
 const corre = (nombre: string, texto: string) =>
   q({ nombre, texto, parametros: [], timeoutMs: 240_000 });
 
-/** Los 43 tipos de prenda que tienen modelos en el catálogo de la app. */
+/** Los tipos de prenda que tienen modelos en el catálogo de la app: los 43 del 2026-11-18 y
+ * los 4 que llegaron con las fotos del 2026-12-11 (83/84 Polo Prime, 118/119 Polo Fort Lauder). */
 export const TIPOS = [
   1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 24, 29, 34, 35, 36, 37, 39,
-  40, 46, 53, 54, 66, 74, 79, 82, 86, 87, 89, 91, 92, 93, 95, 97,
+  40, 46, 53, 54, 66, 74, 79, 82, 83, 84, 86, 87, 89, 91, 92, 93, 95, 97, 118, 119,
 ];
 const EN = TIPOS.join(",");
+/* `--sumar 83,84,118,119`: calcula SÓLO esos tipos y los agrega al archivo; los que ya estaban
+ * quedan letra por letra (el uso de 6 meses se mueve cada día: regenerar todo cambiaría
+ * principales ya entregadas). Sin la bandera se regenera todo, como siempre. */
+const iSumar = process.argv.indexOf("--sumar");
+const SUMAR =
+  iSumar >= 0
+    ? (process.argv[iSumar + 1] ?? "")
+        .split(",")
+        .map(Number)
+        .filter((n) => TIPOS.includes(n))
+    : null;
+if (SUMAR && SUMAR.length === 0) {
+  console.error("--sumar necesita tipos de la lista TIPOS, separados por coma.");
+  process.exit(1);
+}
+const previo = SUMAR ? await import("../src/lib/erp/principales-por-tipo.generado") : null;
 
 export const SQL_POSICIONES = `SELECT TOP 20000 pt.Id_PosicionPrenda id, pt.Id_TipoPrenda tipo, pt.Id_Clase clase, pt.Id_Region reg, RTRIM(r.NombreRegion) region, RTRIM(r.vista_nombre) vista, pt.Lin+pt.SubLin+pt.ClavePosic cl, RTRIM(lin.descr) descr, RTRIM(lin.obs) obs, pt.EnListado enl, ISNULL(pt.Girado,0) gir
 FROM UNITAM.dbo.pvuPosicionPrenda pt WITH (NOLOCK)
@@ -157,7 +174,7 @@ const tabla: Record<
   { clase: string; descripcion: string; zonas: Record<Zona, Principal>; secundarias: string[] }
 > = {};
 let huecos = 0;
-for (const tipo of TIPOS) {
+for (const tipo of SUMAR ?? TIPOS) {
   const t = tipos.find((x) => Number(x.tipo) === tipo);
   const u = U.get(tipo) ?? new Map<string, number>();
   const ut = (c: string) => u.get(c) ?? 0;
@@ -225,10 +242,21 @@ for (const tipo of TIPOS) {
 /* SKU padre (10) → tipo: el de id más bajo, como `tipoDePrenda` (la primera
  * coincidencia en `tiposPrenda`, ordenados por id). */
 const tipoDeSku: Record<string, number> = {};
-for (const r of [...skus].sort((a, b) => Number(a.tipo) - Number(b.tipo)))
-  tipoDeSku[String(r.sku)] ??= Number(r.tipo);
+if (previo) {
+  /* Lo de antes, intacto; de lo nuevo sólo entran los tipos pedidos y los SKU sin tipo. */
+  for (const [k, v] of Object.entries(previo.PRINCIPALES_POR_TIPO))
+    if (!SUMAR!.includes(Number(k))) tabla[Number(k)] = v as (typeof tabla)[number];
+  Object.assign(tipoDeSku, previo.TIPO_DE_SKU_PADRE);
+  for (const r of [...skus].sort((a, b) => Number(a.tipo) - Number(b.tipo)))
+    if (SUMAR!.includes(Number(r.tipo))) tipoDeSku[String(r.sku)] ??= Number(r.tipo);
+} else
+  for (const r of [...skus].sort((a, b) => Number(a.tipo) - Number(b.tipo)))
+    tipoDeSku[String(r.sku)] ??= Number(r.tipo);
 
-const hoy = new Date().toISOString().slice(0, 10);
+const hoy = previo?.PRINCIPALES_GENERADO_EL ?? new Date().toISOString().slice(0, 10);
+const sumados = SUMAR
+  ? ` Los tipos ${SUMAR.join(", ")} se sumaron el ${new Date().toISOString().slice(0, 10)} sin recalcular los demás.`
+  : "";
 const destino = fileURLToPath(
   new URL("../src/lib/erp/principales-por-tipo.generado.ts", import.meta.url),
 );
@@ -236,7 +264,7 @@ const texto = `/* GENERADO por scripts/generar-principales-por-tipo.ts el ${hoy}
  * Plan de calibración v2 §3.1 (D2, Diego 2026-11-18): la principal de cada zona es la posición de
  * LOGOTIPO más usada del tipo de prenda en 6 meses; «LOGOTIPO ESPALDA CENTRADO» gana en la espalda;
  * desempates: uso en los ${TIPOS.length} tipos → EnListado → clave más baja. \`clave: null\` = hueco
- * declarado (el ERP no tiene posición de logotipo en esa zona del tipo). */
+ * declarado (el ERP no tiene posición de logotipo en esa zona del tipo).${sumados} */
 
 export const PRINCIPALES_GENERADO_EL = ${JSON.stringify(hoy)};
 export const ZONAS_PRINCIPALES = ${JSON.stringify(ZONAS)} as const;
@@ -271,7 +299,7 @@ execFileSync(
 console.log(
   `principales: ${TIPOS.length} tipos, ${huecos} zonas hueco, ${Object.keys(tipoDeSku).length} SKU padre → ${destino}`,
 );
-for (const tipo of TIPOS) {
+for (const tipo of SUMAR ?? TIPOS) {
   const e = tabla[tipo]!;
   console.log(
     [tipo, e.descripcion, ...ZONAS.map((z) => e.zonas[z].clave ?? "—"), e.secundarias.length].join(

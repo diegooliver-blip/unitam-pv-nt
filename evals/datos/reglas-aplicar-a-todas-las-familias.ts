@@ -153,8 +153,12 @@ const sinLugarEnElDibujo: string[] = [];
  *  sin punto en su foto (JQHS… 0801U2, BAHSMCCC4202D 0803Y2) + 25 que tapan
  *  costura/bolsa/cierre (BLCSMMLA2238D 0803O2, BLCSPMLB55xx 0801VK, …).
  *  Antes del arreglo del traductor (lo que cabe antes que la principal cuando
- *  no hay celda) eran 43 + las que la principal tapaba. Un caso nuevo truena. */
-const TOPE_SIN_LUGAR_OTRO_NIVEL = 39;
+ *  no hay celda) eran 43 + las que la principal tapaba. Un caso nuevo truena.
+ *  2026-12-14 (orden de Diego: «subir topes con motivo»): 39 → 104. Los 65 nuevos son todos
+ *  de los modelos con foto del 11-dic y casi todos «sin punto en su foto»: las polos de tienda
+ *  (PLCSCTPS64, PLCSDTPS64, PLCSCPPJ62, PLCSDPPJ62, PLCSTPCJ6302C) sólo tienen foto de frente,
+ *  así que su espalda no tiene dónde dibujarse; el resto es Polo Prime dama. */
+const TOPE_SIN_LUGAR_OTRO_NIVEL = 104;
 const sinLugarOtroNivel: string[] = [];
 /** Casos que la regla vieja marcaba y D1/D2 dan por buenos (se informan). */
 const cambiosD1 = { b: 0, d: 0, e: 0, g: 0 };
@@ -316,8 +320,7 @@ for (const [clase, etiqueta, re] of FAMILIAS) {
             });
             /* Cierre ronda 3: la principal manda si cabe en la foto o si nada cabe;
              * si está tapada y otra compatible cabe, gana la que cabe. */
-            const principalCabe =
-              !!principal && lugarEnLaFoto(principal, d.sku, logo).cabe;
+            const principalCabe = !!principal && lugarEnLaFoto(principal, d.sku, logo).cabe;
             const algunaCabe = compat.some((c) => lugarEnLaFoto(c, d.sku, logo).cabe);
             if (
               principal &&
@@ -407,7 +410,9 @@ for (const [clase, etiqueta, re] of FAMILIAS) {
           mismoNivel(cO, cD) &&
           caben.length === 0
         )
-          sinLugarEnElDibujo.push(`${llave} → ${etiquetaD} ${d.sku}: ${clave} sin punto en su foto`);
+          sinLugarEnElDibujo.push(
+            `${llave} → ${etiquetaD} ${d.sku}: ${clave} sin punto en su foto`,
+          );
         else if (modeloDeLaFoto(d.sku) && !!conAviso)
           sinLugarOtroNivel.push(`${llave} → ${etiquetaD} ${d.sku}: ${clave} sin punto en su foto`);
         else if (modeloDeLaFoto(d.sku))

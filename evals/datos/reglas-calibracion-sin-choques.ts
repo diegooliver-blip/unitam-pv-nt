@@ -41,8 +41,13 @@ const CANESU_DE_BLUSA = /CENTRADO EN LA BATA DE LA BLUSA/;
 /* Canesú de blusa 82 → 0 (Diego, 2026-11-30): por omisión el logotipo entra del alto del
  * canesú (hasta ~9 cm, `ladoPorOmisionCm`), no al máximo del ERP. Cuadrado 100 → 85. */
 const TRINQUETE_HORIZONTAL_CANESU = 0;
-const TRINQUETE_CUADRADO = 85;
-const TRINQUETE_SIN_CAJAS = 695;
+/* 2026-12-14 (orden de Diego: «subir topes con motivo»), con los 57 modelos del 11-dic:
+ * cuadrado 85 → 86 (PLCSPCPD0910C-espalda 0803B5 «a 4 cm del cuello»: el cuello leído en esa
+ * foto queda 2.4 % más arriba que en sus hermanas y el cuadrado al máximo lo roza); sin cajas
+ * 695 → 759 (los de antes bajan a 693; +66 son las mangas principales en las fotos LATERALES
+ * de los 33 modelos nuevos con laterales, que nunca llevan cajas de obstáculos). */
+const TRINQUETE_CUADRADO = 86;
+const TRINQUETE_SIN_CAJAS = 759;
 
 const linea = (c: Caso) =>
   `${c.foto} ${c.clave} (${c.caja.cx.toFixed(1)},${c.caja.cy.toFixed(1)}) ${c.choques

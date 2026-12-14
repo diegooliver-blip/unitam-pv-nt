@@ -28,6 +28,8 @@ import { TIPO_DE_SKU_PADRE } from "../../src/lib/erp/principales-por-tipo.genera
 import { escalaDelTorso } from "../../src/lib/calibracion-de-dibujo";
 import { PCT_POR_CM_FRENTE } from "../../src/lib/mapa-de-posiciones";
 import { MEDIDAS_POR_FOTO } from "../../src/lib/calibracion-por-modelo.generado";
+import { FOTOS } from "../../src/lib/fotos";
+import { PUNTOS_POR_CLAVE as PREVIOS } from "../../src/lib/calibracion-por-clave.generado";
 
 const raiz = fileURLToPath(new URL("../../", import.meta.url));
 const leer = (r: string) => JSON.parse(readFileSync(raiz + r, "utf8"));
@@ -36,6 +38,22 @@ const DIB = leer("datos-reales/derivados/nt-dibujos/landmarks.json").dibujos as 
   string,
   ReferenciasDibujo & { modo: string }
 >;
+/* Referencias medidas a mano sobre el dibujo (2026-12-14): donde el detector no lee hombros o
+ * mangas (los «dibujos» de la Polo Prime son fotos con fondo gris). Sólo pisa lo que trae. */
+for (const [k, m] of Object.entries(
+  leer("datos-reales/derivados/nt-dibujos/landmarks-a-mano.json").dibujos as Record<
+    string,
+    {
+      hombros?: Partial<ReferenciasDibujo["hombros"]>;
+      mangas?: Partial<ReferenciasDibujo["mangas"]>;
+    }
+  >,
+)) {
+  const d = DIB[k];
+  if (!d) throw new Error(`landmarks-a-mano.json: no existe el dibujo ${k}`);
+  d.hombros = { ...d.hombros, ...m.hombros };
+  d.mangas = { ...d.mangas, ...m.mangas };
+}
 const FOT = leer("datos-reales/derivados/fotos-landmarks.json").fotos as Record<
   string,
   ReferenciasFoto & { modelo: string; vista: string }
@@ -527,16 +545,23 @@ for (const p of puntos) {
     while (i < a.length && a[i] === b[i]) i++;
     return i;
   };
+  /* De quién heredó cada punto la vez anterior (2026-12-14): con el prefijo empatado gana el
+   * mismo hermano de antes, para que una foto nueva no mueva un modelo ya entregado. */
+  const donadorPrevio = new Map<string, string>();
+  for (const p of PREVIOS)
+    if (p.origen.startsWith("heredado-de:"))
+      donadorPrevio.set(`${p.modelo}|${p.clave}|${p.vista}`, p.origen.slice(12));
   for (const p of puntos) {
     if (p.x != null || !p.sinPunto?.startsWith("la foto no deja leer")) continue;
     const tipo = TIPO_DE_SKU_PADRE[p.modelo.slice(0, 10)];
+    const antes = donadorPrevio.get(`${p.modelo}|${p.clave}|${p.vista}`);
     let mejor: PuntoClave | null = null;
     let largo = 0;
     for (const h of porClave.get(`${p.clave}|${p.vista}`) ?? []) {
       if (TIPO_DE_SKU_PADRE[h.modelo.slice(0, 10)] !== tipo || h.origen.startsWith("heredado"))
         continue;
       const l = pref(p.modelo, h.modelo);
-      if (l > largo) [mejor, largo] = [h, l];
+      if (l > largo || (l === largo && h.modelo === antes)) [mejor, largo] = [h, l];
     }
     if (!mejor || largo < 6) continue;
     Object.assign(p, {
@@ -549,6 +574,56 @@ for (const p of puntos) {
     delete p.sinPunto;
     contar("heredado");
   }
+}
+
+/* HERENCIA CONTRA LA MEDIDA A MANO DE LA PROPIA FOTO (2026-12-14). Un punto heredado es el (x, y)
+ * de la foto del hermano: sólo vale si las dos fotos encuadran igual. Las fotos de tienda del
+ * 2026-12-11 no (PLCSCTPS6409C está doblada y llena la imagen: su pecho medido va en y 46 y el
+ * heredado caía en y 26.7, sobre el cuello). Si el pecho heredado queda a más de 6 % del pecho
+ * medido a mano en ESTA foto, la herencia de esa vista se retira (sólo en fotos de origen
+ * «tienda-frente», que es donde el encuadre cambia; las demás quedan como estaban): las claves quedan sin punto,
+ * con su motivo, y el dibujo usa las zonas medidas de la foto. */
+const herenciasRetiradas: string[] = [];
+{
+  const ZM: Record<string, string> = { izq: "pecho-izquierdo", der: "pecho-derecho" };
+  const porFoto = new Map<string, PuntoClave[]>();
+  for (const p of puntos)
+    if (
+      p.vista === "frente" &&
+      p.origen.startsWith("heredado-de:") &&
+      FOTOS[p.modelo]?.origen === "tienda-frente"
+    )
+      porFoto.set(p.modelo, [...(porFoto.get(p.modelo) ?? []), p]);
+  for (const [modelo, ps] of porFoto) {
+    const zonas = (
+      MEDIDAS_POR_FOTO[`${modelo}-frente`] as
+        { zonas?: Record<string, { x: number; y: number } | null> } | undefined
+    )?.zonas;
+    if (!zonas) continue;
+    const dys: number[] = [];
+    for (const p of ps) {
+      if (p.parte !== "pecho" || p.borde || p.cm != null || p.y == null) continue;
+      const z = p.lado ? zonas[ZM[p.lado] ?? ""] : null;
+      if (z) dys.push(p.y - z.y);
+    }
+    if (dys.length === 0) continue;
+    dys.sort((a, b) => a - b);
+    const dy = dys[Math.floor(dys.length / 2)]!;
+    if (Math.abs(dy) <= 6) continue;
+    herenciasRetiradas.push(`${modelo} ${dy > 0 ? "+" : ""}${Math.round(dy * 10) / 10}`);
+    for (const p of ps) {
+      const de = p.origen.slice(12);
+      delete p.x;
+      delete p.y;
+      delete p.borde;
+      delete p.marco;
+      p.origen = "nt-traducido";
+      p.sinPunto = `la foto no deja leer cuello y hombros con confianza y el punto de ${de} no cae donde el pecho medido en esta foto`;
+      contar("herencia-retirada:otro-encuadre");
+    }
+  }
+  if (herenciasRetiradas.length)
+    console.log(`herencias retiradas por otro encuadre: ${herenciasRetiradas.join(", ")}`);
 }
 
 /* Comparación contra la medición manual en las zonas principales del torso. */
@@ -634,7 +709,9 @@ console.log(
     .join("\n"),
 );
 console.log(`diferencias > 6 % contra la medición manual: ${diferencias.length}`);
-console.log(`espaldas en el borde de la solapa: ${bordeDeSolapa.length} — ${bordeDeSolapa.join(", ")}`);
+console.log(
+  `espaldas en el borde de la solapa: ${bordeDeSolapa.length} — ${bordeDeSolapa.join(", ")}`,
+);
 console.log(
   `pechos con cm sin escala fiable (quedan en su región): ${cmSinEscala.length} — ${cmSinEscala.slice(0, 20).join(", ")}`,
 );

@@ -15,7 +15,7 @@
  *   npx tsx scripts/calibrar-modelos/agrupar.ts   → scripts/calibrar-modelos/grupos.json
  */
 import sharp from "sharp";
-import { readdirSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 const vistas = ["frente", "espalda", "lado-der", "lado-izq"];
 const GW = 48,
   GH = 64;
@@ -62,7 +62,57 @@ const iou = (a: Uint8Array, b: Uint8Array) => {
   }
   return u ? i / u : 1;
 };
+/* SUMAR (2026-12-14): las fotos nuevas entran a los grupos que ya existen sin reagrupar
+ * las ya medidas. El agrupado es voraz: rehacerlo entero con fotos nuevas cambia de grupo
+ * modelos entregados. Aquí cada grupo viejo queda igual (mismo representante, mismos
+ * miembros en su orden) y cada foto sin grupo se compara con el representante de cada
+ * grupo de su clase; entra al primero con IoU ≥ 0.92 (en laterales, además del mismo
+ * modelo genérico) o abre uno nuevo al final.
+ *
+ *   npx tsx scripts/calibrar-modelos/agrupar.ts --sumar */
+async function sumar() {
+  const files = readdirSync("public/prendas");
+  const ruta = "scripts/calibrar-modelos/grupos.json";
+  const out = JSON.parse(readFileSync(ruta, "utf8")) as Record<string, string[][]>;
+  for (const v of vistas) {
+    const grupos = (out[v] ??= []);
+    const ya = new Set(grupos.flat());
+    const nuevas = files
+      .filter((f) => f.endsWith(`-${v}.webp`) && !ya.has(f.slice(0, 13)))
+      .map((f) => f.slice(0, 13));
+    const mascaras = new Map<string[], Uint8Array>();
+    const abiertos: string[] = [];
+    let unidas = 0;
+    for (const modelo of nuevas) {
+      const m = await mascara(`${modelo}-${v}.webp`);
+      let destino: string[] | undefined;
+      for (const g of grupos) {
+        if (g[0]!.slice(0, 2) !== modelo.slice(0, 2)) continue;
+        if (v.startsWith("lado") && g[0]!.slice(0, 10) !== modelo.slice(0, 10)) continue;
+        if (!mascaras.has(g)) mascaras.set(g, await mascara(`${g[0]}-${v}.webp`));
+        if (iou(mascaras.get(g)!, m) >= 0.92) {
+          destino = g;
+          break;
+        }
+      }
+      if (destino) {
+        destino.push(modelo);
+        unidas++;
+      } else {
+        const g = [modelo];
+        grupos.push(g);
+        mascaras.set(g, m);
+        abiertos.push(modelo);
+      }
+    }
+    console.log(
+      `${v}: ${nuevas.length} fotos nuevas → ${unidas} a grupos que ya existían, ${abiertos.length} grupos nuevos${abiertos.length ? ` (${abiertos.join(", ")})` : ""}`,
+    );
+  }
+  writeFileSync(ruta, JSON.stringify(out));
+}
 async function main() {
+  if (process.argv.includes("--sumar")) return sumar();
   const files = readdirSync("public/prendas");
   const out: Record<string, string[][]> = {};
   for (const v of vistas) {

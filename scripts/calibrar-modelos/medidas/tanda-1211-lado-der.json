@@ -1,0 +1,89 @@
+{
+ "CAISML0A4033C-lado-der": {
+  "manga": "larga",
+  "manga_pt": { "x": 44, "y": 29, "ancho": 20 },
+  "puno": { "x": 57.5, "y": 97, "ancho": 9 },
+  "nota": "camisa de mezclilla oscura; puño al borde inferior (costura de la banda y93-95.5, x50.5-65), parcialmente cortado por el encuadre"
+ },
+ "PLCSCCHD1001C-lado-der": {
+  "manga": "corta",
+  "manga_pt": { "x": 51, "y": 23, "ancho": 18 },
+  "puno": null,
+  "nota": "negra sin contraste; costura del hombro ~y8, bastilla ~y38"
+ },
+ "PLCSCCHD1002C-lado-der": {
+  "manga": "corta",
+  "manga_pt": { "x": 50.5, "y": 27, "ancho": 22 },
+  "puno": null,
+  "nota": "blanca sobre fondo blanco; manga x34-67, bastilla ~y45"
+ },
+ "PLCSCCHD1011C-lado-der": {
+  "manga": "corta",
+  "manga_pt": { "x": 43.5, "y": 25, "ancho": 22 },
+  "puno": null
+ },
+ "PLCSDCHD1001D-lado-der": {
+  "manga": "corta",
+  "manga_pt": { "x": 47, "y": 17, "ancho": 20 },
+  "puno": null,
+  "nota": "negra sin contraste; manga muy corta, bastilla ~y28-30"
+ },
+ "PLCSDCHD1002D-lado-der": {
+  "manga": "corta",
+  "manga_pt": { "x": 42, "y": 24, "ancho": 20 },
+  "puno": null,
+  "nota": "blanca sobre fondo blanco; costura del hombro ~y11, bastilla ~y36"
+ },
+ "PLCSDCHD1011D-lado-der": {
+  "manga": "corta",
+  "manga_pt": { "x": 39, "y": 20, "ancho": 22 },
+  "puno": null
+ },
+ "PLCSDCHD10L8D-lado-der": {
+  "manga": "corta",
+  "manga_pt": { "x": 43.5, "y": 20, "ancho": 22 },
+  "puno": null
+ },
+ "PLCSPCPD0901C-lado-der": {
+  "manga": "corta",
+  "manga_pt": { "x": 41, "y": 27, "ancho": 22 },
+  "puno": null
+ },
+ "PLCSPCPD0902C-lado-der": {
+  "manga": "corta",
+  "manga_pt": { "x": 46, "y": 27, "ancho": 22 },
+  "puno": null,
+  "nota": "blanca sobre fondo blanco; manga x28-64, bastilla ~y45"
+ },
+ "PLCSPCPD0945C-lado-der": {
+  "manga": "corta",
+  "manga_pt": { "x": 46.5, "y": 26, "ancho": 22 },
+  "puno": null
+ },
+ "PLCSPDPD0901D-lado-der": {
+  "manga": "corta",
+  "manga_pt": { "x": 39, "y": 19.5, "ancho": 22 },
+  "puno": null
+ },
+ "PLCSPDPD0902D-lado-der": {
+  "manga": "corta",
+  "manga_pt": { "x": 39, "y": 19, "ancho": 22 },
+  "puno": null,
+  "nota": "blanca sobre fondo blanco; manga x24-54, puño de cardigan y27-33"
+ },
+ "PLCSPDPD0909D-lado-der": {
+  "manga": "corta",
+  "manga_pt": { "x": 42, "y": 19, "ancho": 22 },
+  "puno": null
+ },
+ "PLCSPDPD0910D-lado-der": {
+  "manga": "corta",
+  "manga_pt": { "x": 48, "y": 19.5, "ancho": 22 },
+  "puno": null
+ },
+ "PLCSPDPD0945D-lado-der": {
+  "manga": "corta",
+  "manga_pt": { "x": 36, "y": 20.5, "ancho": 22 },
+  "puno": null
+ }
+}
