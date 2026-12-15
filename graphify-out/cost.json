@@ -44,8 +44,32 @@
       "input_tokens": 333714,
       "output_tokens": 0,
       "files": 312
+    },
+    {
+      "date": "2026-12-05T01:04:35.266620+00:00",
+      "input_tokens": 467236,
+      "output_tokens": 0,
+      "files": 160
+    },
+    {
+      "date": "2026-12-10T19:57:47.046984+00:00",
+      "input_tokens": 382044,
+      "output_tokens": 0,
+      "files": 242
+    },
+    {
+      "date": "2026-12-11T23:28:26.595999+00:00",
+      "input_tokens": 504163,
+      "output_tokens": 0,
+      "files": 13
+    },
+    {
+      "date": "2026-12-15T06:29:49.988674+00:00",
+      "input_tokens": 420015,
+      "output_tokens": 0,
+      "files": 179
     }
   ],
-  "total_input_tokens": 1160310,
+  "total_input_tokens": 2933768,
   "total_output_tokens": 0
 }
