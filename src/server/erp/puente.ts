@@ -486,7 +486,10 @@ export async function puertaDelPuente(
     let usuario = "";
     try {
       const u2 = (JSON.parse(cuerpo ?? "") as { usuario?: unknown } | null)?.usuario;
-      if (typeof u2 === "string") usuario = u2.trim().toUpperCase().slice(0, 15);
+      /* Igual que el bridge (`String(usuario)`): un arreglo o un número no se
+       * saltan el tope por venir con otra forma. */
+      if (u2 != null && (typeof u2 !== "object" || Array.isArray(u2)))
+        usuario = String(u2).trim().toUpperCase().slice(0, 15);
     } catch {
       /* cuerpo torcido: lo rechaza el bridge; aquí cuenta sólo la IP */
     }

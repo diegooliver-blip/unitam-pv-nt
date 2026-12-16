@@ -35,6 +35,9 @@ test.beforeEach(({ page }) => {
 test("PRE-01 · BAISTCBA68: sólo artículos de 13, un solo precio en tarjeta y ficha", async ({
   page,
 }) => {
+  /* Sin ERP el catálogo sale «sin verificar» y enseña también el artículo no
+   * vigente (2 tarjetas): la ficha directa sólo existe con el ERP en vivo. */
+  test.skip(!process.env.REPRO_URL, "necesita el ERP en vivo (REPRO_URL)");
   await clienteNuevo(page, "CLIENTE V102");
   await buscador(page).fill("BAISTCBA68");
   await page.waitForTimeout(1500);
@@ -168,6 +171,9 @@ async function hastaElCierre(page: Page) {
 test("CIE-02 · un rechazo cierto del ERP frena ANTES de cobrar y ofrece corregir", async ({
   page,
 }) => {
+  /* Sin el enlace del ERP la tablet no llega a pedir la revisión («no alcanza
+   * el enlace del ERP»): no hay respuesta que sustituir. */
+  test.skip(!process.env.REPRO_URL, "necesita el enlace del ERP (REPRO_URL)");
   await page.route("**/erp/pedido-pv/revisar", (r) =>
     r.fulfill({
       status: 422,
@@ -203,6 +209,9 @@ test("CIE-02 · un rechazo cierto del ERP frena ANTES de cobrar y ofrece corregi
 });
 
 test("CIE-02 · con el ERP en vivo, un pedido bueno pasa la revisión", async ({ page }) => {
+  /* Sólo con el ERP en vivo (`-c e2e/v100.config.ts` con REPRO_URL): sin él no
+   * hay revisión ni bridge que contesten. */
+  test.skip(!process.env.REPRO_URL, "necesita el ERP en vivo (REPRO_URL)");
   const respuestas: number[] = [];
   page.on("response", (r) => {
     if (r.url().includes("/erp/pedido-pv/revisar")) respuestas.push(r.status());
@@ -218,6 +227,9 @@ test("CIE-02 · con el ERP en vivo, un pedido bueno pasa la revisión", async ({
 test("REV-3 y REV-6 · el bridge da la medida y la técnica reales del logotipo", async ({
   request,
 }) => {
+  /* Sólo con el ERP en vivo (`-c e2e/v100.config.ts` con REPRO_URL): sin él no
+   * hay revisión ni bridge que contesten. */
+  test.skip(!process.env.REPRO_URL, "necesita el ERP en vivo (REPRO_URL)");
   const ficha = async (cve: string) =>
     (await (await request.get(`/erp/logotipos/${cve}/recodificacion?sucursal=PRUEBAS`)).json())
       .datos as { anchoCm: number; altoCm: number; tipoLogo: string; origenDeLaMedida: string };

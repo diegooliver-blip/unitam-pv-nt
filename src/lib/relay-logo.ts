@@ -1,5 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
-import { CABECERA_DE_SESION } from "@/lib/erp/sesion-firmada";
+import {
+  CABECERA_DE_SESION,
+  CABECERA_LLAVE_DEL_RELEVO,
+  llaveDelRelevo,
+  llaveDelRelevoValida,
+} from "@/lib/erp/sesion-firmada";
 import { z } from "zod";
 
 import { contextoDePlataforma } from "@/server/plataforma/contexto";
@@ -909,9 +914,15 @@ function consultaRemota(
     try {
       /* La sesión de la tablet viaja al servidor público: sin ella no
        * registra el QR ni entrega nada (2026-12-14). */
+      /* Y este servidor se presenta con SU llave (2026-12-15): la firma de la
+       * tablet es del bridge de aquí y allá no la pueden comprobar. */
+      const llave = llaveDelRelevo(process.env);
       const r = await fetch(`${base}${RUTA_RELEVO_LOGO}?${q}`, {
         signal: control.signal,
-        headers: firma ? { [CABECERA_DE_SESION]: firma } : {},
+        headers: {
+          ...(firma ? { [CABECERA_DE_SESION]: firma } : {}),
+          ...(llave ? { [CABECERA_LLAVE_DEL_RELEVO]: llave } : {}),
+        },
       });
       if (!r.ok) {
         anotarRemoto(false);
@@ -962,7 +973,14 @@ export async function relevoPorApi(request: Request): Promise<Response> {
       { "retry-after": String(Math.ceil(paso.reintentarEnMs / 1000)) },
     );
   const B = await import("@/server/plataforma/sesion-del-bridge.server");
-  if (!(await B.sesionDeLaPeticion(request.headers)).ok) return json(401, { error: "Sin sesión." });
+  /* Pasa la sesión que ESTE servidor puede comprobar, o el servidor de IIS con
+   * la llave compartida (su tablet ya la validó su bridge; 2026-12-15). */
+  const deServidor = llaveDelRelevoValida(
+    request.headers.get(CABECERA_LLAVE_DEL_RELEVO),
+    process.env,
+  );
+  if (!deServidor && !(await B.sesionDeLaPeticion(request.headers)).ok)
+    return json(401, { error: "Sin sesión." });
   await B.registrarQr(sesion);
   const crudo = u.searchParams.get("acuse");
   const acuse = crudo === null ? undefined : crudo.split(",").filter(Boolean).slice(0, 16);

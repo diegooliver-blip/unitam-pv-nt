@@ -525,7 +525,7 @@ export function Paso3Bordado({
            * suyo; empezar de cero es «Su propia personalización». */}
           <div className="relative z-30 flex flex-wrap items-start gap-x-2">
             {enEstudio && !arteEnCurso && !enHilos && (
-              <div className="mb-1">
+              <div>
                 <PrendaDelEstudio
                   partidas={prendasDelPedido}
                   activa={partida}

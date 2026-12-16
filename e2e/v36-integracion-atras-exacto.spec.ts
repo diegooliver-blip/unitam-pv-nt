@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { personalizarDelCarrito, alCarrito, elegirCamino, entrar } from "./entrar";
+import {
+  personalizarDelCarrito,
+  alCarrito,
+  elegirCamino,
+  entrar,
+  sinCompuertaPorOmision,
+} from "./entrar";
 
 /* ATRÁS EXACTO (orden de Diego, 2026-10-15, docs/FLUJO-2026-10-15.md).
  *
@@ -117,6 +123,10 @@ test("los tres atrás regresan exactamente un nivel por el camino de Diego", asy
   await page.getByTestId("ver-pedido-y-continuar").click();
   /* UN solo botón (Diego, 2026-10-15): sin prendas marcadas no hay
    * «Personalizar el bordado»; marcar «Lleva bordado» abre el estudio. */
+  /* La compuerta «Logotipo · Texto» se deja SIN contestar: contestada, se
+   * pliega y «Atrás» la vuelve a abrir (v48, 2026-12-02), y el ayudante que la
+   * contesta por omisión la cerraba otra vez, sin fin. */
+  await sinCompuertaPorOmision(page);
   await personalizarDelCarrito(hoja).click();
   await esperarPaso(page, /^4/);
   await capturar(page, "05-estudio");
@@ -145,11 +155,9 @@ test("los tres atrás regresan exactamente un nivel por el camino de Diego", asy
     ),
   ).toHaveCount(0);
   await expect(hoja.getByRole("button", { name: "Pagar ahora" })).toBeVisible();
-  await hoja.getByTestId("editar-logotipo-nuevo").click();
-  await esperarPaso(page, /^4/);
-  await page.getByText("Este pedido lleva bordado").click();
-  await esperarPaso(page, "4");
-  await page.getByRole("button", { name: /Revisar y cerrar/i }).click();
+  /* «Este pedido lleva bordado» salió del estudio (Diego, 2026-12-02): sin
+   * bordado, al cierre se va desde el carrito con «Pagar ahora». */
+  await hoja.getByTestId("pagar-ahora").click();
   await esperarPaso(page, "5.1");
   await capturar(page, "06-cierre");
 

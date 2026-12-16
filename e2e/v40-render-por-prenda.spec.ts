@@ -1,13 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
-  claveDelTextoSiFalta,
+  elegirTexto,
   alCarrito,
   asignarPosicion,
   clienteNuevo,
-  marcarDesdeElCarrito,
   pasarPrendas,
   letraYColorDelTexto,
   personalizarDelCarrito,
+  sinCompuertaPorOmision,
 } from "./entrar";
 
 /* v40 · UN RENDER POR PRENDA Y EL VISOR DE 4 VISTAS.
@@ -25,17 +25,24 @@ const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 
 async function bordarConTexto(page: Page, texto: string) {
   await pasarPrendas(page);
-  await page.getByRole("button", { name: "Un texto" }).click();
-  await claveDelTextoSiFalta(page);
+  /* «Un texto» ya no existe con ese nombre: la compuerta «Logotipo · Texto». */
+  await elegirTexto(page);
   await page.getByLabel("Texto que va bordado").fill(texto);
   await letraYColorDelTexto(page);
   // Sub-pasos (2026-10-15): logotipo → «Siguiente» → Dónde va → tamaño.
   await page.getByTestId("siguiente-al-tamano").click();
   await asignarPosicion(page, "Pecho izquierdo");
-  await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
-  await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({
-    timeout: 20_000,
-  });
+}
+
+/** LA SEGUNDA PRENDA SE ELIGE EN EL ESTUDIO (lista «Prenda», 2026-12-14): el
+ *  carrito ya no trae un botón por renglón. Sin personalización todavía, el
+ *  estudio la abre en su paso «Logotipo», con la compuerta sin contestar. */
+async function aLaOtraPrenda(page: Page, sku: string) {
+  await page.getByTestId("prenda-del-estudio-abrir").click();
+  const opcion = page.locator(`[data-testid="prenda-del-estudio-opcion"][data-modelo="${sku}"]`);
+  const partida = (await opcion.getAttribute("data-partida")) ?? "";
+  await opcion.click();
+  await expect(page.getByTestId("prenda-activa")).toHaveAttribute("data-partida", partida);
 }
 
 test.beforeEach(() => {
@@ -44,6 +51,8 @@ test.beforeEach(() => {
 
 test("un render por prenda bordada, y el visor gira entre sus vistas", async ({ page }) => {
   await clienteNuevo(page, "CLIENTE RENDER POR PRENDA");
+  /* La compuerta «Logotipo · Texto» la contesta esta prueba (con «Texto»). */
+  await sinCompuertaPorOmision(page);
   for (const sku of PEDIDO) await alCarrito(page, sku, 3);
 
   await page.getByTestId("ver-pedido-y-continuar").click();
@@ -52,10 +61,13 @@ test("un render por prenda bordada, y el visor gira entre sus vistas", async ({ 
   await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
   await bordarConTexto(page, "UNITAM");
 
-  /* La segunda prenda se borda desde el carrito: con un bordado ya definido
-   * el radio no salta solo, y el helper toca «Personalizar bordado». */
-  await marcarDesdeElCarrito(page, /CAMISA/i);
+  /* La segunda prenda se elige en el estudio (lista «Prenda») y se borda igual. */
+  await aLaOtraPrenda(page, PEDIDO[1]);
   await bordarConTexto(page, "TAMPICO");
+  await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
+  await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({
+    timeout: 20_000,
+  });
 
   /* UNA foto por prenda con bordado, no una por talla ni por vista. */
   const renders = page.getByTestId("render-de-prenda");

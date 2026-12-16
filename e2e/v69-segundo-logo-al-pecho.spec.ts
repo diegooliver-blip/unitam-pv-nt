@@ -4,10 +4,12 @@ import {
   alCarrito,
   clienteNuevo,
   cruzarElMarcado,
+  confirmarPosicionPocoUsada,
   elegirAlSoltar,
   marcarDesdeElCarrito,
   botonUsarLogotipo,
   logotipoListo,
+  cruzarLosHilos,
 } from "./entrar";
 
 /* v69 · EL SEGUNDO LOGOTIPO SE ARRASTRA A PECHO IZQUIERDO SIN BORRAR EL PRIMERO
@@ -64,6 +66,8 @@ test("arrastrar el 2.º logotipo a pecho izquierdo deja los dos; el menú lleva 
   /* v46 (DEFINIDO 2026-12-01): [Usar] lleva directo al estudio. */
   if (await seguir.isVisible()) {
     await seguir.click();
+    /* 2026-12-14: [Usar] encadena los hilos; «Elegir después» los cruza. */
+    await cruzarLosHilos(page);
     const hayHilos = await hilos
       .waitFor({ state: "visible", timeout: 3000 })
       .then(() => true)
@@ -110,7 +114,30 @@ test("arrastrar el 2.º logotipo a pecho izquierdo deja los dos; el menú lleva 
   /* Ola 24-nov: los puntos son por vista; los de atrás («Espalda#<clave>»)
    * viven en la vista «Espalda». Se gira y se toca su punto. */
   await page.locator('[data-testid="vistas-de-la-prenda"] button[title="Espalda"]').click();
-  await page.locator('button[data-punto-parte^="Espalda"]').first().click();
+  /* En esta foto dos puntos de la espalda se enciman («Espalda baja» tapa a
+   * «Espalda alta») y el tapado nunca recibe el toque: se toca el primero que
+   * de verdad lo recibe, como lo haría quien atiende. */
+  const deEspalda = page.locator('button[data-punto-parte^="Espalda"]');
+  await expect(deEspalda.first()).toBeVisible();
+  let tocado = false;
+  for (const p of await deEspalda.all()) {
+    if (
+      await p
+        .click({ trial: true, timeout: 1500 })
+        .then(() => true)
+        .catch(() => false)
+    ) {
+      await p.click();
+      tocado = true;
+      break;
+    }
+  }
+  expect(tocado, "ningún punto de la espalda recibe el toque").toBe(true);
+  /* Tocar el punto pregunta la posición exacta (2026-12-04): la más usada. */
+  await elegirAlSoltar(page, null);
+  /* El punto que recibe el toque es «Espalda baja» (0801HZ), poco usada: la
+   * alarma del 9-dic pide confirmarla y a veces llega después del menú. */
+  await confirmarPosicionPocoUsada(page);
   await expect(page.locator('[data-punto-parte^="Espalda"][data-puesta]').first()).toHaveAttribute(
     "data-puesta",
     /.+/,

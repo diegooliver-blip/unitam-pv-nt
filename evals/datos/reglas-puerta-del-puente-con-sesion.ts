@@ -386,6 +386,16 @@ await (async () => {
     },
   });
   ok(otra.status === 200, "otra persona sigue entrando");
+  /* El usuario escrito como arreglo llega al bridge como el mismo texto
+   * (`String()`): no se salta el tope (2026-12-15). */
+  const disfrazado = await l.pedir("/erp/iniciar-sesion", {
+    ip: "10.9.201.1",
+    init: {
+      method: "POST",
+      body: JSON.stringify({ usuario: ["victima"], contrasena: "x", sucursal: "" }),
+    },
+  });
+  ok(disfrazado.status === 429, "el usuario como arreglo cuenta igual (429)");
 })();
 console.warn = warnOriginal;
 

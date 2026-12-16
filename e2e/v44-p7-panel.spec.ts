@@ -30,6 +30,13 @@ test("dibuja un polígono de 4 puntos, lo publica y la API lo devuelve", async (
   page,
   request,
 }) => {
+  /* El panel sólo abre en un servidor levantado con PANEL_INTERNO_CLAVE y su
+   * propia carpeta (e2e/v44-p7.config.ts). Contra el servidor común no hay
+   * clave definida y la prueba no puede entrar: se salta diciéndolo. */
+  test.skip(
+    !process.env["PANEL_INTERNO_CLAVE"],
+    "Requiere un servidor con PANEL_INTERNO_CLAVE: correr con -c e2e/v44-p7.config.ts (2026-12-15)",
+  );
   await page.goto("/interno/caracteristicas");
   await page.locator("html[data-hidratado]").waitFor();
 

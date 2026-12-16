@@ -185,8 +185,16 @@ try {
   );
   comprobar(
     "contorno con clave de forma inválida → 400",
-    (await pedir(puente.url, "/erp/logotipos/" + encodeURIComponent("../x") + "/contorno", P))
-      .status === 400,
+    (
+      await pedir(puente.url, "/erp/logotipos/" + encodeURIComponent("../x") + "/contorno", {
+        ...P,
+        ...S,
+      })
+    ).status === 400,
+  );
+  comprobar(
+    "contorno sin sesión → 401 (no es una imagen: lo pide la app con su sesión)",
+    (await pedir(puente.url, "/erp/logotipos/LN1/contorno", P)).status === 401,
   );
   const pre = await fetch(puente.url + "/erp/clientes", {
     method: "OPTIONS",
@@ -347,6 +355,21 @@ try {
   usarArchivoDeRevocadas(join(carpeta, "sesiones-revocadas.json"));
   comprobar("sobrevive a un reinicio (archivo)", usuarioDeSesionFirmada(otra, SECRETO) === null);
   comprobar("una firma falsa no se revoca", revocarSesion("x.y", SECRETO) === false);
+  /* Una variante de la firma que decodifica a los mismos bytes no es otra
+   * sesión: ni vale ni esquiva la revocación (2026-12-15). */
+  {
+    const [c, f] = sesion.split(".") as [string, string];
+    const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    const variantes = [...ABC]
+      .map((x) => `${c}.${f.slice(0, -1)}${x}`)
+      .filter((v) => v !== sesion)
+      .concat(`${c}.${f}=`);
+    comprobar(
+      "ninguna variante de la firma vale (sólo la canónica)",
+      variantes.every((v) => leerSesionFirmada(v, SECRETO) === null) &&
+        leerSesionFirmada(sesion, SECRETO)?.usuario === "ANA",
+    );
+  }
 
   console.log("\nel pedido");
   const json: JsonPedidoPv = {

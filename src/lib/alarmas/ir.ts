@@ -27,12 +27,24 @@ const visible = (e: Element) => {
   return r.width > 0 && r.height > 0;
 };
 
+/** Si el control no está a la vista, el que ocupa su lugar en esa pantalla. */
+const RELEVO_DEL_CONTROL: Readonly<Record<string, string>> = {
+  "subpasos-del-estudio": "pestanas-del-estudio",
+};
+
 /** El control del destino: con prenda, el de ESA prenda si lo marca. */
 export function buscarControl(d: DestinoDeAlarmaUnica): HTMLElement | null {
   if (!d.control) return null;
-  const todos = Array.from(
-    document.querySelectorAll<HTMLElement>(`[data-testid="${CSS.escape(d.control)}"]`),
-  ).filter(visible);
+  const visibles = (control: string) =>
+    Array.from(
+      document.querySelectorAll<HTMLElement>(`[data-testid="${CSS.escape(control)}"]`),
+    ).filter(visible);
+  let todos = visibles(d.control);
+  /* La tira de sub-pasos no se pinta dentro de «Tamaño y ajustes» (2026-12-02):
+   * ahí la alarma llega a la fila visible que dice dónde tocar, en vez de
+   * quedarse sin resaltar nada (2026-12-15). */
+  const relevo = RELEVO_DEL_CONTROL[d.control];
+  if (todos.length === 0 && relevo) todos = visibles(relevo);
   if (todos.length === 0) return null;
   if (d.partidaId) {
     const deLaPrenda = todos.find((e) => e.dataset["partida"] === d.partidaId);
@@ -61,7 +73,11 @@ export function resaltarControl(d: DestinoDeAlarmaUnica): void {
       anterior.el.removeAttribute("data-alarma-llego");
     }
     el.scrollIntoView({ block: "center", behavior: reducido() ? "auto" : "smooth" });
-    const foco = el.matches(ENFOCABLE) ? el : el.querySelector<HTMLElement>(ENFOCABLE);
+    /* El primero que SE VE (2026-12-16): un botón oculto no recibe el foco y
+     * la alarma llegaba sin dejarlo en ningún lado. */
+    const foco = el.matches(ENFOCABLE)
+      ? el
+      : (Array.from(el.querySelectorAll<HTMLElement>(ENFOCABLE)).find(visible) ?? null);
     if (foco) foco.focus({ preventScroll: true });
     else {
       if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");

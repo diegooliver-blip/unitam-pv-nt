@@ -78,6 +78,10 @@ test("«Personalizar esta prenda» abre el estudio sin la compuerta encima", asy
   await page.getByTestId("hoja-personalizar-prenda").first().click();
   const ventana = page.getByTestId("estudio-de-la-prenda");
   await expect(ventana).toBeVisible();
-  await ventana.getByTestId("subpaso-ir-logotipo").click();
+  /* La tira de pasos ya no se pinta dentro del estudio de bordado
+   * (2026-12-15): la ventana abre directo en el estudio, con el logotipo ya
+   * elegido a la vista, y ahí se comprueba que la compuerta no lo tapa. */
+  await expect(ventana.getByTestId("continuar-posiciones")).toBeVisible();
+  await expect(ventana.getByTestId("logotipo-para-asignar").first()).toBeVisible();
   await expect(compuertaPendiente(page)).toHaveCount(0);
 });

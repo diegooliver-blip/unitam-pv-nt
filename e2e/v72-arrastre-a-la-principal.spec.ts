@@ -6,6 +6,7 @@ import {
   alTamanoEnLaPrenda,
   arrastrarAlPunto,
   clienteNuevo,
+  confirmarPosicionPocoUsada,
   elegirAlSoltar,
 } from "./entrar";
 
@@ -156,7 +157,18 @@ test("espalda: cada región de atrás cae en SU principal", async ({ page }, inf
         : clave;
     const r = (await p.boundingBox())!;
     await arrastrar(page, { x: r.x + r.width / 2 + 10, y: r.y + r.height / 2 - 10 });
-    await expect.poll(() => claves(page)).toContain(destino);
+    /* Soltar en el punto pregunta la posición exacta (Diego, 30-nov): se
+     * elige la que le toca a ese punto. */
+    await elegirAlSoltar(page, null, destino);
+    /* La alarma de «posición poco usada» (2026-12-09) a veces tarda más que la
+     * espera del ayudante común: se confirma en cuanto sale. */
+    await expect
+      .poll(async () => {
+        const si = page.getByTestId("alarma-posicion-confirmar");
+        if (await si.isVisible()) await si.click();
+        return claves(page);
+      })
+      .toContain(destino);
   }
   await page.screenshot({ path: info.outputPath("espalda.png") });
 });
@@ -212,6 +224,8 @@ test("una subposición escogida a propósito sigue; «Pasar a Pecho derecho 1» 
   );
   test.skip(!sub, "Pecho derecho sin subposiciones en esta prenda");
   await page.locator(`[data-testid="menu-del-punto-renglon"][data-clave="${sub}"]`).first().click();
+  /* Posición poco usada (2026-12-09): pide confirmar. */
+  await confirmarPosicionPocoUsada(page);
   await expect.poll(() => claves(page)).toContain(sub!);
   /* R6: en el inspector del tamaño, el aviso dice que es subposición y
    * ofrece pasarla a la principal en un toque. */

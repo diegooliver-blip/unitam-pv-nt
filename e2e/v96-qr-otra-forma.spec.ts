@@ -91,6 +91,11 @@ test("estudio: con el QR abierto se puede volver a las 3 formas", async ({ page 
 
   /* Índice y de vuelta al QR: el mismo código, escuchando. */
   await page.getByTestId("ver-indice").click();
+  /* Con el índice abierto las otras dos burbujas se pliegan (`data-plegado`):
+   * se cierra el índice con su misma burbuja y las tres vuelven a la vista. */
+  await expect(page.getByTestId("abrir-qr")).toHaveAttribute("data-plegado", "si");
+  await page.getByTestId("ver-indice").click();
+  await expect(page.getByTestId("abrir-qr")).toHaveAttribute("data-plegado", "no");
   await page.getByTestId("abrir-qr").click();
   await expect(page.getByTestId("llega-del-celular")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId("qr-sigue-escuchando")).toBeVisible({ timeout: 15_000 });

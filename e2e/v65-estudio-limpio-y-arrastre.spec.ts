@@ -126,7 +126,16 @@ test("10 arrastres seguidos con imán, frente y espalda, sin una falla", async (
     /* Cayó: el pedido cambió (suma la posición, o la espalda —una sola
      * posición por fila— se muda a la exacta del punto). */
     await expect
-      .poll(async () => (await claves(page)).join(), { message: `arrastre ${n + 1} a ${parte}` })
+      .poll(
+        async () => {
+          /* La alarma de «posición poco usada» (2026-12-09) a veces tarda más
+           * que la espera del ayudante común: se confirma en cuanto sale. */
+          const si = page.getByTestId("alarma-posicion-confirmar");
+          if (await si.isVisible()) await si.click();
+          return (await claves(page)).join();
+        },
+        { message: `arrastre ${n + 1} a ${parte}` },
+      )
       .not.toBe(antes);
   }
   await page.screenshot({ path: info.outputPath("despues-arrastres.png") });

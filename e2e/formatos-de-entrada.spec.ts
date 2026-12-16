@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { cruzarElMarcado, logotipoListo } from "./entrar";
+import { cruzarElMarcado, logotipoListo, sembrarSesion } from "./entrar";
 import sharp from "sharp";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
@@ -138,6 +138,10 @@ test.describe("(a) /logotipo · el campo de archivo", () => {
 
 /** Abre /logotipo como la tablet y devuelve la sesión que codifica su QR. */
 async function tabletEsperando(page: Page): Promise<string> {
+  /* El relevo del QR sólo sirve a una tablet con sesión (seguridad,
+   * 2026-12-14): sin ella el sondeo contesta NO_AUTENTICADO y el logotipo no
+   * aparece. La tablet de la prueba trae la sesión de pruebas, como en mostrador. */
+  await sembrarSesion(page);
   await page.goto("/logotipo");
   const qr = page.getByRole("img", { name: /código para subir el logotipo/i });
   await expect(qr).toBeVisible();

@@ -1,8 +1,13 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { cruzarElMarcado, logotipoListo } from "./entrar";
+import { cruzarElMarcado, logotipoListo, sembrarSesion } from "./entrar";
 
-test.beforeEach(({ page }) => cruzarElMarcado(page));
+/* La reconstrucción es una función de servidor y desde el 2026-12-14 ninguna
+ * contesta sin la sesión firmada: la tablet de la prueba trae la de pruebas. */
+test.beforeEach(async ({ page }) => {
+  await sembrarSesion(page);
+  await cruzarElMarcado(page);
+});
 
 /* LA RECONSTRUCCIÓN POR IA, en el navegador de verdad, con el proveedor
  * SIMULADO (sin red ni costo).

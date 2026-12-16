@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   claveDelTextoSiFalta,
+  elegirTexto,
+  sinCompuertaPorOmision,
   alCarrito,
   clienteNuevo,
   pasarPrendas,
@@ -37,7 +39,8 @@ test("carrito: subir cantidad recalcula el total y cambiar color conserva el bor
   await personalizarDelCarrito(carrito(page)).click();
   await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
   await pasarPrendas(page);
-  await page.getByRole("button", { name: "Un texto" }).click();
+  await sinCompuertaPorOmision(page);
+  await elegirTexto(page, null);
   await claveDelTextoSiFalta(page);
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
   await letraYColorDelTexto(page);

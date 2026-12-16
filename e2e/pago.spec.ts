@@ -24,11 +24,12 @@ async function pedidoHastaElCierre(page: Page) {
    * sola pieza el primer pago ya lo cubriria -entonces el segundo se rechaza
    * por cobrar de mas, que es otra regla y se prueba aparte-. */
   await (await abrirTalla(page)).fill("25");
-  await page.locator("button[data-bordar]").click();
-  /* «Bordar» agrega la prenda y abre el estudio con ella. «Al carrito»
-   * ya no lo abre: se queda en el catálogo para seguir agregando prendas. */
-  await page.getByText(/este pedido lleva bordado/i).click();
-  await page.getByRole("button", { name: "Revisar y cerrar" }).click();
+  /* Pedido SIN bordado (lo que aquí se prueba es el cobro). El interruptor
+   * «este pedido lleva bordado» del estudio ya no existe: la prenda va al
+   * carrito lisa y de ahí «Pagar ahora» abre el cierre. */
+  await page.getByTestId("agregar-al-pedido").click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
+  await page.getByTestId("panel-del-pedido").getByRole("button", { name: "Pagar ahora" }).click();
   await expect(
     page.getByRole("heading", { name: /revisa y cierra|revisa tu bordado y cierra/i }),
   ).toBeVisible();

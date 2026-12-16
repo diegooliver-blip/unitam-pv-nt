@@ -8,6 +8,7 @@ import {
   elegirCamino,
   entrar,
   escribirCorreo,
+  sinCompuertaPorOmision,
 } from "./entrar";
 import { TERMINOS_OBSOLETOS } from "../src/lib/textos";
 
@@ -177,6 +178,9 @@ test("el recorrido completo habla con el vocabulario de hoy y cada botón se lla
   await revisarPantalla(page, "pedido");
 
   /* Estudio: se mide y se vuelve sin tocar nada. */
+  /* «Sin tocar nada»: la compuerta «Logotipo · Texto» se deja sin contestar
+   * (contestada se pliega, y «Atrás» la reabre en vez de salir del estudio). */
+  await sinCompuertaPorOmision(page);
   await personalizarDelCarrito(hoja).click();
   await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
   await revisarPantalla(page, "estudio");

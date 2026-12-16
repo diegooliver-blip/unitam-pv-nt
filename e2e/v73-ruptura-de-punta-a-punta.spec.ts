@@ -116,16 +116,23 @@ test("1 · doble toque en «Levantar el pedido» levanta UNO solo", async ({ pag
   await irAlCierre(page, "levantar");
   const llamadas: string[] = [];
   page.on("request", (r) => {
-    if (r.method() === "POST" && /_serverFn/.test(r.url())) llamadas.push(r.url());
+    /* Sólo la función de LEVANTAR: es la única cuyo cuerpo lleva la llave de
+     * idempotencia (`SolicitudLevantarPedido`, contrato.ts). Las demás
+     * (existencias, plan al punto de venta) pueden repetirse sin levantar nada. */
+    if (
+      r.method() === "POST" &&
+      /_serverFn/.test(r.url()) &&
+      (r.postData() ?? "").includes("llaveIdempotencia")
+    )
+      llamadas.push(r.url());
   });
   await levantar(page).dblclick();
   await levantar(page)
     .click({ timeout: 500, force: true })
     .catch(() => {});
   await expect(levantado(page)).toBeVisible({ timeout: 20_000 });
-  /* Una sola función de servidor por URL de levantar: ninguna repetida. */
-  const repetidas = llamadas.filter((u, i) => llamadas.indexOf(u) !== i);
-  expect(repetidas, llamadas.join("\n")).toEqual([]);
+  /* La función de levantar salió UNA vez: ni cero (el filtro dejó de verla) ni dos. */
+  expect(llamadas, llamadas.join("\n")).toHaveLength(1);
   await expect(levantado(page)).toHaveCount(1);
 });
 

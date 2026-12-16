@@ -1,5 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
+  abrirAccionesDelLogotipo,
   alCarrito,
   alTamanoEnLaPrenda,
   clienteNuevo,
@@ -22,6 +23,30 @@ import { pngDeLogo } from "./logo-de-prueba";
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
 const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
+
+/** LA TIRA «1·2·3» YA NO SE PINTA DENTRO DEL ESTUDIO (Diego, 2026-12-02: «quita
+ *  la barra Logotipo · Estudio · Revisar»); sigue en «1 Logotipo» y en la vista
+ *  bordada. Desde «Tamaño y ajustes» se vuelve primero al logotipo por el
+ *  camino que hay en pantalla —en la ventana, «Editar» del logotipo; en el
+ *  flujo, el «Atrás» de la pantalla— y de ahí se toca la tira. Antes se
+ *  disparaba el clic sobre el botón oculto, que nadie puede tocar (2026-12-15). */
+async function irPorLaTira(
+  page: Page,
+  ambito: Page | Locator,
+  id: "logotipo" | "estudio" | "revisar",
+): Promise<void> {
+  const paso = ambito.getByTestId(`subpaso-ir-${id}`);
+  if (!(await paso.isVisible())) {
+    if ((await page.getByTestId("estudio-de-la-prenda").count()) > 0)
+      await (await abrirAccionesDelLogotipo(page)).getByTestId("editar-logotipo").click();
+    else await page.getByRole("button", { name: "Atrás", exact: true }).first().click();
+    await expect(ambito.getByTestId("subpaso-ir-logotipo")).toBeVisible();
+    if (id === "logotipo") return;
+  }
+  /* Un paso que todavía no abre va con `aria-disabled` (se ve y se toca: dice
+   * por qué); Playwright lo da por apagado, así que ese toque no espera. */
+  await paso.click({ force: (await paso.getAttribute("aria-disabled")) === "true" });
+}
 
 test("resumen → LOGOTIPO → editar logotipo → recorte a mano invalida lo generado", async ({
   page,
@@ -66,7 +91,7 @@ test("resumen → LOGOTIPO → editar logotipo → recorte a mano invalida lo ge
   });
 
   /* «3 Revisar y confirmar» se toca: ya está generado. Sólo esta prenda. */
-  await ventana.getByTestId("subpaso-ir-revisar").click();
+  await irPorLaTira(page, ventana, "revisar");
   await expect(ventana.getByTestId("estudio-de-la-prenda-cuerpo")).toHaveAttribute(
     "data-paso",
     "revisar",
@@ -76,7 +101,7 @@ test("resumen → LOGOTIPO → editar logotipo → recorte a mano invalida lo ge
   await expect(ventana.getByRole("button", { name: /Listo, volver al resumen/i })).toBeVisible();
 
   /* «1 Logotipo» desde la vista bordada. */
-  await ventana.getByTestId("subpaso-ir-logotipo").click();
+  await irPorLaTira(page, ventana, "logotipo");
   await expect(ventana.getByTestId("subpaso-ir-logotipo")).toHaveAttribute("aria-current", "step");
   await expect(ventana.getByTestId("subpasos-del-estudio")).toHaveCount(1);
   await page.screenshot({
@@ -118,7 +143,7 @@ test("resumen → LOGOTIPO → editar logotipo → recorte a mano invalida lo ge
   /* «2 Estudio de bordado» se toca. Generar es OPCIONAL (2026-11-14): «3»
    * sin generar NO está apagado; su toque es el mismo que el botón de
    * generar (un toque explícito) y abre la revisión ya generada. */
-  await ventana.getByTestId("subpaso-ir-estudio").click();
+  await irPorLaTira(page, ventana, "estudio");
   await expect(ventana.getByTestId("subpaso-ir-estudio")).toHaveAttribute("aria-current", "step");
   await expect(ventana).toHaveAttribute("data-generado", "false");
   await expect(ventana.getByTestId("subpaso-ir-revisar")).not.toHaveAttribute(
@@ -129,7 +154,7 @@ test("resumen → LOGOTIPO → editar logotipo → recorte a mano invalida lo ge
     "title",
     /Generar el bordado/,
   );
-  await ventana.getByTestId("subpaso-ir-revisar").click();
+  await irPorLaTira(page, ventana, "revisar");
   await expect(ventana.getByTestId("estudio-de-la-prenda-cuerpo")).toHaveAttribute(
     "data-paso",
     "revisar",
@@ -302,7 +327,7 @@ test("dos prendas con el mismo logo, sólo la OTRA generada: el aviso sale y amb
   /* Se edita desde la NO generada: el aviso sale igual, por la otra. */
   await botones.nth(noGenerada).click();
   const ventana = page.getByTestId("estudio-de-la-prenda");
-  await ventana.getByTestId("subpaso-ir-logotipo").click();
+  await irPorLaTira(page, ventana, "logotipo");
   await expect(ventana).toHaveAttribute("data-generado", "false");
   /* RETOMADO DEL BORRADOR, EL ARTE YA TRABAJADO NO VUELVE A PASAR por el
    * camino automático (2026-11-24, `paso3/Logo.tsx`): antes lo pasaba, le
@@ -320,10 +345,13 @@ test("dos prendas con el mismo logo, sólo la OTRA generada: el aviso sale y amb
       });
     await page.waitForTimeout(1500);
     await expect(ventana.getByTestId("estacion-de-bordado")).toHaveCount(0);
-    await expect(logotipoListo(ventana)).toHaveCount(0);
     const [a0, a1] = await arteDe();
     expect(a1).toBe(a0);
   }
+  /* Volver al logotipo abre la tarjeta «Así quedó tu logotipo» (v46,
+   * 2026-12-01): su [Corregir] lleva al arreglo, donde está «Editar logotipo». */
+  const corregir = ventana.getByTestId("tarjeta-corregir");
+  if (await corregir.isVisible()) await corregir.click();
   await ventana.getByTestId("editar-logotipo-foto").click();
   await expect(ventana.getByTestId("editar-logotipo-panel")).toContainText(
     /Ya está generado en 1 prenda/,
@@ -359,21 +387,21 @@ test("flujo normal: la tira 1·2·3 se toca sin saltar GENERAR", async ({ page }
   await personalizarDelCarrito(carrito(page)).click();
   /* En 4.1 sin logotipo: «3» no abre y dice por qué. */
   await expect(page.getByTestId("subpaso-ir-logotipo")).toHaveAttribute("aria-current", "step");
-  await page.getByTestId("subpaso-ir-revisar").dispatchEvent("click");
+  await irPorLaTira(page, page, "revisar");
   await expect(page.getByTestId("subpaso-motivo")).toBeVisible();
   await subirYGenerar(page);
   await expect(page.getByTestId("subpaso-ir-revisar")).toHaveAttribute("aria-current", "step");
   await expect(page.getByTestId("subpasos-del-estudio")).toHaveCount(1);
   await page.screenshot({ path: `test-results/v72-tira-revisar-${test.info().project.name}.png` });
   /* «1 Logotipo» desde la vista bordada, y «3» de vuelta (sigue generado). */
-  await page.getByTestId("subpaso-ir-logotipo").click();
+  await irPorLaTira(page, page, "logotipo");
   await expect(page.getByTestId("subpaso-ir-logotipo")).toHaveAttribute("aria-current", "step");
   await expect(page.getByTestId("subpasos-del-estudio")).toHaveCount(1);
   await page.screenshot({ path: `test-results/v72-tira-logotipo-${test.info().project.name}.png` });
-  await page.getByTestId("subpaso-ir-revisar").click();
+  await irPorLaTira(page, page, "revisar");
   await expect(page.getByTestId("subpaso-ir-revisar")).toHaveAttribute("aria-current", "step");
   /* «2 Estudio de bordado». */
-  await page.getByTestId("subpaso-ir-estudio").click();
+  await irPorLaTira(page, page, "estudio");
   await expect(page.getByTestId("subpaso-ir-estudio")).toHaveAttribute("aria-current", "step");
   await page.screenshot({ path: `test-results/v72-tira-estudio-${test.info().project.name}.png` });
 });
@@ -412,7 +440,7 @@ test.fixme("sin la foto original: el botón deshabilitado dice por qué", async 
 
   await page.getByTestId("hoja-personalizar-prenda").first().click();
   const ventana = page.getByTestId("estudio-de-la-prenda");
-  await ventana.getByTestId("subpaso-ir-logotipo").click();
+  await irPorLaTira(page, ventana, "logotipo");
   const boton = ventana.getByTestId("editar-logotipo-foto");
   await expect(boton).toBeDisabled();
   await expect(boton).toHaveText("Editar logotipo");

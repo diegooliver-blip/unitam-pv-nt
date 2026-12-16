@@ -85,6 +85,11 @@ export type AroDeTrabajo = {
   aviso: string | null;
 };
 
+/** La medida como la DECLARA el alta (`cmDelErp`, alta-nt/armar.ts): un decimal,
+ *  TRUNCADO. El contorno y su revisión usan la misma cuenta: con redondeo, 12.98
+ *  se declaraba «12.9» y el contorno medía 13.0 en el NT (2026-12-15). */
+const d1 = (cm: number) => Math.trunc(cm * 10 + 1e-9) / 10;
+
 const cm1 = (n: number) => `${Math.round(n * 10) / 10}`;
 const tallasEnClaro = (t: readonly string[]) => [...new Set(t)].join(", ");
 
@@ -170,7 +175,7 @@ const cajaDe = (p: readonly Punto[]) => {
  *  (el peor es 1/17 ≈ 0.06), truncar(px ÷ escala) devuelve `cm`. */
 export function pxDeLaMedida(cm: number, aroCm: number): number {
   const p = pxPorCmDelAro(aroCm);
-  return p === 0 ? 0 : Math.ceil((Math.round(cm * 10) / 10) * p - 1e-6);
+  return p === 0 ? 0 : Math.ceil(d1(cm) * p - 1e-6);
 }
 
 /** EL CONTORNO EN EL LIENZO DEL NT, A LA ESCALA DE `aroCm`.
@@ -309,8 +314,7 @@ export function revisarContornoParaElNt(
       que: `El contorno del logotipo está hecho para el aro de ${cm1(aro)} cm y esta posición lleva el de ${cm1(trabajo.aroCm)} cm. ${A_DONDE}`,
       medidaDelNt,
     };
-  const dif = (a: number, b: number | null) =>
-    b == null ? Infinity : Math.abs(a - Math.round(b * 10) / 10);
+  const dif = (a: number, b: number | null) => (b == null ? Infinity : Math.abs(a - d1(b)));
   if (
     dif(medidaDelNt.anchoCm, arte.anchoCm) > TOLERANCIA_DE_MEDIDA_CM + 1e-9 ||
     dif(medidaDelNt.altoCm, arte.altoCm) > TOLERANCIA_DE_MEDIDA_CM + 1e-9
@@ -379,8 +383,8 @@ export function revisarMedidaEnLaFila(
   const arte = arteAlAroDeTrabajo(
     {
       aro: null,
-      anchoCm: Math.round(medida.anchoCm * 10) / 10,
-      altoCm: Math.round(medida.altoCm * 10) / 10,
+      anchoCm: d1(medida.anchoCm),
+      altoCm: d1(medida.altoCm),
       vertices: forma && forma.length >= 3 ? forma : CUADRO_LLENO,
       segmentos: [],
     },

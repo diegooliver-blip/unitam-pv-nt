@@ -85,6 +85,32 @@ comprobar(
   destinoResuelto(d, [vista, conGenerado(base, "sin-ver", true)]),
 );
 comprobar("si la prenda se quita también queda resuelta", destinoResuelto(d, [vista]));
+/* 2026-12-16: lo estacionado («sin posición») no cuenta como bordado sin generar;
+ * la barra decía «Resuelto» y regresaba sola apenas abría el estudio. */
+const estacionado: Partida = {
+  ...otroArte(conGenerado(base, "sin-ver", true)),
+  renglones: otroArte(conGenerado(base, "sin-ver", true)).renglones.map((r) => ({
+    ...r,
+    elecciones: Object.fromEntries(
+      Object.entries(r.elecciones).map(([k, e]) => [k, { ...e, sinPosicion: true as const }]),
+    ),
+  })),
+};
+comprobar(
+  "con un logotipo esperando su posición en esa prenda NO está resuelta",
+  !destinoResuelto(d, [vista, estacionado]),
+);
+comprobar(
+  "…ni cuando la alarma trae la clave estacionada",
+  !destinoResuelto(
+    {
+      a: "bordar",
+      partida: "sin-ver",
+      clave: Object.keys(estacionado.renglones[0]!.elecciones)[0]!,
+    },
+    [vista, estacionado],
+  ),
+);
 
 comprobar(
   "falta quién atiende → bloque de cliente",

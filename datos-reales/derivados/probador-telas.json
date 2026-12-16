@@ -12,18 +12,18 @@
   "nombre": "colorNombre es el color del catálogo; vacío en el ERP = null (hueco declarado), la pantalla nombra la tela por la prenda"
  },
  "conteo": {
-  "prendasConFoto": 342,
-  "conTejido": 274,
-  "excluidas": 68,
-  "colores": 128,
+  "prendasConFoto": 399,
+  "conTejido": 313,
+  "excluidas": 86,
+  "colores": 150,
   "porTejido": {
    "pique": {
-    "colores": 17,
-    "skus": 33
+    "colores": 31,
+    "skus": 60
    },
    "jersey": {
-    "colores": 15,
-    "skus": 26
+    "colores": 23,
+    "skus": 36
    },
    "oxford": {
     "colores": 24,
@@ -31,11 +31,11 @@
    },
    "gabardina": {
     "colores": 25,
-    "skus": 75
+    "skus": 76
    },
    "mezclilla": {
     "colores": 3,
-    "skus": 4
+    "skus": 5
    },
    "popelina": {
     "colores": 40,
@@ -309,249 +309,729 @@
    "skusPadre": 2
   },
   {
+   "nombre": "TELA CARDIGAN P/CUELLO  100% POLIESTER - 15 1/2´´ X 3 1/8 CAB. BLANCO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO  100% POLIESTER - 15 1/2´´ X 3 1/8 CAB. CARBON",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO  100% POLIESTER - 15 1/2´´ X 3 1/8 CAB. COBALTO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO  100% POLIESTER - 15 1/2´´ X 3 1/8 CAB. MARINO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO  100% POLIESTER - 15 1/2´´ X 3 1/8 CAB. NEGRO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO  100% POLIESTER - 15 1/2´´ X 3 1/8 CAB. ROJO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO  100% POLIESTER - 16 1/2´´ X 3 1/8 CAB. BLANCO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO  100% POLIESTER - 16 1/2´´ X 3 1/8 CAB. CARBON",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO  100% POLIESTER - 16 1/2´´ X 3 1/8 CAB. COBALTO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO  100% POLIESTER - 16 1/2´´ X 3 1/8 CAB. MARINO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO  100% POLIESTER - 16 1/2´´ X 3 1/8 CAB. NEGRO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO  100% POLIESTER - 16 1/2´´ X 3 1/8 CAB. ROJO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO  100% POLIESTER - 17 1/2´´ X 3 1/8 CAB. BLANCO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO  100% POLIESTER - 17 1/2´´ X 3 1/8 CAB. CARBON",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO  100% POLIESTER - 17 1/2´´ X 3 1/8 CAB. COBALTO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO  100% POLIESTER - 17 1/2´´ X 3 1/8 CAB. MARINO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO  100% POLIESTER - 17 1/2´´ X 3 1/8 CAB. NEGRO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO  100% POLIESTER - 17 1/2´´ X 3 1/8 CAB. ROJO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 100% POLIESTER 15 1/2\" X 3 1/8\"  DAMA NEGRO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 100% POLIESTER 15 1/2\" X 3 1/8\" DAMA BLANCO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 100% POLIESTER 15 1/2\" X 3 1/8\" DAMA COBALTO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 100% POLIESTER 15 1/2\" X 3 1/8\" DAMA GRIS CARBON",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 100% POLIESTER 15 1/2\" X 3 1/8\" DAMA MARINO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 100% POLIESTER 15 1/2\" X 3 1/8\" DAMA ROJO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 100% POLIESTER 16 1/2\" X 3 1/8\" DAMA BLANCO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 100% POLIESTER 16 1/2\" X 3 1/8\" DAMA COBALTO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 100% POLIESTER 16 1/2\" X 3 1/8\" DAMA GRIS CARBON",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 100% POLIESTER 16 1/2\" X 3 1/8\" DAMA MARINO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 100% POLIESTER 16 1/2\" X 3 1/8\" DAMA NEGRO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 100% POLIESTER 16 1/2\" X 3 1/8\" DAMA ROJO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 100% POLIESTER 17 1/2\" X 3 1/8\" DAMA BLANCO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 100% POLIESTER 17 1/2\" X 3 1/8\" DAMA COBALTO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 100% POLIESTER 17 1/2\" X 3 1/8\" DAMA GRIS CARBON",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 100% POLIESTER 17 1/2\" X 3 1/8\" DAMA MARINO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 100% POLIESTER 17 1/2\" X 3 1/8\" DAMA NEGRO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 100% POLIESTER 17 1/2\" X 3 1/8\" DAMA ROJO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG /POL JASPE 16 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 32
+   "skusPadre": 33
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL AMARILLO 15 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 27
+   "skusPadre": 28
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL AMARILLO 16 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 27
+   "skusPadre": 28
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL AMARILLO 17 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 27
+   "skusPadre": 28
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL BLANCO 15 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 32
+   "skusPadre": 33
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL BLANCO 16 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 32
+   "skusPadre": 33
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL BLANCO 17 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 27
+   "skusPadre": 28
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL CELESTE 15 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 27
+   "skusPadre": 28
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL CELESTE 16 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 27
+   "skusPadre": 28
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL CELESTE 17 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 27
+   "skusPadre": 28
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL CORAL 15 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 27
+   "skusPadre": 28
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL CORAL 16 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 27
+   "skusPadre": 28
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL CORAL 17 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 27
+   "skusPadre": 28
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL JASPE 15 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 32
+   "skusPadre": 33
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL JASPE 17 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 32
+   "skusPadre": 33
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL LILA 15 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 27
+   "skusPadre": 28
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL LILA 16 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 27
+   "skusPadre": 28
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL LILA 17 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 27
+   "skusPadre": 28
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL MNO 15 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 32
+   "skusPadre": 33
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL MNO 16 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 32
+   "skusPadre": 33
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL MNO 17 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 32
+   "skusPadre": 33
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL NARANJ 15 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 27
+   "skusPadre": 28
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL NARANJA 16 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 27
+   "skusPadre": 28
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL NARANJA 17 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 27
+   "skusPadre": 28
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL NEGRO 15 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 32
+   "skusPadre": 33
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL NEGRO 16 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 32
+   "skusPadre": 33
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL NEGRO 17 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 32
+   "skusPadre": 33
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL REY 15 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 32
+   "skusPadre": 33
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL REY 16 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 32
+   "skusPadre": 33
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL REY 17 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 32
+   "skusPadre": 33
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL ROJO 15 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 32
+   "skusPadre": 33
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL ROJO 16 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 32
+   "skusPadre": 33
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL ROJO 17 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 27
+   "skusPadre": 28
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL ROSA 15 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 27
+   "skusPadre": 28
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL ROSA 16 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 27
+   "skusPadre": 28
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL ROSA 17 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 27
+   "skusPadre": 28
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL VERDE 15 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 27
+   "skusPadre": 28
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL VERDE 16 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 27
+   "skusPadre": 28
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL VERDE 17 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 27
+   "skusPadre": 28
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL VINO 15 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 27
+   "skusPadre": 28
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL VINO 16 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 27
+   "skusPadre": 28
   },
   {
    "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL VINO 17 1/2",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 27
+   "skusPadre": 28
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO CAB.  50% ALG / 50% POL 15 1/2\" X 2 3/4\" NEGRO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 4
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO CAB.  50% ALG / 50% POL 15\" 1/2\" X 2 3/4\" BLANCO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 4
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO CAB.  50% ALG / 50% POL 15\" 1/2\" X 2 3/4\" GRIS JASPE",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO CAB.  50% ALG / 50% POL 15\" 1/2\" X 2 3/4\" MARINO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO CAB.  50% ALG / 50% POL 16\" 1/2\" X 2 3/4\" BLANCO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 4
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO CAB.  50% ALG / 50% POL 16\" 1/2\" X 2 3/4\" GRIS JASPE",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO CAB.  50% ALG / 50% POL 16\" 1/2\" X 2 3/4\" MARINO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO CAB.  50% ALG / 50% POL 16\" 1/2\" X 2 3/4\" NEGRO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 4
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO CAB.  50% ALG / 50% POL 17\" 1/2\" X 2 3/4\" BLANCO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 4
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO CAB.  50% ALG / 50% POL 17\" 1/2\" X 2 3/4\" GRIS JASPE",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO CAB.  50% ALG / 50% POL 17\" 1/2\" X 2 3/4\" MARINO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO CAB.  50% ALG / 50% POL 17\" 1/2\" X 2 3/4\" NEGRO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 4
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO DAM.  50% ALG / 50% POL 15\" 1/2\" X 2 3/4\" BLANCO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 3
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO DAM.  50% ALG / 50% POL 15\" 1/2\" X 2 3/4\" GRIS JASPE",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 3
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO DAM.  50% ALG / 50% POL 15\" 1/2\" X 2 3/4\" MARINO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 3
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO DAM.  50% ALG / 50% POL 15\" 1/2\" X 2 3/4\" NEGRO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 3
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO DAM.  50% ALG / 50% POL 16\" 1/2\" X 2 3/4\" BLANCO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 3
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO DAM.  50% ALG / 50% POL 16\" 1/2\" X 2 3/4\" GRIS JASPE",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 3
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO DAM.  50% ALG / 50% POL 16\" 1/2\" X 2 3/4\" MARINO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 3
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO DAM.  50% ALG / 50% POL 16\" 1/2\" X 2 3/4\" NEGRO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 3
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO DAM.  50% ALG / 50% POL 17\" 1/2\" X 2 3/4\" BLANCO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 3
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO DAM.  50% ALG / 50% POL 17\" 1/2\" X 2 3/4\" GRIS JASPE",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 3
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO DAM.  50% ALG / 50% POL 17\" 1/2\" X 2 3/4\" MARINO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 3
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO DAM.  50% ALG / 50% POL 17\" 1/2\" X 2 3/4\" NEGRO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 3
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO  50/50 ALG/POL ROSA 14",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER - 13´´ X 1 3/8 CAB. BLANCO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER - 13´´ X 1 3/8 CAB. CARBON",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER - 13´´ X 1 3/8 CAB. COBALTO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER - 13´´ X 1 3/8 CAB. MARINO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER - 13´´ X 1 3/8 CAB. NEGRO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER - 13´´ X 1 3/8 CAB. ROJO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER - 14´´ X 1 3/8 CAB. BLANCO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER - 14´´ X 1 3/8 CAB. CARBON",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER - 14´´ X 1 3/8 CAB. COBALTO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER - 14´´ X 1 3/8 CAB. MARINO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER - 14´´ X 1 3/8 CAB. NEGRO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER - 14´´ X 1 3/8 CAB. ROJO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER - 15´´ X 1 3/8 CAB. BLANCO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER - 15´´ X 1 3/8 CAB. CARBON",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER - 15´´ X 1 3/8 CAB. COBALTO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER - 15´´ X 1 3/8 CAB. MARINO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER - 15´´ X 1 3/8 CAB. NEGRO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER - 15´´ X 1 3/8 CAB. ROJO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER 13\" X 1\" DAMA BLANCO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER 13\" X 1\" DAMA COBALTO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER 13\" X 1\" DAMA GRIS CARBON",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER 13\" X 1\" DAMA MARINO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER 13\" X 1\" DAMA NEGRO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER 13\" X 1\" DAMA ROJO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER 14\" X 1\" DAMA BLANCO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER 14\" X 1\" DAMA COBALTO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER 14\" X 1\" DAMA GRIS CARBON",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER 14\" X 1\" DAMA MARINO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER 14\" X 1\" DAMA NEGRO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER 14\" X 1\" DAMA ROJO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER 15\" X 1\" DAMA BLANCO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER 15\" X 1\" DAMA COBALTO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER 15\" X 1\" DAMA GRIS CARBON",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER 15\" X 1\" DAMA MARINO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER 15\" X 1\" DAMA NEGRO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 100% POLIESTER 15\" X 1\" DAMA ROJO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 6
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL AMARILLO 12",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL AMARILLO 13",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL AMARILLO 14",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL BLANCO 12",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL BLANCO 13",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL BLANCO 14",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL BLANCO 7\" 1/2",
@@ -566,32 +1046,32 @@
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL CELESTE 12",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL CELESTE 13",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL CELESTE 14",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL CORAL 12",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL CORAL 13",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL CORAL 14",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL JASPE  8\" 1/2",
@@ -601,17 +1081,17 @@
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL JASPE 12",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL JASPE 13",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL JASPE 14",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL JASPE 7\" 1/2",
@@ -621,17 +1101,17 @@
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL LILA 12",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL LILA 13",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL LILA 14",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL MARINO 7\" 1/2",
@@ -646,42 +1126,42 @@
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL MNO 12",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL MNO 14",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL NARANJA 12",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL NARANJA 13",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL NARANJA 14",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL NEGRO 12",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL NEGRO 13",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL NEGRO 14",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL NEGRO 7\" 1/2",
@@ -706,77 +1186,167 @@
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL REY 12",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL REY 13",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL REY 14",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL ROJO 12",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL ROJO 13",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL ROJO 14",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL ROSA 12",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL ROSA 13",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL VERDE 12",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL VERDE 13",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL VERDE 14",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL VINO 12",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL VINO 13",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL VINO 14",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
   },
   {
    "nombre": "TELA CARDIGAN P/PUÑO 50/502 ALG/POL MNO 13",
    "razon": "cuello/puño tejido de la playera, no el cuerpo",
-   "skusPadre": 13
+   "skusPadre": 14
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO CAB.  50% ALG / 50% POL 13\" X 1 1/4 BLANCO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 4
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO CAB.  50% ALG / 50% POL 13\" X 1 1/4 GRIS JASPE",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 4
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO CAB.  50% ALG / 50% POL 13\" X 1 1/4 MARINO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 4
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO CAB.  50% ALG / 50% POL 13\" X 1 1/4 NEGRO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 4
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO CAB.  50% ALG / 50% POL 14\" X 1 1/4 BLANCO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 4
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO CAB.  50% ALG / 50% POL 14\" X 1 1/4 GRIS JASPE",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 4
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO CAB.  50% ALG / 50% POL 14\" X 1 1/4 MARINO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 4
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO CAB.  50% ALG / 50% POL 14\" X 1 1/4 NEGRO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 4
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO CAB.  50% ALG / 50% POL 8 1/2\" X 2\" GRIS JASPE",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 2
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO CAB.  50% ALG / 50% POL 8 1/2\" X 2\" MARINO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 2
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO CAB.  50% ALG / 50% POL 9 1/2\" X 2\" GRIS JASPE",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 2
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO CAB.  50% ALG / 50% POL 9 1/2\" X 2\" MARINO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 2
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO CAB. 50% ALG / 50% POL 12\" X 1 1/4  NEGRO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 4
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO CAB. 50% ALG / 50% POL 12\" X 1 1/4 BLANCO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 4
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO CAB. 50% ALG / 50% POL 12\" X 1 1/4 GRIS JASPE",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 4
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO CAB. 50% ALG / 50% POL 12\" X 1 1/4 MARINO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 4
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO CAB. 50% ALG / 50% POL 7 1/2\" X 2\" GRIS JASPE",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 2
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO CAB. 50% ALG / 50% POL 7 1/2\" X 2\" MARINO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 2
   },
   {
    "nombre": "TELA CUADRO BAMBOO AZUL CLARO #05  T1000 - 60% POL, 37.8% VIS-BAM, 2.2% SPAN",
@@ -786,7 +1356,7 @@
   {
    "nombre": "TELA MANTA 100% ALG. CRUDO",
    "razon": "ninguna regla la reconoce: no se adivina",
-   "skusPadre": 22
+   "skusPadre": 23
   },
   {
    "nombre": "TELA MASTER CUADRO 54/46 ALG/POL AZUL/LINEA BCA",
@@ -881,7 +1451,7 @@
   {
    "nombre": "TERMOFLEX SU60410 BLANCO",
    "razon": "avío (entretela/pretina), no es la cara de la prenda",
-   "skusPadre": 206
+   "skusPadre": 216
   }
  ],
  "tejidosSinColor": {
@@ -945,6 +1515,7 @@
   "CAIS2BTA35": "mezclilla",
   "CAISML0A30": "gabardina",
   "CAISML0A38": "gabardina",
+  "CAISML0A40": "mezclilla",
   "CAISML0B53": "popelina",
   "CAISMLBE08": "popelina",
   "CAVSML0F43": "popelina",
@@ -976,10 +1547,21 @@
   "OVISMLSB17": "popelina",
   "OVISSNPA38": "gabardina",
   "PLCCRMLA37": "jersey",
+  "PLCSCFLS64": "pique",
+  "PLCSCPPJ62": "pique",
   "PLCSCR0A37": "jersey",
+  "PLCSCRGB05": "jersey",
   "PLCSCTPD03": "jersey",
+  "PLCSCTPS64": "jersey",
+  "PLCSDFLS64": "pique",
+  "PLCSDPPJ62": "pique",
   "PLCSDTPD03": "jersey",
+  "PLCSDTPS64": "jersey",
+  "PLCSMCRD10": "pique",
   "PLCSMLCJ63": "pique",
+  "PLCSMLPJ62": "pique",
+  "PLCSPCPD09": "pique",
+  "PLCSPDPD09": "pique",
   "PLCSTPCJ63": "pique",
   "PLCSTPDJ63": "pique"
  },
@@ -1245,6 +1827,78 @@
    "motivo": "el SKU padre JQHSBLCB55 trae telas de tejidos distintos (popelina, gabardina); no se elige una"
   },
   {
+   "sku": "PLCSCCHD1001C",
+   "motivo": "el SKU padre PLCSCCHD10 trae telas de tejidos distintos (pique, popelina); no se elige una"
+  },
+  {
+   "sku": "PLCSCCHD1002C",
+   "motivo": "el SKU padre PLCSCCHD10 trae telas de tejidos distintos (pique, popelina); no se elige una"
+  },
+  {
+   "sku": "PLCSCCHD1010C",
+   "motivo": "el SKU padre PLCSCCHD10 trae telas de tejidos distintos (pique, popelina); no se elige una"
+  },
+  {
+   "sku": "PLCSCCHD1011C",
+   "motivo": "el SKU padre PLCSCCHD10 trae telas de tejidos distintos (pique, popelina); no se elige una"
+  },
+  {
+   "sku": "PLCSCCHD1016C",
+   "motivo": "el SKU padre PLCSCCHD10 trae telas de tejidos distintos (pique, popelina); no se elige una"
+  },
+  {
+   "sku": "PLCSCCHD1027C",
+   "motivo": "el SKU padre PLCSCCHD10 trae telas de tejidos distintos (pique, popelina); no se elige una"
+  },
+  {
+   "sku": "PLCSCCHD1045C",
+   "motivo": "el SKU padre PLCSCCHD10 trae telas de tejidos distintos (pique, popelina); no se elige una"
+  },
+  {
+   "sku": "PLCSCCHD1046C",
+   "motivo": "el SKU padre PLCSCCHD10 trae telas de tejidos distintos (pique, popelina); no se elige una"
+  },
+  {
+   "sku": "PLCSCCHD10L8C",
+   "motivo": "el SKU padre PLCSCCHD10 trae telas de tejidos distintos (pique, popelina); no se elige una"
+  },
+  {
+   "sku": "PLCSDCHD1001D",
+   "motivo": "el SKU padre PLCSDCHD10 trae telas de tejidos distintos (pique, popelina); no se elige una"
+  },
+  {
+   "sku": "PLCSDCHD1002D",
+   "motivo": "el SKU padre PLCSDCHD10 trae telas de tejidos distintos (pique, popelina); no se elige una"
+  },
+  {
+   "sku": "PLCSDCHD1010D",
+   "motivo": "el SKU padre PLCSDCHD10 trae telas de tejidos distintos (pique, popelina); no se elige una"
+  },
+  {
+   "sku": "PLCSDCHD1011D",
+   "motivo": "el SKU padre PLCSDCHD10 trae telas de tejidos distintos (pique, popelina); no se elige una"
+  },
+  {
+   "sku": "PLCSDCHD1016D",
+   "motivo": "el SKU padre PLCSDCHD10 trae telas de tejidos distintos (pique, popelina); no se elige una"
+  },
+  {
+   "sku": "PLCSDCHD1027D",
+   "motivo": "el SKU padre PLCSDCHD10 trae telas de tejidos distintos (pique, popelina); no se elige una"
+  },
+  {
+   "sku": "PLCSDCHD1045D",
+   "motivo": "el SKU padre PLCSDCHD10 trae telas de tejidos distintos (pique, popelina); no se elige una"
+  },
+  {
+   "sku": "PLCSDCHD1046D",
+   "motivo": "el SKU padre PLCSDCHD10 trae telas de tejidos distintos (pique, popelina); no se elige una"
+  },
+  {
+   "sku": "PLCSDCHD10L8D",
+   "motivo": "el SKU padre PLCSDCHD10 trae telas de tejidos distintos (pique, popelina); no se elige una"
+  },
+  {
    "sku": "SUCS702J4801U",
    "motivo": "sin tela en el ERP y el tipo «CHAMARRA SUDADERA» no dice el tejido"
   },
@@ -1277,10 +1931,146 @@
     }
    },
    "mismoColorEn": [
+    "PLCSCPPJ6201C",
+    "PLCSDPPJ6201D",
     "PLCSMLCJ6301C",
     "PLCSTPCJ6301C",
     "PLCSTPDJ6301D"
    ]
+  },
+  {
+   "id": "pique-PLCSCFLS6401C",
+   "tejido": "pique",
+   "colorHex": "#212327",
+   "colorNombre": "Negro",
+   "prenda": "PLAYERA POLO FORT LAUDER CAB-NEGRO-CH",
+   "procedencia": {
+    "sku": "PLCSCFLS6401C",
+    "tipoTelaErp": null,
+    "foto": "/prendas/PLCSCFLS6401C-frente.webp",
+    "tejidoPorque": "tipo de prenda del ERP «PLAYERA POLO FORT LAUDER CABALLERO» (sin tela en viTelasArticulo): playera / gorra tipo polo (pvcattiptela 16 y 18)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "pique-PLCSCFLS6410C",
+   "tejido": "pique",
+   "colorHex": "#1A263F",
+   "colorNombre": "Azul Marino",
+   "prenda": "PLAYERA POLO FORT LAUDER CAB-AZUL MARINO-CH",
+   "procedencia": {
+    "sku": "PLCSCFLS6410C",
+    "tipoTelaErp": null,
+    "foto": "/prendas/PLCSCFLS6410C-frente.webp",
+    "tejidoPorque": "tipo de prenda del ERP «PLAYERA POLO FORT LAUDER CABALLERO» (sin tela en viTelasArticulo): playera / gorra tipo polo (pvcattiptela 16 y 18)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "PLCSCPPJ6210C",
+    "PLCSDFLS6410D",
+    "PLCSDPPJ6210D",
+    "PLCSMLPJ6210C"
+   ]
+  },
+  {
+   "id": "pique-PLCSCPPJ6202C",
+   "tejido": "pique",
+   "colorHex": "#F2F1F1",
+   "colorNombre": "Blanco",
+   "prenda": "PLAYERA COMFORT SUPER SOFT 50P/50A CAB-BLANCO-CH",
+   "procedencia": {
+    "sku": "PLCSCPPJ6202C",
+    "tipoTelaErp": "TELA PIQUE NAPOLES PEINADO 50% ALG / 50% POL BLANCO | TELA PIQUE NAPOLES PEINADO 50% ALG / 50% POL GRIS JASPE | TELA PIQUE NAPOLES PEINADO 50% ALG / 50% POL MARINO | TELA PIQUE NAPOLES PEINADO 50% ALG / 50% POL NEGRO",
+    "foto": "/prendas/PLCSCPPJ6202C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSCPPJ62: piqué de playera polo",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "PLCSPCPD0902C",
+    "PLCSPDPD0902D",
+    "PLCSTPCJ6302C"
+   ]
+  },
+  {
+   "id": "pique-PLCSCPPJ6241C",
+   "tejido": "pique",
+   "colorHex": "#CDCCCB",
+   "colorNombre": "Gris Heather",
+   "prenda": "PLAYERA COMFORT SUPER SOFT 50P/50A CAB-GRIS HEATHER-CH",
+   "procedencia": {
+    "sku": "PLCSCPPJ6241C",
+    "tipoTelaErp": "TELA PIQUE NAPOLES PEINADO 50% ALG / 50% POL BLANCO | TELA PIQUE NAPOLES PEINADO 50% ALG / 50% POL GRIS JASPE | TELA PIQUE NAPOLES PEINADO 50% ALG / 50% POL MARINO | TELA PIQUE NAPOLES PEINADO 50% ALG / 50% POL NEGRO",
+    "foto": "/prendas/PLCSCPPJ6241C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSCPPJ62: piqué de playera polo",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "PLCSDPPJ6241D",
+    "PLCSTPDJ6302D"
+   ]
+  },
+  {
+   "id": "pique-PLCSMCRD1001U",
+   "tejido": "pique",
+   "colorHex": "#333333",
+   "colorNombre": "Negro",
+   "prenda": "PLAYERA C/RED MC DRY ACTION-NEGRO-CH",
+   "procedencia": {
+    "sku": "PLCSMCRD1001U",
+    "tipoTelaErp": "TELA PIQUE NEW PLUS 100% POL 155 G/M2 AZUL MARINO | TELA PIQUE NEW PLUS 100% POL 155 G/M2 NEGRO",
+    "foto": "/prendas/PLCSMCRD1001U-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSMCRD10: piqué de playera polo",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "PLCSPDPD0901D"
+   ]
+  },
+  {
+   "id": "pique-PLCSMCRD1010U",
+   "tejido": "pique",
+   "colorHex": "#3D3F75",
+   "colorNombre": "Azul Marino",
+   "prenda": "PLAYERA C/RED MC DRY ACTION-AZUL MARINO-CH",
+   "procedencia": {
+    "sku": "PLCSMCRD1010U",
+    "tipoTelaErp": "TELA PIQUE NEW PLUS 100% POL 155 G/M2 AZUL MARINO | TELA PIQUE NEW PLUS 100% POL 155 G/M2 NEGRO",
+    "foto": "/prendas/PLCSMCRD1010U-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSMCRD10: piqué de playera polo",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
   },
   {
    "id": "pique-PLCSMLCJ6302C",
@@ -1369,6 +2159,188 @@
    "mismoColorEn": [
     "PLCSTPDJ6341D"
    ]
+  },
+  {
+   "id": "pique-PLCSMLPJ6241C",
+   "tejido": "pique",
+   "colorHex": "#DEDCDE",
+   "colorNombre": "Gris Heather",
+   "prenda": "PLAYERA ML COMFORT SUPER SOFT 50P/50A-GRIS HEATHER-CH",
+   "procedencia": {
+    "sku": "PLCSMLPJ6241C",
+    "tipoTelaErp": "TELA PIQUE NAPOLES PEINADO 50% ALG / 50% POL GRIS JASPE | TELA PIQUE NAPOLES PEINADO 50% ALG / 50% POL MARINO",
+    "foto": "/prendas/PLCSMLPJ6241C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSMLPJ62: piqué de playera polo",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "pique-PLCSPCPD0901C",
+   "tejido": "pique",
+   "colorHex": "#4E4E4E",
+   "colorNombre": "Negro",
+   "prenda": "PLAYERA PRIME TIPO POLO 100% POL CAB-NEGRO-CH",
+   "procedencia": {
+    "sku": "PLCSPCPD0901C",
+    "tipoTelaErp": "TELA PIQUE PRINCIPE POL 100% 200GR/M2 AZUL ACERO COBALTO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 BLANCO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 GRIS CARBON #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 MARINO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 NEGRO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 ROJO ESCARLATA #2035",
+    "foto": "/prendas/PLCSPCPD0901C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSPCPD09 trae popelina y pique; el tipo de prenda del ERP «PLAYERA POLO PRIME CABALLERO» decide pique",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "pique-PLCSPCPD0909C",
+   "tejido": "pique",
+   "colorHex": "#416FB3",
+   "colorNombre": "Azul Acero",
+   "prenda": "PLAYERA PRIME TIPO POLO 100% POL CAB-AZUL ACERO-CH",
+   "procedencia": {
+    "sku": "PLCSPCPD0909C",
+    "tipoTelaErp": "TELA PIQUE PRINCIPE POL 100% 200GR/M2 AZUL ACERO COBALTO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 BLANCO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 GRIS CARBON #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 MARINO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 NEGRO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 ROJO ESCARLATA #2035",
+    "foto": "/prendas/PLCSPCPD0909C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSPCPD09 trae popelina y pique; el tipo de prenda del ERP «PLAYERA POLO PRIME CABALLERO» decide pique",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "PLCSPDPD0909D"
+   ]
+  },
+  {
+   "id": "pique-PLCSPCPD0910C",
+   "tejido": "pique",
+   "colorHex": "#081438",
+   "colorNombre": "Azul Marino",
+   "prenda": "PLAYERA PRIME TIPO POLO 100% POL CAB-AZUL MARINO-CH",
+   "procedencia": {
+    "sku": "PLCSPCPD0910C",
+    "tipoTelaErp": "TELA PIQUE PRINCIPE POL 100% 200GR/M2 AZUL ACERO COBALTO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 BLANCO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 GRIS CARBON #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 MARINO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 NEGRO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 ROJO ESCARLATA #2035",
+    "foto": "/prendas/PLCSPCPD0910C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSPCPD09 trae popelina y pique; el tipo de prenda del ERP «PLAYERA POLO PRIME CABALLERO» decide pique",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "pique-PLCSPCPD0945C",
+   "tejido": "pique",
+   "colorHex": "#CC0324",
+   "colorNombre": "Rojo",
+   "prenda": "PLAYERA PRIME TIPO POLO 100% POL CAB-ROJO-CH",
+   "procedencia": {
+    "sku": "PLCSPCPD0945C",
+    "tipoTelaErp": "TELA PIQUE PRINCIPE POL 100% 200GR/M2 AZUL ACERO COBALTO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 BLANCO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 GRIS CARBON #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 MARINO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 NEGRO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 ROJO ESCARLATA #2035",
+    "foto": "/prendas/PLCSPCPD0945C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSPCPD09 trae popelina y pique; el tipo de prenda del ERP «PLAYERA POLO PRIME CABALLERO» decide pique",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "pique-PLCSPCPD09S6C",
+   "tejido": "pique",
+   "colorHex": "#6E788B",
+   "colorNombre": "Gris Grafito",
+   "prenda": "PLAYERA PRIME TIPO POLO 100% POL CAB-GRIS GRAFITO-CH",
+   "procedencia": {
+    "sku": "PLCSPCPD09S6C",
+    "tipoTelaErp": "TELA PIQUE PRINCIPE POL 100% 200GR/M2 AZUL ACERO COBALTO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 BLANCO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 GRIS CARBON #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 MARINO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 NEGRO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 ROJO ESCARLATA #2035",
+    "foto": "/prendas/PLCSPCPD09S6C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSPCPD09 trae popelina y pique; el tipo de prenda del ERP «PLAYERA POLO PRIME CABALLERO» decide pique",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "pique-PLCSPDPD0910D",
+   "tejido": "pique",
+   "colorHex": "#252D5B",
+   "colorNombre": "Azul Marino",
+   "prenda": "PLAYERA PRIME TIPO POLO 100% POL DAMA-AZUL MARINO-CH",
+   "procedencia": {
+    "sku": "PLCSPDPD0910D",
+    "tipoTelaErp": "TELA PIQUE PRINCIPE POL 100% 200GR/M2 AZUL ACERO COBALTO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 BLANCO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 GRIS CARBON #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 MARINO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 NEGRO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 ROJO ESCARLATA #2035",
+    "foto": "/prendas/PLCSPDPD0910D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSPDPD09 trae pique y popelina; el tipo de prenda del ERP «PLAYERA POLO PRIME DAMA» decide pique",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "pique-PLCSPDPD0945D",
+   "tejido": "pique",
+   "colorHex": "#9A0016",
+   "colorNombre": "Rojo",
+   "prenda": "PLAYERA PRIME TIPO POLO 100% POL DAMA-ROJO-CH",
+   "procedencia": {
+    "sku": "PLCSPDPD0945D",
+    "tipoTelaErp": "TELA PIQUE PRINCIPE POL 100% 200GR/M2 AZUL ACERO COBALTO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 BLANCO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 GRIS CARBON #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 MARINO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 NEGRO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 ROJO ESCARLATA #2035",
+    "foto": "/prendas/PLCSPDPD0945D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSPDPD09 trae pique y popelina; el tipo de prenda del ERP «PLAYERA POLO PRIME DAMA» decide pique",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "pique-PLCSPDPD09S6D",
+   "tejido": "pique",
+   "colorHex": "#4C556D",
+   "colorNombre": "Gris Grafito",
+   "prenda": "PLAYERA PRIME TIPO POLO 100% POL DAMA-GRIS GRAFITO-CH",
+   "procedencia": {
+    "sku": "PLCSPDPD09S6D",
+    "tipoTelaErp": "TELA PIQUE PRINCIPE POL 100% 200GR/M2 AZUL ACERO COBALTO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 BLANCO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 GRIS CARBON #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 MARINO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 NEGRO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 ROJO ESCARLATA #2035",
+    "foto": "/prendas/PLCSPDPD09S6D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSPDPD09 trae pique y popelina; el tipo de prenda del ERP «PLAYERA POLO PRIME DAMA» decide pique",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
   },
   {
    "id": "pique-PLCSTPCJ6316C",
@@ -1587,26 +2559,6 @@
    "mismoColorEn": []
   },
   {
-   "id": "pique-PLCSTPDJ6302D",
-   "tejido": "pique",
-   "colorHex": "#DBDBDB",
-   "colorNombre": "Blanco",
-   "prenda": "PLAYERA TIPO POLO UNITAM 50P/50A DAMA BLANCO CH",
-   "procedencia": {
-    "sku": "PLCSTPDJ6302D",
-    "tipoTelaErp": "TELA PIQUE NAPOLES 50/50 ALG/POL AMARILLO | TELA PIQUE NAPOLES 50/50 ALG/POL CELESTE | TELA PIQUE NAPOLES 50/50 ALG/POL CORAL | TELA PIQUE NAPOLES 50/50 ALG/POL GRIS JASPE | TELA PIQUE NAPOLES 50/50 ALG/POL LILA | TELA PIQUE NAPOLES 50/50 ALG/POL MARINO | TELA PIQUE NAPOLES 50/50 ALG/POL NARANJA | TELA PIQUE NAPOLES 50/50 ALG/POL NEGRO | TELA PIQUE NAPOLES 50/50 ALG/POL REY | TELA PIQUE NAPOLES 50/50 ALG/POL ROJO | TELA PIQUE NAPOLES 50/50 ALG/POL ROSA | TELA PIQUE NAPOLES 50/50 ALG/POL VERDE | TELA PIQUE NAPOLES 50/50 ALG/POL VINO | TELA PIQUE NAPOLES P/PLAYERA 50/50 ALG/POL BLANCO",
-    "foto": "/prendas/PLCSTPDJ6302D-frente.webp",
-    "tejidoPorque": "viTelasArticulo del SKU padre PLCSTPDJ63: piqué de playera polo",
-    "zonaMedida": {
-     "x0": 0.56,
-     "x1": 0.72,
-     "y0": 0.36,
-     "y1": 0.56
-    }
-   },
-   "mismoColorEn": []
-  },
-  {
    "id": "pique-PLCSTPDJ63L7D",
    "tejido": "pique",
    "colorHex": "#65A7D9",
@@ -1645,7 +2597,8 @@
     }
    },
    "mismoColorEn": [
-    "PLCSCR0A3710U"
+    "PLCSCR0A3710U",
+    "PLCSCRGB0501U"
    ]
   },
   {
@@ -1841,6 +2794,86 @@
    "mismoColorEn": []
   },
   {
+   "id": "jersey-PLCSCRGB0502U",
+   "tejido": "jersey",
+   "colorHex": "#F3F3F3",
+   "colorNombre": "Blanco",
+   "prenda": "PLAY C/RED MC ULTRA SUAVE-BLANCO-CH",
+   "procedencia": {
+    "sku": "PLCSCRGB0502U",
+    "tipoTelaErp": null,
+    "foto": "/prendas/PLCSCRGB0502U-frente.webp",
+    "tejidoPorque": "tipo de prenda del ERP «PLAYERA CUELLO REDONDO» (sin tela en viTelasArticulo): playera de punto liso",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "jersey-PLCSCRGB05T4U",
+   "tejido": "jersey",
+   "colorHex": "#9B9AA1",
+   "colorNombre": "Gris Jaspe",
+   "prenda": "PLAY C/RED MC ULTRA SUAVE-GRIS JASPE-CH",
+   "procedencia": {
+    "sku": "PLCSCRGB05T4U",
+    "tipoTelaErp": null,
+    "foto": "/prendas/PLCSCRGB05T4U-frente.webp",
+    "tejidoPorque": "tipo de prenda del ERP «PLAYERA CUELLO REDONDO» (sin tela en viTelasArticulo): playera de punto liso",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "jersey-PLCSCRGB05T5U",
+   "tejido": "jersey",
+   "colorHex": "#52586F",
+   "colorNombre": "Azul Marino Jaspe",
+   "prenda": "PLAY C/RED MC ULTRA SUAVE-AZUL MARINO JASPE-CH",
+   "procedencia": {
+    "sku": "PLCSCRGB05T5U",
+    "tipoTelaErp": null,
+    "foto": "/prendas/PLCSCRGB05T5U-frente.webp",
+    "tejidoPorque": "tipo de prenda del ERP «PLAYERA CUELLO REDONDO» (sin tela en viTelasArticulo): playera de punto liso",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "jersey-PLCSCRGB05T6U",
+   "tejido": "jersey",
+   "colorHex": "#779EF0",
+   "colorNombre": "Azul Rey Jaspe",
+   "prenda": "PLAY C/RED MC ULTRA SUAVE-AZUL REY JASPE-CH",
+   "procedencia": {
+    "sku": "PLCSCRGB05T6U",
+    "tipoTelaErp": null,
+    "foto": "/prendas/PLCSCRGB05T6U-frente.webp",
+    "tejidoPorque": "tipo de prenda del ERP «PLAYERA CUELLO REDONDO» (sin tela en viTelasArticulo): playera de punto liso",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
    "id": "jersey-PLCSCTPD0310C",
    "tejido": "jersey",
    "colorHex": "#2A2D43",
@@ -1905,6 +2938,68 @@
    ]
   },
   {
+   "id": "jersey-PLCSCTPS6409C",
+   "tejido": "jersey",
+   "colorHex": "#6F7B9F",
+   "colorNombre": "Azul Acero",
+   "prenda": "PLAYERA TIPO POLO UNITAM PERFORMANCE CAB-AZUL ACERO-CH",
+   "procedencia": {
+    "sku": "PLCSCTPS6409C",
+    "tipoTelaErp": null,
+    "foto": "/prendas/PLCSCTPS6409C-frente.webp",
+    "tejidoPorque": "tipo de prenda del ERP «PLAYERA DRY ACTION CABALLERO» (sin tela en viTelasArticulo): playera de punto liso",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "jersey-PLCSCTPS6415C",
+   "tejido": "jersey",
+   "colorHex": "#A8D3F3",
+   "colorNombre": "Azul Celeste",
+   "prenda": "PLAYERA TIPO POLO UNITAM PERFORMANCE CAB-AZUL CELESTE-CH",
+   "procedencia": {
+    "sku": "PLCSCTPS6415C",
+    "tipoTelaErp": null,
+    "foto": "/prendas/PLCSCTPS6415C-frente.webp",
+    "tejidoPorque": "tipo de prenda del ERP «PLAYERA DRY ACTION CABALLERO» (sin tela en viTelasArticulo): playera de punto liso",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "jersey-PLCSCTPS64U8C",
+   "tejido": "jersey",
+   "colorHex": "#CECCC8",
+   "colorNombre": "Perla",
+   "prenda": "PLAYERA TIPO POLO UNITAM PERFORMANCE CAB-PERLA-CH",
+   "procedencia": {
+    "sku": "PLCSCTPS64U8C",
+    "tipoTelaErp": null,
+    "foto": "/prendas/PLCSCTPS64U8C-frente.webp",
+    "tejidoPorque": "tipo de prenda del ERP «PLAYERA DRY ACTION CABALLERO» (sin tela en viTelasArticulo): playera de punto liso",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "PLCSDTPS64U8D"
+   ]
+  },
+  {
    "id": "jersey-PLCSDTPD03L8D",
    "tejido": "jersey",
    "colorHex": "#625959",
@@ -1935,6 +3030,26 @@
     "tipoTelaErp": "TELA POLIESTER DEPORTIVO 100%POL DRYTEL BLANCO | TELA POLIESTER DEPORTIVO 100%POL DRYTEL GRIS | TELA POLIESTER DEPORTIVO 100%POL DRYTEL MARINO | TELA POLIESTER DEPORTIVO 100%POL DRYTEL NEGRO | TELA POLIESTER DEPORTIVO 100%POL DRYTEL REY | TELA POLIESTER DEPORTIVO 100%POL DRYTEL ROJO | TELA POLIESTER DEPORTIVO 100%POL DRYTEL TURQUESA | TELA POLIESTER DEPORTIVO 100%POL DRYTEL VERDE NEON",
     "foto": "/prendas/PLCSDTPD03O9D-frente.webp",
     "tejidoPorque": "viTelasArticulo del SKU padre PLCSDTPD03 trae pique y jersey y popelina; el tipo de prenda del ERP «PLAYERA DRY ACTION DAMA» decide jersey",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "jersey-PLCSDTPS6409D",
+   "tejido": "jersey",
+   "colorHex": "#54698B",
+   "colorNombre": "Azul Acero",
+   "prenda": "PLAYERA TIPO POLO UNITAM PERFORMANCE DAMA-AZUL ACERO-CH",
+   "procedencia": {
+    "sku": "PLCSDTPS6409D",
+    "tipoTelaErp": null,
+    "foto": "/prendas/PLCSDTPS6409D-frente.webp",
+    "tejidoPorque": "tipo de prenda del ERP «PLAYERA DRY ACTION DAMA» (sin tela en viTelasArticulo): playera de punto liso",
     "zonaMedida": {
      "x0": 0.56,
      "x1": 0.72,
@@ -2674,7 +3789,9 @@
      "y1": 0.56
     }
    },
-   "mismoColorEn": []
+   "mismoColorEn": [
+    "OVIMLRCA2710C"
+   ]
   },
   {
    "id": "gabardina-BLCSML0B5545D",
@@ -3063,7 +4180,9 @@
      "y1": 0.56
     }
    },
-   "mismoColorEn": []
+   "mismoColorEn": [
+    "CAISML0A4033C"
+   ]
   },
   {
    "id": "mezclilla-CAIS2BTA3533C",
@@ -3117,7 +4236,7 @@
   {
    "id": "popelina-BACSCC0D03R6D",
    "tejido": "popelina",
-   "colorHex": "#E9C665",
+   "colorHex": "#E8C667",
    "colorNombre": "Amarillo Gris",
    "prenda": "BATA CAMARISTA C/CIERRE-AMARILLO GRIS",
    "procedencia": {

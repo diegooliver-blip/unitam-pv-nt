@@ -14,8 +14,16 @@ import {
  *     el clic derecho (o presión larga) sobre la prenda, un punto o un bordado
  *     trae «Lupa: encendida/apagada»; el estado se recuerda.
  * (C) «el menú de Tamaño y ajustes hazlo un poco más ALTO para que no tenga que
- *     scrollear doble»: nunca hay dos desplazamientos a la vez (página + panel);
- *     en 1920×1080 y en el iPad el panel cabe sin desplazar por dentro. */
+ *     scrollear doble»: nunca hay dos desplazamientos a la vez (página + panel).
+ *     AJUSTADO POR DIEGO EL 2026-12-01 (v46, docs/DEFINIDO-POR-DIEGO.md:
+ *     «"Tamaño y ajustes" con scroll propio. El panel cabe siempre entre su tope
+ *     y la barra de abajo; si su contenido es más alto, se desplaza adentro.
+ *     Excepción explícita a 2026-11-24 (noche 2) "nunca hay doble scroll", sólo
+ *     para este panel»; estudio-ola24.css §19 y, en el iPad, la regla del
+ *     2026-11-30 de estudio-de-bordado.css). Lo que se cuida desde entonces:
+ *     la HOJA del panel (`paso-4`) es la única caja que puede desplazarse por
+ *     dentro, termina arriba de la barra de «Generar», la rueda no se escapa a
+ *     la página, y fuera de ella sigue habiendo a lo más UN desplazamiento. */
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 const DIR = process.env["CAPS"];
@@ -56,12 +64,17 @@ const desplazamientos = (page: Page) =>
     for (let el = panel as Element | null; el; el = el.parentElement)
       if (el !== document.documentElement && el !== document.body)
         revisar(el, `arriba:${el.className}`);
+    const hoja = document.querySelector<HTMLElement>('[data-testid="paso-4"]')!;
+    const barra = document.querySelector<HTMLElement>(".estudio-acciones");
     const doc = document.scrollingElement!;
     const pagina = doc.scrollHeight - window.innerHeight;
     return {
       altoPanel: Math.round(r.height),
       arribaPanel: Math.round(r.top),
       pagina: Math.max(0, Math.round(pagina)),
+      pieHoja: Math.round(hoja.getBoundingClientRect().bottom),
+      topeBarra: barra ? Math.round(barra.getBoundingClientRect().top) : null,
+      ruedaHoja: getComputedStyle(hoja).overscrollBehaviorY,
       cajas,
     };
   });
@@ -110,18 +123,37 @@ for (const tam of [
         .getByTestId("panel-del-tamano")
         .evaluate((p) => p.querySelectorAll("details").forEach((d) => (d.open = true)));
       await page.waitForTimeout(300);
+      /* En el iPad (< 1200 px de ancho) el techo de la hoja sale del alto del
+       * escenario (estudio-de-bordado.css, 2026-11-30), no de una medida contra
+       * la barra: el pie de la hoja se alcanza con el desplazamiento de la
+       * página, así que se mide con la página corrida hasta abajo. En la PC
+       * (≥ 1200 px) se mide tal cual: ahí la hoja nunca queda bajo la barra. */
+      if (tam.viewport === null) {
+        await page.evaluate(() => {
+          const pag = document.querySelector<HTMLElement>(".armazon__momento");
+          if (pag) pag.scrollTop = pag.scrollHeight;
+          window.scrollTo(0, document.documentElement.scrollHeight);
+        });
+        await page.waitForTimeout(300);
+      }
       const m = await desplazamientos(page);
       console.log(`[v79] ${tam.nombre} ${info.project.name}`, JSON.stringify(m));
       await foto(page, `v79-${tam.nombre}-ajustes`, info);
-      /* NUNCA doble: a lo más un desplazamiento entre la página y el panel. */
-      const n = (m.pagina > 1 ? 1 : 0) + m.cajas.length;
+      /* La hoja del panel es la excepción definida el 2026-12-01: su scroll
+       * propio no cuenta. Fuera de ella, a lo más UN desplazamiento. */
+      const esLaHoja = (c: { quien: string }) => c.quien.startsWith("arriba:tela-escena__paso");
+      const otras = m.cajas.filter((c) => !esLaHoja(c));
+      const n = (m.pagina > 1 ? 1 : 0) + otras.length;
       expect(n, JSON.stringify(m)).toBeLessThanOrEqual(1);
-      /* En pantallas holgadas, sin desplazar por dentro del panel. */
-      if (tam.nombre !== "1536x730")
-        expect(
-          m.cajas.filter((c) => c.quien.startsWith("dentro")),
-          JSON.stringify(m),
-        ).toEqual([]);
+      /* Nada se desplaza DENTRO de la hoja (sería un tercer desplazamiento). */
+      expect(
+        m.cajas.filter((c) => c.quien.startsWith("dentro")),
+        JSON.stringify(m),
+      ).toEqual([]);
+      /* La hoja termina arriba de la barra y su rueda no mueve la página. */
+      expect(m.topeBarra, "la barra de «Generar» está en pantalla").not.toBeNull();
+      expect(m.pieHoja, JSON.stringify(m)).toBeLessThanOrEqual(m.topeBarra! + 1);
+      if (m.cajas.some(esLaHoja)) expect(m.ruedaHoja).toBe("contain");
     });
   });
 }

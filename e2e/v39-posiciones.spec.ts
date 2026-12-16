@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import {
   abrirTalla,
   clienteNuevo,
+  elegirAlSoltar,
+  confirmarPosicionPocoUsada,
   aceptarRecodificacionSiAparece,
   botonUsarLogotipo,
 } from "./entrar";
@@ -133,6 +135,8 @@ test("cada punto verde, en cada vista, se aplica y se ve", async ({ page }) => {
       const siguiente = libres.find((p) => !aplicadas.includes(p));
       if (!siguiente) break;
       await page.locator(`button[data-punto-parte="${siguiente}"]`).first().click();
+      /* Tocar pregunta la posición exacta (2026-12-04): se elige la más usada. */
+      await elegirAlSoltar(page, null);
       aplicadas.push(siguiente);
       /* El logotipo TOMADO va al punto tocado (si ya estaba puesto, se muda):
        * el punto queda ocupado y el pedido lo guarda. Un punto de espalda lleva
@@ -178,6 +182,8 @@ test("el cuello acerca la prenda y señala dónde va el bordado", async ({ page 
   const lente = page.locator(".prenda-lente").first();
   await expect(lente).not.toHaveAttribute("data-acercada", "si");
   await page.locator('button[data-punto-parte="Cuello izquierdo"]').click();
+  /* Tocar pregunta la posición exacta (2026-12-04): se elige la más usada. */
+  await elegirAlSoltar(page, null);
   await expect(lente).toHaveAttribute("data-acercada", "si");
   await expect(ocupada(page, "Cuello izquierdo")).toHaveCount(1);
   await expect(page.getByRole("button", { name: /^Cuello izquierdo:/ }).first()).toBeVisible();
@@ -219,6 +225,8 @@ test("el menú del punto enseña sus posiciones exactas más usadas del ERP y se
   /* Elegir una de las demás la deja asignada con su clave real, y sólo ésa. */
   const elegida = todas.find((k) => !top.includes(k))!;
   await menu.locator(`[data-clave="${elegida}"]`).click();
+  /* Posición poco usada (2026-12-09): pide confirmar antes de cerrar. */
+  await confirmarPosicionPocoUsada(page);
   await expect(menu).toBeHidden();
   await expect.poll(() => clavesEnElPedido(page)).toEqual([elegida]);
   await expect(ocupada(page, "Pecho izquierdo")).toHaveCount(1);

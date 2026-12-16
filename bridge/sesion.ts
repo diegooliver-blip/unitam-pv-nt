@@ -432,6 +432,11 @@ export function leerSesionFirmada(
   const esperada = createHmac("sha256", secreto).update(cuerpo).digest();
   const recibida = Buffer.from(firma, "base64url");
   if (recibida.length !== esperada.length || !timingSafeEqual(recibida, esperada)) return null;
+  /* Sólo la escritura CANÓNICA de la firma: base64url tolera variantes del
+   * último carácter (y relleno) que decodifican a los mismos bytes, y la
+   * revocación va por la huella del texto; con una variante la sesión cerrada
+   * seguía valiendo (auditoría del 2026-12-15). */
+  if (firma !== esperada.toString("base64url")) return null;
   try {
     const d = JSON.parse(Buffer.from(cuerpo, "base64url").toString("utf8")) as {
       u?: unknown;

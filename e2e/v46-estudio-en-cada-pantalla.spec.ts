@@ -246,9 +246,10 @@ test("v46: «Tamaño y ajustes» en esta pantalla", async ({ page }, info) => {
   });
   await page.waitForTimeout(400);
   if (DIR) await page.screenshot({ path: `${DIR}/${info.project.name}-02b-abajo.png` });
-  await page.getByTestId("pestana-posicion").click();
-  await page.waitForTimeout(700);
-  if (DIR) await page.screenshot({ path: `${DIR}/${info.project.name}-03-posicion.png` });
+  /* La pestaña «Posición» ya no se pinta dentro del estudio (Diego, 2026-12-02,
+   * `estudio-v47.css`) y con un bordado puesto no hay toque que la abra: la
+   * captura «03-posicion» se retiró (antes se mandaba el clic al botón oculto).
+   * Lo que sigue es sólo bitácora del estado en que queda el estudio (2026-12-15). */
   console.log(
     info.project.name,
     "POS",

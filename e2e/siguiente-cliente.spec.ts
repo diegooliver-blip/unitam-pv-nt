@@ -34,10 +34,11 @@ async function pedidoLevantado(page: Page) {
 
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill("25");
-  await page.locator("button[data-bordar]").click();
-
-  await page.getByText(/este pedido lleva bordado/i).click();
-  await page.getByRole("button", { name: "Revisar y cerrar" }).click();
+  /* «Este pedido lleva bordado» salió del estudio (Diego, 2026-12-02): que el
+   * pedido vaya sin bordado se decide en el carrito, con «Pagar ahora». */
+  await page.getByTestId("agregar-al-pedido").click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
+  await page.getByTestId("panel-del-pedido").getByTestId("pagar-ahora").click();
 
   await irAlCierre(page, "levantar");
   await cobrarLoDeHoy(page);
@@ -76,6 +77,9 @@ test("y el pedido siguiente arranca en blanco, sin nada del anterior", async ({ 
   /* Se vuelve a entrar: el cliente de antes no puede seguir escrito en ningún
    * lado. Un nombre que sobrevive al cierre es el pedido del cliente anterior
    * levantado a nombre del que sigue. */
+  /* Se espera la bienvenida: `elegirCamino` da por hecho que la burbuja ya
+   * está, y tocarla antes de que la pantalla regrese no elegía nada. */
+  await expect(page.getByRole("button", { name: /es la primera vez/i })).toBeVisible();
   await elegirCamino(page, "nuevo");
 
   await expect(page.getByPlaceholder(/nombre, empresa/i)).toHaveValue("");

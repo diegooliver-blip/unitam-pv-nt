@@ -4,6 +4,7 @@ import {
   aceptarRecodificacionSiAparece,
   alTamanoEnLaPrenda,
   clienteNuevo,
+  confirmarPosicionPocoUsada,
   elegirAlSoltar,
 } from "./entrar";
 
@@ -71,7 +72,10 @@ async function arrastrarA(page: import("@playwright/test").Page, nombre: string,
   await page.mouse.move(a.x + a.width / 2 + 20, a.y + a.height / 2 - 20, { steps: 4 });
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 12 });
   await page.mouse.up();
-  await elegirAlSoltar(page, clave ? null : nombre, clave);
+  /* Sin menú (una sola subposición libre) la alarma «Posición poco usada»
+   * (9-dic-2026) sale directa: se confirma, como lo haría quien atiende. */
+  if (!(await elegirAlSoltar(page, clave ? null : nombre, clave)))
+    await confirmarPosicionPocoUsada(page);
 }
 
 /** El atajo de la cámara: «Ver prenda completa» mientras está acercada y

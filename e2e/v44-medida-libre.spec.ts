@@ -7,6 +7,7 @@ import {
   tocarPunto,
   botonUsarLogotipo,
   logotipoListo,
+  cruzarLosHilos,
 } from "./entrar";
 
 /* v44 · MEDIDA LIBRE DEL LOGOTIPO CON LÍMITE DEL BASTIDOR (Diego, 2026-10-15).
@@ -43,9 +44,10 @@ test("medida libre: sugerida llena; la que no cabe se ajusta sola a lo más cerc
     buffer: readFileSync("public/logo-unitam.png"),
   });
   await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
-  /* [Usar] lleva DIRECTO al estudio (DEFINIDO 2026-12-01 noche): sin paso de hilos. */
+  /* [Usar] encadena los hilos del logotipo (Diego, 2026-12-14); «Elegir
+   * después» los cruza y deja en el estudio. */
   await botonUsarLogotipo(page).click();
-  await expect(page.getByTestId("hilos-continuar")).toHaveCount(0);
+  await cruzarLosHilos(page);
 
   /* 4.2 Dónde va. */
   await page.getByTestId("logotipo-para-asignar").first().click();

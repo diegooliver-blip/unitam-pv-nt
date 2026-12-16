@@ -4,6 +4,7 @@ import {
   aceptarRecodificacionSiAparece,
   alTamanoEnLaPrenda,
   clienteNuevo,
+  elegirAlSoltar,
 } from "./entrar";
 
 /* v57 · LA PRENDA DEL ESTUDIO ES EL MAPA (Diego, 2026-10-20).
@@ -42,6 +43,8 @@ test("el punto libre agrega el logotipo ahí y la «×» lo quita con Deshacer",
   const destino = await libre.getAttribute("data-posicion");
   await expect(libre).not.toContainText("Agregar aquí");
   await libre.click();
+  /* Tocar pregunta igual que soltar (2026-12-04): «¿En cuál posición exacta?». */
+  await elegirAlSoltar(page, null);
   await expect(puestos).toHaveCount(2);
   await expect(page.getByTestId("posicion-enfocada-en-la-prenda")).toHaveAttribute(
     "data-posicion",

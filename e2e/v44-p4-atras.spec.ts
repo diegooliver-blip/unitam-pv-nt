@@ -6,6 +6,7 @@ import {
   clienteNuevo,
   elegirCamino,
   entrar,
+  sinCompuertaPorOmision,
 } from "./entrar";
 
 /* v44 · P4 · ATRÁS AL PASO INMEDIATO ANTERIOR (Diego, 2026-11-30).
@@ -180,6 +181,9 @@ test("estudio y cierre: regresan al paso anterior; la pregunta se cancela con at
   page,
 }) => {
   await clienteNuevo(page, "CLIENTE ESTUDIO");
+  /* Con la compuerta «Logotipo · Texto» contestada, el primer «Atrás» la
+   * vuelve a abrir (v48); aquí se deja sin contestar: es el primer sub-paso. */
+  await sinCompuertaPorOmision(page);
   await alCarrito(page, SKU, 1);
   await page.getByTestId("ver-pedido-y-continuar").click();
   await personalizarDelCarrito(hojaCarrito(page)).click();
@@ -233,8 +237,30 @@ test("tras el folio, atrás no regresa al pedido enviado: pedido nuevo", async (
     timeout: 30_000,
   });
   await page.goBack();
-  await fila("comprobante", "navegador", "bienvenida", () => dondeEstoy(page), page);
-  expect.soft(await partidas(page)).toBe(0);
+  /* Sin ERP en la prueba el pedido queda «por enviar», y desde el 2026-12-15 el
+   * atrás NO borra un pedido cobrado que todavía no llega al ERP: se queda en el
+   * comprobante (de ahí se sale con sus botones). Con el envío ya hecho, el
+   * atrás sigue abriendo un pedido nuevo. En ningún caso regresa al pedido. */
+  const pendiente = await page.evaluate(() =>
+    Object.keys(localStorage).some((k) => {
+      try {
+        const v = JSON.parse(localStorage.getItem(k) ?? "null") as {
+          envio?: { estado?: string };
+        } | null;
+        return v?.envio?.estado === "pendiente";
+      } catch {
+        return false;
+      }
+    }),
+  );
+  await fila(
+    "comprobante",
+    "navegador",
+    pendiente ? "comprobante" : "bienvenida",
+    () => dondeEstoy(page),
+    page,
+  );
+  if (!pendiente) expect.soft(await partidas(page)).toBe(0);
 });
 
 test("«Atrás · destino» y RENO: el destino se lee y navegar entra a la pila", async ({ page }) => {

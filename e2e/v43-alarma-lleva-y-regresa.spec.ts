@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   claveDelTextoSiFalta,
+  elegirTexto,
+  sinCompuertaPorOmision,
   clienteNuevo,
   alCarrito,
   pasarPrendas,
@@ -34,12 +36,13 @@ test.beforeEach(() => {
 /** Un bordado definido que nadie ha generado, y al resumen. */
 async function conBordadoSinGenerar(page: Page) {
   await clienteNuevo(page, "CLIENTE ALARMA");
+  await sinCompuertaPorOmision(page);
   await alCarrito(page, "CACSML0A2203C");
 
   await page.getByTestId("ver-pedido-y-continuar").click();
   await personalizarDelCarrito(carrito(page)).click();
   await pasarPrendas(page);
-  await page.getByRole("button", { name: "Un texto" }).click();
+  await elegirTexto(page, null);
   await claveDelTextoSiFalta(page);
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
   await letraYColorDelTexto(page);
@@ -64,7 +67,9 @@ async function caeEnGenerar(page: Page) {
 
 /** Generar en ESA prenda (si el estudio abrió antes de 4.4, se avanza). */
 async function generarAqui(page: Page) {
-  await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible({ timeout: 15_000 });
+  /* En «Tamaño y ajustes» la tira de pasos está en el documento pero ya no se
+   * pinta (2026-12-15): se espera el estudio, no su tira. */
+  await expect(page.getByTestId("subpasos-del-estudio")).toBeAttached({ timeout: 15_000 });
   const generar = page.getByRole("button", { name: /GENERAR MI BORDADO/i });
   if (!(await generar.isVisible())) await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await generar.click();

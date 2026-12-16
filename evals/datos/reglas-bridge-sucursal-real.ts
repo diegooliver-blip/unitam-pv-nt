@@ -177,9 +177,15 @@ const envioCon = (acceso: AccesoPedidoPv, registro: string | null = null) =>
   mismaTienda.Pedlogos[0]!.recodificar = 1;
   mismaTienda.Pedlogos[0]!.sucursal_logo = "norte";
   comprobar(
-    "1 · recodificar desde la MISMA sucursal → rechazo aunque el logotipo exista (clave duplicada)",
+    "1 · recodificar desde la MISMA sucursal (por cambio de tamaño o hilos) → pasa si el original existe ahí",
     logotiposFueraDeSucursal(mismaTienda, new Set([llaveDeLogotipo("LN123", "NORTE")])).length ===
-      1,
+      0,
+  );
+  comprobar(
+    "1 · …y se rechaza si el original no existe en esa sucursal",
+    logotiposFueraDeSucursal(mismaTienda, new Set()).some((m) =>
+      m.includes("no existe en la sucursal NORTE"),
+    ),
   );
   const sinOrigen = base();
   sinOrigen.Pedlogos[0]!.recodificar = 1;

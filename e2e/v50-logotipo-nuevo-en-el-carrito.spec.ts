@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   claveDelTextoSiFalta,
+  elegirTexto,
+  sinCompuertaPorOmision,
   alCarrito,
   asignarPosicion,
   clienteNuevo,
@@ -38,6 +40,7 @@ test("carrito: «Editar logotipo nuevo» en lugar del recuadro, en los tres esta
 }) => {
   test.slow();
   await clienteNuevo(page, "CLIENTE CAPTURA");
+  await sinCompuertaPorOmision(page);
   await alCarrito(page, "CACSMC0A2979C", 1);
   await alCarrito(page, "BAISMC0C4210U", 3);
   await alCarrito(page, "PLCSTPCJ6301C", 2);
@@ -88,7 +91,7 @@ test("carrito: «Editar logotipo nuevo» en lugar del recuadro, en los tres esta
   /* 3 · Todo listo: texto con posición. */
   await carrito(page).getByTestId("editar-logotipo-nuevo").click();
   await pasarPrendas(page);
-  await page.getByRole("button", { name: "Un texto" }).click();
+  await elegirTexto(page, null);
   await claveDelTextoSiFalta(page);
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
   await letraYColorDelTexto(page);

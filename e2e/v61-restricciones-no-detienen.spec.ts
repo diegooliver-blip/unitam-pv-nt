@@ -77,7 +77,21 @@ test("logo que rebasa la máxima de la posición: se ajusta solo y Generar avanz
       arteDelCliente: true,
       tamano: "grande",
       tipo: "Bordado dry action",
-      arte: { anchoCm: 60, altoCm: 30, medidaFijada: true },
+      /* El arte con TODOS los campos que el producto escribe siempre
+       * (`ARTE_SIN_CONTORNO`, camino-automatico.ts): sin `segmentos` el cierre
+       * truena al armar el alta (`alta-nt/armar.ts:342`), 2026-12-15. */
+      arte: {
+        aro: null,
+        anchoCm: 60,
+        altoCm: 30,
+        vertices: [],
+        segmentos: [],
+        claveTamano: "",
+        confianza: 0,
+        anchoPx: 0,
+        altoPx: 0,
+        medidaFijada: true,
+      },
       texto: {
         texto: "",
         fuente: "Normal",

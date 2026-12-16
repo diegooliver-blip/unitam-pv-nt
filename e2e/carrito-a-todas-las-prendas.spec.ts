@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   claveDelTextoSiFalta,
+  elegirTexto,
+  sinCompuertaPorOmision,
   clienteNuevo,
   alCarrito,
   marcarDesdeElCarrito,
@@ -58,7 +60,8 @@ test("carrito → estudio sin preguntar prendas → las otras se marcan en el ca
    * sobre la prenda con la que se llegó. */
   await pasarPrendas(page);
   await expect(page.getByTestId("prenda-activa")).toHaveAttribute("data-descripcion", /CAMISA/i);
-  await page.getByRole("button", { name: "Un texto" }).click();
+  await sinCompuertaPorOmision(page);
+  await elegirTexto(page, null);
   await claveDelTextoSiFalta(page);
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
   await letraYColorDelTexto(page);

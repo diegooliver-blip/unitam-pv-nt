@@ -66,7 +66,10 @@ export function PreviaDelAro({
   aroDecidido = null,
   encaje = null,
 }: Props) {
-  const tope = topeDeLaPosicionElegida(posicion);
+  /* Con el aro ya decidido por el compilador (2026-12-15) no se consulta la
+   * tabla estática de topes, retirada el 2026-12-14 (`logo-imagen.ts`): decía
+   * «sólo entra un aro de 13 cm» junto a «se agrandó para llenar el aro de 28». */
+  const tope = aroDecidido != null ? null : topeDeLaPosicionElegida(posicion);
   const diagonal = Math.sqrt(anchoCm ** 2 + altoCm ** 2);
   const propio = aroParaLaPosicion(tope, diagonal);
 

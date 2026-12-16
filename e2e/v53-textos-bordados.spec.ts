@@ -6,7 +6,12 @@ import {
   pasarPrendas,
   alTamanoEnLaPrenda,
 } from "./entrar";
-import { abrirLetraDelRenglon, claveDelTextoSiFalta } from "./entrar";
+import {
+  abrirLetraDelRenglon,
+  claveDelTextoSiFalta,
+  elegirTexto,
+  sinCompuertaPorOmision,
+} from "./entrar";
 
 /* v53 · TEXTOS BORDADOS COMPLETOS (Diego, 2026-10-16).
  *
@@ -25,7 +30,8 @@ async function alTexto(page: Page, nombre: string) {
   await page.getByTestId("ver-pedido-y-continuar").click();
   await personalizarDelCarrito(carrito(page)).click();
   await pasarPrendas(page);
-  await page.getByRole("button", { name: "Un texto" }).click();
+  await sinCompuertaPorOmision(page);
+  await elegirTexto(page, null);
   await claveDelTextoSiFalta(page);
   /* La clave va primero (Diego, 2026-11-23): sin ella no hay captura. */
   await page.getByTestId("clave-texto-LG007A").click();

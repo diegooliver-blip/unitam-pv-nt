@@ -80,10 +80,15 @@ test("un logo con margen sale recortado, medido y clasificado", async ({ page })
   await expect(
     page.getByTestId("compilador-manual").getByText(/^\d+(\.\d)? × \d+(\.\d)? cm$/),
   ).toBeVisible();
-  // Desde el 2026-10-02 (decisión de Diego) se monta el aro MÁS GRANDE que
-  // admite la posición, y el encaje lleva el logotipo al máximo dentro de él.
-  await expect(page.getByText(/el mas grande que admite esta posicion/i)).toBeVisible();
-  // Llevado al máximo del aro de 13, el lado mayor queda <= 13: Chico en bordado.
+  // Desde el 2026-12-14 el aro es el de la POSICIÓN del ERP (tipo × clave × talla);
+  // el alta suelta de /logotipo no tiene esa fila y monta «el más chico donde
+  // cabe». Lo que se defiende sigue igual: el aro se elige solo y SE DICE cuál.
+  await expect(
+    page
+      .getByTestId("compilador-manual")
+      .getByText(/Se monta en el aro de [\d.]+ cm, el mas chico donde cabe/i),
+  ).toBeVisible();
+  // Llevado al máximo de su aro, el lado mayor queda <= 13: Chico en bordado.
   await expect(
     page.getByTestId("compilador-manual").getByText("Chico", { exact: true }),
   ).toBeVisible();
@@ -167,8 +172,13 @@ test("un arte que llena el encuadre se encaja solo, no se rechaza", async ({ pag
   /* El encogimiento se DICE. Un ajuste que pasa en silencio es el que nadie
    * puede revisar: la vendedora tiene que poder contarle al cliente que su
    * logotipo se va a bordar mas chico de lo que lo mando, y cuanto. */
+  /* Desde el 2026-12-14 (el aro es el de la posición) el alta suelta monta el
+   * aro más chico donde cabe, así que el ajuste puede ser hacia arriba o hacia
+   * abajo; lo que se sigue exigiendo es que se diga CUÁNTO y en qué medida queda. */
   await expect(
-    page.getByTestId("compilador-manual").getByText(/se redujo al \d+ %/i),
+    page
+      .getByTestId("compilador-manual")
+      .getByText(/Se (redujo|agrandó) al \d+ ?% .*queda en \d+(\.\d)? × \d+(\.\d)? cm/i),
   ).toBeVisible();
 
   /* Y el rechazo que motivo todo esto ya no aparece. Se busca la frase del

@@ -147,6 +147,7 @@ export const SINONIMOS: Readonly<Record<string, string>> = {
   pijama: "quirurgico",
   scrub: "quirurgico",
   jeans: "mezclilla",
+  cocina: "cocina restaurante",
 };
 
 /** Palabras que no buscan nada por sí solas. */

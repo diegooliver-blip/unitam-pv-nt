@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   claveDelTextoSiFalta,
+  elegirTexto,
+  sinCompuertaPorOmision,
   clienteNuevo,
   alCarrito,
   firmarYLevantar,
@@ -40,7 +42,8 @@ async function bordarGenerarYAplicar(page: Page, parte: string) {
   await personalizarDelCarrito(carrito(page)).click();
   await expect(estudio(page)).toBeVisible();
   await pasarPrendas(page);
-  await page.getByRole("button", { name: "Un texto" }).click();
+  await sinCompuertaPorOmision(page);
+  await elegirTexto(page, null);
   await claveDelTextoSiFalta(page);
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
   await letraYColorDelTexto(page);

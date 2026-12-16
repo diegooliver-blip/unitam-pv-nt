@@ -95,6 +95,34 @@ foreach ($par in @(@($PuertoWeb, "-PuertoWeb"), @($PuertoBridge, "-PuertoBridge"
   }
 }
 Ok "Puertos internos libres: web $PuertoWeb$(if (-not $SinBridge) { ", bridge $PuertoBridge" })"
+# El valor de una variable de un .env (la ultima que aparezca), sin comillas.
+function ValorEnv($archivo, $nombre) {
+  $m = Select-String -Path $archivo -Pattern ("^\s*{0}\s*=(.*)$" -f $nombre) -ErrorAction SilentlyContinue | Select-Object -Last 1
+  if ($m) { return $m.Matches[0].Groups[1].Value.Trim().Trim('"').Trim("'").Trim() } else { return "" }
+}
+# V11 (15-dic-2026): los altos de seguridad van AQUI, antes de detener o copiar nada.
+# Antes el de 'sa' y el de -ExigirHttps tronaban con la aplicacion ya detenida y los
+# archivos nuevos ya copiados: el alto no impedia nada y dejaba el sitio caido hasta
+# que la tarea de cada 5 min lo levantaba, todavia como 'sa'.
+if ($ExigirHttps -and -not $Thumbprint) {
+  throw "Se pidio -ExigirHttps y no se dio -Thumbprint: la instalacion se detiene. Instala el certificado en Equipo local > Personal y pasa su huella con -Thumbprint. No se toco nada."
+}
+if (-not $SinBridge -and -not $PermitirSa) {
+  # El usuario del SQL con que QUEDARIA el bridge: el del paquete si lo trae completo
+  # (usuario y contrasena, V9.2); si no, el que ya tiene el servidor.
+  $envServidor = Join-Path $Ruta "config\bridge.env"
+  $envPaquete = if ($Paquete) { Join-Path $Paquete "config\bridge.env" } else { "" }
+  $usuarioFinal = if (Test-Path $envServidor) { ValorEnv $envServidor "UNITAM_SQL_USER" } else { "" }
+  $escrituraFinal = if (Test-Path $envServidor) { ValorEnv $envServidor "UNITAM_SQL_USER_ESCRITURA" } else { "" }
+  if ($envPaquete -and (Test-Path $envPaquete)) {
+    $uPaquete = ValorEnv $envPaquete "UNITAM_SQL_USER"
+    if ($uPaquete -and ((ValorEnv $envPaquete "UNITAM_SQL_PASSWORD") -or -not (Test-Path $envServidor))) { $usuarioFinal = $uPaquete }
+    if (-not (Test-Path $envServidor)) { $escrituraFinal = ValorEnv $envPaquete "UNITAM_SQL_USER_ESCRITURA" }
+  }
+  if ($usuarioFinal -ieq "sa" -or $escrituraFinal -ieq "sa") {
+    throw "bridge.env: el bridge entraria al SQL como 'sa' (administrador de TODO el servidor). La instalacion se detiene y NO se toco nada. Crea el usuario propio de la plataforma (instalar\usuarios-sql-sugeridos.sql), ponlo en config\bridge.env y vuelve a correr INSTALAR. Si de verdad no hay otra opcion hoy: INSTALAR con -PermitirSa (queda anotado como riesgo)."
+  }
+}
 # V8: lo que puede fallar del sitio se revisa AQUI, antes de detener nada. Antes
 # un choque de puerto o un certificado que no existe tronaba en el paso 5, con
 # la aplicacion ya detenida y los archivos a medio cambiar.
@@ -210,6 +238,26 @@ foreach ($par in @(@("servidor.env.ejemplo", "servidor.env"), @("bridge.env.ejem
 }
 Fijar-VariableEnv (Join-Path $Ruta "config\servidor.env") "PORT" "$PuertoWeb"
 Fijar-VariableEnv (Join-Path $Ruta "config\servidor.env") "HOST" "127.0.0.1"
+# V11 (15-dic-2026): el SITIO le pregunta al bridge si la sesion sigue viva. Sin esta
+# direccion el servidor web no tenia camino al bridge y sus funciones daban por buena
+# cualquier firma con buena forma (el ERP no: /erp/* lo valida el bridge).
+$urlBridgeInterna = if ($SinBridge) { $UrlBridge.TrimEnd("/") } else { "http://127.0.0.1:$PuertoBridge" }
+Fijar-VariableEnv (Join-Path $Ruta "config\servidor.env") "ERP_BRIDGE_URL_INTERNA" $urlBridgeInterna
+# V11 (15-dic-2026): la llave con que ESTE servidor recoge del sitio publico lo que el
+# celular subio por el QR. La trae el paquete (config\servidor.env) y debe ser la misma
+# del sitio publico; como el usuario del SQL (V9.2), la del paquete manda.
+$senvPaquete = if ($Paquete) { Join-Path $Paquete "config\servidor.env" } else { "" }
+$senv = Join-Path $Ruta "config\servidor.env"
+if ($senvPaquete -and (Test-Path $senvPaquete) -and ((Resolve-Path $senvPaquete).Path -ne (Resolve-Path $senv).Path)) {
+  $llaveRelevo = ValorEnv $senvPaquete "RELEVO_LLAVE_SERVIDOR"
+  if ($llaveRelevo -and $llaveRelevo -ne (ValorEnv $senv "RELEVO_LLAVE_SERVIDOR")) {
+    Fijar-VariableEnv $senv "RELEVO_LLAVE_SERVIDOR" $llaveRelevo
+    Ok "servidor.env: llave del QR actualizada (la trae el paquete)"
+  }
+}
+if (-not (ValorEnv $senv "RELEVO_LLAVE_SERVIDOR")) {
+  Aviso "servidor.env: RELEVO_LLAVE_SERVIDOR esta VACIA -> el QR del celular NO va a funcionar (el sitio publico no reconoce a este servidor). Pide el paquete con su config\servidor.env."
+}
 Fijar-VariableEnv (Join-Path $Ruta "config\bridge.env") "ERP_BRIDGE_PUERTO" "$PuertoBridge"
 Fijar-VariableEnv (Join-Path $Ruta "config\bridge.env") "ERP_BRIDGE_HOST" "127.0.0.1"
 # V7: lo que en IIS SIEMPRE debe valer asi (cada valor distinto ya tumbo algo en V4-V6).
@@ -234,10 +282,6 @@ if ($LegadoSinSesion) {
   Fijar-VariableEnv $benv "ERP_BRIDGE_LEGADO_SIN_LLAVE" "0"
   Ok "bridge.env: /erp/* exige la sesion de quien entro (ERP_BRIDGE_LEGADO_SIN_LLAVE=0)"
 }
-function ValorEnv($archivo, $nombre) {
-  $m = Select-String -Path $archivo -Pattern ("^\s*{0}\s*=(.*)$" -f $nombre) -ErrorAction SilentlyContinue | Select-Object -Last 1
-  if ($m) { return $m.Matches[0].Groups[1].Value.Trim() } else { return "" }
-}
 # V9.2: si el paquete trae config\bridge.env lleno, su usuario y contrasena del SQL
 # mandan sobre los del servidor (lo demas del archivo del servidor se conserva).
 # Hasta la V9.1 el archivo del servidor nunca se tocaba y se quedo con el usuario
@@ -255,7 +299,7 @@ if ($benvPaquete -and (Test-Path $benvPaquete) -and ((Resolve-Path $benvPaquete)
 }
 # V11: con 'sa' NO se instala. Un fallo de la plataforma con 'sa' es un fallo con TODO el
 # SQL Server (todas las bases, xp_cmdshell). Usuario propio: instalar\usuarios-sql-sugeridos.sql
-if ((ValorEnv $benv "UNITAM_SQL_USER") -in @("sa", "SA", "Sa", "sA") -or (ValorEnv $benv "UNITAM_SQL_USER_ESCRITURA") -in @("sa", "SA", "Sa", "sA")) {
+if ((ValorEnv $benv "UNITAM_SQL_USER") -ieq "sa" -or (ValorEnv $benv "UNITAM_SQL_USER_ESCRITURA") -ieq "sa") {
   if (-not $PermitirSa) {
     throw "bridge.env: el bridge entraria al SQL como 'sa' (administrador de TODO el servidor). La instalacion se detiene. Crea el usuario propio de la plataforma (instalar\usuarios-sql-sugeridos.sql), ponlo en config\bridge.env y vuelve a correr INSTALAR. Si de verdad no hay otra opcion hoy: INSTALAR con -PermitirSa (queda anotado como riesgo)."
   }

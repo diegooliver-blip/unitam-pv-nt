@@ -680,14 +680,17 @@ export function Editor({
     return i && clave ? { que: i.que, clave } : null;
   });
   const [hilosPorAbrir, setHilosPorAbrir] = useState(intencion?.que === "hilos");
+  /* La posición que trae la alarma (medida fuera del bastidor, texto incompleto). Se
+   * toma una sola vez, al montar. */
+  const [claveDeLaAlarma] = useState(() => {
+    const c = tomarClaveAlAbrir(partida.id);
+    return c && renglon?.elecciones[c] ? c : null;
+  });
   const [enfocada, setEnfocada] = useState<string>(
     () =>
       intencion?.clave ??
       /* La alarma «medida fuera del bastidor» abre en ESA posición (2026-11-25). */
-      (() => {
-        const c = tomarClaveAlAbrir(partida.id);
-        return c && renglon?.elecciones[c] ? c : null;
-      })() ??
+      claveDeLaAlarma ??
       (renglon && posicionesMarcadas(renglon.elecciones, renglon.sku)[0]?.clave) ??
       /* La primera posición REAL del ERP (lado izquierdo si la prenda lo
        * tiene); la clave corta de siempre sólo si la prenda no tiene ninguna. */
@@ -1157,7 +1160,13 @@ export function Editor({
   const primerPendiente = !el ? 2 : !contestado3 || !alTamano[enfocada] ? 3 : 4;
   /** El texto que se escribe en el panel del estudio (v46, 1-dic): con él enfocado el
    *  paso es el estudio (4) aunque el texto aún esté vacío. */
-  const [textoEnEstudio, setTextoEnEstudio] = useState<string | null>(null);
+  /* «Ir a arreglarlo» de un texto (2026-12-15): la alarma abre el editor de ESE
+   * texto, no «Tamaño y ajustes» con el texto por abrir. */
+  const [textoEnEstudio, setTextoEnEstudio] = useState<string | null>(() =>
+    claveDeLaAlarma && renglon?.elecciones[claveDeLaAlarma]?.modo === "texto"
+      ? claveDeLaAlarma
+      : null,
+  );
   /** «¿Dónde va el texto?» (Diego, 2026-12-09): el texto nuevo de «Subir LOGOTIPO o
    *  TEXTO» no se coloca solo; tras la clave se pregunta el lugar y, si ahí hay
    *  logotipo, arriba o abajo. Sólo entonces se escribe. `texto/DondeVaElTexto`. */
@@ -1347,6 +1356,18 @@ export function Editor({
      *  posición exacta?», sin las acciones del bordado. */
     soltado?: "logo" | "texto" | undefined;
   } | null>(null);
+  /* ESCAPE CIERRA EL MENÚ DEL PUNTO AUNQUE EL FOCO SE HAYA IDO (2026-12-15): al
+   * tocar «Ver todas» el botón enfocado se desmonta, el foco sale del menú y su
+   * `onKeyDown` ya no oía la tecla. */
+  const menuPuntoAbierto = menuPunto !== null;
+  useEffect(() => {
+    if (!menuPuntoAbierto) return;
+    const tecla = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") setMenuPunto(null);
+    };
+    document.addEventListener("keydown", tecla);
+    return () => document.removeEventListener("keydown", tecla);
+  }, [menuPuntoAbierto]);
   /** LA LUPA SE APAGA DESDE EL CLIC DERECHO (Diego, 2026-11-24 noche). `menuLupa`
    *  es el menú del clic derecho sobre la prenda (fuera de puntos y bordados). */
   const [lupaEncendida, alternarLupa] = useLupaEncendida();
@@ -2327,11 +2348,17 @@ export function Editor({
   };
   /** «+ Texto»: un texto nuevo en una clave de TEXTO libre del pecho, de
    *  preferencia el pecho del logotipo enfocado. El logotipo no se toca. */
+  /* Se pregunta POR CLAVE (2026-12-15): con clave `null` contaba como libre
+   * una posición «TEXTO 1 Y TEXTO 2» que sólo sirve a LG007A, y el botón seguía
+   * encendido aunque «¿Dónde va el texto?» ya no ofreciera ningún lugar. */
   const hayTextoLibreEnElPecho = () =>
-    repartoDeLaPrenda.libres > 0 &&
-    posicionesDeTextoPermitidas(candidatasDeTexto(), null).some(
-      (p) => !renglon.elecciones[p.clave],
-    );
+    (["LG006A", "LG007A"] as const)
+      .filter((c) => repartoDeLaPrenda.libres >= (c === "LG007A" ? 2 : 1))
+      .some((c) =>
+        posicionesDeTextoPermitidas(candidatasDeTexto(), c).some(
+          (p) => !conContenido(renglon.elecciones[p.clave]),
+        ),
+      );
   const agregarTextoEnElPecho = () => {
     const filaActual = mapa.find((p0) => deLaFila(p0).claves.includes(enfocada))?.nombre;
     const libres = posicionesDeTextoPermitidas(candidatasDeTexto(), null).filter(
@@ -4386,7 +4413,9 @@ export function Editor({
         <button
           type="button"
           data-testid="agregar-texto"
-          disabled={repartoDeLaPrenda.libres <= 0}
+          /* Renglón libre sin lugar libre para su clave (2026-12-16): tampoco se
+           * ofrece; antes abría «¿Dónde va el texto?» con todo «Ya ocupada». */
+          disabled={repartoDeLaPrenda.libres <= 0 || !hayTextoLibreEnElPecho()}
           onClick={agregarTextoEnElPecho}
           className="press touch inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-dashed border-primary px-3 text-sm font-bold text-primary disabled:opacity-50"
         >
@@ -4402,6 +4431,15 @@ export function Editor({
             className="mt-1 text-[12px] text-muted-foreground"
           >
             {`Ya van ${MAX_RENGLONES_POR_PRENDA} de ${MAX_RENGLONES_POR_PRENDA} renglones de texto en esta prenda: no cabe otro texto.`}
+          </p>
+        )}
+        {repartoDeLaPrenda.libres > 0 && !hayTextoLibreEnElPecho() && (
+          <p
+            role="status"
+            data-testid="sin-lugar-para-texto"
+            className="mt-1 text-[12px] text-muted-foreground"
+          >
+            Ya no queda un lugar de texto libre en esta prenda.
           </p>
         )}
       </div>

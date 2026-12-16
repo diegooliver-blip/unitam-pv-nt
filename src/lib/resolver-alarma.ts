@@ -2,6 +2,7 @@ import type { Partida } from "@/lib/calculo";
 import { MOTIVO_SIN_AGENTE, MOTIVO_SIN_GENERAR, type PasoQueResuelve } from "@/lib/cierre";
 import { porVerificar, tieneBordadoSinGenerar } from "@/lib/bordado-para-todas";
 import { partidasConPendienteReal } from "@/lib/copias-ya-vistas";
+import { logosSinPosicion } from "@/lib/logo-sin-posicion";
 import { medidasFueraDelBastidor } from "@/lib/medida-libre";
 import { lugarDeTextoIncompleto, textosIncompletos } from "@/lib/textos/texto-incompleto";
 
@@ -153,6 +154,10 @@ export function irAlSubPaso(p: SubPasoDelCierre): void {
  *  sin generar (o se quitó del pedido). Los demás no se vigilan solos. */
 export function destinoResuelto(d: DestinoDeAlarma, partidas: readonly Partida[]): boolean {
   if (d.a !== "bordar") return false;
+  /* Un logotipo o texto que sigue esperando su posición en ESA prenda no está
+   * resuelto (2026-12-16): lo estacionado no cuenta como bordado sin generar, y
+   * la barra decía «Resuelto» y regresaba sola apenas abría el estudio. */
+  if (logosSinPosicion(partidas).some((l) => l.partida === d.partida)) return false;
   if (d.clave) {
     /* Un texto incompleto en ESA posición sigue sin resolver (2026-12-14): antes todo destino
      * con clave que no fuera una medida fuera del bastidor se daba por resuelto, y «Ir a
@@ -164,7 +169,8 @@ export function destinoResuelto(d: DestinoDeAlarma, partidas: readonly Partida[]
     );
   }
   const x = partidas.find((q) => q.id === d.partida);
-  return !x || !tieneBordadoSinGenerar(x);
+  if (!x) return true;
+  return !tieneBordadoSinGenerar(x);
 }
 
 /** Un toque en una alarma, desde cualquier pantalla: lo escucha la ruta. */

@@ -45,7 +45,7 @@ test("un cambio de técnica sale como digitalización propia en el cierre", asyn
   await impreso.click();
   await expect(impreso).toHaveAttribute("aria-pressed", "true");
 
-  await page.getByRole("button", { name: /generar mi bordado personalizado/i }).click();
+  await page.getByRole("button", { name: /generar mi (bordado|diseño) personalizado/i }).click();
   const seguir = page.getByRole("button", { name: /revisar y firmar/i });
   await expect(seguir).toBeVisible({ timeout: 30_000 });
   await seguir.click();

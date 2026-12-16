@@ -4,6 +4,8 @@ import {
   alTamanoEnLaPrenda,
   clienteNuevo,
   cruzarElMarcado,
+  confirmarPosicionPocoUsada,
+  elegirAlSoltar,
   aceptarLogotipo,
   logotipoListo,
   personalizarDelCarrito,
@@ -46,7 +48,11 @@ async function logoSubido(page: Page, parte: string, punto?: string) {
     await page
       .locator(`[data-testid="posicion-libre-en-la-prenda"][data-posicion="${punto}"]`)
       .click();
-    await page.getByTestId("ver-prenda-completa").click();
+    /* Tocar pregunta la posición exacta (4-dic) y una poco usada pide
+     * confirmarse (9-dic); la vista sólo se aleja si quedó acercada. */
+    if (!(await elegirAlSoltar(page, null))) await confirmarPosicionPocoUsada(page);
+    const completa = page.getByTestId("ver-prenda-completa");
+    if (await completa.isVisible().catch(() => false)) await completa.click();
   }
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
   await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({

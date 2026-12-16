@@ -5,6 +5,7 @@ import {
   asignarPosicion,
   clienteNuevo,
   cruzarElMarcado,
+  elegirAlSoltar,
   aceptarLogotipo,
   logotipoListo,
   personalizarDelCarrito,
@@ -81,6 +82,8 @@ test("la ventana abre la prenda 2, le pone un logotipo y la prenda 1 no cambia",
     await bandeja.first().click();
     const pecho = ventana.locator('[data-punto-parte="Pecho izquierdo"]').first();
     await pecho.click();
+    /* Tocar pregunta la posición exacta (2026-12-04): se elige la más usada. */
+    await elegirAlSoltar(page, "Pecho izquierdo");
     await expect(pecho).toHaveAttribute("data-puesta", /.+/);
   } else {
     await subirLogo(page);

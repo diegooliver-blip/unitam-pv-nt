@@ -4,6 +4,7 @@ import {
   abrirTalla,
   alTamanoEnLaPrenda,
   clienteNuevo,
+  confirmarPosicionPocoUsada,
   logotipoListo,
 } from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
@@ -72,6 +73,8 @@ test("1536×730: menú del logotipo puesto, Tamaño y ajustes completo, nombre l
   );
   const claveNueva = await destino.first().getAttribute("data-clave");
   await destino.first().click();
+  /* Una posición poco usada pide confirmar antes de moverse (9-dic-2026). */
+  await confirmarPosicionPocoUsada(page);
   await expect(menu).toHaveCount(0);
   /* Se MOVIÓ: el bordado está en la clave nueva y la vieja quedó libre. */
   await expect
@@ -128,10 +131,14 @@ test("1536×730: menú del logotipo puesto, Tamaño y ajustes completo, nombre l
   console.log(`[v77] prenda ${prenda.width}×${prenda.height}`);
 
   /* 2 · El nombre no se encima con las pastillas. */
-  const nombre = (await page.locator(".estudio-ficha__nombre").boundingBox())!;
-  const tira = (await page.locator(".estudio-subpasos").first().boundingBox())!;
-  console.log(`[v77] nombre ${nombre.x}+${nombre.width} · tira ${tira.x}`);
-  expect(nombre.x + nombre.width).toBeLessThanOrEqual(tira.x + 1);
+  /* Dentro del estudio ya no se pintan ni el nombre suelto ni la tira (v47/v48,
+   * 2026-12-02: el nombre vive en la lista «Prenda»): se mide sólo si están. */
+  const nombre = await page.locator(".estudio-ficha__nombre").first().boundingBox();
+  const tira = await page.locator(".estudio-subpasos").first().boundingBox();
+  if (nombre && tira) {
+    console.log(`[v77] nombre ${nombre.x}+${nombre.width} · tira ${tira.x}`);
+    expect(nombre.x + nombre.width).toBeLessThanOrEqual(tira.x + 1);
+  } else await expect(page.getByTestId("prenda-del-estudio-actual")).toBeVisible();
 
   /* 4 · 30 cm no cabe: nunca «Entra en Grande» con 30 escrito. */
   /* Lo que no cabe NUNCA dice «Entra en …» con la medida que no cabe. Desde el

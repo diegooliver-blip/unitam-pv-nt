@@ -1720,6 +1720,7 @@ export function Logo({
     puede: () => seccionHilos || qr || !!delCelular || (recepcion && !!auto),
     volver: () => {
       if (seccionHilos) {
+        hilosEncadenados.current = false;
         setSeccionHilos(false);
         if (hilosDesdeArreglo.current) hilosDesdeArreglo.current = false;
         else setRecepcion(true);
@@ -1989,6 +1990,7 @@ export function Logo({
             onHilosYFondo={() => {
               retener();
               hilosDesdeArreglo.current = true;
+              hilosEncadenados.current = false;
               setSeccionHilos(true);
             }}
             onSalir={() => {

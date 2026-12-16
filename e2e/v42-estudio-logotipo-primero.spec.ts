@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import {
   alCarrito,
   clienteNuevo,
+  confirmarPosicionPocoUsada,
   marcarDesdeElCarrito,
   aceptarRecodificacionSiAparece,
   botonUsarLogotipo,
@@ -79,6 +80,8 @@ test("logotipo primero, logos flotando, top-5 y atrás exacto", async ({ page })
   expect(await renglones.count()).toBeGreaterThan(0);
   expect(await renglones.count()).toBeLessThanOrEqual(6);
   await renglones.first().click();
+  /* Posición poco usada (2026-12-09): pide confirmar antes de cerrar. */
+  await confirmarPosicionPocoUsada(page);
   /* Elegir cierra el menú. */
   await expect(menu).toBeHidden();
   await expect(logos.first()).not.toContainText("Sin posición");

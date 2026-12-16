@@ -21,9 +21,12 @@ test("tras levantar el pedido aparece el envío al punto de venta y en pruebas n
 
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill("25");
-  await page.locator("button[data-bordar]").click();
-  await page.getByText(/este pedido lleva bordado/i).click();
-  await page.getByRole("button", { name: "Revisar y cerrar" }).click();
+  /* Sin bordado se cierra desde el carrito: la casilla «Este pedido lleva
+   * bordado» del estudio ya no existe (la prenda lleva bordado cuando el
+   * estudio le define uno). */
+  await page.getByTestId("agregar-al-pedido").click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
+  await page.getByTestId("panel-del-pedido").getByRole("button", { name: "Pagar ahora" }).click();
 
   await irAlCierre(page, "levantar");
   await cobrarLoDeHoy(page);

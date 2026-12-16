@@ -37,6 +37,10 @@ export function useCarretes() {
     el.addEventListener("scroll", marcar, { passive: true });
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(marcar) : null;
     ro?.observe(el);
+    /* Los chips llegan después del montaje: crece el contenido, no la tira, y
+     * la flecha de «más» no salía hasta que alguien deslizaba (2026-12-15). */
+    const mo = typeof MutationObserver !== "undefined" ? new MutationObserver(marcar) : null;
+    mo?.observe(el, { childList: true, subtree: true });
 
     /* La invitación: solo si de verdad hay algo escondido a la derecha. */
     let yaSalio = false;
@@ -145,6 +149,7 @@ export function useCarretes() {
       el.removeEventListener("wheel", alRueda);
       el.removeEventListener("scroll", marcar);
       ro?.disconnect();
+      mo?.disconnect();
       timers.forEach((t) => window.clearTimeout(t));
       el.style.scrollSnapType = "";
     };

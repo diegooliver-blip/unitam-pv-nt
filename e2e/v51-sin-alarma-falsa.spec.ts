@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   claveDelTextoSiFalta,
+  elegirTexto,
+  sinCompuertaPorOmision,
   clienteNuevo,
   alCarrito,
   pasarPrendas,
@@ -34,7 +36,8 @@ test("aplicar a todas las familias: el resumen enseña la copia y no pide re-gen
   await page.getByTestId("ver-pedido-y-continuar").click();
   await personalizarDelCarrito(carrito(page)).click();
   await pasarPrendas(page);
-  await page.getByRole("button", { name: "Un texto" }).click();
+  await sinCompuertaPorOmision(page);
+  await elegirTexto(page, null);
   await claveDelTextoSiFalta(page);
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
   await letraYColorDelTexto(page);

@@ -6,6 +6,7 @@ import {
   altaRapida,
   buscarHilo,
   cruzarElMarcado,
+  elegirAlSoltar,
   entrar,
   logotipoListo,
 } from "./entrar";
@@ -141,7 +142,11 @@ test("el hilo azul elegido en «Hilos y fondo» se ve en la marca del estudio y 
   if (await logo.isVisible().catch(() => false)) {
     if ((await logo.getAttribute("data-seleccionado")) !== "si") await logo.click();
     const parte = page.locator('[data-punto-parte="Pecho izquierdo"]').first();
-    if ((await parte.getAttribute("data-puesta")) == null) await parte.click();
+    if ((await parte.getAttribute("data-puesta")) == null) {
+      await parte.click();
+      /* Tocar el punto pregunta la posición exacta (2026-12-04): la más usada. */
+      await elegirAlSoltar(page, "Pecho izquierdo");
+    }
     await expect(parte).toHaveAttribute("data-puesta", /.+/);
   }
 

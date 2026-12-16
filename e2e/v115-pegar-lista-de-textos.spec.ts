@@ -204,9 +204,14 @@ test("pegar la lista del chat en 10 piezas, candado del texto incompleto y las 1
   await foto("v115-4-candado.png");
 
   /* Cada motivo trae su «Ir a arreglarlo» (a dónde lleva: la segunda prueba). */
-  await expect(alarmas.getByTestId("alarma-del-cierre").filter({ hasText: /texto/ })).toHaveCount(2);
+  await expect(alarmas.getByTestId("alarma-del-cierre").filter({ hasText: /texto/ })).toHaveCount(
+    2,
+  );
   await expect(
-    alarmas.getByTestId("alarma-del-cierre").filter({ hasText: /texto/ }).getByTestId("ir-a-arreglarlo"),
+    alarmas
+      .getByTestId("alarma-del-cierre")
+      .filter({ hasText: /texto/ })
+      .getByTestId("ir-a-arreglarlo"),
   ).toHaveCount(2);
 
   /* Se completa desde la hoja, en la ventana de ESA prenda. */

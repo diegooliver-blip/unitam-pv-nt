@@ -4,6 +4,8 @@ import {
   abrirTalla,
   aceptarRecodificacionSiAparece,
   botonUsarLogotipo,
+  cruzarLosHilos,
+  confirmarPosicionPocoUsada,
 } from "./entrar";
 
 /* EL CLIC DERECHO SOBRE UN PUNTO VERDE (Diego, 2026-10-26): «les salen los
@@ -28,8 +30,12 @@ test("clic derecho en un punto verde de la camisa enseña sus subposiciones", as
   const seguir = botonUsarLogotipo(page);
   const hilos = page.getByTestId("hilos-continuar");
   await expect(siguiente.or(seguir).or(hilos).first()).toBeVisible({ timeout: 15_000 });
-  if (await seguir.isVisible()) await seguir.click();
-  if (await hilos.isVisible()) {
+  if (await seguir.isVisible()) {
+    await seguir.click();
+    /* 2026-12-14: [Usar] encadena los hilos; «Elegir después» los cruza y deja
+     * ya en el estudio. */
+    await cruzarLosHilos(page);
+  } else if (await hilos.isVisible()) {
     await expect(hilos).toBeEnabled({ timeout: 15_000 });
     await hilos.click();
   } else await siguiente.click();
@@ -52,6 +58,8 @@ test("clic derecho en un punto verde de la camisa enseña sus subposiciones", as
   const clave = await renglones.last().getAttribute("data-clave");
   expect(clave).toBeTruthy();
   await renglones.last().click();
+  /* La última suele ser poco usada: desde el 9-dic-2026 pide confirmarla. */
+  await confirmarPosicionPocoUsada(page);
   await expect(menu).toHaveCount(0);
   /* La subposición escogida quedó elegida. La botonera con su interruptor se
    * fue (Diego, 2026-11-24, orden 9): ahora se comprueba que su clave quedó en

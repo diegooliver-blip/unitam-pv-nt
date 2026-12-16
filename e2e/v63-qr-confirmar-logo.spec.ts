@@ -58,12 +58,18 @@ async function subirDesdeElCelular(
     mimeType: "image/png",
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
-  /* La ventanita del celular (Diego, 2026-11-06): se contesta por imagen. */
-  await cel.getByTestId(`tratamiento-${tratamiento}`).click();
-  await expect(
-    cel.getByRole("heading", { name: /enviamos tu logotipo a la tablet/i }),
-  ).toBeVisible();
+  /* EL CELULAR SÓLO ELIGE LA FOTO (Diego, 2026-12-04): sin ventanita. La
+   * pregunta «¿Cómo usamos esta imagen?» sale en la TABLET al llegar. */
+  await expect(cel.getByTestId("ventanita-de-tratamiento")).toHaveCount(0);
+  await expect(cel.getByRole("heading", { name: /enviamos tu logotipo a la tablet/i })).toBeVisible(
+    {
+      timeout: 60_000,
+    },
+  );
   await cel.close();
+  const pregunta = page.getByTestId("como-usamos-la-imagen");
+  await expect(pregunta).toBeVisible({ timeout: 30_000 });
+  await pregunta.getByTestId(`tratamiento-${tratamiento}`).click();
 }
 
 /* v46 · UNA SOLA TARJETA POR LOGOTIPO (Diego, 2026-12-01 noche) sustituye el

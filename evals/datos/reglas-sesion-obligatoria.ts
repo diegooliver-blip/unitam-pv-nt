@@ -172,6 +172,45 @@ if (v.ok) {
   ok(usuarioDelCuerpoCoincide(v.sesion, "mlopez"), "el usuario del cuerpo es el de la sesión");
   ok(!usuarioDelCuerpoCoincide(v.sesion, "JBARRIOS"), "usuario del cuerpo ≠ sesión → rechazado");
 }
+/* El bridge que sólo dice la sucursal con que se ENTRÓ no dio la lista: quien
+ * cambió de sucursal sin salir no se rechaza aquí; juzga el bridge (2026-12-15). */
+const sinLista = validarSesion({
+  ...base,
+  firma,
+  bridge: { vigente: true, usuario: "mlopez", sucursales: null },
+});
+ok(
+  sinLista.ok &&
+    sinLista.sesion.confirmada &&
+    sucursalDelPedidoPermitida(sinLista.sesion, "CENTRO"),
+  "bridge sin lista de sucursales → no se juzga aquí (decide el bridge al escribir)",
+);
+{
+  const { veredictoDelBridge } = await import("@/server/plataforma/sesion-del-bridge.server");
+  const responder = (cuerpo: unknown) =>
+    (async (u: unknown) =>
+      new Response(
+        JSON.stringify(String(u).endsWith("/capacidades") ? { sesionEnCabecera: true } : cuerpo),
+        { status: 200 },
+      )) as unknown as typeof fetch;
+  const env = { ERP_BRIDGE_URL_INTERNA: "http://bridge.prueba" };
+  const uno = await veredictoDelBridge("firma-una-sucursal", {
+    env,
+    fetch: responder({ ok: true, usuario: "MLOPEZ", sucursal: "NORTE" }),
+  });
+  ok(
+    uno?.vigente === true && uno.sucursales === null,
+    "`vigente` con sólo `sucursal` → lista desconocida (null), no «sólo NORTE»",
+  );
+  const varias = await veredictoDelBridge("firma-con-lista", {
+    env,
+    fetch: responder({ ok: true, usuario: "MLOPEZ", sucursal: "NORTE", sucursales: ["CENTRO"] }),
+  });
+  ok(
+    varias?.vigente === true && varias.sucursales?.join() === "NORTE,CENTRO",
+    "`vigente` con `sucursales` → esa lista",
+  );
+}
 
 console.log("\n── El servidor le pregunta al bridge (fetch falso) ──");
 {
@@ -189,8 +228,8 @@ console.log("\n── El servidor le pregunta al bridge (fetch falso) ──");
   const dep = { env, fetch: f, ahora: () => AHORA };
   const r = await sesionDeLaPeticion(new Headers({ [CABECERA_DE_SESION]: firma }), dep);
   ok(
-    r.ok && r.sesion.confirmada && r.sesion.sucursales?.[0] === "NORTE",
-    "200 → sesión confirmada con su sucursal",
+    r.ok && r.sesion.confirmada && r.sesion.sucursales === null,
+    "200 → sesión confirmada; sin lista de sucursales no se juzga aquí",
   );
   ok(
     llamadas.some((x) => x.includes("/erp/sesion/vigente|" + firma)),
@@ -352,6 +391,27 @@ console.log("\n── El cableado ──");
   ok(pw.includes('AUTH_MODO: "pruebas"'), "las e2e declaran su modo de pruebas en el servidor");
   const ej = readFileSync(".env.example", "utf8");
   ok(!/^AUTH_MODO=pruebas/m.test(ej), "el ejemplo de entorno no trae el modo de pruebas activo");
+}
+
+console.log("\n── El relevo del QR entre servidores (IIS → sitio público) ──");
+{
+  const S = await import("@/lib/erp/sesion-firmada");
+  const LL = "k".repeat(40);
+  const env = { RELEVO_LLAVE_SERVIDOR: LL };
+  ok(S.llaveDelRelevoValida(LL, env), "la llave del servidor de IIS pasa");
+  ok(!S.llaveDelRelevoValida(LL.slice(0, -1) + "x", env), "una llave distinta no pasa");
+  ok(!S.llaveDelRelevoValida("", env) && !S.llaveDelRelevoValida(null, env), "sin llave no pasa");
+  ok(
+    !S.llaveDelRelevoValida("", {}) &&
+      !S.llaveDelRelevoValida("corta", { RELEVO_LLAVE_SERVIDOR: "corta" }),
+    "sin llave puesta en el servidor (o corta) nadie pasa por ahí",
+  );
+  const relevo = readFileSync("src/lib/relay-logo.ts", "utf8");
+  ok(
+    relevo.includes("if (!deServidor && !(await B.sesionDeLaPeticion(request.headers)).ok)") &&
+      relevo.includes("[CABECERA_LLAVE_DEL_RELEVO]: llave"),
+    "relevoPorApi: sesión comprobable aquí O la llave del servidor; IIS manda la suya",
+  );
 }
 
 if (fallas) {

@@ -54,7 +54,13 @@ test("visor del bordado: abre a pantalla completa, acerca, mueve y cierra", asyn
   page,
 }, info) => {
   await hastaElModelado(page);
-  await page.getByTestId("render-de-prenda").first().locator("button").first().click();
+  /* El primer botón de la tarjeta hoy es «Eliminar … del pedido»: el visor lo
+   * abre el botón de la prenda («Ver … en 4 vistas»). */
+  await page
+    .getByTestId("render-de-prenda")
+    .first()
+    .getByRole("button", { name: /en 4 vistas/i })
+    .click();
   const visor = page.getByTestId("visor-de-vistas");
   await expect(visor).toBeVisible();
   await expect(visor).toHaveAttribute("data-escala", "1.00");
@@ -104,7 +110,13 @@ test("visor del bordado: abre a pantalla completa, acerca, mueve y cierra", asyn
 test("visor del bordado: en un alto corto el «+» sigue dentro de la pantalla", async ({ page }) => {
   await hastaElModelado(page);
   await page.setViewportSize({ width: 1280, height: 620 });
-  await page.getByTestId("render-de-prenda").first().locator("button").first().click();
+  /* El primer botón de la tarjeta hoy es «Eliminar … del pedido»: el visor lo
+   * abre el botón de la prenda («Ver … en 4 vistas»). */
+  await page
+    .getByTestId("render-de-prenda")
+    .first()
+    .getByRole("button", { name: /en 4 vistas/i })
+    .click();
   const visor = page.getByTestId("visor-de-vistas");
   const mas = visor.getByRole("button", { name: "Acercar al bordado" });
   const b = (await mas.boundingBox())!;

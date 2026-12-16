@@ -10,6 +10,7 @@ import {
   firmarElBordado,
   botonUsarLogotipo,
   logotipoListo,
+  elegirAlSoltar,
 } from "./entrar";
 
 /* v75 · LA VISTA BORDADA HD (Diego, 2026-11-13: «que todos los logotipos se
@@ -100,7 +101,11 @@ async function hastaElEstudio(page: Page, origen: "cliente" | "nt", nombre: stri
   if (await logo.isVisible().catch(() => false)) {
     if ((await logo.getAttribute("data-seleccionado")) !== "si") await logo.click();
     const parte = page.locator('[data-punto-parte="Pecho izquierdo"]').first();
-    if ((await parte.getAttribute("data-puesta")) == null) await parte.click();
+    if ((await parte.getAttribute("data-puesta")) == null) {
+      await parte.click();
+      /* Tocar el punto pregunta la posición exacta (2026-12-04): la más usada. */
+      await elegirAlSoltar(page, null);
+    }
     await expect(parte).toHaveAttribute("data-puesta", /.+/);
   }
 }
@@ -183,7 +188,9 @@ test.describe("captura a densidad 2", () => {
     await page.getByRole("button", { name: /generar mi bordado personalizado/i }).click();
     const prenda = page.getByTestId("render-de-prenda").first();
     await expect(prenda.locator(HD).first()).toBeVisible({ timeout: 60_000 });
-    await prenda.locator("button").first().click();
+    /* El primer botón de la tarjeta es ahora «Eliminar … del pedido»: se toca
+     * el que abre las 4 vistas, por su nombre (2026-12-15). */
+    await prenda.getByRole("button", { name: /en 4 vistas/i }).click();
     const visor = page.getByTestId("visor-de-vistas");
     const enVisor = visor.locator(`.visor-vistas__capa ${HD}`).first();
     await expect(enVisor).toBeVisible({ timeout: 30_000 });

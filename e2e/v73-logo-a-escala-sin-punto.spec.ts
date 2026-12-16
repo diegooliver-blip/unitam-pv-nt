@@ -6,6 +6,8 @@ import {
   cruzarElMarcado,
   marcarDesdeElCarrito,
   botonUsarLogotipo,
+  cruzarLosHilos,
+  elegirAlSoltar,
   logotipoListo,
 } from "./entrar";
 
@@ -175,6 +177,8 @@ test("logotipo de cliente: tinta a su cm real y sin punto verde encima", async (
    * sólo salen si la pantalla aún los ofrece. */
   if (await seguir.isVisible()) {
     await seguir.click();
+    /* 2026-12-14: [Usar] encadena los hilos; «Elegir después» los cruza. */
+    await cruzarLosHilos(page);
     const hayHilos = await hilos
       .waitFor({ state: "visible", timeout: 3000 })
       .then(() => true)
@@ -200,6 +204,8 @@ test("logotipo de cliente: tinta a su cm real y sin punto verde encima", async (
   for (let k = 1; k <= 15; k++)
     await page.mouse.move(x0 + ((x1 - x0) * k) / 15, y0 + ((y1 - y0) * k) / 15);
   await page.mouse.up();
+  /* Soltar pregunta la posición exacta del pecho (Diego, 30-nov): la más usada. */
+  await elegirAlSoltar(page, "Pecho izquierdo");
   await expect(page.locator('[data-punto-parte="Pecho izquierdo"]').first()).toHaveAttribute(
     "data-puesta",
     /.+/,

@@ -155,9 +155,35 @@ export async function aceptarLogotipo(
   }
 }
 
+const conTodasLasSucursales = new WeakSet<Page>();
+/** «SÓLO LOS DE LA SUCURSAL» POR OMISIÓN (Diego, 2026-12-14). La sesión de
+ *  prueba es de PRUEBAS, las pruebas corren sin ERP y el índice guardado es de
+ *  NORTE: el buscador de logotipos sale vacío con el aviso «No se pudieron
+ *  consultar…». Quien atiende tocaría «Buscar en todas las sucursales»; aquí
+ *  se hace lo mismo cada vez que ese aviso aparece. La prueba que quiera ver
+ *  el aviso lo quita con `sinTodasLasSucursalesPorOmision`. */
+export async function todasLasSucursalesPorOmision(page: Page): Promise<void> {
+  if (conTodasLasSucursales.has(page)) return;
+  conTodasLasSucursales.add(page);
+  await page.addLocatorHandler(
+    page.getByTestId("sin-logotipos-de-la-sucursal"),
+    async () => {
+      const todas = page.getByTestId("todas-las-sucursales");
+      if ((await todas.getAttribute("aria-checked").catch(() => null)) === "false")
+        await todas.click();
+    },
+    { noWaitAfter: true },
+  );
+}
+export async function sinTodasLasSucursalesPorOmision(page: Page): Promise<void> {
+  conTodasLasSucursales.add(page);
+  await page.removeLocatorHandler(page.getByTestId("sin-logotipos-de-la-sucursal"));
+}
+
 /** Espera a que React haya hidratado la página (ver `__root.tsx`). */
 export async function esperarHidratado(page: Page): Promise<void> {
   await compuertaPorOmision(page);
+  await todasLasSucursalesPorOmision(page);
   await page.waitForFunction(() => document.documentElement.hasAttribute("data-hidratado"), null, {
     timeout: 30_000,
   });
@@ -577,7 +603,7 @@ export async function tocarPunto(page: Page, parte?: string): Promise<void> {
       await boton.first().click();
       await punto
         .first()
-        .waitFor({ state: "visible", timeout: 2000 })
+        .waitFor({ state: "visible", timeout: 1000 })
         .catch(() => {});
     }
   }
@@ -610,7 +636,10 @@ export async function tocarPunto(page: Page, parte?: string): Promise<void> {
 export async function confirmarPosicionPocoUsada(page: Page): Promise<boolean> {
   const si = page.getByTestId("alarma-posicion-confirmar");
   const hubo = await si
-    .waitFor({ state: "visible", timeout: 600 })
+    /* Con la máquina cargada la alarma tarda más de 600 ms en salir y el
+     * pedido se quedaba sin esa clave (2026-12-15). No más de 1 s: el acercamiento
+     * de la cámara dura 1.6 s y hay pruebas que lo miden justo después. */
+    .waitFor({ state: "visible", timeout: 1000 })
     .then(() => true)
     .catch(() => false);
   if (hubo) await si.click();
@@ -652,7 +681,7 @@ export async function elegirAlSoltar(
   const menu = page.getByTestId("menu-del-punto");
   if (
     !(await menu
-      .waitFor({ state: "visible", timeout: 2000 })
+      .waitFor({ state: "visible", timeout: 1000 })
       .then(() => true)
       .catch(() => false))
   )

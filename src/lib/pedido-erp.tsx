@@ -756,7 +756,30 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
               );
               if (cambioLoQueSeVio(r.elecciones[posicion], siguiente, posicion))
                 siguiente.generado = false;
-              return { ...r, elecciones: { ...r.elecciones, [posicion]: siguiente } };
+              const escrito = { ...r, elecciones: { ...r.elecciones, [posicion]: siguiente } };
+              /* LOS HILOS DE UN LOGOTIPO DEL CATÁLOGO SON DEL LOGOTIPO, NO DEL
+               * GRUPO (auditoría del 2026-12-15). «Cambiar hilos» desde el
+               * carrito escribe por aquí y sólo tocaba el grupo activo: el
+               * apartado con el MISMO logotipo en esa posición se quedaba con
+               * los hilos viejos y sin su recodificación (dos previas distintas
+               * en la hoja firmada). «Editar esta prenda» ya lo hacía así
+               * (`HilosDeLaPrenda`, `conTodosLosJuegos`). */
+              const mapa = parche.mapaHilos;
+              if (!mapa || siguiente.arteDelCliente || !siguiente.logo || !r.grupos?.length)
+                return escrito;
+              return {
+                ...escrito,
+                grupos: r.grupos.map((g) => {
+                  const x = g.elecciones[posicion];
+                  if (!x || x.arteDelCliente || x.logo !== siguiente.logo) return g;
+                  const conMapa = conRecodificacionPorCambio(
+                    { ...x, mapaHilos: mapa },
+                    tecnicaDeDigitalizacion(x.tipo || "").sku === "LG013A",
+                  );
+                  if (cambioLoQueSeVio(x, conMapa, posicion)) conMapa.generado = false;
+                  return { ...g, elecciones: { ...g.elecciones, [posicion]: conMapa } };
+                }),
+              };
             }),
           };
         }),

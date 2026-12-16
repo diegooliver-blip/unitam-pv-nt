@@ -7,6 +7,7 @@ import {
   cruzarLosHilos,
   marcarDesdeElCarrito,
   botonUsarLogotipo,
+  elegirAlSoltar,
 } from "./entrar";
 
 /* v58 · «SUBIR NUEVO BORDADO» DESDE EL ESTUDIO (Diego, 2026-10-21).
@@ -94,6 +95,8 @@ test("subir nuevo bordado desde el estudio: se suma, se asigna y se ve", async (
   await expect(logos).toHaveCount(1);
   if ((await logos.first().getAttribute("data-seleccionado")) !== "si") await logos.first().click();
   await pechoIzq.click();
+  /* Tocar el punto pregunta la posición exacta (2026-12-04): la más usada. */
+  await elegirAlSoltar(page, null);
   await expect(pechoIzq).toHaveAttribute("data-puesta", /.+/);
   await expect(enLaPrenda(page, "Pecho izquierdo")).toHaveCount(1);
 
@@ -124,6 +127,7 @@ test("subir nuevo bordado desde el estudio: se suma, se asigna y se ve", async (
 
   /* Se asigna a otra posición y se ve en la prenda; el primero no se mueve. */
   await pechoDer.click();
+  await elegirAlSoltar(page, null);
   await expect(pechoDer).toHaveAttribute("data-puesta", /.+/);
   await expect(enLaPrenda(page, "Pecho derecho")).toHaveCount(1);
   await expect(enLaPrenda(page, "Pecho izquierdo")).toHaveCount(1);

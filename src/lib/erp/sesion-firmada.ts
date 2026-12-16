@@ -112,7 +112,7 @@ export function leerSesionFirmada(
 /** Lo que contestó el bridge a `GET /erp/sesion/vigente`.
  *  `null` = no se le pudo preguntar (no lo anuncia todavía o no contestó). */
 export type VeredictoDelBridge =
-  { vigente: true; usuario: string; sucursales: string[] } | { vigente: false } | null;
+  { vigente: true; usuario: string; sucursales: string[] | null } | { vigente: false } | null;
 
 export type SesionValidada = {
   usuario: string;
@@ -186,7 +186,7 @@ export function validarSesion(d: {
       usuario: alto(d.bridge.usuario),
       vence: leida.sesion.vence,
       confirmada: true,
-      sucursales: d.bridge.sucursales.map(alto).filter(Boolean),
+      sucursales: d.bridge.sucursales ? d.bridge.sucursales.map(alto).filter(Boolean) : null,
       dePrueba: false,
     },
   };
@@ -230,6 +230,36 @@ export const MENSAJE_ERP_SIN_CONFIRMAR_LISTA =
   "El ERP no contesta: no se puede confirmar que el cliente tenga esa lista. Reintenta en un momento o levanta con una lista para todos.";
 export const MENSAJE_ERP_SIN_CONFIRMAR_PRECIO =
   "El ERP no contesta: no se puede confirmar el precio de hoy. Reintenta en un momento.";
+
+/* ── El relevo del QR entre servidores (2026-12-15) ──────────────────────── */
+
+/** Con qué se presenta el servidor de IIS ante el sitio público al recoger lo
+ *  que subió el celular. La sesión de su tablet la firmó SU bridge, con un
+ *  secreto que el sitio público no conoce: sin esta llave contestaba 401 y el
+ *  QR nunca quedaba registrado («Este código ya no está activo»). La misma en
+ *  `RELEVO_LLAVE_SERVIDOR` de los dos lados; quien la trae ya validó a su
+ *  tablet contra su propio bridge (`consultarLogo` es función protegida). */
+export const CABECERA_LLAVE_DEL_RELEVO = "x-unitam-relevo";
+const LARGO_MINIMO_DE_LA_LLAVE_DEL_RELEVO = 32;
+
+export function llaveDelRelevo(env: Record<string, string | undefined>): string | null {
+  const v = (env["RELEVO_LLAVE_SERVIDOR"] ?? "").trim();
+  return v.length >= LARGO_MINIMO_DE_LA_LLAVE_DEL_RELEVO ? v : null;
+}
+
+/** ¿La llave que trae la petición es la de este servidor? Sin llave puesta
+ *  (o corta) nadie pasa por aquí. Comparación en tiempo constante. */
+export function llaveDelRelevoValida(
+  traida: string | null | undefined,
+  env: Record<string, string | undefined>,
+): boolean {
+  const esperada = llaveDelRelevo(env);
+  const t = (traida ?? "").trim();
+  if (!esperada || t.length !== esperada.length) return false;
+  let distinto = 0;
+  for (let i = 0; i < esperada.length; i++) distinto |= t.charCodeAt(i) ^ esperada.charCodeAt(i);
+  return distinto === 0;
+}
 
 /* ── El QR registrado (hallazgo B) ───────────────────────────────────────── */
 

@@ -97,7 +97,12 @@ test("1 · catálogo: color exacto y tela del ERP en cada tarjeta, sin desbordes
       if (t) conTela++;
       const L = li.getBoundingClientRect();
       const R = ct.getBoundingClientRect();
-      if (R.left < L.left - 1 || R.right > L.right + 1 || R.top < L.top - 1 || R.bottom > L.bottom + 1)
+      if (
+        R.left < L.left - 1 ||
+        R.right > L.right + 1 ||
+        R.top < L.top - 1 ||
+        R.bottom > L.bottom + 1
+      )
         fuera++;
       const corta = [ct, c, t].some(
         (e) => e && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1),
@@ -210,7 +215,9 @@ test("3 · carrito: 9 prendas en tarjetas compactas, sin scroll de lado, resumen
         altoFila: Math.round(filas[0]!.getBoundingClientRect().height),
         altoFilaMax: Math.round(Math.max(...filas.map((f) => f.getBoundingClientRect().height))),
         /* El nombre va en UNA línea con elipsis: cortado sólo vale con `title`. */
-        cortadas: [...h.querySelectorAll<HTMLElement>(".carrito-fila__nombre, .carrito-fila__datos")]
+        cortadas: [
+          ...h.querySelectorAll<HTMLElement>(".carrito-fila__nombre, .carrito-fila__datos"),
+        ]
           .filter((e) => e.scrollWidth > e.clientWidth + 1 && e.title !== (e.textContent ?? ""))
           .map((e) => (e.textContent ?? "").slice(0, 40)),
         letraMinima: Math.min(
@@ -381,6 +388,9 @@ async function hastaDondeVaElTexto(page: Page) {
 test("5 · «Subir LOGOTIPO o TEXTO» → Texto → «¿Dónde va el texto?» con fantasma", async ({
   page,
 }) => {
+  /* La medida de abajo (`m.bottom <= 730`) es de la PC de mostrador: la pantalla
+   * se fija aquí para que no dependa del proyecto (el iPad mide 1080×810). */
+  await page.setViewportSize({ width: 1536, height: 730 });
   await hastaDondeVaElTexto(page);
   const panel = page.getByTestId("ubicar-texto");
   await expect(panel).toHaveAttribute("data-estado", "lugar");
@@ -434,7 +444,9 @@ test("5 · «Subir LOGOTIPO o TEXTO» → Texto → «¿Dónde va el texto?» co
       const logo = document.querySelector<HTMLElement>("button.prenda-marca");
       const L = logo?.getBoundingClientRect();
       return {
-        logo: L ? { top: Math.round(L.top), bottom: Math.round(L.bottom), ancho: Math.round(L.width) } : null,
+        logo: L
+          ? { top: Math.round(L.top), bottom: Math.round(L.bottom), ancho: Math.round(L.width) }
+          : null,
         cajas: [...document.querySelectorAll<HTMLElement>(".dvt-fantasma")].map((f) => {
           const r = f.getBoundingClientRect();
           const e = f.querySelector<HTMLElement>(".dvt-fantasma__eti")?.getBoundingClientRect();
@@ -468,7 +480,8 @@ test("5 · «Subir LOGOTIPO o TEXTO» → Texto → «¿Dónde va el texto?» co
     expect(c.texto === "" || c.texto === "Aquí va el texto").toBe(true);
     expect(c.ancho, "la caja es del tamaño del texto, no una banda").toBeLessThan(260);
     expect(c.alto).toBeLessThan(90);
-    if (c.etiquetaAlto != null) expect(c.etiquetaAlto, "etiqueta chica, sin crecer con la lente").toBeLessThanOrEqual(24);
+    if (c.etiquetaAlto != null)
+      expect(c.etiquetaAlto, "etiqueta chica, sin crecer con la lente").toBeLessThanOrEqual(24);
   }
   expect(fArriba.cajas.find((c) => c.lado === "arriba")?.enfasis).toBe("si");
   expect(fAbajo.cajas.find((c) => c.lado === "abajo")?.enfasis).toBe("si");
@@ -604,7 +617,9 @@ test("7 · personalizar por grupos: separar 3 de 10; resumen en el carrito y en 
   expect(abierto.panel!.bottom).toBeLessThanOrEqual(abierto.ventana);
   /* Las dos maneras de empezar, a la vista; ninguna elegida. */
   const igual = panel.locator('[data-testid^="grupos-separar-igual-"]').first();
-  const sinBordado = panel.locator('[data-testid^="grupos-separar-"]:not([data-testid*="igual"])').first();
+  const sinBordado = panel
+    .locator('[data-testid^="grupos-separar-"]:not([data-testid*="igual"])')
+    .first();
   await expect(igual).toContainText("Separar 3 · empezar igual que este grupo");
   await expect(sinBordado).toContainText("Separar 3 · empezar sin bordado");
   await sinBordado.click();
@@ -696,7 +711,10 @@ test("7 · personalizar por grupos: separar 3 de 10; resumen en el carrito y en 
   await expect(page.getByTestId("render-de-prenda").first()).toBeVisible({ timeout: 60_000 });
   await page.waitForTimeout(700);
   await cap(page, "07-revision-con-grupos");
-  const revision = (await page.getByTestId("render-de-prenda").first().innerText()).replace(/\s+/g, " ");
+  const revision = (await page.getByTestId("render-de-prenda").first().innerText()).replace(
+    /\s+/g,
+    " ",
+  );
   console.log("V110-7 REVISION", revision);
   expect.soft(revision).toMatch(/7 sin bordado · 3 con logotipo A/);
   await page.getByRole("button", { name: /Revisar y firmar/ }).click();
@@ -715,7 +733,9 @@ test("7 · personalizar por grupos: separar 3 de 10; resumen en el carrito y en 
    * bordado va limpia —ni el logotipo estacionado «sin posición»— y la del
    * grupo de 3 lleva su logotipo. */
   const previaSin = previas.filter({ has: page.locator("figcaption", { hasText: "sin bordado" }) });
-  const previaCon = previas.filter({ has: page.locator("figcaption", { hasText: "con logotipo A" }) });
+  const previaCon = previas.filter({
+    has: page.locator("figcaption", { hasText: "con logotipo A" }),
+  });
   await expect(previaSin).toHaveCount(1);
   await expect(previaCon).toHaveCount(1);
   await expect(previaSin.locator("[data-bordados]").first()).toHaveAttribute("data-bordados", "0");

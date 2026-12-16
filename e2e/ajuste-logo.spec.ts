@@ -122,7 +122,12 @@ test("cambiar de POSICIÓN cambia lo que se le hace al mismo arte", async ({ pag
   await page.getByTestId("elegir-posicion").selectOption("080198"); // espalda, 27 cm
   const enLaEspalda = await medidaFinal(page).innerText();
   await expect(page.getByTestId("maximo-aplicado")).toContainText("27.0");
-  await expect(page.getByTestId("cambio-cabia-tal-cual")).toBeVisible();
+  /* Desde el aro de la posición (2026-12-15) el arte se lleva a la medida más
+   * grande que cabe: en la espalda ya no «cabía tal cual», se ajusta al máximo
+   * de 27 cm. Lo que se afirma sigue igual: el máximo aplicado es el de ESTA
+   * posición y el resultado no es el del cuello. */
+  await expect(page.getByTestId("cambio-reducido-para-caber")).toContainText("27.0");
+  await expect(page.getByTestId("cambio-reducido-para-caber")).not.toContainText("Alto 2.0 cm");
 
   expect(enElCuello).not.toBe(enLaEspalda);
 });
@@ -160,7 +165,7 @@ test("lo que se ajustó llega a la ficha y se imprime con su máximo y su aro", 
   await expect(ficha).toContainText("LG001A");
 });
 
-test("la cobertura de la matriz se declara: 5830 posiciones de 114 tipos de prenda", async ({
+test("la cobertura de la matriz se declara: 5897 posiciones de 114 tipos de prenda", async ({
   page,
 }) => {
   /* Antes «131 posiciones / 868 combinaciones / un solo tipo de prenda» (el
@@ -168,10 +173,11 @@ test("la cobertura de la matriz se declara: 5830 posiciones de 114 tipos de pren
    * cifra sale de datos-reales/derivados/matriz-posiciones.json → cobertura:
    * 5782 posiciones, 53466 combinaciones posición × talla, 113 tipos de prenda.
    * Desde la calibración por clave (4e1a30e1, 18-nov) el volcado trae 5830
-   * posiciones y 53862 combinaciones.
+   * posiciones y 53862 combinaciones; con las medidas al día del aro del NT
+   * (5579d9b5, 15-dic), 5897 posiciones y 56175 combinaciones.
    * La intención no cambia: la pantalla declara cuánto cubre y que hay pendientes. */
   await page.goto("/logotipo");
-  await expect(page.getByTestId("cobertura-matriz")).toContainText(/5830 posiciones/);
-  await expect(page.getByTestId("cobertura-matriz")).toContainText(/53862 combinaciones/);
+  await expect(page.getByTestId("cobertura-matriz")).toContainText(/5897 posiciones/);
+  await expect(page.getByTestId("cobertura-matriz")).toContainText(/56175 combinaciones/);
   await expect(page.getByTestId("cobertura-matriz")).toContainText(/siguen pendientes/);
 });

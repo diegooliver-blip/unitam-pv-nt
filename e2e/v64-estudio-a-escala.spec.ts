@@ -4,6 +4,7 @@ import {
   aceptarRecodificacionSiAparece,
   alTamanoEnLaPrenda,
   clienteNuevo,
+  elegirAlSoltar,
 } from "./entrar";
 
 /* v64 · EL ESTUDIO A 1920×1080 (Diego, 2026-10-23). Sin etiquetas sobre la
@@ -54,6 +55,8 @@ test("sin etiquetas, fantasma a escala y panel de tamaño completo a 1920×1080"
   await page.screenshot({ path: ruta("v64-arrastre.png") });
   const anchoFantasma = (await fantasma.locator("> :first-child").boundingBox())!.width;
   await page.mouse.up();
+  /* Soltar pregunta la posición exacta (2026-11-30): la primera, la más usada. */
+  await elegirAlSoltar(page, "Pecho derecho");
   const caido = page
     .locator('[data-testid="bordado-en-la-prenda"], [data-testid="posicion-enfocada-en-la-prenda"]')
     .and(page.locator('[data-posicion="Pecho derecho"]'));

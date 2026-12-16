@@ -5,6 +5,8 @@ import {
   abrirTalla,
   altaRapida,
   cruzarElMarcado,
+  cruzarLosHilos,
+  elegirAlSoltar,
   entrar,
   botonUsarLogotipo,
   logotipoListo,
@@ -64,6 +66,8 @@ async function alDondeVa(page: Page) {
    * sólo salen si la pantalla aún los ofrece. */
   if (await seguir.isVisible()) {
     await seguir.click();
+    /* 2026-12-14: [Usar] encadena los hilos; «Elegir después» los cruza. */
+    await cruzarLosHilos(page);
     const hayHilos = await hilos
       .waitFor({ state: "visible", timeout: 3000 })
       .then(() => true)
@@ -105,12 +109,15 @@ for (const polo of POLOS)
     };
     await tomar(1);
     await page.locator('[data-punto-parte="Pecho derecho"]').first().click();
+    /* Tocar el punto pregunta la posición exacta (2026-12-04): la más usada. */
+    await elegirAlSoltar(page, "Pecho derecho");
     await expect(page.locator('[data-punto-parte="Pecho derecho"]').first()).toHaveAttribute(
       "data-puesta",
       /.+/,
     );
     await tomar(0);
     await page.locator('[data-punto-parte="Pecho izquierdo"]').first().click();
+    await elegirAlSoltar(page, "Pecho izquierdo");
     await expect(page.locator('[data-punto-parte="Pecho izquierdo"]').first()).toHaveAttribute(
       "data-puesta",
       /.+/,
@@ -175,7 +182,9 @@ for (const polo of POLOS)
 
     /* El visor de 4 vistas: la misma vista, a más resolución, y cada
      * logotipo de cerca (doble toque = 2.5×, a densidad 3). */
-    await prenda.locator("button").first().click();
+    /* El primer botón de la tarjeta hoy es «Eliminar … del pedido»: el visor lo
+     * abre el botón de la prenda («Ver … en 4 vistas»). */
+    await prenda.getByRole("button", { name: /en 4 vistas/i }).click();
     const visor = page.getByTestId("visor-de-vistas");
     /* Sin contar la lupa, que lleva su propia copia de la prenda. */
     const enVisor = visor.locator(`.visor-vistas__capa ${HD}`);

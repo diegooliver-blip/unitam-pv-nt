@@ -64,7 +64,12 @@ test("camisa: logo pecho izq + texto 2 renglones ABAJO tocando la zona de abajo"
   /* v46 (DEFINIDO 2026-12-01): «+ Texto en el pecho» del estudio escribe el texto
    * dentro del estudio, sin la prenda de zonas. Esta prueba es de las zonas
    * arriba/abajo del logotipo, que siguen en el paso «Logotipo»: se va ahí. */
-  await page.getByTestId("subpaso-ir-logotipo").click();
+  /* La tira «Logotipo · Estudio · Revisar» ya no se pinta dentro del estudio
+   * (Diego, 2026-12-02): al logotipo se vuelve con el «Atrás» de la pantalla,
+   * que abre la tarjeta «Así quedó tu logotipo» con su «Agregar texto»
+   * (2026-12-15). */
+  await page.getByRole("button", { name: "Atrás", exact: true }).first().click();
+  await expect(page.getByTestId("tarjeta-de-regreso")).toBeVisible();
   await page.getByTestId("agregar-texto").click();
   await page.getByTestId("clave-texto-LG007A").click();
 

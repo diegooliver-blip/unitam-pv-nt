@@ -138,6 +138,27 @@ comprobar(
     return m.length === 2 && !m.some((x) => x.includes("MED MAYORE"));
   })(),
 );
+/* La sucursal que juzga es la del PEDIDO, no la fija del bridge (2026-12-15):
+ * FL DISTRIBUIDOR sólo existe en FORTLAUDER, NLGUADALUPE y PRUEBAS. */
+const fl = (sucursal: string) =>
+  ({
+    general: { cve_sucursal: sucursal },
+    pedidoEnc: { cve_lp: "MENUDEO" },
+    PedidoPartidas: [{ clave: "CACSML0A2238C", talla: "34", cve_lp: "FLDISTRIBU" }],
+    Pedlogos: [],
+  }) as unknown as JsonPedidoPv;
+comprobar(
+  "bridge: FL DISTRIBUIDOR en un pedido de FORTLAUDER pasa",
+  listasNoPermitidas(fl("FORTLAUDER"), { prioridad: 20, distribuidorAutorizado: false }).length ===
+    0,
+  listasNoPermitidas(fl("FORTLAUDER"), { prioridad: 20, distribuidorAutorizado: false }).join(
+    " | ",
+  ),
+);
+comprobar(
+  "bridge: FL DISTRIBUIDOR en un pedido de NORTE se rechaza",
+  listasNoPermitidas(fl("NORTE"), { prioridad: 20, distribuidorAutorizado: false }).length === 1,
+);
 const faltan = preciosQueHacenFalta(j).map((p) => `${p.articulo}|${p.lista}`);
 comprobar(
   "bridge: cada renglón se cobra contra SU lista (mismo SKU a MENUDEO y a MAYOREO)",

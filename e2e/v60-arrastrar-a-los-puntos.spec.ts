@@ -4,7 +4,21 @@ import {
   aceptarRecodificacionSiAparece,
   alTamanoEnLaPrenda,
   clienteNuevo,
+  elegirAlSoltar,
 } from "./entrar";
+
+/** «Posición poco usada: revísala» (9-dic-2026) puede tardar más que la espera
+ *  corta del ayudante común: aquí se le da tiempo y se confirma si sale. */
+async function confirmarSiEsPocoUsada(page: import("@playwright/test").Page) {
+  const si = page.getByTestId("alarma-posicion-confirmar");
+  if (
+    await si
+      .waitFor({ state: "visible", timeout: 2500 })
+      .then(() => true)
+      .catch(() => false)
+  )
+    await si.click();
+}
 
 /* v60 · PUNTOS VERDES Y ARRASTRAR (Diego, 2026-10-23).
  *
@@ -68,6 +82,9 @@ test("de espalda, 3 puntos verdes (regiones del ERP) y arrastrar a uno lo pone e
   await page.mouse.move(a.x + a.width / 2 + 20, a.y + a.height / 2 - 20, { steps: 4 });
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 12 });
   await page.mouse.up();
+  /* Soltar o tocar un punto pregunta la posición exacta (30-nov / 4-dic). */
+  await elegirAlSoltar(page, null, clave);
+  await confirmarSiEsPocoUsada(page);
   /* Queda puesto en ESA posición exacta del ERP, no en la de la fila. */
   await expect
     .poll(() =>
@@ -141,6 +158,8 @@ test("arrastrar el logotipo de la tira a un punto verde lo pone ahí", async ({ 
   await expect(destino).toHaveAttribute("data-soltar-sobre", "si");
   await page.mouse.up();
   await expect(fantasma).toHaveCount(0);
+  /* Soltar o tocar un punto pregunta la posición exacta (30-nov / 4-dic). */
+  await elegirAlSoltar(page, nombre);
   await expect(puestos).toHaveCount(2);
 });
 
@@ -178,7 +197,18 @@ for (const [prenda, parte, archivo] of [
     });
     const p0 = (await punto.boundingBox())!;
     await punto.click();
+    /* Soltar o tocar un punto pregunta la posición exacta (30-nov / 4-dic). */
+    await elegirAlSoltar(page, parte);
     const completa = page.getByTestId("ver-prenda-completa");
+    /* Lo que salga primero: la alarma de poco usada (se confirma) o ya el
+     * acercamiento, que regresa solo a los 1.6 s y no espera a nadie. */
+    const alarma = page.getByTestId("alarma-posicion-confirmar");
+    await alarma
+      .or(completa)
+      .first()
+      .waitFor({ state: "visible", timeout: 5000 })
+      .catch(() => {});
+    if (await alarma.isVisible()) await alarma.click();
     await expect(completa).toBeVisible();
     await expect(page.locator('.prenda-lente[data-acercada="si"]')).toHaveCount(1);
     await page.waitForTimeout(800);

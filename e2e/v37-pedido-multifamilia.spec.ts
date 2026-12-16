@@ -3,9 +3,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   claveDelTextoSiFalta,
+  elegirTexto,
+  sinCompuertaPorOmision,
   clienteNuevo,
   alCarrito,
-  marcarDesdeElCarrito,
   pasarPrendas,
   letraYColorDelTexto,
   asignarPosicion,
@@ -67,18 +68,33 @@ function escucharLaConsola(page: Page) {
 
 /** Lleva el estudio a una prenda del pedido y le pone un texto bordado en el
  *  pecho izquierdo. Es el recorrido que se reportó roto. */
-async function bordarLaPrenda(page: Page, nombre: RegExp, texto: string) {
+/** LA PRENDA SE ELIGE EN EL ESTUDIO (lista «Prenda», 2026-12-14): el carrito
+ *  ya no trae un botón por renglón (retirado el 2026-11-30). Si el estudio ya
+ *  está en ella no se toca nada; lo que se exige es que quede ACTIVA esa. */
+async function aLaPrenda(page: Page, sku: string, nombre: RegExp) {
+  /* La lista vive en el estudio de la prenda: en el paso «Logotipo» de la
+   * PRIMERA (recién abierta desde el carrito) todavía no se pinta, y que es
+   * ella se comprueba al llegar a «Dónde va» (`bordarLaPrenda`). */
+  const abrir = page.getByTestId("prenda-del-estudio-abrir");
+  if (!(await abrir.isVisible())) return;
+  await abrir.click();
+  await page.locator(`[data-testid="prenda-del-estudio-opcion"][data-modelo="${sku}"]`).click();
+  await expect(page.getByTestId("prenda-activa")).toHaveAttribute("data-descripcion", nombre);
+}
+
+async function bordarLaPrenda(page: Page, sku: string, nombre: RegExp, texto: string) {
   /* SIN PASO 1 (v39). Antes se elegía la prenda en «¿Qué prendas van a llevar
    * bordado?»; ahora se marca «Lleva bordado» en su renglón del carrito y el
    * estudio abre en ella. Lo que se reportó —un callejón antes de «¿en qué
    * parte va?»— se sigue afirmando: el estudio tiene que llegar a
    * «¿Dónde va el bordado?» abierto, en ESA prenda. */
-  await marcarDesdeElCarrito(page, nombre);
+  await aLaPrenda(page, sku, nombre);
   await pasarPrendas(page);
 
   /* LOGOTIPO PRIMERO (Diego, 2026-10-15): el estudio abre en 4.1; primero
    * el texto y luego «Dónde va» (4.2). */
-  await page.getByRole("button", { name: "Un texto" }).click();
+  await sinCompuertaPorOmision(page);
+  await elegirTexto(page, null);
   await claveDelTextoSiFalta(page);
   await page.getByLabel("Texto que va bordado").fill(texto);
   await letraYColorDelTexto(page);
@@ -92,6 +108,8 @@ async function bordarLaPrenda(page: Page, nombre: RegExp, texto: string) {
   await expect(page.getByTestId("prenda-sin-posiciones")).toHaveCount(0);
 
   await asignarPosicion(page, "Pecho izquierdo");
+  /* El estudio está en ESA prenda, no en otra del pedido. */
+  await expect(page.getByTestId("prenda-activa")).toHaveAttribute("data-descripcion", nombre);
   /* Sin botonera (2026-11-24): el punto LIBRE es un botón; ya puesto, deja de
    * serlo (la fila del menú de abajo confirma que quedó en el pecho). */
   await expect(page.locator('button[data-punto-parte="Pecho izquierdo"]')).toHaveCount(0);
@@ -145,11 +163,11 @@ test("un pedido de tres familias llega al bordado y lo termina", async ({ page }
   await pasarPrendas(page);
 
   /* ── SE BORDA CADA UNA, que es lo que se reportó ───────────────────────── */
-  await bordarLaPrenda(page, /CAMISA DE VESTIR/i, "UNITAM");
+  await bordarLaPrenda(page, PEDIDO[0].sku, /CAMISA DE VESTIR/i, "UNITAM");
   await capturar(page, info, "3-primera-prenda-bordada");
 
-  await bordarLaPrenda(page, /BATA CORTA/i, "UNITAM");
-  await bordarLaPrenda(page, /GORRA TIPO POLO/i, "UNITAM");
+  await bordarLaPrenda(page, PEDIDO[1].sku, /BATA CORTA/i, "UNITAM");
+  await bordarLaPrenda(page, PEDIDO[2].sku, /GORRA TIPO POLO/i, "UNITAM");
   await capturar(page, info, "4-las-tres-bordadas");
 
   /* ── Y EL PEDIDO TERMINA ───────────────────────────────────────────────── */

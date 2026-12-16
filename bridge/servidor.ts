@@ -444,6 +444,13 @@ export function crearServidor(
       const claveContorno = claveDeRutaContorno(rutaLimpia);
       if (claveContorno !== null) {
         if (!limitar()) return;
+        /* El contorno NO se carga por <img>: lo pide la app con su sesión. Sin
+         * sesión sólo contesta el puerto local de un bridge en legado
+         * (auditoría del 2026-12-15: era la única lectura del ERP abierta). */
+        if (!sesion && (porElPuente || !op.legadoSinLlave)) {
+          sinSesion();
+          return;
+        }
         if (!FORMA_CLAVE_LOGO.test(claveContorno.trim())) {
           enviar({ status: 400, cuerpo: { error: "Clave de logotipo no válida." }, aviso: null });
           return;

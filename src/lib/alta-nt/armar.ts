@@ -237,6 +237,12 @@ export const conUsuarioEnContorno = (xml: string, usuario: string): string =>
     `Usuario="${usuario.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")}"`,
   );
 
+/** Un borrador guardado por una versión anterior puede traer el arte sin
+ *  `segmentos` (igual que se defiende `aro-de-trabajo.ts`): sin contorno, el
+ *  alta sale con el contorno vacío y el cierre lo dice, en vez de tronar. */
+const segmentosDe = (e: { segmentos?: readonly Segmento[] | undefined }): readonly Segmento[] =>
+  Array.isArray(e.segmentos) ? e.segmentos : [];
+
 export function armarAltaDelLogotipo(e: EntradaDelAlta): AltaDeLogotipoNT {
   const medida = e.anchoCm != null && e.altoCm != null;
   const idTamano = medida ? derivarTamano(e.anchoCm!, e.altoCm!, e.tipo) : null;
@@ -339,7 +345,7 @@ export function armarAltaDelLogotipo(e: EntradaDelAlta): AltaDeLogotipoNT {
     ),
     /* `Usuario` del contorno es el que GENERA (`cve_usuario`, el mismo que
      * `qgenera`): `06-alta-y-uso-en-pedido.md:67`. JBARRIOS fijo. */
-    xmlContorno: conValor(xmlDeContorno(e.segmentos, "", e.aro ?? 0, usuarioDeLaSesion())),
+    xmlContorno: conValor(xmlDeContorno(segmentosDe(e), "", e.aro ?? 0, usuarioDeLaSesion())),
   };
 
   const reglasDelErp =

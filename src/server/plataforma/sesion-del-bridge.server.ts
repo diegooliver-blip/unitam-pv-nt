@@ -117,10 +117,13 @@ export async function veredictoDelBridge(
     if (!r.ok) return guardar(null);
     const d = (await r.json().catch(() => null)) as Record<string, unknown> | null;
     if (!d || d["ok"] !== true || typeof d["usuario"] !== "string") return guardar(null);
-    const sucursales = [
-      ...(typeof d["sucursal"] === "string" ? [d["sucursal"]] : []),
-      ...textos(d["sucursales"]),
-    ];
+    /* La sucursal con que ENTRÓ no es la lista de las suyas: quien tiene varias
+     * cambia sin volver a firmar (`AtencionDeLaTablet`), y con sólo esa el
+     * pedido de la otra salía «no es de la cuenta» (2026-12-15). Sin la lista
+     * completa aquí no se juzga: lo hace el bridge contra el ERP al escribir. */
+    const sucursales = Array.isArray(d["sucursales"])
+      ? [...(typeof d["sucursal"] === "string" ? [d["sucursal"]] : []), ...textos(d["sucursales"])]
+      : null;
     return guardar({ vigente: true, usuario: d["usuario"], sucursales });
   } catch {
     return guardar(null);

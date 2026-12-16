@@ -839,6 +839,7 @@ export function MenuDeTamano({
                       tallas: fila.tallas,
                       medidaEnTalla: medidaDe,
                       donde: nombreDe(fila),
+                      forma: formaDeLaEleccion(el),
                     });
                     if (prop) {
                       const t = setTimeout(ajustarYa, PAUSA_AJUSTE_MS);

@@ -230,7 +230,8 @@ test.describe("El aviso del express", () => {
     await expect(raiz).toHaveAttribute("data-aplica", "si");
     const aviso = page.getByTestId("aviso-hora-de-corte");
     await expect(aviso).toBeVisible();
-    await expect(aviso).toContainText(/no tumba el pedido Fast/i);
+    /* El texto de hoy: «Esto no tumba el Super Fast: el NT tampoco lo tumba.» */
+    await expect(aviso).toContainText(/no tumba el Super Fast/i);
     /* No está entre las causas que lo tumban. */
     await expect(page.getByTestId("causa-paso-la-hora-de-corte")).toHaveCount(0);
     await capturar(page, info, "5-express-fuera-de-hora");

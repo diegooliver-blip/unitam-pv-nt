@@ -7,6 +7,7 @@ import {
   botonUsarLogotipo,
   logotipoListo,
   personalizarDelCarrito,
+  elegirAlSoltar,
 } from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
 
@@ -108,6 +109,8 @@ test("la prenda 3 prende la Personalización 2, cambia a la 1 y la apaga", async
   if ((await nuevoB.getAttribute("data-seleccionado")) !== "si") await nuevoB.click();
   const pecho = ventana.locator('[data-punto-parte="Pecho derecho"]').first();
   await pecho.click();
+  /* Tocar el punto pregunta la posición exacta (2026-12-04): la más usada. */
+  await elegirAlSoltar(page, null);
   await expect(pecho).toHaveAttribute("data-puesta", /.+/);
   await page.getByTestId("estudio-de-la-prenda-listo").click();
   await expect(ventana).toHaveCount(0);

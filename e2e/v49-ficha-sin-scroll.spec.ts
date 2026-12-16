@@ -24,23 +24,42 @@ for (const p of PANTALLAS) {
     await page.waitForTimeout(900);
     const tarjetas = page.getByTestId("tarjeta-prenda");
     await expect(tarjetas.first()).toBeVisible({ timeout: 20_000 });
-    /* La de más tallas entre las primeras tarjetas. */
+    /* DEFINIDO 2026-12-02 (v49): «TODO sin desplazar aunque se pidan 9 tallas».
+     * Se mide en la prenda de 9 tallas —o la que más se le acerque por arriba—
+     * entre las primeras tarjetas; si ninguna llega a 9, la de más tallas. Antes
+     * se tomaba la primera con 9 o más, y el catálogo de hoy pone primero una
+     * camisa de 13 (5 renglones de tallas a 1536×730), que no es lo definido. */
     let mejor = { i: 0, n: 0 };
-    const total = Math.min(8, await tarjetas.count());
-    for (let i = 0; i < total; i++) {
-      await tarjetas.nth(i).click();
-      const chips = page.getByTestId("chip-talla");
-      await expect(chips.first().or(page.getByTestId("prenda-sin-tallas"))).toBeVisible();
-      const n = await chips.count();
-      if (n > mejor.n) mejor = { i, n };
-      await page.getByRole("button", { name: "Cerrar", exact: true }).click();
-      await expect(page.getByTestId("ficha-de-la-prenda")).toHaveCount(0);
-      if (n >= 9) break;
+    /* El catálogo va por páginas y a 1536×730 caben menos tarjetas: si en la
+     * página no hay una de 9 tallas, se pasa a la siguiente (hasta 3). */
+    const siguiente = page.getByRole("button", { name: "Página siguiente" });
+    for (let pagina = 0; pagina < 3 && mejor.n !== 9; pagina++) {
+      if (pagina > 0) {
+        if (!(await siguiente.isVisible()) || !(await siguiente.isEnabled())) break;
+        await siguiente.click();
+        await page.waitForTimeout(400);
+        mejor = { i: 0, n: 0 };
+      }
+      await medirPagina();
+    }
+    async function medirPagina() {
+      const total = Math.min(20, await tarjetas.count());
+      for (let i = 0; i < total; i++) {
+        await tarjetas.nth(i).click();
+        const chips = page.getByTestId("chip-talla");
+        await expect(chips.first().or(page.getByTestId("prenda-sin-tallas"))).toBeVisible();
+        const n = await chips.count();
+        if (mejor.n >= 9 ? n >= 9 && n < mejor.n : n > mejor.n) mejor = { i, n };
+        await page.getByRole("button", { name: "Cerrar", exact: true }).click();
+        await expect(page.getByTestId("ficha-de-la-prenda")).toHaveCount(0);
+        if (n === 9) break;
+      }
     }
     await tarjetas.nth(mejor.i).click();
     const campos = page.getByLabel(/Cantidad exacta talla/i);
     const n = await campos.count();
     expect(n).toBeGreaterThanOrEqual(6);
+    console.log(`[v49] ${p.nombre} prenda elegida: tarjeta ${mejor.i} con ${mejor.n} tallas`);
     for (let i = 0; i < n; i++) if (await campos.nth(i).isEnabled()) await campos.nth(i).fill("8");
 
     const ficha = page.getByTestId("ficha-de-la-prenda");

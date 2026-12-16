@@ -12,9 +12,12 @@ async function hastaElCierre(page: Page) {
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill("2");
-  await page.locator("button[data-bordar]").click();
-  await page.getByText(/este pedido lleva bordado/i).click();
-  await page.getByRole("button", { name: "Revisar y cerrar" }).click();
+  /* Sin bordado se cierra desde el carrito: la casilla «Este pedido lleva
+   * bordado» del estudio ya no existe (la prenda lleva bordado cuando el
+   * estudio le define uno). */
+  await page.getByTestId("agregar-al-pedido").click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
+  await page.getByTestId("panel-del-pedido").getByRole("button", { name: "Pagar ahora" }).click();
 }
 
 /* Diego, 2026-10-23: la pastilla «Pedido PB · folio al levantar EV…

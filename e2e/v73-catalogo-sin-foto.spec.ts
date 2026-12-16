@@ -29,8 +29,14 @@ test("DRY y Fort Lauder se encuentran en el buscador", async ({ page }) => {
     await buscador(page).fill(q);
     await page.waitForTimeout(700);
     await expect(page.locator("ul.grid > li button").first()).toBeVisible();
-    await expect(page.getByText("Foto pendiente").first()).toBeVisible();
   }
+  /* Desde la tanda de fotos del 2026-12-11 las DRY y Fort Lauder de la primera
+   * página ya traen foto (con foto van primero): «Foto pendiente» se comprueba
+   * con un modelo que sigue sin ella, que se ofrece igual. */
+  await buscador(page).fill("MANDIL DE COCINERO");
+  await page.waitForTimeout(700);
+  await expect(page.locator("ul.grid > li button").first()).toBeVisible();
+  await expect(page.getByText("Foto pendiente").first()).toBeVisible();
 });
 
 test("una DRY sin foto se borda y llega a la hoja", async ({ page }) => {

@@ -296,6 +296,7 @@ export function BordadoCompuesto({
       {enEstaVista.length === 0 && !mini && (
         <span
           data-rotulo="sin-bordado"
+          aria-hidden
           className="absolute right-2 bottom-2 rounded-full bg-navy/70 px-2 py-0.5 text-[11px] font-bold text-white"
         >
           sin bordado en esta vista

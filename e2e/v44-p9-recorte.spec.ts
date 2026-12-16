@@ -36,7 +36,39 @@ const delBorrador = (page: Page) =>
   page.evaluate(async () => {
     window.dispatchEvent(new Event("pagehide"));
     const b = JSON.parse(localStorage.getItem("unitam:borrador")!);
-    const artes = (b.artes ?? {}) as Record<string, string>;
+    const artes = { ...((b.artes ?? {}) as Record<string, string>) };
+    /* Desde v50 (2026-12-02) las imágenes del borrador viven en IndexedDB
+     * (`src/lib/borrador-imagenes.ts`: base «unitam-borrador», almacén «artes»,
+     * llave = id de contenido) y localStorage sólo lleva `{ "@arte": id }` y la
+     * lista `fuera`. Se leen de ahí; el guardado es asíncrono, se espera. */
+    const deIdb = (id: string) =>
+      new Promise<string>((ok) => {
+        const pet = indexedDB.open("unitam-borrador");
+        pet.onerror = () => ok("");
+        pet.onsuccess = () => {
+          const db = pet.result;
+          if (!db.objectStoreNames.contains("artes")) {
+            db.close();
+            return ok("");
+          }
+          const g = db.transaction("artes", "readonly").objectStore("artes").get(id);
+          g.onsuccess = () => {
+            db.close();
+            ok(typeof g.result === "string" ? g.result : "");
+          };
+          g.onerror = () => {
+            db.close();
+            ok("");
+          };
+        };
+      });
+    for (const id of (b.fuera ?? []) as string[]) {
+      for (let i = 0; i < 30 && !artes[id]; i++) {
+        const v = await deIdb(id);
+        if (v) artes[id] = v;
+        else await new Promise((r) => setTimeout(r, 100));
+      }
+    }
     const real = (v: unknown): string =>
       typeof v === "string" ? v : v ? (artes[(v as { "@arte": string })["@arte"]] ?? "") : "";
     const e0 = Object.values(b.partidas[0].renglones[0].elecciones)[0] as {
@@ -93,7 +125,11 @@ async function alArreglo(page: Page) {
   await esperarPaso(page, "4.2");
   await atras(page);
   await esperarPaso(page, "4.1");
-  const corregir = page.getByRole("button", { name: "Corregir algo" });
+  /* v46 (2026-12-01 noche): o [Corregir] de la tarjeta «Así quedó». */
+  const corregir = page
+    .getByRole("button", { name: "Corregir algo" })
+    .or(page.getByTestId("tarjeta-corregir"))
+    .first();
   await expect(arreglo.or(corregir).first()).toBeVisible({ timeout: 60_000 });
   if (await corregir.isVisible()) await corregir.click();
   await expect(arreglo).toBeVisible();

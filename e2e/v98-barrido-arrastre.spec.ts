@@ -122,7 +122,15 @@ async function elegirSiPregunta(page: Page, i: number, foto?: string) {
   await o.nth(k).click();
   /* El borrador se guarda un momento después: se espera a que cambie. */
   await expect
-    .poll(async () => JSON.stringify(await puestas(page)), { timeout: 4000 })
+    .poll(
+      async () => {
+        /* Posición poco usada (2026-12-09): pide confirmar, y a veces tarda. */
+        const si = page.getByTestId("alarma-posicion-confirmar");
+        if (await si.isVisible()) await si.click();
+        return JSON.stringify(await puestas(page));
+      },
+      { timeout: 4000 },
+    )
     .not.toBe(antes)
     .catch(() => {});
   return c;

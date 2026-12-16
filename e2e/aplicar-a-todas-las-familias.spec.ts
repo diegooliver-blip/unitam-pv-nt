@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   claveDelTextoSiFalta,
+  elegirTexto,
+  sinCompuertaPorOmision,
   clienteNuevo,
   alCarrito,
   pasarPrendas,
@@ -31,13 +33,14 @@ test("encender copia el logotipo a todas las prendas; apagar las deja como estab
   page,
 }) => {
   await clienteNuevo(page, "CLIENTE INTERRUPTOR");
+  await sinCompuertaPorOmision(page);
   for (const sku of [...CAMISAS, POLO]) await alCarrito(page, sku);
 
   /* Toques 2 a 4 en UNA prenda: activar, elegir, generar. */
   await page.getByTestId("ver-pedido-y-continuar").click();
   await personalizarDelCarrito(carrito(page)).click();
   await pasarPrendas(page);
-  await page.getByRole("button", { name: "Un texto" }).click();
+  await elegirTexto(page, null);
   await claveDelTextoSiFalta(page);
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
   await letraYColorDelTexto(page);

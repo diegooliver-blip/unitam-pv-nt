@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   alCarrito,
   clienteNuevo,
+  confirmarPosicionPocoUsada,
   marcarDesdeElCarrito,
   aceptarRecodificacionSiAparece,
   botonUsarLogotipo,
@@ -103,6 +104,8 @@ test("cada punto verde trae su menú: 6 más usadas de su región y «Ver todas 
   const elegida = renglones.last();
   const clave = (await elegida.getAttribute("data-clave"))!;
   await elegida.click();
+  /* Posición poco usada (2026-12-09): pide confirmar antes de cerrar. */
+  await confirmarPosicionPocoUsada(page);
   await expect(menu).toBeHidden();
   await expect.poll(() => clavesEnElPedido(page)).toContain(clave);
   await expect(

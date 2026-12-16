@@ -38,7 +38,15 @@ async function tarjetaCompleta(tarjeta: Locator, quePasa: RegExp, tip: RegExp) {
 
 /** Llegó al control: marcado, visible y con el foco adentro. */
 async function llegoA(page: Page, testid: string) {
-  const control = page.locator(`[data-testid="${testid}"][data-alarma-llego="si"]`);
+  /* Varios testid separados por «|»: llega al primero que esté a la vista. */
+  const control = page
+    .locator(
+      testid
+        .split("|")
+        .map((t) => `[data-testid="${t}"][data-alarma-llego="si"]`)
+        .join(", "),
+    )
+    .first();
   await expect(control).toBeVisible({ timeout: 15_000 });
   await expect
     .poll(() =>
@@ -146,7 +154,8 @@ test("LOGOTIPO SIN POSICIÓN: la campana lleva al estudio de ESA prenda y se va 
   const a = await alertaDeLaCampana(page, /Dónde va el logotipo/);
   await tarjetaCompleta(a, /Falta elegir dónde va el logotipo/, /Elige dónde va el logotipo/);
   await a.getByTestId("ir-a-arreglarlo").click();
-  await llegoA(page, "subpasos-del-estudio");
+  /* Dentro de «Tamaño y ajustes» la tira no se pinta: llega a la fila visible. */
+  await llegoA(page, "subpasos-del-estudio|pestanas-del-estudio");
   const siguiente = page.getByRole("button", { name: /Siguiente: dónde va/i });
   if (await siguiente.isVisible()) await siguiente.click();
   await tocarPunto(page, "Pecho izquierdo");

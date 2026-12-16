@@ -22,7 +22,7 @@
  *    renglones por el espacio más cercano al centro. Partir cambia la clave
  *    que se cobra (LG006A → LG007A), por eso se SUGIERE y no se aplica solo.
  * DEPURAR: `evals/datos/reglas-propuesta-de-medida.ts`. */
-import { ajustarAlAro, maximoEnTexto } from "@/lib/medida-libre";
+import { ajustarAlAro, maximoEnTexto, type Forma } from "@/lib/medida-libre";
 import type { MedidaDeTalla } from "@/lib/erp/medida-de-la-posicion";
 import { FUENTES_PARA_PRENDA, fuenteDeTexto, type FuenteDeTexto } from "@/lib/texto-bordado";
 import { anchoDelErpCm } from "@/lib/erp/textos-bordados";
@@ -55,10 +55,14 @@ export function proponerMedidaDeLogo(a: {
   medidaEnTalla: (talla: string) => MedidaDeTalla | null;
   /** «pecho izquierdo». */
   donde: string;
+  /** El contorno real del arte: la MISMA cuenta que la rueda y el cierre. Sin
+   *  ella se suponía el cuadro lleno y el campo quedaba 0.1 cm abajo de lo que
+   *  la rueda sí dejaba (12.6 contra 12.7; 2026-12-15). */
+  forma?: Forma | undefined;
 }): PropuestaDeLogo | null {
   const { pedido } = a;
   if (!(pedido.anchoCm > 0) || !(pedido.altoCm > 0)) return null;
-  const aj = ajustarAlAro(pedido, a.proporcion, a.tallas, a.medidaEnTalla);
+  const aj = ajustarAlAro(pedido, a.proporcion, a.tallas, a.medidaEnTalla, a.forma);
   if (!aj.ajustado || !aj.tope) return null;
   const propuesta = { anchoCm: aj.anchoCm, altoCm: aj.altoCm };
   const maximo = maximoEnTexto(aj.tope.medida);

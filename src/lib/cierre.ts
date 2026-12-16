@@ -42,6 +42,11 @@ import { problemasDeLaPartida } from "@/lib/edicion-pedido";
 import { estadoDeConfirmacion } from "@/lib/erp/confirmacion-de-telas";
 import { listasDeBordadoDelEncabezado, listasDelEncabezado } from "@/lib/erp/listas-del-cliente";
 
+/** Los topes de la solicitud que el servidor exige (`server/pedidos/contrato.ts`:
+ *  `partidas … max(40)`, `observaciones` 2000). `reglas-cierre.ts` los ata. */
+export const TOPE_DE_PRENDAS_POR_PEDIDO = 40;
+export const TOPE_DE_OBSERVACIONES = 2000;
+
 /* Qué le falta a este pedido para poder cerrarse.
  *
  * POR QUÉ EXISTE. Todas las reglas que se tradujeron del ERP viven al final del
@@ -359,6 +364,11 @@ export function revisarCierre(
       .filter((r) => r.cantidad > 0 && r.precio <= 0)
       .map((r) => `${p.descripcion} ${r.talla}`),
   );
+  /* La lista que se nombra es la del RENGLÓN regalado (listas mezcladas,
+   * 2026-12-14): antes decía la del encabezado aunque la prenda fuera en otra. */
+  const listaRegalada =
+    partidas.find((p) => p.renglones.some((r) => r.cantidad > 0 && r.precio <= 0))?.lista ||
+    encabezado.lista;
   if (sinPrecioLogo.length > 0 || renglonesRegalados.length > 0) {
     puntos.push({
       id: "precio",
@@ -366,7 +376,7 @@ export function revisarCierre(
       estado: "bloquea",
       detalle:
         renglonesRegalados.length > 0
-          ? `Sin precio en la lista ${encabezado.lista}: ${renglonesRegalados.slice(0, 3).join(", ")}. Así saldría regalado.`
+          ? `Sin precio en la lista ${listaRegalada}: ${renglonesRegalados.slice(0, 3).join(", ")}. Así saldría regalado.`
           : sinPrecioLogo[0]!.que,
       paso: renglonesRegalados.length > 0 ? 1 : 2,
     });
@@ -585,6 +595,14 @@ export function bloqueosConPaso(c: ContextoDeLevantar): BloqueoConPaso[] {
     const m = motivoPorTopeDeRenglones(p);
     if (m) falta("pedido", m);
   }
+  /* El tope de PRENDAS de la solicitud (`contrato.ts`: partidas max 40). Sin
+   * este motivo el pedido 41 se capturaba, se cobraba y se firmaba, y el
+   * servidor contestaba «datos que no se pueden leer» (auditoría 2026-12-15). */
+  if (c.partidas.length > TOPE_DE_PRENDAS_POR_PEDIDO)
+    falta(
+      "pedido",
+      `Este pedido lleva ${c.partidas.length} prendas distintas y el tope por pedido es ${TOPE_DE_PRENDAS_POR_PEDIDO}. Levanta las que sobran en un segundo pedido.`,
+    );
 
   /* D5 (Diego, 2026-10-14) · «CONFIRMAR TELA DE MUESTRA» frena «Levantar el
    * pedido», no sólo la campana: se resuelve en 5 · Pedido, «Telas de muestra». */

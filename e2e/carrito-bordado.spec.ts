@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
-  claveDelTextoSiFalta,
+  elegirTexto,
+  sinCompuertaPorOmision,
   clienteNuevo,
   alCarrito,
   abrirTalla,
@@ -130,10 +131,10 @@ test("se marca qué lleva bordado, se copia a todas y se paga", async ({ page })
   await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
   /* Con varias prendas, la primera pregunta es cuáles llevan bordado. */
   await pasarPrendas(page);
-  await page.getByRole("button", { name: "Un texto" }).click();
-  await claveDelTextoSiFalta(page);
-  /* v73: la clave del texto va primero (nada preseleccionado). */
-  await page.getByTestId("clave-texto-LG006A").click();
+  /* «Un texto» es hoy la respuesta «Texto» de la compuerta, y su clave va
+   * primero (nada preseleccionado): `elegirTexto` hace las dos cosas. */
+  await sinCompuertaPorOmision(page);
+  await elegirTexto(page, "LG006A");
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
   await letraYColorDelTexto(page);
   /* Desde el 2026-10-15 el bordado no está definido hasta que tiene posición
@@ -177,10 +178,10 @@ test("un bordado se aplica a todas las familias desde Revisa y cierra", async ({
   await personalizarDelCarrito(carrito(page)).click();
   await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
   await pasarPrendas(page);
-  await page.getByRole("button", { name: "Un texto" }).click();
-  await claveDelTextoSiFalta(page);
-  /* v73: la clave del texto va primero (nada preseleccionado). */
-  await page.getByTestId("clave-texto-LG006A").click();
+  /* «Un texto» es hoy la respuesta «Texto» de la compuerta, y su clave va
+   * primero (nada preseleccionado): `elegirTexto` hace las dos cosas. */
+  await sinCompuertaPorOmision(page);
+  await elegirTexto(page, "LG006A");
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
   await letraYColorDelTexto(page);
 

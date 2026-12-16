@@ -121,6 +121,8 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
 
   /* 2 · LG007A → exactamente 2 renglones, Texto 1 y Texto 2. */
   await page.getByTestId("clave-texto-LG007A").click();
+  /* 2026-12-09: tras la clave se pregunta el lugar; aquí, el pecho del logotipo. */
+  await ubicarElTexto(page, { pecho: "izquierdo", delLogo: "arriba" });
   await expect(page.getByTestId("renglon-1")).toContainText("Texto 1");
   await expect(page.getByTestId("renglon-2")).toContainText("Texto 2");
   await expect(page.getByTestId("renglon-3")).toHaveCount(0);
@@ -243,8 +245,15 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
   /* El clic derecho enfocó el logotipo: se vuelve a enfocar el texto. */
   await page.mouse.click(cajaTexto.x + cajaTexto.width / 2, cajaTexto.y + cajaTexto.height / 2);
   await expect(elTexto).toHaveAttribute("data-enfocada", "si");
-  await page.getByTestId("subpaso-ir-logotipo").click();
-  await page.getByTestId("donde-va-el-texto").scrollIntoViewIfNeeded();
+  /* La tira «Logotipo · Estudio · Revisar» ya no se pinta dentro del estudio
+   * (Diego, 2026-12-02): al logotipo se vuelve con el «Atrás» de la pantalla,
+   * que abre la tarjeta «Así quedó tu logotipo» con su «Agregar texto»
+   * (Diego, 2026-12-04). Ahí ya no está «¿Dónde va el texto?»: sólo se trae a
+   * la vista para la captura si sigue en pantalla (2026-12-15). */
+  await page.getByRole("button", { name: "Atrás", exact: true }).first().click();
+  await expect(page.getByTestId("agregar-texto")).toBeVisible();
+  if (await page.getByTestId("donde-va-el-texto").count())
+    await page.getByTestId("donde-va-el-texto").scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${CAPTURAS}/pantalla-logo-y-texto.png` });
 
   /* 4 · Otro texto: LG007A ya no cabe (2 de 3) → LG006A en el pecho derecho. */

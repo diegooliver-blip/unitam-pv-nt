@@ -21,13 +21,16 @@ async function pedidoHastaElCierre(page: Page) {
   /* Veinticinco piezas en un solo gesto: la cantidad por talla ya no son
    * burbujas que suman, es un campo donde se escribe el número. */
   await (await abrirTalla(page)).fill("25");
-  await page.locator("button[data-bordar]").click();
-  /* «Bordar» agrega la prenda y abre el estudio con ella. «Al carrito»
+  await page.getByTestId("agregar-al-pedido").click();
+  /* «Al carrito» agrega la prenda sin abrir el estudio (2026-12-15):
    * ya no lo abre: se queda en el catálogo para seguir agregando prendas. */
 
   // Paso 3: se apaga el bordado y se pasa directo al cierre.
-  await page.getByText(/este pedido lleva bordado/i).click();
-  await page.getByRole("button", { name: "Revisar y cerrar" }).click();
+  /* Sin interruptor «este pedido lleva bordado» desde el 2026-11-23: la prenda
+   * va lisa mientras el estudio no le defina un bordado; se pasa a pagar desde
+   * el carrito. */
+  await page.getByTestId("ver-pedido-y-continuar").click();
+  await page.getByTestId("panel-del-pedido").getByRole("button", { name: "Pagar ahora" }).click();
   await expect(
     page.getByRole("heading", { name: /revisa y cierra|revisa tu bordado y cierra/i }),
   ).toBeVisible();

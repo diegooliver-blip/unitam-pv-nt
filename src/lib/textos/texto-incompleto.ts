@@ -73,7 +73,15 @@ export function textosIncompletos(partidas: readonly Partida[]): TextoIncompleto
     /* Las piezas sin texto se juntan por posición: un solo motivo con todas. */
     const porPieza = new Map<
       string,
-      { posicion: string; piezas: string[]; faltan: number; total: number; descuadre: string[] }
+      {
+        posicion: string;
+        piezas: string[];
+        faltan: number;
+        total: number;
+        descuadre: string[];
+        sobran: number;
+        deMas: string[];
+      }
     >();
     const di = (clave: string, posicion: string, falta: QueLeFaltaAlTexto, que: string) => {
       if (dichos.has(que)) return;
@@ -120,6 +128,8 @@ export function textosIncompletos(partidas: readonly Partida[]): TextoIncompleto
               faltan: 0,
               total: 0,
               descuadre: [],
+              sobran: 0,
+              deMas: [],
             };
             porPieza.set(llave, a);
             a.total += u.cantidad;
@@ -134,6 +144,12 @@ export function textosIncompletos(partidas: readonly Partida[]): TextoIncompleto
             if (filas < u.cantidad) {
               a.faltan += u.cantidad - filas;
               a.descuadre.push(u.talla);
+            } else if (filas > u.cantidad) {
+              /* MÁS NOMBRES QUE PIEZAS (2026-12-15): al bajar la cantidad en el
+               * carrito la lista se quedaba larga y al ERP viajaban todos los
+               * nombres, más piezas con nombre que piezas en la partida. */
+              a.sobran += filas - u.cantidad;
+              a.deMas.push(u.talla);
             }
           }
           /* El hilo de cada renglón escrito (el mismo índice que la pantalla). */
@@ -154,6 +170,13 @@ export function textosIncompletos(partidas: readonly Partida[]): TextoIncompleto
           }
         }
     for (const [clave, a] of porPieza) {
+      if (a.sobran > 0)
+        di(
+          clave,
+          a.posicion,
+          "piezas",
+          `Sobran ${a.sobran} textos por pieza en ${a.posicion} (${p.descripcion}): la lista trae más renglones que piezas en talla ${lista([...new Set(a.deMas)])}. Toca «Ajustar» en ese texto o quita los que sobran.`,
+        );
       if (a.faltan === 0) continue;
       const nombradas = a.piezas.slice(0, PIEZAS_QUE_SE_NOMBRAN);
       const resto = a.piezas.length - nombradas.length;

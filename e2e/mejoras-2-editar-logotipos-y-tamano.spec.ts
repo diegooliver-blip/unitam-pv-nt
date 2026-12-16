@@ -9,6 +9,7 @@ import {
   aceptarRecodificacionSiAparece,
   elegirAlSoltar,
   botonUsarLogotipo,
+  cruzarLosHilos,
   logotipoListo,
 } from "./entrar";
 
@@ -54,10 +55,10 @@ async function alTamanoConLogoSubido(page: Page) {
     buffer: readFileSync("public/logo-unitam.png"),
   });
   await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
-  /* [Usar] lleva DIRECTO al estudio (DEFINIDO 2026-12-01 noche, «Una sola
-   * tarjeta por logotipo»): ya no hay paso de hilos en medio. */
+  /* LOS HILOS, EN EL MISMO PROCESO (Diego, 2026-12-14): tras [Usar] sale
+   * «Ahora, los hilos de tu logotipo»; se cruza con «Elegir después». */
   await botonUsarLogotipo(page).click();
-  await expect(page.getByTestId("hilos-continuar")).toHaveCount(0);
+  await cruzarLosHilos(page);
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await expect(page.getByTestId("panel-del-tamano")).toBeVisible();
 }

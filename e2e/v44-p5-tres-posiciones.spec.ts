@@ -4,6 +4,8 @@ import {
   alCarrito,
   clienteNuevo,
   cruzarElMarcado,
+  elegirAlSoltar,
+  confirmarPosicionPocoUsada,
   sinCompuertaPorOmision,
 } from "./entrar";
 
@@ -139,6 +141,8 @@ test("al arrastrar: sin las 3 zonas grandes; soltar en un punto verde pone la pr
       await expect(puntoVerde(page).first()).toBeVisible();
     },
   );
+  /* Soltar pregunta la posición exacta (30-nov): se elige la más usada. */
+  if (!(await elegirAlSoltar(page, null))) await confirmarPosicionPocoUsada(page);
   await expect.poll(async () => Object.values(await puestas(page))).toContain("LN00001");
   await expect(page.getByTestId("cambiar-exacta")).toContainText("cambiar posición exacta");
 });
@@ -150,5 +154,7 @@ test("sin arrastre: tocar el logotipo no saca zonas grandes; luego el punto verd
   await page.getByTestId("logotipo-para-asignar").first().click();
   await expect(page.getByTestId("zonas-rapidas")).toHaveCount(0);
   await puntoVerde(page).first().click();
+  /* Tocar pregunta igual que soltar (4-dic): se elige la más usada. */
+  if (!(await elegirAlSoltar(page, null))) await confirmarPosicionPocoUsada(page);
   await expect.poll(async () => Object.values(await puestas(page))).toContain("LN00001");
 });

@@ -512,6 +512,9 @@ export function listasNoPermitidas(j: JsonPedidoPv, cliente: ClasificacionDelCli
     { prenda, bordado },
     cliente.prioridad,
     cliente.distribuidorAutorizado,
+    /* La sucursal del PEDIDO: el bridge no tiene sesión propia y sin esto
+     * juzgaba todo en NORTE (FL DISTRIBUIDOR de FORTLAUDER salía rechazada). */
+    j.general?.cve_sucursal,
   ).map(
     (f) =>
       `Lista ${ID_DE_LISTA_EN_ERP[listaValida(f.lista)]} en ${f.elemento === "bordado" ? "el bordado" : "la prenda"}: ${f.motivo}`,
@@ -545,8 +548,9 @@ export function posicionesDelPedido(j: JsonPedidoPv): PosicionDeBordado[] {
  * (:603-624, clave duplicada). Con la sucursal ya REAL se comprueba antes de
  * escribir, contra `pvcatlogotipos (cve_logo, cve_sucursal)`:
  *   · sin recodificar → el logotipo existe en la sucursal del pedido;
- *   · con recodificar → `sucursal_logo` es OTRA sucursal y el original existe
- *     en ella (la condición de :621-624 y :633-637).
+ *   · con recodificar → el original existe en `sucursal_logo` (la condición de
+ *     :621-624 y :633-637); puede ser la misma del pedido: recodificación por
+ *     cambio de tamaño o de hilos.
  * No se juzga el renglón de un logotipo NUEVO (`ref_logo` de `logotipos[]`) ni
  * el de un texto bordado, que viaja con `logo` = su `cve_logotipo` (LG006A…). */
 export type LogotipoDelCatalogo = { logo: string; sucursal: string };
@@ -601,10 +605,13 @@ export function logotiposFueraDeSucursal(
       out.push(
         `El logotipo ${x.logo} viene de otra sucursal pero no dice de cuál. Quítalo del bordado y vuelve a elegirlo en los logotipos del cliente.`,
       );
-    else if (x.sucursal === suc)
-      out.push(
-        `El logotipo ${x.logo} ya es de la sucursal ${suc}: no se copia a sí misma. Quítalo del bordado y vuelve a elegirlo en los logotipos del cliente.`,
-      );
+    /* RECODIFICAR DESDE LA MISMA SUCURSAL SÍ VALE (2026-12-15): es la
+     * «recodificación por cambio» (Diego, 2026-10-23: otro tamaño u otros
+     * hilos sobre un logotipo que ya existe es una NUEVA recodificación,
+     * `recodificacion-por-cambio.ts`). Del 9 al 15-dic se rechazaba como «no
+     * se copia a sí misma» y el pedido moría después de la firma. La marca
+     * equivocada de un logotipo propio ya no nace: la tablet la deriva al
+     * armar (`recodificacionAlArmar`). Sólo se exige que el original exista. */
     else if (!esta)
       out.push(
         `El logotipo ${x.logo} no existe en la sucursal ${x.sucursal}, de donde se iba a copiar. Quítalo del bordado y vuelve a elegirlo en los logotipos del cliente.`,

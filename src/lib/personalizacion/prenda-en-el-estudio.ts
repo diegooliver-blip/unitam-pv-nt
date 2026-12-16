@@ -202,6 +202,12 @@ export function empezarPersonalizacionPropia(
 export function sustituyeLoPropio(partidas: readonly Partida[], partidaId: string): boolean {
   const p = partidas.find((x) => x.id === partidaId);
   if (!p || !personalizadaAMano(p)) return false;
+  /* Si otra prenda lo hereda, `relevarOrigen` se lo deja como propio: no se
+   * pierde nada y la pregunta («ninguna otra prenda la tiene») sería falsa. */
+  if (
+    partidas.some((x) => x.id !== partidaId && esHeredada(x) && x.aplicada!.origenId === partidaId)
+  )
+    return false;
   /* Si otra prenda lleva el mismo juego a mano, no se pierde nada. */
   const per = personalizacionDe(p, personalizacionesDelPedido(partidas));
   return !per || per.partidas.length < 2;

@@ -413,7 +413,14 @@ export function seccionPartidas(
       logo: clave,
       ref_logo: ref,
       recodificar,
-      sucursal_logo: recodificar ? (hoy?.deSucursal ?? rec!.deSucursal.trim().toUpperCase()) : "",
+      /* La «por cambio» nace en la sucursal del pedido DE HOY (2026-12-15): la
+       * marca guardó la del momento en que se cambió el hilo o el tamaño y la
+       * sucursal pudo cambiar después; con la vieja el bridge buscaba el
+       * original donde no está. */
+      sucursal_logo: recodificar
+        ? (hoy?.deSucursal ??
+          (rec!.porCambio ? SUC().trim().toUpperCase() : rec!.deSucursal.trim().toUpperCase()))
+        : "",
       contorno: recodificar && (rec?.contorno?.length ?? 0) >= 3 ? rec!.contorno : undefined,
     };
   };

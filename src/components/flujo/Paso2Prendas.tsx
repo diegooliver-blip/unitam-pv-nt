@@ -1229,26 +1229,40 @@ function FichaPrenda({
                         " · tallas extendidas con costo extra"}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={actualizarPrecios}
-                    className="ml-auto self-start text-[11px] font-semibold text-[var(--tela-texto-2)] underline underline-offset-2"
-                  >
-                    Actualizar precios
-                  </button>
+                  {/* «Existencias» va en la caja del precio (2026-12-15): en renglón
+                   * propio sumaba 52 px y la ficha de 9 tallas volvía a desplazarse
+                   * a 1536×730 (DEFINIDO: «TODO sin desplazar aunque se pidan 9»). */}
+                  <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+                    <button
+                      type="button"
+                      onClick={actualizarPrecios}
+                      className="text-[11px] font-semibold text-[var(--tela-texto-2)] underline underline-offset-2"
+                    >
+                      Actualizar precios
+                    </button>
+                    <BotonExistencias
+                      sku={prenda.sku}
+                      descripcion={modelo.descripcion}
+                      etiquetaDeTalla={(t) => ETIQUETA.get(t)}
+                      ordenDeTalla={(t) => ORDEN.get(t)}
+                      className="inline-flex min-h-11 items-center self-start rounded-[var(--tela-radio-s)] border border-[var(--tela-navy)] px-4 text-sm font-semibold text-[var(--tela-navy)]"
+                    />
+                  </div>
                 </div>
               )}
 
               {/* EXISTENCIAS A PETICIÓN (Diego 2026-12-14): tienda, almacén y
                * cuándo llega, como en «Agregar productos» del NT. Hoja aparte:
                * la rejilla de tallas sigue sin conteos (DEFINIDO 2026-10-06). */}
-              <BotonExistencias
-                sku={prenda.sku}
-                descripcion={modelo.descripcion}
-                etiquetaDeTalla={(t) => ETIQUETA.get(t)}
-                ordenDeTalla={(t) => ORDEN.get(t)}
-                className="mt-2 inline-flex min-h-11 items-center self-start rounded-[var(--tela-radio-s)] border border-[var(--tela-navy)] px-4 text-sm font-semibold text-[var(--tela-navy)]"
-              />
+              {!(prenda.cotizable && skus.length > 0) && (
+                <BotonExistencias
+                  sku={prenda.sku}
+                  descripcion={modelo.descripcion}
+                  etiquetaDeTalla={(t) => ETIQUETA.get(t)}
+                  ordenDeTalla={(t) => ORDEN.get(t)}
+                  className="mt-2 inline-flex min-h-11 items-center self-start rounded-[var(--tela-radio-s)] border border-[var(--tela-navy)] px-4 text-sm font-semibold text-[var(--tela-navy)]"
+                />
+              )}
 
               {skus.length > 0 && (
                 /* SUC-1 (bitácora de ingenieros, 2026-12-04): el encabezado de

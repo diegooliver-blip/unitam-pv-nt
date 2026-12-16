@@ -31,6 +31,7 @@ import {
   vaciarPila,
   type PasoNavegable,
 } from "@/lib/atras";
+import { leerPorEnviar } from "@/lib/pedido-levantado";
 import { leerBorrador, olvidarBorrador } from "@/lib/borrador";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { Escena, HiloDelPedido, TelaViva, type PasoDelHilo } from "@/components/tela";
@@ -314,8 +315,14 @@ function Flujo() {
    * pedido enviado no queda en el historial. La flecha del encabezado sigue
    * apagada con folio (cero cambios visuales al encabezado). */
   useAtrasDelNavegador(() => {
-    if (folio) siguienteCliente();
-    else atras.volver();
+    if (!folio) return atras.volver();
+    /* UN PEDIDO COBRADO QUE TODAVÍA NO LLEGA AL ERP NO SE BORRA CON EL ATRÁS
+     * (auditoría del 2026-12-15): `siguienteCliente` olvida el pendiente, y el
+     * gesto de atrás de la tablet lo hacía sin la pregunta que sí hace el botón
+     * «Siguiente cliente» del comprobante. Mientras esté pendiente, el atrás
+     * se queda en el comprobante: de ahí se sale con sus botones. */
+    if (leerPorEnviar()?.envio.estado === "pendiente") return;
+    siguienteCliente();
   });
 
   /* EL NODO VIVO ENTRA A LA PILA (v44 · P4, `src/lib/atras.tsx`). Es lo que se

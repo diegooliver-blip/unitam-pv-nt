@@ -105,8 +105,18 @@ test("regresar a 4.1 abre el arreglo; el fondo se elige en los hilos y se queda"
     .or(page.getByTestId("tarjeta-corregir"))
     .first();
   await expect(arreglo.or(corregir).first()).toBeVisible({ timeout: 30_000 });
-  if (await corregir.isVisible()) await corregir.click();
-  await expect(arreglo).toBeVisible();
+  /* «Atrás» desde el estudio vuelve a la tarjeta «Así quedó tu logotipo»
+   * (Diego, 2026-12-04) y el arreglo se abre con su [Corregir]. Al volver, el
+   * arreglo se pinta un instante antes de que la tarjeta lo tape
+   * (`Logo.tsx`, `deRegreso` se enciende en un efecto): se afirma el
+   * destino, no el primer cuadro (2026-12-15). */
+  const abrirElArreglo = () =>
+    expect(async () => {
+      if (await corregir.isVisible()) await corregir.click({ timeout: 2000 });
+      await expect(page.getByTestId("tarjeta-de-regreso")).toHaveCount(0, { timeout: 1500 });
+      await expect(arreglo).toBeVisible({ timeout: 1500 });
+    }).toPass({ timeout: 20_000 });
+  await abrirElArreglo();
   await expect(page.getByText("¿Qué logotipo lleva?")).toHaveCount(0);
   /* SIN FONDOS NI EDITOR EN VIVO (Diego, 2026-11-13): el fondo se elige en el
    * estudio de los hilos; «Hilos y fondo» lo abre desde aquí. */
@@ -132,6 +142,7 @@ test("regresar a 4.1 abre el arreglo; el fondo se elige en los hilos y se queda"
    * salir pregunta; guardar vuelve a trazar el contorno y no toca el fondo. */
   await atras(page);
   await esperarPaso(page, "4.1");
+  await abrirElArreglo();
   await expect(page.getByTestId("arreglo-vista")).toHaveAttribute("data-fondo", "claro");
   await page.getByTestId("arreglo-ancho").fill("9");
   await expect(page.getByTestId("arreglo-hilos-y-fondo")).toBeDisabled();
@@ -149,6 +160,7 @@ test("regresar a 4.1 abre el arreglo; el fondo se elige en los hilos y se queda"
   /* Se arrepiente: otra vez a los hilos, sin fondo. */
   await atras(page);
   await esperarPaso(page, "4.1");
+  await abrirElArreglo();
   await page.getByTestId("arreglo-hilos-y-fondo").click();
   await abrirZoomYFondo(page);
   await hilos.getByTestId("hilos-fondo-cuadros").click();

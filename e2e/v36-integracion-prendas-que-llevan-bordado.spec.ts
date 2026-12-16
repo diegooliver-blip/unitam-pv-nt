@@ -56,6 +56,18 @@ test("el estudio no pregunta qué prendas: abre en la prenda con la que se lleg�
   await expect(page.getByTestId("prenda-a-bordar")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Seguir", exact: true })).toHaveCount(0);
   await capturar(page, "1-estudio-directo");
+});
+
+test("el renglón de una prenda del carrito abre el estudio en ella", async ({ page }) => {
+  test.fixme(
+    true,
+    "2026-12-15: el carrito ya no trae botón por renglón (un solo «Personalizar logotipo» desde el " +
+      "2026-11-30) ni recuerda la última prenda abierta (`ultimaMarcada` es null fijo en " +
+      "SeleccionBordado.tsx): la prenda se cambia en la lista «Prenda» del estudio (e2e v113).",
+  );
+  await clienteNuevo(page, "CLIENTE VARIAS PRENDAS");
+  for (const p of PEDIDO) await alCarrito(page, p.sku, p.piezas);
+  await page.getByTestId("ver-pedido-y-continuar").click();
 
   /* Se marca la BATA en el carrito: el estudio abre EN la bata, la prenda con
    * la que se llegó, sin preguntar nada antes. */

@@ -94,13 +94,17 @@ test("v78: ajustes abiertos, pista chica y el zoom siempre regresa", async ({ pa
   await expect(ajustes).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("paso-4")).toBeVisible();
   await foto(page, "01-ajustes-abiertos", info);
-  /* Cerrarlo se respeta. */
-  await page.getByTestId("pestana-posicion").click();
-  await page.waitForTimeout(400);
-  await expect(page.getByTestId("pestana-posicion")).toHaveAttribute("aria-selected", "true");
-  await ajustes.click();
+  /* «Cerrarlo se respeta» ya no aplica: el botón «Posición» junto a «Tamaño y
+   * ajustes» se quitó del estudio (Diego, 2026-12-02; `estudio-v47.css`). La
+   * posición se cambia tocando o arrastrando a un punto verde. */
+  await expect(page.getByTestId("pestana-posicion")).toBeHidden();
   await expect(ajustes).toHaveAttribute("aria-selected", "true");
 
+  /* Colocar acerca la prenda 1.6 s (DEFINIDO 2026-10-30): el reposo se mide
+   * con la cámara ya de regreso en la prenda completa. */
+  await expect(page.locator('.prenda-lente[data-acercada="si"]')).toHaveCount(0, {
+    timeout: 5_000,
+  });
   await page.waitForTimeout(700);
   const quieta = await estado(page);
   expect(quieta.escala).toBe(1);

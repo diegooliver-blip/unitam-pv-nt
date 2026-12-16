@@ -158,10 +158,16 @@ test("un pedido cerrado con logotipo llega a «Pedido levantado» sin la entrega
  * ═══════════════════════════════════════════════════════════════════════════ */
 
 test("un pedido sin bordado no inventa una entrega a Diseño", async ({ page }, info) => {
-  await clienteYPrenda(page, "25");
+  await clienteNuevo(page, "CLIENTE DE PRUEBA");
+  await page.locator("img[src*='/prendas/']").first().click();
+  await (await abrirTalla(page)).fill("25");
+  await page.getByTestId("agregar-al-pedido").click();
 
-  await page.getByText(/este pedido lleva bordado/i).click();
-  await page.getByRole("button", { name: "Revisar y cerrar" }).click();
+  /* Sin interruptor «este pedido lleva bordado» desde el 2026-11-23: la prenda
+   * va lisa mientras el estudio no le defina un bordado; se pasa a pagar desde
+   * el carrito. */
+  await page.getByTestId("ver-pedido-y-continuar").click();
+  await page.getByTestId("panel-del-pedido").getByRole("button", { name: "Pagar ahora" }).click();
   await expect(page.getByRole("heading", { name: /revisa y cierra/i })).toBeVisible();
 
   await cobrarLoDeHoy(page);

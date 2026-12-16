@@ -34,7 +34,11 @@ QR sólo funcionaba dentro del wifi de UNITAM (4-dic-2026). `VERSION.txt` lleva 
 La carpeta lleva: `sitio\` (`.output\server`, `.output\public`, `.output\nitro.json` y
 `sitio\sostener-conexiones.mjs`), `bridge\dist\bridge.mjs`, `node\` (Node portable, el mismo de la versión
 anterior), `instaladores\` (los `.msi` de URL Rewrite y ARR), `instalar\`, `config\*.ejemplo`, los tres `.cmd`,
-`LEEME-INSTALACION.md` y `VERSION.txt`. **Nunca** un `.env` lleno.
+`LEEME-INSTALACION.md` y `VERSION.txt`. De `.env` llenos sólo dos, y **nunca** en git
+(`config/*.env` está ignorado): `config\bridge.env` con el usuario del SQL (V9.2) y
+`config\servidor.env` con **`RELEVO_LLAVE_SERVIDOR`** (V11), la misma llave del sitio
+público (Vercel); `INSTALAR` las aplica y `COMPROBAR` prueba el QR con ella. Sin esa
+llave el QR del celular no funciona desde el servidor de IIS.
 
 ## Probar sin IIS
 

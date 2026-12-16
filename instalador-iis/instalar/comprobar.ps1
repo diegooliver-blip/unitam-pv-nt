@@ -174,12 +174,28 @@ else {
   try {
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
     $sw = [Diagnostics.Stopwatch]::StartNew()
-    $rq = Invoke-WebRequest -UseBasicParsing -TimeoutSec 15 -Uri "$qrPublico/api/relevo-logo?sesion=comprobacion0000000000"
+    # V11: este servidor se presenta con su llave (RELEVO_LLAVE_SERVIDOR de servidor.env),
+    # la misma del sitio publico. Con ella contesta 200; sin ella o con otra, 401.
+    $llaveQr = ""
+    $envWeb = Join-Path $Raiz "config\servidor.env"
+    if (Test-Path $envWeb) {
+      $ml = Select-String -Path $envWeb -Pattern '^\s*RELEVO_LLAVE_SERVIDOR\s*=(.*)$' | Select-Object -Last 1
+      if ($ml) { $llaveQr = $ml.Matches[0].Groups[1].Value.Trim().Trim('"').Trim("'").Trim() }
+    }
+    $cabQr = @{}
+    if ($llaveQr) { $cabQr["x-unitam-relevo"] = $llaveQr }
+    $rq = Invoke-WebRequest -UseBasicParsing -TimeoutSec 15 -Headers $cabQr -Uri "$qrPublico/api/relevo-logo?sesion=comprobacion0000000000"
     $sw.Stop()
-    if ($rq.StatusCode -eq 200) { Ok "QR desde cualquier red: este servidor alcanza $qrPublico ($($sw.ElapsedMilliseconds) ms)" }
+    if ($rq.StatusCode -eq 200) { Ok "QR desde cualquier red: este servidor alcanza $qrPublico y lo reconoce ($($sw.ElapsedMilliseconds) ms)" }
     else { Falla "El sitio publico del QR contesto $($rq.StatusCode)" "revisar $qrPublico/api/relevo-logo" }
   } catch {
-    Falla "Este servidor NO alcanza $qrPublico : lo que suba el celular no llegaria a la tablet" "abrir la SALIDA HTTPS (puerto 443) de este servidor hacia $qrPublico (firewall o proxy). Detalle: $($_.Exception.Message)"
+    # V11: el sitio publico ya pide sesion en esa ruta (401/400/429). CUALQUIER respuesta
+    # HTTP prueba lo que aqui se revisa: que este servidor tiene salida hacia alla.
+    $codigoQr = 0; try { $codigoQr = [int]$_.Exception.Response.StatusCode } catch {}
+    if ($codigoQr -eq 401 -and -not $llaveQr) { Falla "QR: config\servidor.env no trae RELEVO_LLAVE_SERVIDOR (el sitio publico contesto 401)" "el QR del celular no va a funcionar: instalar el paquete con su config\servidor.env y -Reiniciar web" }
+    elseif ($codigoQr -eq 401) { Falla "QR: el sitio publico NO reconoce la llave de este servidor (401)" "RELEVO_LLAVE_SERVIDOR de config\servidor.env no es la del sitio publico: pedir el paquete actual y -Reiniciar web" }
+    elseif ($codigoQr -ge 400 -and $codigoQr -lt 500) { Write-Host "  !!     QR: este servidor alcanza $qrPublico pero contesto ${codigoQr} (reintenta en un minuto)" -ForegroundColor Yellow }
+    else { Falla "Este servidor NO alcanza $qrPublico : lo que suba el celular no llegaria a la tablet" "abrir la SALIDA HTTPS (puerto 443) de este servidor hacia $qrPublico (firewall o proxy). Detalle: $($_.Exception.Message)" }
   }
 }
 
@@ -190,6 +206,9 @@ else { foreach ($ruta in "/erp/tipo-prenda/PLCSTPCJ6301C", "/erp/vistas?clase=PT
   $c = Pedir-PorIIS $inst.Puerto $inst.NombreHost $ruta
   $corta = ($ruta -split "\?")[0]
   if ($c -eq 200) { Ok "IIS -> posiciones del estudio de bordado ($corta)" }
+  # V11: con el bridge nuevo /erp/* pide la sesion de quien entro; esta comprobacion
+  # no tiene una, asi que 401 es la respuesta CORRECTA (llego al bridge y esta cerrado).
+  elseif ($c -eq 401) { Ok "IIS -> bridge exige sesion en $corta (401 sin sesion: correcto en V11)" }
   else { Falla "El estudio de bordado no recibe $corta por IIS (codigo $c)" "429 = bridge anterior a V8; 502 = bridge apagado; 503 = sin SQL" }
 } }
 

@@ -324,24 +324,51 @@ for (const [nombre, sku, aro] of [
 test("caso 3 camisa 0803R4 con logotipo chico → aro 13", async ({ page }) => {
   test.setTimeout(300_000);
   expect(await alEstudio(page, CAMISA, ["40"], "cuadrado")).toBe(true);
-  /* 0803R4 («lado izquierdo de la bata») se busca en cada punto del frente. */
-  const n = await page.locator("button[data-punto-parte]").count();
+  /* 0803R4 («lado izquierdo de la bata») NO está en el frente: el ERP la da
+   * en la «Vista Espalda» de la camisa, región «Bata»
+   * (`erp-posiciones-por-prenda.json`, tipo 13, vista 25, región 76). Se
+   * busca en cada punto de cada vista, girando la prenda como quien atiende
+   * (2026-12-15). */
   let puesto = false;
-  for (let i = 0; i < n && !puesto; i++) {
-    await page.locator("button[data-punto-parte]").nth(i).click({ button: "right" });
-    const menu = page.getByTestId("menu-del-punto");
-    if (!(await menu.isVisible().catch(() => false))) continue;
-    const todas = page.getByTestId("menu-del-punto-ver-todas");
-    if (await todas.isVisible()) await todas.click();
-    const r = menu.locator('[data-clave="0803R4"]').first();
-    if (await r.count()) {
-      await r.click();
-      await confirmarPosicionPocoUsada(page);
-      puesto = true;
-    } else await page.keyboard.press("Escape");
-    await expect(menu).toBeHidden();
+  for (const vista of [null, "Espalda", "Lateral derecho", "Lateral izquierdo"]) {
+    if (puesto) break;
+    if (vista) {
+      const boton = page.getByRole("button", { name: vista, exact: true });
+      if ((await boton.count()) === 0) continue;
+      await boton.first().click();
+      await page.waitForTimeout(600);
+    }
+    const n = await page.locator("button[data-punto-parte]").count();
+    for (let i = 0; i < n && !puesto; i++) {
+      /* Un punto tapado por otro (en la espalda, «Cuello espalda» queda bajo
+       * «Espalda alta») no se puede tocar: se pasa al siguiente. */
+      const tocado = await page
+        .locator("button[data-punto-parte]")
+        .nth(i)
+        .click({ button: "right", timeout: 3000 })
+        .then(() => true)
+        .catch(() => false);
+      if (!tocado) continue;
+      const menu = page.getByTestId("menu-del-punto");
+      if (!(await menu.isVisible().catch(() => false))) continue;
+      const todas = page.getByTestId("menu-del-punto-ver-todas");
+      if (await todas.isVisible()) await todas.click();
+      const r = menu.locator('[data-clave="0803R4"]').first();
+      if (await r.count()) {
+        await r.click();
+        await confirmarPosicionPocoUsada(page);
+        puesto = true;
+      } else {
+        /* «Ver todas» desmonta el botón enfocado y el foco cae fuera del menú:
+         * Escape (que el menú oye en su `onKeyDown`) ya no llega. Se regresa el
+         * foco a un renglón antes de cerrarlo con el teclado (2026-12-15). */
+        await menu.getByRole("menuitem").first().focus();
+        await page.keyboard.press("Escape");
+      }
+      await expect(menu).toBeHidden();
+    }
   }
-  expect(puesto, "0803R4 se ofrece en algún punto del frente de la camisa").toBe(true);
+  expect(puesto, "0803R4 se ofrece en algún punto de la camisa").toBe(true);
   await alTamano(page);
   await escribirMedida(page, 5.5);
   console.log("V116 3 aro dibujado:", await aroDibujado(page));
@@ -405,6 +432,14 @@ for (const [prenda, sku, talla] of [
     for (const parte of PARTES)
       test(`caso 7 ${prenda} · ${forma} · ${parte} · por omisión`, async ({ page }) => {
         test.setTimeout(300_000);
+        /* La polo PLCSCPPJ6201C sólo tiene foto de tienda de frente
+         * (`fotos.ts`, origen "tienda-frente"): sin vista de espalda no hay
+         * punto de espalda. Hueco declarado en DEFINIDO-POR-DIEGO («las 25
+         * fotos de tienda no tienen espalda ni laterales»). */
+        test.fixme(
+          prenda === "polo" && parte === "Espalda",
+          "la polo de la prueba sólo tiene foto de frente (tienda-frente): no hay punto de espalda que tocar, 2026-12-15",
+        );
         expect(await alEstudio(page, sku, [talla], forma)).toBe(true);
         await tocarPunto(page, parte);
         await alTamano(page);

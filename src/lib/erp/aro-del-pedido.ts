@@ -17,6 +17,11 @@
  * pvuPosicionPrendaDetalle por modelo). */
 
 import type { ArteAjustado, Eleccion, Partida } from "@/lib/calculo";
+import {
+  buscarPosicion,
+  posicionesDadasDeBajaDelModelo,
+  posicionesDelModelo,
+} from "@/lib/ajuste-logo";
 import { aroPorMedida, esAroDelNt } from "@/lib/erp/aro-del-nt";
 import {
   aroDeTrabajoDe,
@@ -36,7 +41,16 @@ export type MedidaDelPedido = (
   modelo: string,
 ) => MedidaDeTalla | null;
 
-const DE_LA_COPIA: MedidaDelPedido = (c, t, m) => medidaDelCatalogo(c, t, m);
+/* El aro es del tipo de prenda EXACTO (el NT busca así, `UscPedidosEdit.cs:2415`):
+ * si el modelo no tiene esa clave no se toma la medida de otro tipo, se declara
+ * «sin medida». Medido el 2026-12-15: 0 de 47 253 (modelo, clave) calibrados
+ * caían en el tipo ajeno; esto sólo cierra el camino. */
+const DE_LA_COPIA: MedidaDelPedido = (c, t, m) => {
+  const p = buscarPosicion(c, m);
+  const delModelo =
+    !!p && (posicionesDelModelo(m).includes(p) || posicionesDadasDeBajaDelModelo(m).includes(p));
+  return delModelo ? medidaDelCatalogo(c, t, m) : null;
+};
 
 /** Impreso y vinil se miden con ÁREA, no con aro (UMM:66-77): fuera de aquí. */
 const llevaAro = (e: Pick<Eleccion, "tipo">) => !/impres|vinil/i.test(e.tipo);

@@ -53,7 +53,8 @@
     > .estudio-entrevista
     > [data-testid="paso-4"] {
     grid-row: 3 / span 2;
-    min-height: 0;
+    /* Sin `min-height: 0` (2026-12-15): anulaba el piso de estudio-ola24.css §19
+     * («la hoja llega al pie de la prenda») y el menú quedaba 75 px corto. */
   }
 
   /* El nombre de la prenda: una ficha de vidrio en la esquina del escenario,

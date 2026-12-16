@@ -528,5 +528,33 @@ comprobar(
     ).cabe,
 );
 
+/* Una medida con más de un decimal se declara TRUNCADA (`cmDelErp`) y el
+ * contorno tiene que medir eso mismo en el NT, no lo redondeado (2026-12-15). */
+{
+  const { cmDelErp } = await import("@/lib/alta-nt/armar");
+  const cuadro = [
+    { x: 0, y: 0 },
+    { x: 1, y: 0 },
+    { x: 1, y: 1 },
+    { x: 0, y: 1 },
+  ];
+  const malas: string[] = [];
+  for (const aro of [5.5, 8.5, 11, 13, 28])
+    for (const cm of [3.98, 4.35, 5.05, 5.49, 7.77, 8.45]) {
+      const seg = contornoAlAro(cuadro, { anchoCm: cm, altoCm: cm }, aro);
+      const xs = seg.map((s) => s.LinIniX);
+      const leido = medidaQueLeeElNt(
+        { ancho: Math.max(...xs) - Math.min(...xs), alto: Math.max(...xs) - Math.min(...xs) },
+        aro,
+      );
+      if (leido.anchoCm.toFixed(1) !== cmDelErp(cm)) malas.push(`${cm}@${aro}→${leido.anchoCm}`);
+    }
+  comprobar(
+    "medida con dos decimales: el contorno mide lo que el alta declara (truncado)",
+    malas.length === 0,
+    malas.join(", "),
+  );
+}
+
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
 process.exit(fallas === 0 ? 0 : 1);

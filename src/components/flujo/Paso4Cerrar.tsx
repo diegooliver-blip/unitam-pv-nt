@@ -53,6 +53,7 @@ import {
   hayBordado as hayBordadoEnPedido,
   MOTIVO_SOLO_COTIZACION,
   tallasSoloCotizacion,
+  TOPE_DE_OBSERVACIONES,
 } from "@/lib/cierre";
 import { bordadosImposibles, falta3D } from "@/lib/limites-logo";
 import { motivosDeTextoIncompleto } from "@/lib/textos/texto-incompleto";
@@ -554,6 +555,8 @@ export function Paso4Cerrar({
             id="observaciones-del-pedido"
             aria-label="Observaciones del pedido"
             rows={4}
+            /* El tope de la solicitud: pasado de ahí el servidor la rechaza entera. */
+            maxLength={TOPE_DE_OBSERVACIONES}
             value={observaciones}
             onChange={(ev) => setObservaciones(ev.target.value)}
             className="mt-2 w-full resize-y rounded-xl border border-input bg-card px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-primary"

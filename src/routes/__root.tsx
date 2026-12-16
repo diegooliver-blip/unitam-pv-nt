@@ -15,6 +15,7 @@ import { instalarRespaldoDeArte } from "../lib/erp/imagen-del-nt";
 import { instalarRecargaPorChunk, recargarSiEsChunk } from "../lib/recarga-por-chunk";
 import { instalarSinFantasmas } from "../lib/sin-fantasmas";
 import { MarcaUnitam } from "../components/MarcaUnitam";
+import { leerSesion } from "../lib/sesion";
 import { AvisoDePedidoCaducado } from "../components/AvisoDePedidoCaducado";
 
 /* EL HILO SUELTO · el dibujo de la 404 y del error, en el lenguaje de la
@@ -194,6 +195,13 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+
+  /* LA SESIÓN, EN TODAS LAS RUTAS (2026-12-15). La firma que acompaña cada
+   * consulta al servidor sólo existe después de `leerSesion()`, y sólo la
+   * ruta del pedido la llamaba: en `/logotipo` el relevo del QR salía sin
+   * sesión y el servidor lo rechazaba aunque la tablet ya hubiera entrado. Se
+   * lee aquí, antes de los efectos de cualquier ruta. No pinta nada. */
+  if (typeof window !== "undefined") leerSesion();
 
   /* LA MARCA DE HIDRATADO. El HTML del servidor trae los botones, pero hasta
    * que React hidrata no tienen manejador: un toque en ese hueco se pierde en

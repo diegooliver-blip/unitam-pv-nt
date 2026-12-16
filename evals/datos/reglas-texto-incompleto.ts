@@ -231,6 +231,27 @@ console.log("— INCOMPLETO: frena y dice qué, dónde y en qué prenda —");
   );
 }
 {
+  /* Bajaron las piezas en el carrito y la lista se quedó larga (2026-12-15):
+   * al ERP viajaban los 5 nombres para una partida de 3. */
+  const cinco = ["ANA", "LUIS", "EVA", "RAUL", "SOL"];
+  const r = textosIncompletos(
+    pedido(texto({ texto: "ANA", hiloClave: HILO, nombresPorPieza: piezas({ CH: cinco }) }), {
+      CH: 3,
+    }),
+  );
+  comprobar(
+    "16b · más renglones que piezas: sobran, se frena y manda a «Ajustar»",
+    r.length === 1 && r[0]!.que.startsWith("Sobran 2 textos") && r[0]!.que.includes("«Ajustar»"),
+    r.map((x) => x.que).join(" | "),
+  );
+  const justo = textosIncompletos(
+    pedido(texto({ texto: "ANA", hiloClave: HILO, nombresPorPieza: piezas({ CH: cinco }) }), {
+      CH: 5,
+    }),
+  );
+  comprobar("16c · tantos renglones como piezas: nada que frenar", justo.length === 0);
+}
+{
   /* Grupos de piezas (2026-12-09): 5 CH, 2 separadas con SU texto sin hilo. */
   const completo = { [POS]: texto({ texto: "VENTAS", hiloClave: HILO }) };
   const partido = {

@@ -248,9 +248,7 @@ console.log("\n— Cambiar de prenda no pierde nada —");
   );
   comprobar(
     "26 · la lista vive sólo dentro del estudio, no en «1 Logotipo» (DEFINIDO 2026-10-28)",
-    /\{enEstudio && !arteEnCurso && !enHilos && \(\s*<div className="mb-1">\s*<PrendaDelEstudio/.test(
-      fuente,
-    ),
+    /\{enEstudio && !arteEnCurso && !enHilos && \(\s*<div>\s*<PrendaDelEstudio/.test(fuente),
   );
 }
 
