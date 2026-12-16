@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { ventasPorModelo, ventasResumen } from "./consultas-ventas";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
+import { realpathSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { randomUUID } from "node:crypto";
 import { crearApiV1, PREFIJO_V1, type ApiV1 } from "./api-v1";
@@ -1222,6 +1223,24 @@ async function main() {
   );
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+/* ¿Este archivo es el que se lanzó? Se comparan las rutas REALES y sin distinguir
+ * mayúsculas (2026-12-16): con la URL tal cual, lanzar el bridge por un enlace de
+ * carpeta, una ruta corta de Windows (SISTEM~1) o con otra capitalización hacía
+ * que `main()` nunca corriera y el proceso terminaba en silencio, sin una línea
+ * en la bitácora. */
+function esElArchivoLanzado(): boolean {
+  const lanzado = process.argv[1];
+  if (!lanzado) return false;
+  const real = (r: string) => {
+    try {
+      return realpathSync.native(r).toLowerCase();
+    } catch {
+      return r.toLowerCase();
+    }
+  };
+  return real(fileURLToPath(import.meta.url)) === real(lanzado);
+}
+
+if (esElArchivoLanzado()) {
   void main();
 }

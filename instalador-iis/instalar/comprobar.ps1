@@ -11,6 +11,37 @@ param([ValidateSet("", "web", "bridge", "todo")][string]$Reiniciar = "", [switch
 $ErrorActionPreference = "Continue"
 $Raiz = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot "comun.ps1")
+# V11.1 (16-dic-2026): COMPROBAR corrido desde la carpeta DESCOMPRIMIDA del paquete
+# (sin config\instalacion.json) revisaba ESA carpeta con los puertos por omision y
+# daba todo por caido aunque la instalacion real estuviera bien, o escondia cual era
+# la falla real. Ahora busca la instalacion de verdad en la tarea programada y revisa esa.
+if (-not (Test-Path (Join-Path $Raiz "config\instalacion.json"))) {
+  $real = ""
+  $t0 = Get-ScheduledTask -TaskName "UNITAM PV-NT web" -ErrorAction SilentlyContinue
+  if ($t0) {
+    $m0 = [regex]::Match([string](@($t0.Actions)[0].Arguments), '-File\s+"([^"]+)\\instalar\\servicio-node\.ps1"')
+    if ($m0.Success) { $real = $m0.Groups[1].Value }
+  }
+  if ($real -and (Test-Path (Join-Path $real "config\instalacion.json")) -and ((Ruta-Larga $real).TrimEnd("\") -ine (Ruta-Larga $Raiz).TrimEnd("\"))) {
+    Write-Host ""
+    Write-Host "  OJO: esta carpeta ($Raiz) es el PAQUETE descomprimido; aqui no hay nada instalado." -ForegroundColor Yellow
+    Write-Host "       La instalacion esta en $real : se revisa ESA." -ForegroundColor Yellow
+    $vp = Join-Path $Raiz "VERSION.txt"; $vi = Join-Path $real "VERSION.txt"
+    $lp = if (Test-Path $vp) { (Get-Content $vp -TotalCount 1) -join "" } else { "?" }
+    $li = if (Test-Path $vi) { (Get-Content $vi -TotalCount 1) -join "" } else { "(sin VERSION.txt)" }
+    if ($lp -ne $li) {
+      Write-Host "       El paquete es '$lp' y lo instalado es '$li':" -ForegroundColor Yellow
+      Write-Host "       este paquete TODAVIA NO SE HA INSTALADO. Corre INSTALAR.cmd (como administrador)." -ForegroundColor Yellow
+    }
+    Write-Host ""
+    $Raiz = $real
+  } elseif (-not $real) {
+    Write-Host ""
+    Write-Host "  OJO: en este servidor no hay ninguna instalacion de UNITAM PV-NT (no existe la tarea 'UNITAM PV-NT web')." -ForegroundColor Yellow
+    Write-Host "       Primero corre INSTALAR.cmd (clic derecho > Ejecutar como administrador)." -ForegroundColor Yellow
+    Write-Host ""
+  }
+}
 $inst = Leer-Instalacion $Raiz
 $appcmd = Join-Path $env:windir "System32\inetsrv\appcmd.exe"
 $fallas = 0
@@ -22,6 +53,17 @@ if ($Bitacora) {
 }
 function Ok($t) { Write-Host "  OK     $t" -ForegroundColor Green }
 function Falla($t, $pista) { Write-Host "  FALLA  $t" -ForegroundColor Red; if ($pista) { Write-Host "         -> $pista" -ForegroundColor Yellow }; $script:fallas++ }
+# V11.1: cuando un servicio no levanta, el POR QUE se imprime aqui mismo (antes solo se
+# decia en que archivo buscarlo y hacia falta otra vuelta para saberlo).
+function Colas([string]$servicio) {
+  foreach ($a in "supervisor-$servicio.log", "$servicio.err.log", "$servicio.err.prev.log") {
+    $f = Join-Path $Raiz "logs\$a"
+    if ((Test-Path $f) -and (Get-Item $f).Length -gt 0) {
+      Write-Host "         --- ultimas lineas de logs\$a" -ForegroundColor DarkYellow
+      Get-Content $f -Tail 8 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host ("         | " + $_) -ForegroundColor DarkYellow }
+    }
+  }
+}
 function Http($url) {
   try { return (Invoke-WebRequest -UseBasicParsing -TimeoutSec 30 -Uri $url) }
   catch {
@@ -88,8 +130,8 @@ foreach ($s in $servicios) {
   $t = Get-ScheduledTask -TaskName "UNITAM PV-NT $($s.n)" -ErrorAction SilentlyContinue
   if ($t) { Ok "Tarea 'UNITAM PV-NT $($s.n)': $($t.State)" } else { Falla "No existe la tarea 'UNITAM PV-NT $($s.n)'" "corre INSTALAR" }
   $p = Proceso-EnPuerto $s.p
-  if (-not $p) { Falla "'$($s.n)' NO escucha en $($s.p)" "logs\$($s.n).err.log y logs\supervisor-$($s.n).log" }
-  elseif ($p.Ruta -ieq $node) { Ok "'$($s.n)' escucha en $($s.p) (pid $($p.Id))" }
+  if (-not $p) { Falla "'$($s.n)' NO escucha en $($s.p)" "$Raiz\logs\$($s.n).err.log y supervisor-$($s.n).log"; Colas $s.n }
+  elseif ($p.Ruta -and ((Ruta-Larga $p.Ruta) -ieq $node)) { Ok "'$($s.n)' escucha en $($s.p) (pid $($p.Id))" }
   else { Falla "El $($s.p) lo ocupa OTRA aplicacion: $($p.Nombre) (pid $($p.Id))" "reinstala con -Puerto$(if ($s.n -eq 'web') { 'Web' } else { 'Bridge' }) <otro puerto>" }
 }
 
