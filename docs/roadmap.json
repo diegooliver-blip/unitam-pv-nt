@@ -1044,5 +1044,9 @@
       "fecha": "2026-12-16T09:00:00-06:00",
       "texto": "V11 · segunda vuelta: suite de pantalla completa en iPad y 1920 puesta al día (de 735 a 1027 pruebas que pasan; sin regresiones contra la versión anterior). Defectos corregidos al paso: la alarma «falta elegir dónde va el logotipo» se daba por resuelta sola y regresaba al catálogo sin llevar a colocarlo, y el foco caía en un botón oculto; «Texto en el pecho» seguía encendido sin lugar libre; «Ir a arreglarlo» de un texto no abría su editor; el relevo del QR no leía la sesión en /logotipo; un borrador viejo sin contorno tronaba el cierre; la medida propuesta ignoraba la forma del logotipo; el menú del punto verde no cerraba con Escape; «Existencias» va junto a «Actualizar precios»; la búsqueda entiende «cocina». Ensayo del empaquetado de IIS con el simulador: correcto. Abierto: el menú de tamaño desborda 44 px a 1536×730 (decisión de Diego); fichas de 11 a 13 tallas desplazan (lo definido son 9); subir un segundo bordado a veces no lo deja tomado; intercambio de bordados con la cámara acercada a 1920 sin confirmar; falta RELEVO_LLAVE_SERVIDOR en Vercel y en el servidor."
     }
+    ,{
+      "fecha": "2026-12-16T08:45:00-06:00",
+      "texto": "V11 ARMADA (orden de Diego): Escritorio\\INSTALADORES V11 y su .zip desde el commit 4de9e976. Sitio, bridge e instalador nuevos; config\\servidor.env con la llave del QR, que ya está también en el sitio público (comprobado: con la llave del paquete 200, sin ella 401). La carpeta arrancó con su Node detrás del IIS simulado. Falta instalarla en el servidor y que alguien inicie sesión; el borrador del 11-dic quedó guardado con otro nombre."
+    }
   ]
 }
