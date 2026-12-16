@@ -59,6 +59,22 @@ $cambiosGlobales = New-Object System.Collections.ArrayList
 # parametros sobre una instalacion en el puerto 50797 la mudaba al 80 (las
 # tablets se quedaban sin sitio y la comprobacion decia que todo estaba bien).
 # Lo que se escriba en la linea de comandos sigue ganando.
+# V11.2 (16-dic-2026): SIN -Ruta SE ACTUALIZA LA INSTALACION QUE YA EXISTE, este donde este.
+# En el servidor de UNITAM vive en C:\MVP-Pedidos\UNITAM-PVNT, no en la carpeta por omision:
+# olvidar -Ruta habria creado una segunda instalacion en C:\UNITAM-PVNT. La carpeta real
+# sale de la tarea programada.
+if (-not $PSBoundParameters.ContainsKey("Ruta")) {
+  try {
+    $tPrevia = Get-ScheduledTask -TaskName "UNITAM PV-NT web" -ErrorAction SilentlyContinue
+    if ($tPrevia) {
+      $mPrevia = [regex]::Match([string](@($tPrevia.Actions)[0].Arguments), '-File\s+"([^"]+)\\instalar\\servicio-node\.ps1"')
+      if ($mPrevia.Success -and (Test-Path (Join-Path $mPrevia.Groups[1].Value "config\instalacion.json")) -and ($mPrevia.Groups[1].Value.TrimEnd("\") -ine $Ruta.TrimEnd("\"))) {
+        $Ruta = $mPrevia.Groups[1].Value
+        Write-Host "No se dio -Ruta: se actualiza la instalacion que ya existe en $Ruta" -ForegroundColor Cyan
+      }
+    }
+  } catch {}
+}
 $jPrevia = Join-Path $Ruta "config\instalacion.json"
 if (Test-Path $jPrevia) {
   try {
@@ -78,6 +94,25 @@ if (Test-Path $jPrevia) {
 function Paso($t) { Write-Host ""; Write-Host "== $t" -ForegroundColor Cyan }
 function Ok($t) { Write-Host "   OK  $t" -ForegroundColor Green }
 function Aviso($t) { Write-Host "   !!  $t" -ForegroundColor Yellow }
+
+# V11.2 (16-dic-2026): SI ALGO TRUENA, EL SITIO NO SE QUEDA CAIDO. La V11 y la V11.1 se
+# detenian a media instalacion con web y bridge ya apagados y las tareas sin arrancar: el
+# servidor quedaba fuera hasta que alguien lo notaba. Ahora, pase lo que pase, antes de
+# salir se vuelven a encender y arrancar las dos tareas con los archivos que haya.
+trap {
+  Write-Host ""
+  Write-Host "INSTALAR SE DETUVO: $($_.Exception.Message)" -ForegroundColor Red
+  if ($_.InvocationInfo -and $_.InvocationInfo.ScriptLineNumber) { Write-Host "  (instalar-todo.ps1, linea $($_.InvocationInfo.ScriptLineNumber))" -ForegroundColor Red }
+  foreach ($t in "web", "bridge") {
+    try {
+      Enable-ScheduledTask -TaskName "UNITAM PV-NT $t" -ErrorAction SilentlyContinue | Out-Null
+      Start-ScheduledTask -TaskName "UNITAM PV-NT $t" -ErrorAction SilentlyContinue
+    } catch {}
+  }
+  Write-Host "Se volvieron a arrancar las tareas 'UNITAM PV-NT web' y 'UNITAM PV-NT bridge' para no dejar el sitio caido." -ForegroundColor Yellow
+  Write-Host "Manda una captura de ESTE mensaje; el sitio deberia volver en ~1 minuto." -ForegroundColor Yellow
+  break
+}
 
 # ── 0. Revisiones antes de tocar nada ───────────────────────────────────────
 $yo = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
@@ -269,8 +304,14 @@ Fijar-VariableEnv $benv "ERP_PUENTE_REMOTO" "0"            # el tunel Cloudflare
 # trae el paquete todavia no manda la cabecera (para no dejar a las tablets en 401).
 $sitioMandaSesion = $false
 try {
-  $sitioMandaSesion = [bool](Get-ChildItem (Join-Path $Ruta "sitio") -Recurse -Include *.js, *.mjs -File -ErrorAction SilentlyContinue |
-    Select-String -Pattern "x-unitam-sesion" -SimpleMatch -List -ErrorAction SilentlyContinue | Select-Object -First 1)
+  # V11.2: primero en public\assets (ahi esta y son pocos archivos); antes se leia todo el
+  # sitio, miles de archivos, y era uno de los pasos lentos de INSTALAR.
+  foreach ($donde in "sitio\public\assets", "sitio\server") {
+    $carpetaSitio = Join-Path $Ruta $donde
+    if ($sitioMandaSesion -or -not (Test-Path $carpetaSitio)) { continue }
+    $sitioMandaSesion = [bool](Get-ChildItem $carpetaSitio -Recurse -Include *.js, *.mjs -File -ErrorAction SilentlyContinue |
+      Select-String -Pattern "x-unitam-sesion" -SimpleMatch -List -ErrorAction SilentlyContinue | Select-Object -First 1)
+  }
 } catch { $sitioMandaSesion = $false }
 if ($LegadoSinSesion) {
   Fijar-VariableEnv $benv "ERP_BRIDGE_LEGADO_SIN_LLAVE" "1"
@@ -330,15 +371,31 @@ $plantilla = $plantilla.Replace("{{PUERTO_WEB}}", "$PuertoWeb").Replace("{{DESTI
 [IO.File]::WriteAllText((Join-Path $Ruta "sitio\web.config"), $plantilla, (New-Object Text.UTF8Encoding($false)))
 
 # Credenciales: solo SYSTEM y Administradores (por SID: sirve en Windows en espanol).
-& icacls (Join-Path $Ruta "config") /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" | Out-Null
+# V11.2 (16-dic-2026): los permisos NUNCA detienen la instalacion. En la V11 y la V11.1 un
+# solo archivo que icacls no pudo tocar (bitacora-api.jsonl, "Access is denied") tumbaba
+# INSTALAR a la mitad, con la aplicacion ya detenida: con $ErrorActionPreference = "Stop",
+# PowerShell 5.1 convierte en error fatal cualquier linea que un programa escribe en su
+# salida de error. Ahora se corre aparte, se anota lo que no se pudo y se sigue.
+function Permisos([string[]]$argumentos, [string]$que) {
+  $previo = $ErrorActionPreference
+  $ErrorActionPreference = "Continue"
+  $codigo = 0; $salida = @()
+  try { $salida = @(& icacls.exe @argumentos 2>&1); $codigo = $LASTEXITCODE } catch { $codigo = 1; $salida = @($_.Exception.Message) }
+  finally { $ErrorActionPreference = $previo }
+  if ($codigo -ne 0) {
+    $detalle = (@($salida | ForEach-Object { "$_" } | Where-Object { $_ -match "denied|denegado|error|no se" }) | Select-Object -First 2) -join " | "
+    Aviso "Permisos de ${que}: icacls no pudo con algun archivo (codigo $codigo). $detalle  La instalacion SIGUE; no afecta el arranque."
+  }
+}
+Permisos @((Join-Path $Ruta "config"), "/inheritance:r", "/grant:r", "*S-1-5-18:(OI)(CI)F", "*S-1-5-32-544:(OI)(CI)F") "config"
 # V11: el secreto con que el bridge firma las sesiones (sesion.secreto), las sesiones
 # cerradas y la bitacora de pedidos viven en %ProgramData%\unitam-bridge. Heredaban
 # lectura para "Usuarios": cualquier cuenta del servidor podia leer el secreto y
 # firmarse una sesion. Solo SYSTEM (el servicio) y Administradores.
 $datosBridge = Join-Path $env:ProgramData "unitam-bridge"
 New-Item -ItemType Directory -Force $datosBridge | Out-Null
-& icacls $datosBridge /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" /T /C | Out-Null
-& icacls (Join-Path $Ruta "sitio") /grant "*S-1-5-32-568:(OI)(CI)RX" | Out-Null
+Permisos @($datosBridge, "/inheritance:r", "/grant:r", "*S-1-5-18:(OI)(CI)F", "*S-1-5-32-544:(OI)(CI)F", "/T", "/C") "ProgramData\unitam-bridge"
+Permisos @((Join-Path $Ruta "sitio"), "/grant", "*S-1-5-32-568:(OI)(CI)RX") "sitio"
 Ok "Archivos listos; web.config generado (web $PuertoWeb, /erp/ -> $($inst.UrlBridge))"
 
 # ── 4. Proxy de ARR (unico ajuste global del servidor) ──────────────────────

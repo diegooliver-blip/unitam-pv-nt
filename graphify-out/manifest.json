@@ -3462,9 +3462,9 @@
     "semantic_hash": "1cbb745cd07140a87cb892939c2458cf"
   },
   "bridge/servidor.ts": {
-    "mtime": 1797375668.2077973,
-    "seen": 1797415726.7598064,
-    "ast_hash": "78ab160cf9eefd518c17d5f9de65fe2f",
+    "mtime": 1797454546.3221343,
+    "seen": 1797454755.856767,
+    "ast_hash": "a9a041d911eafc27a7f79d6af45b5e25",
     "semantic_hash": ""
   },
   "bridge/simulado.ts": {
@@ -3588,9 +3588,9 @@
     "semantic_hash": "5b5fc4646a6b4bf6cd14d6228f310e1c"
   },
   "docs/roadmap.json": {
-    "mtime": 1797450298.695084,
-    "seen": 1797450397.1801522,
-    "ast_hash": "4f24bfe18400bfdfe33830282fdc0c56",
+    "mtime": 1797454702.3645718,
+    "seen": 1797454755.8577728,
+    "ast_hash": "01dca20b9963b2bb369fe052ebd54093",
     "semantic_hash": ""
   },
   "e2e/aplicar-a-todas-las-familias.spec.ts": {
@@ -11262,9 +11262,9 @@
     "semantic_hash": "c6311399f104efa3946041210c3b1303"
   },
   "instalador-iis/instalar/comprobar.ps1": {
-    "mtime": 1797376168.0337255,
-    "seen": 1797415726.7628055,
-    "ast_hash": "c2db84b8ca2fe0bffd844333e566c59b",
+    "mtime": 1797454513.4942248,
+    "seen": 1797454755.8597717,
+    "ast_hash": "287b4728cb2e6fa209cb278c9253ee63",
     "semantic_hash": ""
   },
   "instalador-iis/instalar/comun.ps1": {
@@ -12257,9 +12257,15 @@
     "ast_hash": "c7b97915803a6630a5979b3c79758092",
     "semantic_hash": ""
   },
+  "ERRORCORRIDAV11.png": {
+    "mtime": 1797454102.1977484,
+    "seen": 1797454755.8647833,
+    "ast_hash": "72987bfa6a7d652f6516ba8287995aa3",
+    "semantic_hash": ""
+  },
   "package-lock.json": {
-    "mtime": 1797415752.7401772,
-    "seen": 1797432147.7218628,
+    "mtime": 1797450419.2920117,
+    "seen": 1797454755.8647833,
     "ast_hash": "43e9cd5f44fcba7f0cf0588a013269a6",
     "semantic_hash": ""
   }
