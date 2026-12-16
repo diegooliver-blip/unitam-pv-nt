@@ -15,6 +15,24 @@
   color: var(--tela-navy);
   font-family: var(--tela-letra-trabajo);
 }
+/* MÁS DE LEJOS (Diego, 2026-12-16, pantalla touch: «se ve muy de cerca… como al
+ * 80 % de zoom en Chrome se ve bien»): la hoja entera se pinta al 80 % en
+ * pantalla. Al imprimir y en el documento va a su tamaño. */
+.hoja-pedido .recalibrar-boton {
+  min-height: 48px;
+}
+@media screen and (min-width: 1101px) {
+  .hoja-pedido {
+    zoom: 0.8;
+  }
+  /* Lo que se toca no se achica: 55 px × 0.8 = 44 px reales bajo el dedo. */
+  .hoja-pedido :is(button, summary, select) {
+    min-height: 55px;
+  }
+  .hoja-pedido .recalibrar-boton {
+    min-height: 60px;
+  }
+}
 
 /* ── ENCABEZADO ── */
 .hoja-pedido__cabeza {

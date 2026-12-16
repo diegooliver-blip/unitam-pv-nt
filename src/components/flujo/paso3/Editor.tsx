@@ -215,6 +215,7 @@ import {
 } from "./LogotiposParaAsignar";
 import { InterruptorDeLupa, LupaQueSigue, useLupaEncendida } from "./LupaQueSigue";
 import { useArrastreDelLogo } from "./useArrastreDelLogo";
+import { useMantenerPresionado } from "@/lib/touch/useMantenerPresionado";
 import {
   aplicarEnFila,
   medidaEnTextoDelTamano,
@@ -1372,7 +1373,21 @@ export function Editor({
    *  es el menú del clic derecho sobre la prenda (fuera de puntos y bordados). */
   const [lupaEncendida, alternarLupa] = useLupaEncendida();
   const [menuLupa, setMenuLupa] = useState<{ x: number; y: number } | null>(null);
-  const presionPrenda = useRef<{ t: number; x: number; y: number } | null>(null);
+  /* LOS MENÚS NO SE SALEN DE LA PANTALLA (pantalla táctil, 2026-12-16): se
+   * anclan a la marca o al punto y, ya pintados, se recorren con su tamaño
+   * REAL (antes se suponían 392 × 420 px). */
+  const hayMenuFlotante = menuPunto !== null || menuCtx !== null || menuLupa !== null;
+  useLayoutEffect(() => {
+    if (!hayMenuFlotante) return;
+    for (const m of document.querySelectorAll<HTMLElement>(".estudio-ctx")) {
+      const r = m.getBoundingClientRect();
+      /* `offset*`: el tamaño sin la escala de la animación de entrada. */
+      const x = Math.max(8, Math.min(r.left, window.innerWidth - m.offsetWidth - 8));
+      const y = Math.max(8, Math.min(r.top, window.innerHeight - m.offsetHeight - 8));
+      if (Math.abs(x - r.left) > 0.5) m.style.left = `${x}px`;
+      if (Math.abs(y - r.top) > 0.5) m.style.top = `${y}px`;
+    }
+  });
   /** «Ver todas (N)» del menú del punto (Diego, 2026-11-24: las 6 más usadas). */
   const [menuTodas, setMenuTodas] = useState(false);
   /** Alarma de posición poco usada (Diego, 9-dic-2026): freno extra, aparte de
@@ -1385,9 +1400,11 @@ export function Editor({
   /** El nombre de la posición para la alarma: la descripción del ERP. */
   const nombreParaAlarma = (clave: string, respaldo = "") =>
     posicionDeClave(clave, sku)?.descripcion?.trim() || respaldo;
-  /** Mantener presionado en la tablet = clic derecho (el `contextmenu` de iOS
-   *  no llega). `hecho` evita que el toque que abrió el menú sea también clic. */
-  const presionPunto = useRef<{ t: number; x: number; y: number; hecho: boolean } | null>(null);
+  /** Mantener presionado con el dedo = clic derecho, en cualquier pantalla
+   *  táctil (`useMantenerPresionado`: 450 ms, 12 px, anillo que se llena). Un
+   *  solo gesto para la prenda, los puntos verdes y los bordados puestos; el
+   *  `contextmenu` que el navegador mande por esa misma presión es eco. */
+  const presion = useMantenerPresionado();
   /** La posición cuya vista de acercamiento se cerró con «Ver prenda completa». */
   const [verCompleta, setVerCompleta] = useState<string | null>(null);
   /* ACERCAMIENTO AL SOLTAR (Diego, 2026-10-24): «cuando el cliente arrastre un
@@ -3470,6 +3487,48 @@ export function Editor({
       sirvePara("logo", x.descripcion),
     );
   };
+  /** Dónde se ancla un menú abierto con el dedo: a un lado de la marca o del
+   *  punto, no debajo de la mano. */
+  const alLadoDe = (el: Element) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.right + 6, y: r.top };
+  };
+  type ManejadoresDePuntero = {
+    onPointerDown: (ev: PunteroReact<HTMLElement>) => void;
+    onPointerMove: (ev: PunteroReact<HTMLElement>) => void;
+    onPointerUp: (ev: PunteroReact<HTMLElement>) => void;
+    onPointerCancel: (ev: PunteroReact<HTMLElement>) => void;
+  };
+  /** Suma la presión larga a los manejadores de arrastre de un bordado puesto:
+   *  o se arrastra o se mantiene, nunca los dos. */
+  const conPresionLarga = <M extends ManejadoresDePuntero>(
+    m: M,
+    alMantener: ((el: HTMLElement) => void) | null,
+    tolerancia?: number,
+  ): M =>
+    alMantener
+      ? {
+          ...m,
+          onPointerDown: (ev: PunteroReact<HTMLElement>) => {
+            const el = ev.currentTarget;
+            if (ev.isPrimary)
+              presion.alBajar(ev, () => alMantener(el), tolerancia != null ? { tolerancia } : {});
+            m.onPointerDown(ev);
+          },
+          onPointerMove: (ev: PunteroReact<HTMLElement>) => {
+            presion.alMover(ev);
+            m.onPointerMove(ev);
+          },
+          onPointerUp: (ev: PunteroReact<HTMLElement>) => {
+            presion.alSoltar();
+            m.onPointerUp(ev);
+          },
+          onPointerCancel: (ev: PunteroReact<HTMLElement>) => {
+            presion.alSoltar();
+            m.onPointerCancel(ev);
+          },
+        }
+      : m;
   const abrirMenuDelPunto = (
     parte: string,
     nombre: string,
@@ -5010,7 +5069,7 @@ export function Editor({
                   <span>
                     {logoSel || seccion === "donde"
                       ? "Toca o arrastra a un punto verde · mantén para ver todas"
-                      : "Ajusta la medida o toca un punto verde para otra posición"}
+                      : "Ajusta la medida · toca el bordado para moverlo o quitarlo"}
                   </span>
                 </p>
               )}
@@ -6273,6 +6332,8 @@ export function Editor({
               onContextMenu={(ev) => {
                 if (!enEstudio || ev.defaultPrevented) return;
                 ev.preventDefault();
+                /* El eco de una presión larga que ya abrió su menú. */
+                if (presion.esEco()) return;
                 setMenuCtx(null);
                 setMenuPunto(null);
                 setMenuLupa({ x: ev.clientX, y: ev.clientY });
@@ -6294,36 +6355,23 @@ export function Editor({
                      * pellizco arranca aquí mismo; antes sólo arrancaba si el
                      * segundo dedo caía en la foto y la cámara no se acercaba. */
                     if (dedosCamara.current.size > 1) {
-                      if (presionPrenda.current) window.clearTimeout(presionPrenda.current.t);
-                      presionPrenda.current = null;
+                      presion.cancelar();
                       ev.currentTarget.setPointerCapture?.(ev.pointerId);
                       empezarGestoCamara(ev.currentTarget.getBoundingClientRect());
                     }
                   }
                   return;
                 }
-                /* PRESIÓN LARGA con un dedo = clic derecho (iOS no manda
-                 * `contextmenu`); moverse, soltar o un segundo dedo la cancela. */
-                if (presionPrenda.current) window.clearTimeout(presionPrenda.current.t);
-                presionPrenda.current = null;
-                if (
-                  enEstudio &&
-                  ev.pointerType === "touch" &&
-                  ev.isPrimary &&
-                  !(ev.target as Element).closest(".prenda-marca")
-                ) {
-                  const x = ev.clientX;
-                  const y = ev.clientY;
-                  presionPrenda.current = {
-                    x,
-                    y,
-                    t: window.setTimeout(() => {
-                      presionPrenda.current = null;
-                      if (dedosCamara.current.size > 1) return;
-                      setMenuLupa({ x, y });
-                    }, 600),
-                  };
-                }
+                /* PRESIÓN LARGA con un dedo = clic derecho (`useMantenerPresionado`);
+                 * moverse, soltar o un segundo dedo la cancela. */
+                if (!ev.isPrimary) presion.cancelar();
+                else if (enEstudio && !(ev.target as Element).closest(".prenda-marca"))
+                  presion.alBajar(ev, (x, y) => {
+                    if (dedosCamara.current.size > 1) return;
+                    setMenuCtx(null);
+                    setMenuPunto(null);
+                    setMenuLupa({ x, y });
+                  });
                 /* Un dedo que se soltó fuera de la vista (a 100 % no hay captura)
                  * no debe quedarse contando en el próximo pellizco. */
                 if (ev.isPrimary) dedosCamara.current.clear();
@@ -6333,11 +6381,7 @@ export function Editor({
                 empezarGestoCamara(ev.currentTarget.getBoundingClientRect());
               }}
               onPointerMove={(ev) => {
-                const pp = presionPrenda.current;
-                if (pp && Math.hypot(ev.clientX - pp.x, ev.clientY - pp.y) > 10) {
-                  window.clearTimeout(pp.t);
-                  presionPrenda.current = null;
-                }
+                presion.alMover(ev);
                 if (!dedosCamara.current.has(ev.pointerId)) return;
                 dedosCamara.current.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
                 const g = gestoCamara.current;
@@ -6355,13 +6399,11 @@ export function Editor({
               /* Sin el arrastre nativo de la foto: cancelaría el de la cámara. */
               onDragStart={(ev) => ev.preventDefault()}
               onPointerUp={(ev) => {
-                if (presionPrenda.current) window.clearTimeout(presionPrenda.current.t);
-                presionPrenda.current = null;
+                presion.alSoltar();
                 soltarDedoCamara(ev.pointerId, ev.currentTarget);
               }}
               onPointerCancel={(ev) => {
-                if (presionPrenda.current) window.clearTimeout(presionPrenda.current.t);
-                presionPrenda.current = null;
+                presion.alSoltar();
                 soltarDedoCamara(ev.pointerId, ev.currentTarget);
               }}
             >
@@ -6551,17 +6593,60 @@ export function Editor({
                       (!ubicando.puesto || it)
                     )
                       return null;
+                    /* EL MENÚ DE ESTE BORDADO (clic derecho, mantener presionado o
+                     * TOCARLO con el dedo). UN LOGOTIPO PUESTO abre las 6 más usadas
+                     * de SU región y elegir una lo MUEVE (Diego, 2026-11-24); sus
+                     * acciones (tamaño, quitar…) van al final del mismo menú. UN
+                     * TEXTO PUESTO abre sus subposiciones de TEXTO de su pecho
+                     * (Diego, 2026-11-25 noche) y sus acciones al final. */
+                    const abrirSuMenu = (x: number, y: number) => {
+                      enfocarEnLaPrenda(p.clave);
+                      const parte =
+                        e?.modo !== "texto"
+                          ? parteDelBordado(p.clave)
+                          : (() => {
+                              /* La clave de un texto «abajo del logotipo» (p. ej.
+                               * 080701) no está en las claves de la fila: su pecho
+                               * sale de las posiciones de texto del ERP (barrido
+                               * 25-nov noche 3). */
+                              const fila =
+                                candidatasDeTexto().find((t) => t.clave === p.clave)?.fila ??
+                                filaDeClave(p.clave)?.nombre ??
+                                null;
+                              return fila && textoDeLaZona(fila) ? fila : null;
+                            })();
+                      if (parte) abrirMenuDelPunto(parte, p.nombre, x, y, p.clave);
+                      else {
+                        setMenuPunto(null);
+                        setMenuLupa(null);
+                        setMenuCtx({ clave: p.clave, x, y });
+                      }
+                    };
                     return (
                       <Fragment key={p.clave}>
                         <button
                           type="button"
                           ref={e.modo === "texto" ? llegaElTexto : undefined}
-                          onClick={() => {
-                            /* El clic que cierra un arrastre no es un toque. */
+                          onClick={(ev) => {
+                            /* El clic que cierra una presión larga o un arrastre no
+                             * es un toque. */
+                            if (presion.consumirClick()) return;
                             if (movimiento.fueArrastre()) return;
                             if (Date.now() - textoRecienArrastrado.current < 400) return;
+                            /* TOCAR CON EL DEDO UN BORDADO PUESTO ABRE SU MENÚ (pantalla
+                             * táctil, 2026-12-16: «lo que hacía con clic derecho ya no lo
+                             * puedo usar»). El toque lo enfoca como siempre y además abre,
+                             * anclado a la marca, el mismo menú del clic derecho (quitar,
+                             * posición exacta, tamaño…). Con ratón el clic sigue siendo
+                             * sólo enfocar. */
+                            const conDedo =
+                              (ev.nativeEvent as Partial<PointerEvent>).pointerType === "touch" ||
+                              (ev.nativeEvent as Partial<PointerEvent>).pointerType === "pen";
+                            const ancla =
+                              conDedo && enEstudio && !vacio ? alLadoDe(ev.currentTarget) : null;
                             enfocarEnLaPrenda(p.clave);
                             setEtiquetaHover(p.clave);
+                            if (ancla) abrirSuMenu(ancla.x, ancla.y);
                             /* Tocar un TEXTO (D4/D5) encuadra su grupo aunque ya
                              * estuviera seleccionado y la lente se hubiera cerrado. */
                             if (renglon.elecciones[p.clave]?.modo === "texto") {
@@ -6575,48 +6660,41 @@ export function Editor({
                           {...(vacio
                             ? {}
                             : enEstudio && textoAnclado(p.clave)
-                              ? manejadoresTexto(p.clave)
-                              : movimiento.manejadores(p.clave))}
+                              ? conPresionLarga(
+                                  manejadoresTexto(p.clave),
+                                  (el) => {
+                                    /* El menú ya abrió: mover el dedo no arrastra. */
+                                    arrastreTextoRef.current = null;
+                                    setArrastreTexto(null);
+                                    const a = alLadoDe(el);
+                                    abrirSuMenu(a.x, a.y);
+                                  },
+                                  /* El texto empieza a deslizarse a los 6 px. */
+                                  6,
+                                )
+                              : conPresionLarga(
+                                  movimiento.manejadores(p.clave),
+                                  enEstudio
+                                    ? (el) => {
+                                        movimiento.cancelar();
+                                        const a = alLadoDe(el);
+                                        abrirSuMenu(a.x, a.y);
+                                      }
+                                    : null,
+                                ))}
                           onPointerEnter={vacio ? undefined : () => setEtiquetaHover(p.clave)}
                           data-arrastre-texto={
                             enEstudio && !vacio && textoAnclado(p.clave) ? "si" : undefined
                           }
-                          /* CLIC DERECHO (o mantener presionado en la tablet): el mini menú de
-                           * este bordado (Diego, 2026-10-20). */
+                          /* CLIC DERECHO: el mini menú de este bordado (Diego,
+                           * 2026-10-20). Con el dedo lo abren el toque y la presión
+                           * larga; el `contextmenu` de esa misma presión es eco. */
                           onContextMenu={
                             enEstudio && !vacio
                               ? (ev) => {
                                   ev.preventDefault();
-                                  enfocarEnLaPrenda(p.clave);
-                                  /* UN LOGOTIPO PUESTO abre las 6 más usadas de SU región y
-                                   * elegir una lo MUEVE (Diego, 2026-11-24); sus acciones
-                                   * (tamaño, quitar…) van al final del mismo menú. UN TEXTO
-                                   * PUESTO abre sus subposiciones de TEXTO de su pecho (Diego,
-                                   * 2026-11-25 noche) y sus acciones al final. */
-                                  const parte =
-                                    e?.modo !== "texto"
-                                      ? parteDelBordado(p.clave)
-                                      : (() => {
-                                          /* La clave de un texto «abajo del logotipo»
-                                           * (p. ej. 080701) no está en las claves de la
-                                           * fila: su pecho sale de las posiciones de
-                                           * texto del ERP (barrido 25-nov noche 3). */
-                                          const fila =
-                                            candidatasDeTexto().find((t) => t.clave === p.clave)
-                                              ?.fila ??
-                                            filaDeClave(p.clave)?.nombre ??
-                                            null;
-                                          return fila && textoDeLaZona(fila) ? fila : null;
-                                        })();
-                                  if (parte)
-                                    abrirMenuDelPunto(
-                                      parte,
-                                      p.nombre,
-                                      ev.clientX,
-                                      ev.clientY,
-                                      p.clave,
-                                    );
-                                  else setMenuCtx({ clave: p.clave, x: ev.clientX, y: ev.clientY });
+                                  if (presion.esEco()) return;
+                                  abrirSuMenu(ev.clientX, ev.clientY);
                                 }
                               : undefined
                           }
@@ -6870,47 +6948,24 @@ export function Editor({
                          * menú (`menuCtx`, 2026-10-20). */
                         onContextMenu={(ev) => {
                           ev.preventDefault();
+                          if (presion.esEco()) return;
                           abrirMenuDelPunto(p.parte, p.nombre, ev.clientX, ev.clientY);
                         }}
                         onPointerDown={(ev) => {
-                          if (ev.pointerType !== "touch") return;
-                          const x = ev.clientX;
-                          const y = ev.clientY;
-                          const yo = { t: 0, x, y, hecho: false };
-                          yo.t = window.setTimeout(() => {
-                            yo.hecho = true;
-                            abrirMenuDelPunto(p.parte, p.nombre, x, y);
-                          }, 550);
-                          presionPunto.current = yo;
+                          if (!ev.isPrimary) return;
+                          const el = ev.currentTarget;
+                          presion.alBajar(ev, () => {
+                            if (dedosCamara.current.size > 1) return;
+                            const a = alLadoDe(el);
+                            abrirMenuDelPunto(p.parte, p.nombre, a.x, a.y);
+                          });
                         }}
-                        onPointerMove={(ev) => {
-                          const s = presionPunto.current;
-                          if (
-                            s &&
-                            !s.hecho &&
-                            Math.hypot(ev.clientX - s.x, ev.clientY - s.y) > 10
-                          ) {
-                            clearTimeout(s.t);
-                            presionPunto.current = null;
-                          }
-                        }}
-                        onPointerUp={() => {
-                          const s = presionPunto.current;
-                          if (s && !s.hecho) {
-                            clearTimeout(s.t);
-                            presionPunto.current = null;
-                          }
-                        }}
-                        onPointerCancel={() => {
-                          if (presionPunto.current) clearTimeout(presionPunto.current.t);
-                          presionPunto.current = null;
-                        }}
+                        onPointerMove={(ev) => presion.alMover(ev)}
+                        onPointerUp={() => presion.alSoltar()}
+                        onPointerCancel={() => presion.alSoltar()}
                         aria-haspopup="menu"
                         onClick={(ev) => {
-                          if (presionPunto.current?.hecho) {
-                            presionPunto.current = null;
-                            return;
-                          }
+                          if (presion.consumirClick()) return;
                           /* En el estudio la prenda es el mapa: con un logotipo a la
                            * mano, tocar un punto libre lo pone ahí también desde
                            * «Tamaño y ajustes» (activar lo enfoca con su tamaño). */
@@ -7350,10 +7405,11 @@ export function Editor({
             <SobreLaPantalla>
               <div
                 className="estudio-ctx-velo"
-                onClick={() => setMenuCtx(null)}
+                /* El dedo que abrió el menú, al levantarse, no lo cierra. */
+                onClick={() => !presion.esEco() && setMenuCtx(null)}
                 onContextMenu={(ev) => {
                   ev.preventDefault();
-                  setMenuCtx(null);
+                  if (!presion.esEco()) setMenuCtx(null);
                 }}
                 aria-hidden
               />
@@ -7384,10 +7440,10 @@ export function Editor({
         <SobreLaPantalla>
           <div
             className="estudio-ctx-velo"
-            onClick={() => setMenuLupa(null)}
+            onClick={() => !presion.esEco() && setMenuLupa(null)}
             onContextMenu={(ev) => {
               ev.preventDefault();
-              setMenuLupa(null);
+              if (!presion.esEco()) setMenuLupa(null);
             }}
             aria-hidden
           />
@@ -7484,10 +7540,13 @@ export function Editor({
             <SobreLaPantalla>
               <div
                 className="estudio-ctx-velo"
-                onClick={cerrar}
+                /* EL MISMO TOQUE QUE LO ABRIÓ NO LO CIERRA (pantalla táctil,
+                 * 2026-12-16): Chrome en Windows manda el `contextmenu` de la
+                 * presión larga AL LEVANTAR el dedo, y cae en este velo. */
+                onClick={() => !presion.esEco() && cerrar()}
                 onContextMenu={(ev) => {
                   ev.preventDefault();
-                  cerrar();
+                  if (!presion.esEco()) cerrar();
                 }}
                 aria-hidden
               />

@@ -1,0 +1,50 @@
+/* El interruptor «Touch / PC» del pie. Sólo tokens de la tela. */
+.uso-del-equipo {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  padding: 2px;
+  border: 1px solid var(--tela-borde);
+  border-radius: 999px;
+  background: var(--tela-fondo);
+}
+.uso-del-equipo button {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  gap: 6px;
+  /* Bajo, para no engordar el pie (cada px del pie se le quita a la pantalla);
+   * la zona de toque crece hacia afuera con `::after`. */
+  min-height: 24px;
+  padding: 0 12px;
+  border-radius: 999px;
+  color: var(--tela-texto-2);
+  font: inherit;
+  font-weight: 600;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+.uso-del-equipo button::after {
+  content: "";
+  position: absolute;
+  inset: -12px -2px;
+}
+.uso-del-equipo button[aria-checked="true"] {
+  background: var(--tela-navy);
+  color: var(--tela-fondo);
+}
+.uso-del-equipo button:focus-visible {
+  outline: 2px solid var(--tela-azure);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .uso-del-equipo button {
+    transition: none;
+  }
+}
+@media print {
+  .uso-del-equipo {
+    display: none;
+  }
+}

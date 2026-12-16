@@ -1,0 +1,215 @@
+/* EL TECLADO EN PANTALLA (2026-12-16) · `TecladoEnPantalla.tsx`.
+ *
+ * Todo color, letra, radio, sombra y duración sale de
+ * `packages/design-system/tokens.css` (la superficie oscura es la del menú
+ * `--vidrio-menu-*`, ya medida en contraste). Teclas de 60 px a 1920×1080. */
+
+.teclado {
+  --tecla-alto: clamp(48px, 5.6vh, 64px);
+  --tecla-hueco: var(--space-2);
+
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  z-index: 10000;
+  width: 100%;
+  translate: -50% 0;
+  box-sizing: border-box;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  pointer-events: auto; /* un diálogo modal apaga los toques del resto del cuerpo */
+  background-color: var(--vidrio-menu-solido);
+  background-image: var(--vidrio-menu-brillo);
+  border-top: 1px solid var(--vidrio-menu-filo);
+  box-shadow: var(--vidrio-menu-sombra);
+  color: var(--vidrio-menu-tinta);
+  font-family: var(--font-family-base);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation; /* sin la espera del doble toque */
+  -webkit-tap-highlight-color: transparent;
+}
+
+.teclado[data-lado="arriba"] {
+  top: 0;
+  bottom: auto;
+  border-top: 0;
+  border-bottom: 1px solid var(--vidrio-menu-filo);
+}
+
+/* El numérico es una tarjeta compacta: tapa menos. */
+.teclado[data-distribucion="numerico"] {
+  width: min(100%, 420px);
+  bottom: var(--space-4);
+  border: 1px solid var(--vidrio-menu-filo);
+  border-radius: var(--radius-card);
+  padding: var(--space-3);
+}
+.teclado[data-distribucion="numerico"][data-lado="arriba"] {
+  top: var(--space-4);
+  bottom: auto;
+}
+
+.teclado__completo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tecla-hueco);
+  width: min(100%, 1240px);
+  margin-inline: auto;
+}
+
+.teclado__fila {
+  display: flex;
+  justify-content: center;
+  gap: var(--tecla-hueco);
+}
+
+.teclado__numerico {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: var(--tecla-alto);
+  gap: var(--tecla-hueco);
+}
+
+.teclado__tecla {
+  flex: 1 1 0;
+  min-width: 0;
+  height: var(--tecla-alto);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--vidrio-menu-borde);
+  border-radius: var(--radius-control);
+  background: var(--vidrio-menu-capa-activa);
+  color: var(--vidrio-menu-tinta);
+  font: inherit;
+  font-size: var(--font-size-lg);
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--duration-instant) linear,
+    transform var(--duration-instant) linear;
+}
+
+.teclado__numerico .teclado__tecla {
+  height: auto;
+  font-size: var(--font-size-xl);
+  font-family: var(--font-family-mono);
+}
+
+.teclado__tecla--funcion {
+  background: var(--vidrio-menu-capa);
+  color: var(--vidrio-menu-tinta-2);
+  font-size: var(--font-size-base);
+  font-family: var(--font-family-base);
+}
+.teclado__numerico .teclado__tecla--funcion {
+  font-size: var(--font-size-base);
+  font-family: var(--font-family-base);
+}
+
+.teclado__tecla--ancha {
+  flex-grow: 1.6;
+}
+.teclado__tecla--doble {
+  flex-grow: 2.2;
+}
+.teclado__tecla--espacio {
+  flex-grow: 5;
+  color: var(--vidrio-menu-tinta-2);
+  font-size: var(--font-size-sm);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.teclado__tecla--alta {
+  grid-row: span 2;
+}
+
+.teclado__tecla--enter {
+  background: var(--color-unitam-azure);
+  border-color: var(--color-unitam-azure);
+  color: var(--color-neutral-0);
+  font-size: var(--font-size-base);
+  font-family: var(--font-family-base);
+  font-weight: 600;
+}
+
+/* La tecla bajo el dedo: se marca desde el `pointerdown`, sin esperar al clic. */
+.teclado__tecla[data-pulsada] {
+  background: var(--vidrio-menu-acento-capa);
+  transform: scale(0.96);
+}
+.teclado__tecla--enter[data-pulsada] {
+  background: color-mix(in oklab, var(--color-unitam-azure) 78%, var(--color-neutral-0));
+}
+.teclado__tecla[data-acentuada] {
+  background: var(--color-unitam-azure);
+  color: var(--color-neutral-0);
+}
+
+/* Mayúsculas y acento encendidos. */
+.teclado__tecla[aria-pressed="true"] {
+  background: var(--vidrio-menu-acento-capa);
+  color: var(--vidrio-menu-acento);
+  border-color: var(--vidrio-menu-acento-capa);
+}
+.teclado__mayus-raya {
+  opacity: 0;
+}
+.teclado[data-mayus="fija"] .teclado__mayus-raya {
+  opacity: 1;
+}
+.teclado[data-mayus="fija"] .teclado__mayus-flecha {
+  fill: currentColor;
+}
+
+@keyframes teclado-entra {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-6));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes teclado-entra-arriba {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--space-6) * -1));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .teclado[data-animado="si"] {
+    animation: teclado-entra var(--duration-base) var(--ease-out-expo) both;
+  }
+  .teclado[data-animado="si"][data-lado="arriba"] {
+    animation-name: teclado-entra-arriba;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .teclado,
+  .teclado__tecla {
+    animation: none;
+    transition: none;
+  }
+  .teclado__tecla[data-pulsada] {
+    transform: none;
+  }
+}
+
+@media print {
+  .teclado {
+    display: none;
+  }
+}

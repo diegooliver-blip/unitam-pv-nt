@@ -1048,5 +1048,9 @@
       "fecha": "2026-12-16T08:45:00-06:00",
       "texto": "V11 ARMADA (orden de Diego): Escritorio\\INSTALADORES V11 y su .zip desde el commit 4de9e976. Sitio, bridge e instalador nuevos; config\\servidor.env con la llave del QR, que ya está también en el sitio público (comprobado: con la llave del paquete 200, sin ella 401). La carpeta arrancó con su Node detrás del IIS simulado. Falta instalarla en el servidor y que alguien inicie sesión; el borrador del 11-dic quedó guardado con otro nombre."
     }
+    ,{
+      "fecha": "2026-12-16T15:30:00-06:00",
+      "texto": "V11 · pantalla touch (orden de Diego al recibirla): interruptor Touch/PC en la barra de abajo con teclado en pantalla; catálogo en carrusel (una prenda al centro, arrastre rotativo, cuadrícula como vista alterna); en el estudio, tocar un bordado puesto abre su menú y mantener presionado ya no se cierra solo (lo del clic derecho se alcanza con el dedo); «Recalibrar» por prenda en la hoja del pedido (ajuste por modelo × vista × clave guardado en el equipo); la hoja del resumen al 80 %. Suite completa: 1048 pasan; las cuatro pruebas nuevas pasan en iPad y 1920. La carpeta V11 se volvió a armar con esto. Abierto: probar en la pantalla física; mandar los ajustes de «Recalibrar» al servidor; tras bordar en una manga la vista queda de lado (v52); acercamiento e intercambio con cámara acercada inestables bajo carga."
+    }
   ]
 }

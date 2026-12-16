@@ -43,6 +43,7 @@ import { AjusteAlBastidor } from "@/components/flujo/AjusteAlBastidor";
 import { PASOS_DEL_FLUJO, ProveedorPaso, type MarcaPaso } from "@/components/flujo/navegacion";
 import { limpiarNotificaciones } from "@/lib/notificaciones";
 import { BarraResolviendo } from "@/components/flujo/BarraResolviendo";
+import { InterruptorDeUso } from "@/components/teclado/InterruptorDeUso";
 import { useBarrasDeAbajo } from "@/lib/barras-de-abajo";
 import { ABRIR_ESTUDIO_EN } from "@/lib/banco-de-logotipos";
 import {
@@ -740,6 +741,7 @@ function Flujo() {
              * y se corrigen aquí mismo: sucursal y quién atiende abren su
              * selector (auditoría UX, punto 2). */}
             <AtencionEnElPie />
+            <InterruptorDeUso />
             <OyenteDelRelevo />
             <AjusteAlBastidor />
           </footer>

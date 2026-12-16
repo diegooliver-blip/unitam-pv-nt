@@ -1,0 +1,132 @@
+/* «RECALIBRAR» POR PRENDA en la hoja del pedido (Diego, 2026-12-16). Colores y radios, los del
+ * sistema (`packages/design-system/tokens.css` vía `styles.css`); nada propio. */
+.hoja-recalibrar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 8px;
+}
+.hoja-recalibrar:empty {
+  display: none;
+}
+/* Discreto: contorno, sin relleno; zona táctil de 48 px. */
+.recalibrar-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 700;
+}
+.recalibrar-boton:hover {
+  border-color: var(--primary);
+}
+.recalibrar-marca {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.recalibrar {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 14px;
+  border: 1.5px solid var(--primary);
+  border-radius: 14px;
+  background: var(--secondary);
+}
+.recalibrar__titulo {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 800;
+}
+.recalibrar__nota {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 700;
+}
+.recalibrar__ayuda {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.recalibrar__vistas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.recalibrar__vista {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+.recalibrar__vista figcaption {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 700;
+}
+/* El lienzo se queda con el dedo: la página no se desplaza mientras se arrastra. */
+.recalibrar-lienzo {
+  position: relative;
+  max-width: 360px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+/* Qué se puede agarrar: contorno punteado alrededor de cada bordado suelto. */
+.recalibrar-lienzo [data-clave]:not([data-anclado])::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border: 2px dashed var(--primary);
+  border-radius: 6px;
+}
+.recalibrar-lienzo [data-clave][data-arrastrando] {
+  will-change: translate;
+}
+.recalibrar-lienzo [data-clave][data-arrastrando]::after {
+  border-style: solid;
+}
+.recalibrar__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.recalibrar__listo,
+.recalibrar__otro {
+  min-width: 96px;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1.5px solid var(--primary);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 800;
+}
+.recalibrar__listo {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.recalibrar__otro {
+  border-color: var(--border);
+  background: var(--card);
+  color: var(--foreground);
+}
+.recalibrar__otro:disabled {
+  opacity: 0.5;
+}
+@media print {
+  .hoja-recalibrar,
+  .recalibrar {
+    display: none;
+  }
+}

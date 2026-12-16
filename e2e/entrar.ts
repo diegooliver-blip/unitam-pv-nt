@@ -253,6 +253,11 @@ export async function entrar(page: Page): Promise<void> {
     try {
       if (localStorage.getItem("unitam:agente") === null)
         localStorage.setItem("unitam:agente", "PRUEBAS");
+      /* El catálogo abre en carrusel desde el 2026-12-16 (pantalla touch). Las
+       * pruebas de siempre tocan las tarjetas de la cuadrícula: se deja esa vista,
+       * salvo que la prueba haya elegido otra (v118 prueba el carrusel). */
+      if (localStorage.getItem("unitam:catalogo-vista") === null)
+        localStorage.setItem("unitam:catalogo-vista", "cuadricula");
     } catch {
       /* sin storage: la prueba verá el bloqueo */
     }

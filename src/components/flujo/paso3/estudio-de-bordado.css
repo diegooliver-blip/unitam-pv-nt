@@ -2455,3 +2455,64 @@ body:has([data-testid="estudio-de-arreglo"]) .agregar-otro {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ── PANTALLA TÁCTIL (Diego, 2026-12-16) ───────────────────────────────────
+ * MANTENER PRESIONADO: un anillo se llena alrededor del dedo mientras corre la
+ * presión larga (`useMantenerPresionado`); al completarse abre el menú. Va en
+ * el <body>, no recibe toques y no aparece en un toque corto. Sólo tokens. */
+.presion-anillo {
+  position: fixed;
+  z-index: 90;
+  width: 84px;
+  height: 84px;
+  margin: -42px 0 0 -42px;
+  pointer-events: none;
+  opacity: 0;
+  animation: presion-aparece 80ms linear var(--presion-espera, 120ms) forwards;
+}
+.presion-anillo > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  filter: drop-shadow(0 0 2px var(--tela-fondo));
+}
+.presion-anillo circle {
+  fill: none;
+  stroke: var(--success);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: presion-llena var(--presion-ms, 330ms) linear var(--presion-espera, 120ms) forwards;
+}
+@keyframes presion-aparece {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes presion-llena {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .presion-anillo circle {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+/* Con dedo, cada renglón de los menús del estudio mide al menos 48 px y el
+ * menú del punto tiene más alto para que quepan sus acciones. Con ratón solo,
+ * todo queda como estaba. */
+@media (any-pointer: coarse) {
+  .estudio-ctx > button,
+  .estudio-ctx__acciones > button,
+  .estudio-ctx__lista > button,
+  .estudio-ctx .estudio-ctx__lupa {
+    min-height: 48px;
+  }
+  .estudio-ctx--punto {
+    max-height: min(560px, calc(100vh - 16px));
+  }
+}

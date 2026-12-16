@@ -50,6 +50,12 @@ import { listaErp, precioDelRenglon, tablaDeLaRespuesta } from "@/server/pedidos
 import { HistorialDePedidos } from "./HistorialDePedidos";
 import { BotonPedidoDesdeArchivo } from "./pedido-desde-archivo/PedidoDesdeArchivo";
 import { TarjetaPrenda } from "./TarjetaPrenda";
+import {
+  CarruselDePrendas,
+  ConmutadorDeVista,
+  useVistaDelCatalogo,
+  type PiezaDelCarrusel,
+} from "./catalogo/CarruselDePrendas";
 import { BotonExistencias } from "./ExistenciasDeLaPrenda";
 import { EsqueletoRejilla } from "@/components/estados/Cargando";
 import { LoQueSueleComprar } from "./LoQueSueleComprar";
@@ -89,7 +95,11 @@ import { nombreDeFamilia, nombresParaTarjetas } from "@/lib/descripcion-breve";
 import { useCarretes } from "./useCarretes";
 import { piezasDe, usePedido, type Manga, type RenglonTalla } from "@/lib/pedido-erp";
 import { EstadoVacio } from "../estados/EstadoVacio";
-import { HojaDigitalizacion, TarjetaDigitalizacion } from "./DigitalizacionDelCatalogo";
+import {
+  HojaDigitalizacion,
+  TarjetaDigitalizacion,
+  precioDeLaDigitalizacion,
+} from "./DigitalizacionDelCatalogo";
 import { AVISO_COLORES_PUEDEN_VARIAR, leyendaDeColorYTela } from "@/lib/catalogo/color-y-tela";
 
 const ORDEN = new Map<string, number>(TALLAS.map((t) => [t.codigo as string, t.orden]));
@@ -111,6 +121,8 @@ const MEMORIA_VACIA = {
   pagina: 0,
 };
 let memoria = { ...MEMORIA_VACIA };
+/** La prenda del centro del carrusel, para volver a ella (como `memoria.pagina`). */
+let centroRecordado = 0;
 
 export function Paso2Prendas({
   onContinuar,
@@ -138,6 +150,12 @@ export function Paso2Prendas({
    * (Diego, 2026-10-09): el catálogo sólo ofrece lo vigente. */
   const { ref: carretesRef, centrar: centrarChip } = useCarretes();
   const [pagina, setPagina] = useState(mem.pagina);
+  /* EL CATÁLOGO EN CARRUSEL (Diego, 2026-12-16): una prenda al centro, de
+   * arrastre y rotativo; la cuadrícula queda como vista alterna
+   * (`catalogo/CarruselDePrendas.tsx`). La prenda del centro se recuerda en un
+   * ref: moverse por el carrusel no vuelve a pintar el paso. */
+  const [vista, setVista] = useVistaDelCatalogo();
+  const centroRef = useRef(partidas.length === 0 ? 0 : centroRecordado);
   const [abierto, setAbierto] = useState<Prenda | null>(null);
   /* v44 · Abierta desde «Lo que suele comprar»: los colores para cambiar el
    * propuesto (el habitual primero). `null` = abierta desde la rejilla. */
@@ -364,7 +382,7 @@ export function Paso2Prendas({
    * la tablet gira. Solo en efecto: en render no hay `window`. */
   const rejillaRef = useRef<HTMLDivElement | null>(null);
   const pieRef = useRef<HTMLDivElement | null>(null);
-  const [medida, setMedida] = useState({ cols: 5, filas: 2, alto: 250, hueco: 14 });
+  const [medida, setMedida] = useState({ cols: 5, filas: 2, alto: 250, hueco: 14, disp: 514 });
   useLayoutEffect(() => {
     const medir = () => {
       const caja = rejillaRef.current;
@@ -395,9 +413,13 @@ export function Paso2Prendas({
         Math.round(anchoCelda * 1.7),
       );
       setMedida((m) =>
-        m.cols === cols && m.filas === filas && m.alto === alto && m.hueco === hueco
+        m.cols === cols &&
+        m.filas === filas &&
+        m.alto === alto &&
+        m.hueco === hueco &&
+        m.disp === Math.floor(disponible)
           ? m
-          : { cols, filas, alto, hueco },
+          : { cols, filas, alto, hueco, disp: Math.floor(disponible) },
       );
     };
     medir();
@@ -488,7 +510,36 @@ export function Paso2Prendas({
   );
   /* v41 · 7-D. La prenda que el ERP da por agotada en todas sus tallas se
    * queda en la rejilla, deshabilitada y diciendo por qué. */
-  const agotados = useAgotadosDelErp(visibles.map((m) => m.sku));
+  const enCarrusel = vista === "carrusel";
+  const agotados = useAgotadosDelErp(enCarrusel ? [] : visibles.map((m) => m.sku));
+  /* Las mismas celdas de la cuadrícula, en el mismo orden (DIGITALIZACIÓN, lo
+   * que suele comprar, el resto), una por lugar del carrusel. */
+  const piezasDelCarrusel: PiezaDelCarrusel[] = enCarrusel
+    ? [
+        ...cabeza.map((c): PiezaDelCarrusel =>
+          c.t === "digi"
+            ? {
+                t: "digi",
+                precio: precioDeLaDigitalizacion(lista),
+                onAbrir: () => setDigiAbierta(true),
+              }
+            : {
+                t: "prenda",
+                prenda: c.h.prenda,
+                marca: TEXTO_DEL_MOTIVO[c.h.motivo],
+                razon: razonBreve(c.h),
+                agotada: c.h.agotada,
+                onAbrir: () => abrirHabitual(c.h),
+              },
+        ),
+        ...cuerpo.map((m): PiezaDelCarrusel => ({
+          t: "prenda",
+          prenda: m,
+          marca: conTexto && loCompra(m.sku) ? "Lo compra" : undefined,
+          onAbrir: () => abrirFicha(m),
+        })),
+      ]
+    : [];
   const [direccion, setDireccion] = useState<"adelante" | "atras">("adelante");
   const puntadaViva = paginas <= 9 ? paginaViva : Math.round((paginaViva / (paginas - 1)) * 8);
   const irAPagina = (p: number) => {
@@ -644,6 +695,13 @@ export function Paso2Prendas({
               }))
             }
           />
+          <ConmutadorDeVista
+            vista={vista}
+            onCambiar={(v) => {
+              setVista(v);
+              setPagina(0);
+            }}
+          />
         </div>
         {conTexto && (busqueda.cambios.length > 0 || busqueda.rescatadas > 0) && (
           <p className="prendas-aviso mt-2" data-testid="busqueda-entendida" aria-live="polite">
@@ -768,6 +826,19 @@ export function Paso2Prendas({
               detalle="Prueba con otra palabra o toca «Todas»."
             />
           </div>
+        ) : enCarrusel ? (
+          <CarruselDePrendas
+            piezas={piezasDelCarrusel}
+            lista={lista}
+            clase={clase}
+            alto={medida.disp}
+            inicial={centroRef.current}
+            llave={`${clase}|${consulta.texto}|${soloHabituales}|${lista}`}
+            onCentro={(i) => {
+              centroRef.current = i;
+              centroRecordado = i;
+            }}
+          />
         ) : (
           <div className="prendas-carrusel">
             <button
@@ -843,7 +914,7 @@ export function Paso2Prendas({
 
       <div ref={pieRef} className="mt-4 flex flex-wrap items-center gap-3">
         <BotonAtras onClick={() => volverComoElNavegador(onAtras)} tamano="size-5" />
-        {paginas > 1 && (
+        {paginas > 1 && !enCarrusel && (
           <nav aria-label="Páginas de prendas" className="prendas-puntadas flex-1">
             {Array.from({ length: Math.min(paginas, 9) }, (_, i) => (
               <span

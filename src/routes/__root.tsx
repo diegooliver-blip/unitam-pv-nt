@@ -17,6 +17,7 @@ import { instalarSinFantasmas } from "../lib/sin-fantasmas";
 import { MarcaUnitam } from "../components/MarcaUnitam";
 import { leerSesion } from "../lib/sesion";
 import { AvisoDePedidoCaducado } from "../components/AvisoDePedidoCaducado";
+import { TecladoEnPantalla } from "../components/teclado/TecladoEnPantalla";
 
 /* EL HILO SUELTO · el dibujo de la 404 y del error, en el lenguaje de la
  * tela (auditoría 07, A3): una aguja con su hilo que se fue de la puntada.
@@ -229,6 +230,8 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       <AvisoDePedidoCaducado />
+      {/* El teclado en pantalla de la aplicación, uno para todas las rutas (2026-12-16). */}
+      <TecladoEnPantalla />
     </QueryClientProvider>
   );
 }

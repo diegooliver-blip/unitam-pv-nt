@@ -48,7 +48,15 @@ for (const [W, H] of [
         .first();
       if (!(await sin.count())) break;
       await sin.click();
-      const libre = page.locator('[data-testid="posicion-libre-en-la-prenda"]').nth(i % 3);
+      /* Tras bordar en una manga la vista queda de lado y ahí ya no hay puntos
+       * libres: se vuelve al frente, como lo haría quien atiende (2026-12-16). */
+      const libres = page.locator('[data-testid="posicion-libre-en-la-prenda"]');
+      if ((await libres.count()) <= i % 3) {
+        const frente = page.getByRole("button", { name: "Frente", exact: true }).first();
+        if (await frente.count()) await frente.click();
+        await page.waitForTimeout(800);
+      }
+      const libre = libres.nth(i % 3);
       await libre.click();
       const menu = page.getByTestId("menu-del-punto");
       if (

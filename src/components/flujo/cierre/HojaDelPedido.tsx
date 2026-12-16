@@ -45,6 +45,8 @@ import { PersonalizacionesDeLaPrenda } from "./PersonalizacionesDeLaPrenda";
 import { personalizacionesDelPedido } from "@/lib/personalizaciones-del-pedido";
 import { arteConHilos, useArtesConHilos } from "@/lib/arte-con-hilos";
 import "./hoja-del-pedido.css";
+import "./recalibrar-prenda.css";
+import { BotonRecalibrar, RecalibrarPrenda } from "./RecalibrarPrenda";
 
 /* Probador de telas (Diego, 2026-11-06): su código sólo baja al abrirlo. */
 const ProbadorDeTelas = lazy(() =>
@@ -134,6 +136,8 @@ export function HojaDelPedido() {
    * de «¿a qué paso?» (Diego, 2026-11-14: «eso no lo quiero ahí»). Los pasos
    * se cambian tocando la tira del estudio (`TiraDeSubpasos`). */
   const [estudioDe, setEstudioDe] = useState<string | null>(null);
+  /* La prenda en modo «Recalibrar» (Diego, 2026-12-16): una a la vez, en esta misma hoja. */
+  const [recalibrarDe, setRecalibrarDe] = useState<string | null>(null);
   const [logoAbierto, setLogoAbierto] = useState<{
     logo: LogoDeLaHoja;
     posicion: string | null;
@@ -260,6 +264,17 @@ export function HojaDelPedido() {
                * sola previa haría creer que todas las piezas van igual, y esto
                * es lo que se firma. Sin grupos: [] y la previa de siempre. */
               const previas = previasPorGrupo(v.partida);
+              /* «Recalibrar» mueve todo lo puesto en esta prenda, de todos sus grupos. */
+              const paraRecalibrar = {
+                elecciones:
+                  previas.length > 0
+                    ? (Object.assign(
+                        {},
+                        ...previas.map((g) => g.elecciones),
+                      ) as typeof renglon.elecciones)
+                    : renglon.elecciones,
+                sku: previas[0]?.sku ?? renglon.sku,
+              };
               return (
                 <li
                   key={v.partida.id}
@@ -461,6 +476,29 @@ export function HojaDelPedido() {
                           Eliminar prenda
                         </button>
                       </div>
+                    )}
+                    {/* «RECALIBRAR» ESTA PRENDA (Diego, 2026-12-16): si el logotipo cayó mal
+                     * en la foto de ESTE modelo, se corrige aquí con el dedo. Sólo mueve la
+                     * vista previa (`ajustes-en-vivo.ts`): no toca el pedido ni la firma,
+                     * por eso está también con el pedido ya levantado. */}
+                    {foto && (
+                      <div className="hoja-recalibrar">
+                        <BotonRecalibrar
+                          partida={v.partida.id}
+                          renglon={paraRecalibrar}
+                          onClick={() =>
+                            setRecalibrarDe((x) => (x === v.partida.id ? null : v.partida.id))
+                          }
+                        />
+                      </div>
+                    )}
+                    {foto && recalibrarDe === v.partida.id && (
+                      <RecalibrarPrenda
+                        partida={v.partida.id}
+                        foto={foto}
+                        renglon={paraRecalibrar}
+                        onCerrar={() => setRecalibrarDe(null)}
+                      />
                     )}
                     {/* 9-dic-2026 · hilo que se pierde sobre la prenda: sólo aviso. */}
                     <AvisoHiloContraPrenda partida={v.partida} />

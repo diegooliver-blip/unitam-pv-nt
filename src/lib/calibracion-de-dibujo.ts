@@ -5,7 +5,7 @@ import { normalizarClase } from "@/lib/erp/familia";
 import { genericoDeSku, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 import type { PosicionDelMapa, VistaDeLaPrenda } from "@/lib/mapa-de-posiciones";
 import { topePorOmisionCm, type PosicionPrevia } from "@/lib/bordado";
-import { posicionesMarcadas } from "@/lib/mapa-de-posiciones";
+import { posicionesMarcadas, vistaDeLaPosicion } from "@/lib/mapa-de-posiciones";
 import {
   alinearAlModelo,
   medidasDeLaVista,
@@ -23,6 +23,7 @@ import {
   puntoPorClave,
   yDelCentro,
 } from "@/lib/calibracion/punto-por-clave";
+import { ajusteVigente, hayAjustesEnVivo } from "@/lib/calibracion/ajustes-en-vivo";
 
 /* CALIBRACIÓN DEL DIBUJO POR FAMILIA · dato de PRESENTACIÓN, no de negocio.
  *
@@ -897,7 +898,38 @@ export function dibujarEnSuFamilia<P extends PosicionDelMapa>(
   pos: P,
   sku: string | undefined,
 ): P & AlineadaAlModelo {
-  return sinPisarNada(enSuClave(dibujarSinClave(pos, sku), sku), sku);
+  return conAjusteEnVivo(sinPisarNada(enSuClave(dibujarSinClave(pos, sku), sku), sku), sku);
+}
+
+/** EL AJUSTE HECHO CON EL DEDO EN ESTE EQUIPO (Diego, 2026-12-16: «un botón para recalibrar en
+ *  tiempo real esa prenda»): encima del punto de fábrica, el que se corrigió para este modelo ×
+ *  vista × clave (`calibracion/ajustes-en-vivo.ts`). Sólo mueve DÓNDE SE DIBUJA: clave, medida,
+ *  precio y lo que viaja al NT no cambian. Sin ajustes guardados devuelve el mismo objeto; en
+ *  Node (evals, scripts, servidor) no hay almacén y nunca aplica. */
+function conAjusteEnVivo<P extends PosicionPrevia & AlineadaAlModelo>(
+  pos: P,
+  sku: string | undefined,
+): P & { ajusteEnVivo?: true; deFabrica?: { xPct: number; yPct: number } } {
+  if (!hayAjustesEnVivo() || pos.sinLugarEnElModelo) return pos;
+  const modelo = modeloDeLaFoto(sku);
+  if (!modelo) return pos;
+  const vista = vistaDeLaPosicion(pos);
+  const a = ajusteVigente(modelo, vista, pos.clave);
+  if (!a) return pos;
+  const deLado = vista === "Lateral derecho" || vista === "Lateral izquierdo";
+  return {
+    ...pos,
+    xPct: a.xPct,
+    yPct: a.yPct,
+    ...(deLado && pos.enLateral
+      ? { enLateral: { ...pos.enLateral, xPct: a.xPct, yPct: a.yPct } }
+      : {}),
+    ajusteEnVivo: true,
+    deFabrica:
+      deLado && pos.enLateral
+        ? { xPct: pos.enLateral.xPct, yPct: pos.enLateral.yPct }
+        : { xPct: pos.xPct, yPct: pos.yPct },
+  };
 }
 
 /** EL LOGOTIPO NO PISA NADA (Diego, 2026-11-30: «no sobre una bolsa de camisa, no sobre un
@@ -1245,7 +1277,10 @@ export function posicionesParaDibujar(
   const marcadas = posicionesMarcadas(puestas, sku).map((p) => dibujarEnSuFamilia(p, sku));
   return [
     ...marcadas,
-    ...calibradasSueltas(puestas, new Set(marcadas.map((p) => p.clave)), sku),
+    /* Las que sólo su familia ubica no pasan por `dibujarEnSuFamilia`: su ajuste entra aquí. */
+    ...calibradasSueltas(puestas, new Set(marcadas.map((p) => p.clave)), sku).map((p) =>
+      conAjusteEnVivo(p, sku),
+    ),
   ].filter((p) => !(p as AlineadaAlModelo).sinLugarEnElModelo);
 }
 

@@ -24,6 +24,10 @@ import { destinoEn, type DestinoMedido } from "@/lib/arrastre-destino";
 
 /** Distancia (px) antes de que apretar se vuelva arrastre y no toque. */
 export const UMBRAL_DE_ARRASTRE = 8;
+/** Con el DEDO el umbral es mayor (pantalla táctil, 2026-12-16): un dedo quieto
+ *  tiembla más que un ratón, y con 8 px mantener presionado un logotipo puesto
+ *  se volvía arrastre antes de que abriera su menú. */
+export const UMBRAL_DE_ARRASTRE_DEDO = 12;
 
 type Medidos = { destinos: DestinoMedido[]; elementos: Map<string, HTMLElement[]> };
 
@@ -227,7 +231,8 @@ export function useArrastreDelLogo<Id>(o: {
       g.x = ev.clientX;
       g.y = ev.clientY;
       if (!g.arrastra) {
-        if (Math.hypot(g.x - g.x0, g.y - g.y0) < UMBRAL_DE_ARRASTRE) return;
+        const umbral = ev.pointerType === "mouse" ? UMBRAL_DE_ARRASTRE : UMBRAL_DE_ARRASTRE_DEDO;
+        if (Math.hypot(g.x - g.x0, g.y - g.y0) < umbral) return;
         g.arrastra = true;
         ev.currentTarget.setPointerCapture(ev.pointerId);
         g.medidos = medirDestinos(
@@ -266,5 +271,11 @@ export function useArrastreDelLogo<Id>(o: {
     return r;
   };
 
-  return { activo, refFantasma, manejadores, fueArrastre };
+  /** Suelta el gesto sin colocar nada (lo usa la presión larga: una vez abierto
+   *  el menú, mover el dedo ya no arrastra). */
+  const cancelar = () => {
+    if (terminar()?.arrastra) recienArrastro.current = true;
+  };
+
+  return { activo, refFantasma, manejadores, fueArrastre, cancelar };
 }

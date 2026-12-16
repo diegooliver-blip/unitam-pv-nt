@@ -15,6 +15,7 @@ import { escenaDePrenda, type BordadoDeEscena, type ItemDeEscena } from "@/lib/e
 import { BordadoRealista } from "@/components/erp/bordado/portal/realista/BordadoRealista";
 import { LogoBordadoHD } from "./LogoBordadoHD";
 import { tecnicaDelTipo } from "@/components/erp/bordado/portal/realista/bordado-realista";
+import { useVersionDeAjustes } from "@/lib/calibracion/use-ajustes-en-vivo";
 
 /** El bordado realista, en TODAS las composiciones (Diego, 2026-10-29: «debes
  *  de aplicar el efecto de bordado para TODOS LOS BORDADOS y especialmente en
@@ -91,6 +92,9 @@ export function BordadoCompuesto({
    * choques y salidas. Aquí sólo se pinta cada bordado en su `cajaPct`. Las
    * posiciones siguen saliendo de `posicionesParaDibujar` (la misma fuente que
    * usa el motor) para el arte, el HD y los `data-*` de las pruebas. */
+  /* Los ajustes de calibración de este equipo («Recalibrar», 2026-12-16) no viven en el
+   * pedido: al cambiar, la escena se vuelve a calcular. */
+  const versionDeAjustes = useVersionDeAjustes();
   const enEstaVista: PosicionPrevia[] = posicionesParaDibujar(renglon.elecciones, renglon.sku)
     .filter((p) => vistaDeLaPosicion(p) === vista)
     .map(ajustar);
@@ -103,7 +107,9 @@ export function BordadoCompuesto({
         vista: vista as VistaDeLaPrenda,
         bordados: bordadosDeEscena(renglon.elecciones),
       }),
-    [renglon.elecciones, renglon.sku, renglon.modelo, renglon.talla, vista],
+    /* `versionDeAjustes` no se lee dentro: la escena toma el ajuste del almacén de este equipo. */
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [renglon.elecciones, renglon.sku, renglon.modelo, renglon.talla, vista, versionDeAjustes],
   );
   const itemDe = new Map(escena.items.map((i) => [i.clave, i]));
   /* Los logotipos abajo, los textos encima (z del motor). */
@@ -166,6 +172,7 @@ export function BordadoCompuesto({
               data-testid={mini ? "bordado-en-miniatura" : undefined}
               data-posicion={(pos as { calibradaPara?: string }).calibradaPara ?? pos.nombre}
               data-clave={pos.clave}
+              data-ajustada={(pos as { ajusteEnVivo?: true }).ajusteEnVivo ? "si" : undefined}
               data-z={item?.z}
               data-aviso={aviso ? "si" : undefined}
               data-anclado={item?.anclaje ? `${item.anclaje.lado}:${item.anclaje.a}` : undefined}

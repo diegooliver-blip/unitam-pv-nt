@@ -1,0 +1,392 @@
+/* EL CATÁLOGO EN CARRUSEL (Diego, 2026-12-16) · `CarruselDePrendas.tsx`.
+ *
+ * La foto manda: ocupa casi todo el alto, sobre una lámina limpia. Abajo, en
+ * chico y sin caja, la descripción. Colores, radios, sombras y curvas salen
+ * de los tokens (`packages/design-system/tokens.css`, `styles-tela.css`); aquí
+ * no se inventa ninguno. JavaScript sólo mueve `transform` y `opacity`. */
+
+.carrusel {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  min-width: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ── El escenario ────────────────────────────────────────────────────────── */
+.carrusel__marco {
+  position: relative;
+  min-height: 0;
+}
+.carrusel__escenario {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  /* El dedo arrastra de lado; hacia arriba y abajo la página sigue siendo suya. */
+  touch-action: pan-y;
+  cursor: grab;
+  /* Las vecinas se desvanecen en las orillas en vez de cortarse. */
+  mask-image: linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%);
+}
+.carrusel[data-arrastrando] .carrusel__escenario {
+  cursor: grabbing;
+}
+
+.carrusel__lugar {
+  position: absolute;
+  top: 10px;
+  bottom: 22px;
+  left: 50%;
+  width: var(--ancho-centro, 380px);
+  margin: 0 0 0 calc(var(--ancho-centro, 380px) / -2);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: inherit;
+  transform-origin: 50% 54%;
+  will-change: transform, opacity;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+.carrusel__lugar[data-testid="prenda-al-centro"] {
+  cursor: pointer;
+}
+.carrusel[data-arrastrando] .carrusel__lugar {
+  cursor: grabbing;
+}
+/* La sombra del protagonista: una capa aparte cuya opacidad sube al llegar al
+ * centro (animar `box-shadow` repintaría en cada cuadro). */
+.carrusel__sombra {
+  position: absolute;
+  inset: 6% 9% 0;
+  border-radius: var(--tela-radio-l);
+  box-shadow: var(--shadow-xl);
+  opacity: 0;
+  pointer-events: none;
+}
+.carrusel__lamina {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--tela-radio-l);
+  /* El mismo fondo de la foto de la tarjeta de la cuadrícula. */
+  background: color-mix(in oklab, var(--tela-navy) 4%, var(--tela-fondo));
+  pointer-events: none;
+}
+.carrusel__lamina[data-agotada] {
+  opacity: 0.6;
+}
+.carrusel__lamina > img {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 4% 5% 3%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  -webkit-user-drag: none;
+}
+.carrusel__lamina > img.carrusel__nitida {
+  opacity: 0;
+  transition: opacity var(--duration-base) var(--ease-out-expo);
+}
+.carrusel__lamina > img.carrusel__nitida[data-cargada="true"] {
+  opacity: 1;
+}
+/* Con la nítida encima, la miniatura no se multiplica dos veces. */
+.carrusel__lamina > img:has(+ .carrusel__nitida[data-cargada="true"]) {
+  opacity: 0;
+  transition: opacity var(--duration-base) var(--ease-out-expo) var(--duration-fast);
+}
+.carrusel__lugar:focus-visible .carrusel__lamina {
+  outline: 2px solid var(--tela-azure);
+  outline-offset: -2px;
+}
+
+.carrusel__pendiente {
+  position: absolute;
+  inset: 9%;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  border: 1px dashed color-mix(in oklab, var(--tela-navy) 18%, transparent);
+  border-radius: var(--tela-radio-m);
+  color: var(--tela-texto-2);
+  font-size: 0.95rem;
+  text-align: center;
+}
+.carrusel__pendiente > svg {
+  width: 44px;
+  height: 44px;
+  opacity: 0.5;
+}
+.carrusel__servicio {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--tela-navy-suave);
+  color: var(--tela-navy);
+}
+.carrusel__servicio > svg {
+  width: 28%;
+  height: auto;
+}
+
+/* Anterior / siguiente: discretas, con 56 px de zona táctil. */
+.carrusel__flecha {
+  position: absolute;
+  top: 50%;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-top: -34px;
+  border: 1px solid var(--tela-borde);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--tela-fondo) 86%, transparent);
+  color: var(--tela-navy);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.carrusel__flecha[data-lado="izq"] {
+  left: 6px;
+}
+.carrusel__flecha[data-lado="der"] {
+  right: 6px;
+}
+.carrusel__flecha > svg {
+  width: 26px;
+  height: 26px;
+}
+
+/* ── La descripción: abajo, en chico, sin caja ───────────────────────────── */
+.carrusel__descripcion {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 2px 72px 0;
+  text-align: center;
+}
+.carrusel__nombre {
+  max-width: 100%;
+  overflow: hidden;
+  margin: 0;
+  color: var(--tela-tinta);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.carrusel__renglon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 0;
+  max-width: 100%;
+  margin: 0;
+  color: var(--tela-texto-2);
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+.carrusel__renglon > span {
+  max-width: 34ch;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.carrusel__renglon > span + span::before {
+  content: "·";
+  margin: 0 0.6em;
+  opacity: 0.55;
+}
+.carrusel__precio {
+  color: var(--tela-navy);
+  font-variant-numeric: tabular-nums;
+}
+.carrusel__precio > b {
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+.carrusel__precio > small {
+  font-size: 0.74rem;
+  color: var(--tela-texto-2);
+}
+.carrusel__contador {
+  font-variant-numeric: tabular-nums;
+}
+.carrusel__contador > b {
+  font-weight: 600;
+  color: var(--tela-tinta);
+}
+.carrusel__avisos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  margin: 2px 0 0;
+}
+.carrusel__avisos > span {
+  padding: 2px 9px;
+  border: 1px solid var(--tela-borde);
+  border-radius: 999px;
+  color: var(--tela-texto-2);
+  font-size: 0.7rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.carrusel__avisos > span[data-tono="aviso"] {
+  border-color: transparent;
+  background: var(--warning);
+  color: var(--warning-foreground);
+}
+
+/* ── La tira de miniaturas ───────────────────────────────────────────────── */
+.carrusel__tira {
+  margin-top: 10px;
+  padding: 3px 3px 5px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  mask-image: linear-gradient(to right, transparent 0, #000 4%, #000 96%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 4%, #000 96%, transparent 100%);
+}
+.carrusel__tira::-webkit-scrollbar {
+  display: none;
+}
+.carrusel__riel {
+  position: relative;
+  height: var(--mini-alto, 60px);
+  min-width: 100%;
+}
+.carrusel__mini {
+  position: absolute;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: var(--mini, 48px);
+  height: var(--mini-alto, 60px);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: var(--tela-radio-s);
+  background: color-mix(in oklab, var(--tela-navy) 4%, var(--tela-fondo));
+  color: var(--tela-texto-2);
+  opacity: 0.6;
+  cursor: pointer;
+  transition:
+    opacity var(--duration-fast) var(--ease-out-expo),
+    border-color var(--duration-fast) var(--ease-out-expo);
+  -webkit-tap-highlight-color: transparent;
+}
+.carrusel__mini > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+.carrusel__mini > svg {
+  width: 40%;
+  height: auto;
+  opacity: 0.6;
+}
+.carrusel__mini[aria-current="true"] {
+  border-color: var(--tela-azure);
+  box-shadow: 0 0 0 1px var(--tela-azure);
+  opacity: 1;
+}
+.carrusel__mini:focus-visible {
+  outline: 2px solid var(--tela-azure);
+  outline-offset: 1px;
+  opacity: 1;
+}
+@media (hover: hover) {
+  .carrusel__mini:hover {
+    opacity: 1;
+  }
+  .carrusel__flecha:hover {
+    border-color: color-mix(in oklab, var(--tela-azure) 45%, transparent);
+  }
+}
+
+/* ── El conmutador carrusel / cuadrícula (junto al buscador) ─────────────── */
+.carrusel-conmutador {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--tela-borde);
+  border-radius: 999px;
+  background: var(--tela-fondo);
+}
+.carrusel-conmutador > button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tela-texto-2);
+  cursor: pointer;
+}
+.carrusel-conmutador > button[aria-pressed="true"] {
+  background: var(--tela-navy-suave);
+  color: var(--tela-navy);
+}
+
+/* La pantalla touch (1920×1080): letra un punto más grande, más aire. */
+@media (min-width: 1600px) {
+  .carrusel__nombre {
+    font-size: 1.25rem;
+  }
+  .carrusel__renglon {
+    font-size: 0.92rem;
+  }
+  .carrusel__precio > b {
+    font-size: 1.08rem;
+  }
+  .carrusel__descripcion {
+    gap: 4px;
+    padding-top: 4px;
+  }
+  .carrusel__flecha {
+    width: 64px;
+    height: 64px;
+    margin-top: -38px;
+  }
+  .carrusel__flecha[data-lado="izq"] {
+    left: 18px;
+  }
+  .carrusel__flecha[data-lado="der"] {
+    right: 18px;
+  }
+}
+/* Pantallas bajas (1536×730): la foto no cede alto a los márgenes. */
+@media (max-height: 800px) {
+  .carrusel__lugar {
+    top: 4px;
+    bottom: 12px;
+  }
+  .carrusel__tira {
+    margin-top: 6px;
+  }
+  .carrusel__nombre {
+    font-size: 0.98rem;
+  }
+}

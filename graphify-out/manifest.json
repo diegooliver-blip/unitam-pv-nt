@@ -3588,9 +3588,9 @@
     "semantic_hash": "5b5fc4646a6b4bf6cd14d6228f310e1c"
   },
   "docs/roadmap.json": {
-    "mtime": 1797415649.5320575,
-    "seen": 1797415726.7598064,
-    "ast_hash": "bdfcfe6265061edbe92635695f2a11c5",
+    "mtime": 1797432111.7444074,
+    "seen": 1797432147.7163498,
+    "ast_hash": "d602011cc8797ef607ba519c04a29af4",
     "semantic_hash": ""
   },
   "e2e/aplicar-a-todas-las-familias.spec.ts": {
@@ -12138,8 +12138,8 @@
     "semantic_hash": ""
   },
   "package-lock.json": {
-    "mtime": 1797297098.1939428,
-    "seen": 1797415726.7668037,
+    "mtime": 1797415752.7401772,
+    "seen": 1797432147.7218628,
     "ast_hash": "43e9cd5f44fcba7f0cf0588a013269a6",
     "semantic_hash": ""
   }

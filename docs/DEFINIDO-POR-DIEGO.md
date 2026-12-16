@@ -3841,3 +3841,31 @@ DE MEDIDAS para que repliques el sistema y su funcionamiento… copies su lógic
 - Reglas: `reglas-erp-aro-del-nt` (369 de 369 combinaciones del ERP), `reglas-aro-de-trabajo`,
   `reglas-medida-que-cabe-en-el-aro` (13 215 propuestas, 0 bloqueos); e2e `v116-aro-de-la-posicion`, `v112`.
 
+
+## 2026-12-16 · La pantalla touch: teclado, catálogo en carrusel, gestos del estudio, «Recalibrar» y la hoja al 80 %
+
+Diego recibió la pantalla touch donde se monta la plataforma y ordenó, el mismo día:
+
+- **Teclado en pantalla** («un teclado digital siempre que le den click a un buscador o alguna sección que requiera
+  escribir algo»). Sale al tocar un campo con el dedo en un equipo sin teclado propio (no en iPad ni Android); con
+  mouse o teclado físico no sale. Se fuerza con `?teclado=siempre` (queda en `unitam:teclado` = `auto|siempre|nunca`).
+  `src/components/teclado/`.
+- **El catálogo es un carrusel** («una prenda única al centro y si arrastro hacia la izquierda se va cambiando la
+  siguiente… rotativo»; «que se vean mucho más grandes y enfocadas las prendas y abajo, de manera más casual, la
+  descripción»). Vista por omisión; la cuadrícula queda como vista alterna con su conmutador
+  (`unitam:catalogo-vista` = `carrusel|cuadricula`). DIGITALIZACIÓN sigue primero (2026-11-04). Los avisos honestos de
+  la tarjeta (foto pendiente, sin precio y su motivo, agotado) se conservan. `src/components/flujo/catalogo/`.
+- **Lo del clic derecho se alcanza con el dedo, sin botones nuevos** («READAPTAR todo lo que hacíamos con click
+  derecho»). En el estudio: TOCAR un logotipo o texto ya puesto abre su menú (quitar, posición exacta, tamaño y
+  ajustes, cambiar posición, + texto, editar, reemplazar); MANTENER presionado (450 ms, anillo que se llena) abre las
+  subposiciones de un punto verde o el menú de un bordado. Con mouse el clic derecho sigue igual. Con el dedo el doble
+  toque sobre un bordado ya no acerca (el primer toque abre el menú); el pellizco sí. La ayuda del estudio dice
+  «Ajusta la medida · toca el bordado para moverlo o quitarlo». `src/lib/touch/useMantenerPresionado.ts`.
+- **«Recalibrar» por prenda en la hoja del pedido** («un botón en la chamarra para recalibrar específicamente esa
+  prenda»). Se arrastra cada logotipo a su lugar sobre la foto; se guarda por modelo × vista × clave EN ESE EQUIPO
+  (`unitam:calibracion-ajustes`) y lo usan todas las vistas previas de ese modelo. Sólo mueve la vista previa: no
+  cambia la clave del ERP, la medida, el precio ni lo que viaja al NT, y no tira la firma. La prenda ajustada lo dice
+  («Vista previa ajustada en este equipo»). No hay recálculo automático: el punto de fábrica ya sale de esa misma
+  foto. `src/lib/calibracion/ajustes-en-vivo.ts`, `src/components/flujo/cierre/RecalibrarPrenda.tsx`.
+- **La hoja del resumen del pedido se pinta al 80 %** en pantalla («se ve muy de cerca… como al 80 % de zoom en Chrome
+  se ve bien»). Sustituye, en pantalla, el tamaño del 2026-10-19; impresa y en el documento va a su tamaño.

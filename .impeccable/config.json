@@ -32,6 +32,12 @@
         ],
         "createdAt": "2026-11-25T15:04:22.570Z",
         "reason": "intentional design (ola 24-nov): one-line workshop-note textarea grows 36->60px on focus; single element, reduced-motion handled; not touched in this change"
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "createdAt": "2026-12-16T16:39:54.755Z",
+        "reason": "CLAUDE.md del proyecto: no se inventan tipografías, todo sale de packages/design-system/tokens.css, que fija Geist como tipografía de marca; la línea ya existía"
       }
     ]
   }
