@@ -262,7 +262,7 @@ if (-not $mismaCarpeta) {
   }
   Copy-Item (Join-Path $Paquete "LEEME-INSTALACION.md") $Ruta -Force -ErrorAction SilentlyContinue
   Copy-Item (Join-Path $Paquete "VERSION.txt") $Ruta -Force -ErrorAction SilentlyContinue
-  foreach ($c in "COMPROBAR.cmd", "DIAGNOSTICO.cmd") { Copy-Item (Join-Path $Paquete $c) $Ruta -Force -ErrorAction SilentlyContinue }
+  foreach ($c in "COMPROBAR.cmd", "DIAGNOSTICO.cmd", "REPARAR.cmd") { Copy-Item (Join-Path $Paquete $c) $Ruta -Force -ErrorAction SilentlyContinue }
 }
 foreach ($par in @(@("servidor.env.ejemplo", "servidor.env"), @("bridge.env.ejemplo", "bridge.env"))) {
   $destino = Join-Path $Ruta ("config\" + $par[1])
@@ -394,7 +394,17 @@ Permisos @((Join-Path $Ruta "config"), "/inheritance:r", "/grant:r", "*S-1-5-18:
 # firmarse una sesion. Solo SYSTEM (el servicio) y Administradores.
 $datosBridge = Join-Path $env:ProgramData "unitam-bridge"
 New-Item -ItemType Directory -Force $datosBridge | Out-Null
-Permisos @($datosBridge, "/inheritance:r", "/grant:r", "*S-1-5-18:(OI)(CI)F", "*S-1-5-32-544:(OI)(CI)F", "/T", "/C") "ProgramData\unitam-bridge"
+# V11.3 (16-dic-2026): SIN /T. Con /T ese comando le quitaba la herencia a cada archivo y
+# varios quedaban sin permiso para nadie, ni para SYSTEM: el bridge se moria al arrancar
+# (EPERM al abrir pedidos-pv.jsonl) y el sitio decia "No hay conexion con el ERP". El
+# reparador deja la carpeta solo para SYSTEM y Administradores y cada archivo HEREDANDO
+# de ella, y arregla lo que la V11 / V11.1 / V11.2 hayan dejado danado.
+try {
+  $rep = & (Join-Path $Ruta "instalar\reparar-datos-del-bridge.ps1") -Carpeta $datosBridge -Callado
+  if ($rep -and @($rep.SinAbrir).Count -gt 0) {
+    Aviso ("Datos del bridge: {0} archivo(s) de $datosBridge siguen sin poderse abrir; el bridge puede no arrancar. Primero: {1}" -f @($rep.SinAbrir).Count, @($rep.SinAbrir)[0])
+  } elseif ($rep) { Ok ("Datos del bridge: permisos reparados ({0} archivos, solo SYSTEM y Administradores)" -f $rep.Archivos) }
+} catch { Aviso "Datos del bridge: no se pudieron revisar los permisos ($($_.Exception.Message)). La instalacion SIGUE." }
 Permisos @((Join-Path $Ruta "sitio"), "/grant", "*S-1-5-32-568:(OI)(CI)RX") "sitio"
 Ok "Archivos listos; web.config generado (web $PuertoWeb, /erp/ -> $($inst.UrlBridge))"
 

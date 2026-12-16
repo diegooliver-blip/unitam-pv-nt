@@ -1,22 +1,22 @@
 # Graph Report - UNITAM PRUEBA 2 PV-NT  (2026-12-16)
 
 ## Corpus Check
-- 1950 files · ~7,639,002 words
+- 1950 files · ~7,639,482 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 30 file(s) not represented in the graph (top: .csv 9, (none) 6, .avif 5)
 
 ## Summary
-- 23655 nodes · 56237 edges · 599 communities (542 shown, 57 thin omitted)
+- 23656 nodes · 56239 edges · 579 communities (522 shown, 57 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 1872 edges (avg confidence: 0.87)
 - Token cost: 2,933,768 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `5a88c3f4`
+- Built from commit: `306248a0`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- CentroDeAlertas.tsx
+- textos-entrega.ts
 - reglas-cotizacion-vida.ts
 - src/lib/erp/replicar-por-equivalencia.ts
 - alta-nt/contrato.ts
@@ -30,7 +30,7 @@
 - PrendaDelTexto.tsx
 - Fondos en el estudio de hilos, logotipos a escala, «Editar logotipo» (2026-11-13)
 - src/lib/vector/detector-logotipo.ts
-- TelasDeMuestra.tsx
+- DatosDelAltaEnElCierre.tsx
 - ref_node_fs
 - src/lib/posicion-principal.ts
 - src/lib/posicion-principal.ts
@@ -42,14 +42,14 @@
 - contorno-nt.ts
 - compuerta-fidelidad.ts
 - reglas-aro-de-trabajo.ts
-- src/lib/calibracion-de-dibujo.ts
+- src/lib/vector/compilar.ts
 - entrar
-- abrirTalla
-- reglas-plan-json.ts
+- irAlCierre
+- fuente/src/lib/vector/pipeline-logotipo.ts
 - descripcion-breve.ts
-- EstacionDeBordado.tsx
-- v44-p6-metricas.spec.ts
-- escena-de-prenda.ts
+- ResultadoDelLogotipo.tsx
+- tocarPunto
+- bridge/servidor.ts
 - relay-logo.ts
 - entrar
 - secciones.ts
@@ -62,38 +62,38 @@
 - fuente/src/lib/mapa-de-posiciones.ts
 - dependencies
 - hilos-mapa.ts
-- alta-nt/armar.ts
-- pedido-erp.tsx
+- Hallazgos, por daño
+- reglas-grupos-de-piezas-al-erp.ts
 - src/lib/calibracion-por-modelo.ts
 - index.tsx
 - PortalDelLogotipo.tsx
 - reglas-erp-aro-del-nt.ts
-- formato-para-el-erp.ts
+- EnvioAlPuntoDeVenta.tsx
 - hd-servicio.ts
 - ajustes-en-vivo.ts
-- crearClienteDelBridge
+- MenuDeTamano.tsx
 - src/lib/recorte-manual.ts
 - cliente-api.server.ts
-- src/lib/recorte-manual.ts
+- fuente/src/lib/vector/trazar.ts
 - reglas-vector-vtracer.ts
-- catalogo-oficial.ts
+- src/lib/vector/reconstruccion-fidelidad.ts
 - precio-vivo.ts
 - reglas-caracteristicas-publicadas.ts
 - Paso3Bordado.tsx
-- camino-automatico.ts
-- reglas-habituales.ts
+- Logo.tsx
+- SeccionDeHilos
 - entrar.ts
-- reglas-borrador-firme.ts
-- reglas/catalogo.ts
-- medidas-aro.ts
+- borrador.ts
+- reglas-familia-de-hilo.ts
+- PlanAlPuntoDeVenta.tsx
 - __root.tsx
 - TextoEnLaPrenda.tsx
 - bordado.ts
-- fuente/src/lib/bordado-para-todas.ts
+- bridge/sesion.ts
 - en-vivo.ts
 - alias.ts
 - reglas-alta-nt.ts
-- Paso4Cerrar.tsx
+- reglas-imagen-al-nt.ts
 - reglas-avisos-prenda.ts
 - HiloDelPedido.tsx
 - MME — Unitam.Core/SolicitudLogotipos/Models/ManualMedidasEditor.cs
@@ -102,7 +102,7 @@
 - src/lib/vector/bordabilidad.ts
 - DigitalizacionDelCatalogo.tsx
 - HiloDelPedido.tsx
-- pedido-erp.tsx
+- pedido-levantado.ts
 - AvisoDelExpress.tsx
 - MenuDeTamano.tsx
 - catalogo-hilos.ts
@@ -111,26 +111,26 @@
 - src/lib/erp/nivel-de-la-posicion.ts
 - index.tsx
 - ficha/index.ts
-- ProbadorDeTelas.tsx
+- probador-telas/catalogo.ts
 - src/lib/vector/post-proceso.ts
 - generar-banco.ts
 - fuente/src/lib/vector/post-proceso.ts
-- src/lib/vector/confianza.ts
-- scripts/generar-principales-por-tipo.ts
-- paqueteria.ts
+- TelaViva.tsx
+- consultar-catalogo.ts
+- HilosDeLaPrenda.tsx
 - ProbadorDeTelas.tsx
-- glosario.md
+- recuperar.ts
 - reglas-reconstruccion-ia.ts
 - routeTree.gen.ts
 - reglas-busqueda-semantica.ts
 - colorthief.ts
-- resolver-alarma.ts
+- fuente/src/lib/vector/confianza.ts
 - recodificacion.ts
 - cierre.ts
 - reglas-corte-en-el-aro.ts
 - generar-datos-reales.py
 - aro-de-trabajo.ts
-- reglas-pedido-pdf.ts
+- secciones.ts
 - src/lib/vector/rescate-forma-cerrada.ts
 - src/lib/vector/post-proceso.ts
 - reglas-aro-de-trabajo.ts
@@ -142,23 +142,23 @@
 - bordado-realista.ts
 - entregable.ts
 - src/lib/vector/rescate-forma-cerrada.ts
-- zod
+- alias.ts
 - TecladoEnPantalla.tsx
-- destino-de-subida.ts
-- bordado.ts
-- imagen-logotipo.server.ts
+- telas-de-muestra.ts
+- relay-logo.ts
+- reglas-puerta-del-puente-con-sesion.ts
 - fuente/scripts/calibrar-modelos/auditar-choques.ts
 - AjustarLogotipo.tsx
 - calculo.ts
 - src/lib/vector/rescate-por-anillo.ts
-- recodificacion.ts
+- BordadoRealista.tsx
 - atras.tsx
 - src/lib/calibracion/traducir-nt-a-foto.ts
 - temporada.ts
 - reglas-voz.ts
 - PanelCaracteristicas.tsx
 - 2.2 Procedimientos
-- directorio.ts
+- reglas-vector-entrenamiento-recorte.ts
 - zod
 - bridge/servicio.ts
 - voz/propuesta.ts
@@ -168,68 +168,68 @@
 - src/lib/vector/hd-local/nucleo.ts
 - catalogo-embeddings.ts
 - reglas-habituales.ts
-- v37-reglas-erp.spec.ts
-- manual-de-medidas.md
+- TelasDeMuestra.tsx
+- herramientas-rag.ts
 - pedido-nt/armar.ts
 - PanelCaracteristicas.tsx
 - reglas-catalogos-faltantes.ts
 - ESTADO Y SIGUIENTE — dónde me quedé y qué sigue
-- ir.ts
+- motion.ts
 - reglas-pedido-pdf.ts
 - LlegaDelCelular.tsx
 - medida-de-la-posicion.ts
 - Paso2Prendas.tsx
-- reglas-clase-de-arte.ts
+- rag.ts
 - reglas-busqueda-semantica.ts
-- v45-alarmas.spec.ts
+- v46-diagnostico-colaboradora-nueva.md
 - Guía RENO: Precios y cargos
 - Reglas de pedido de UNITAM (R1–R65)
 - generadores.ts
-- fuente/src/lib/vector/detector-logotipo-navegador.ts
-- reglas-menu-de-tamano.ts
-- reglas-hd-local.ts
-- relevo-del-pedido.ts
+- leer.server.ts
+- hoja-rpt.ts
+- src/lib/vector/hd-local/worker.ts
+- hoja-de-pedido-erp.ts
 - posiciones-por-tipo-prenda.ts
 - Reporte de conexión al ERP 2026-10-08
-- reglas-color-y-tela.ts
+- panel/servidor.ts
 - cveColorDelErp
-- alarmas/adaptadores.ts
+- impresion-pedido.ts
 - PlanAlPuntoDeVenta.tsx
 - v42-logo-sin-posicion.spec.ts
-- Guía RENO: Precios y cargos
-- posiciones-mas-usadas.ts
+- datos-reales.ts
+- atenderLogotipoHD
 - with
 - listaValida
 - Instalar `Usp_InsPedidoPv` v4.7
 - src/lib/vector/reconstruccion-fidelidad.ts
 - Bridge del ERP (solo lectura) — README
 - v116-aro-de-la-posicion.spec.ts
-- reglas-vector-cuarto-con-puerta.ts
-- crearRutaAlBridge
+- entorno-servidor.ts
+- ProbadorDeTelas.tsx
 - fuente/src/lib/vector/localizar-logotipo.ts
 - clasificacion-de-prenda.ts
 - llaves-del-sp.ts
 - fuente/scripts/calibrar-modelos/generar-por-clave.ts
 - inventario-textos.ts
 - OpcionesDeRuta
-- fuente/src/lib/posicion-principal.ts
+- fuente/src/lib/obstaculos-de-la-prenda.ts
 - fuente/src/lib/calibracion-de-dibujo.ts
 - CarruselDePrendas.tsx
 - conContenido
 - alta-nt/contrato.ts
-- consultar-catalogo.ts
+- logotipos-lectura.ts
 - reglas-una-tarjeta-por-articulo.ts
-- src/lib/vector/confianza.ts
+- dependencias.server.ts
 - ZoomExtremo.tsx
-- Bitácora de Sistemas: la plataforma se alinea al ERP (2026-12-04 tarde)
+- generar-telas.ts
 - scripts/generar-principales-por-tipo.ts
-- 01-wilcom-api-y-motor-propio.md
-- subir.$sesion.tsx
+- reno-indice.ts
+- guias.ts
 - escena-de-prenda.ts
-- FallosDeSesion
+- Circuito
 - inventario-textos.ts
 - fuente/src/lib/erp/nivel-de-la-posicion.ts
-- precio-vivo.ts
+- reglas-vector-contraformas.ts
 - Editor
 - arte-vectorial.ts
 - render/index.ts
@@ -242,31 +242,31 @@
 - evals/datos/reglas-nt-dibujo.ts
 - dependencias.server.ts
 - codigo-calibracion-posiciones README
-- mapas.ts
+- render/index.ts
 - hoja-rpt.ts
 - entregable.ts
 - src/lib/calibracion/traducir-nt-a-foto.ts
 - datos-reales/derivados/exportar-posiciones-por-prenda.mjs
 - plan-json.ts
 - Logica de tratamiento de fotos: de la foto al logotipo listo para bordar (v20)
-- consultas-logotipos.ts
-- 01 · Wilcom Web API y motor de bordado propio
+- reglas-restricciones-logotipos.ts
+- reglas-vector-segmentador-ia.ts
 - reglas-medida-que-cabe-en-el-aro.ts
 - importar-erp.mjs
-- clave-tamano.ts
+- BordadoEnLaPrenda.tsx
 - scripts/generar-principales-por-tipo.ts
-- Reglas del ERP: Arreglos, Descuentos, Vinil y Serigrafía (31 reglas)
+- generarHojaDelPedidoRpt
 - posicionPrincipal
-- familia.ts
+- catalogo-oficial.ts
 - generar-clientes.mjs
 - v45-alarmas.spec.ts
 - Decisiones de producto
-- reno/registro.ts
+- entrega-plazo.ts
 - importar-erp.mjs
 - puente.ts
 - Reglas de pedido de UNITAM (R1–R65)
 - evals/datos/reglas-nt-dibujo.ts
-- asi-lo-hice.ts
+- reglas-confirmacion-de-telas.ts
 - ResultadoDelLogotipo.tsx
 - ficha.ts
 - AUDITORIA-PEDIDO-NT-2026-10-21.md
@@ -282,7 +282,7 @@
 - fuente/evals/datos/reglas-nt-dibujo.ts
 - Bitacora del laboratorio de logotipos (v38)
 - textos.ts
-- descripcion-breve.ts
+- crearProbador
 - transformacion.ts
 - reglas-puntadas.ts
 - 01 · Wilcom Web API y motor de bordado propio
@@ -296,21 +296,21 @@
 - fuente/src/lib/vector/vtracer-motor.ts
 - foto
 - diccionario-json-pedido-pv.md / contorno[] de 3-50 segmentos
-- reglas-bridge-v1.ts
-- Armar.tsx
+- reglas-hoja-rpt.ts
+- sugerir-tela-de-muestra.ts
 - Alarmas, tips y restricciones: un solo sistema («Ir a arreglarlo»)
 - entorno-servidor.ts
 - Almacenamiento y formato de la imagen del logotipo en el ERP
-- csrf-detras-de-proxy.ts
+- reglas-probador-mapas.ts
 - src/lib/vector/bezier.ts
 - generar-fotos-sku.mjs
-- DeDondeSale.tsx
-- Datos REAL
-- fuente/src/lib/vector/reconstruccion-fidelidad.ts
+- v42-logo-sin-posicion.spec.ts
+- REGISTRO-DE-DATOS.md
+- MiniaturaDeLogo.tsx
 - T3 — Tela de muestra libre
 - DescargaPdf.tsx
 - puntadas/geometria.ts
-- descripcion-breve.ts
+- src/lib/vector/rescate-por-anillo.ts
 - reglas-regiones-de-bordado.ts
 - sesion-del-bridge.server.ts
 - Calibracion de regiones de bordado por modelo
@@ -322,7 +322,7 @@
 - react
 - routeTree.gen.ts
 - fuente/evals/datos/reglas-catalogo-posiciones-nt.ts
-- src/lib/vector/hd-local/index.ts
+- escucha.ts
 - v44-p9-recorte.spec.ts
 - puntadas/geometria.ts
 - fuente/src/lib/vector/pipeline-en-worker.ts
@@ -331,16 +331,16 @@
 - ruta-al-bridge.ts
 - reglas-buscar-hilo-de-texto.ts
 - reglas-buscar-hilo-de-texto.ts
-- El paquete de arte
+- Lo que necesitamos de sistemas — y por qué (contrato de existencia)
 - Reporte de conexión al ERP 2026-10-08
 - textos-bordados.md
-- generadores.ts
+- Diccionario del JSON del pedido · `Usp_InsPedidoPv` v4.3
 - Paso1Cliente
 - fuente/src/lib/obstaculos-de-la-prenda.ts
 - src/lib/vector/preparar-logotipo.ts
 - 2. Qué se entrega
 - almacen.ts
-- pdf/generar.ts
+- almacenEnMemoria
 - PrendaDelTexto
 - textos-cintas-bordado.md
 - POST /logotipos/imagen al servicio PHP del ERP
@@ -349,7 +349,7 @@
 - FichaPrenda
 - scripts/calibrar-modelos/landmarks-fotos.ts
 - Logo
-- 12-efecto-wilcom.md
+- Pendientes: lo que no sabemos todavia
 - Guardián de la posición del bordado
 - Prompt maestro: rediseno de la plataforma de levantamiento de pedidos
 - Catálogo de prendas y ficha de la prenda
@@ -357,45 +357,45 @@
 - api.ts
 - src/lib/vector/preparar-logotipo.ts
 - Hacia el NT: se consulta en NORTE y todo lo que se ESCRIBE va a PRUEBAS (2026-10-06)
-- InicioDeSesion.tsx
+- reglas-vocabulario.ts
 - Observaciones de la revisión en sucursal (REV, SUC, NV)
-- reno.ts
+- voz/propuesta.ts
 - render-prenda.ts
 - Descripción y tela de muestra del logotipo nuevo en el paso 3 (2026-10-08, sustituida)
 - reglas-vista-bordada-fondo-liso.ts
-- @vercel/blob
+- tiempos.ts
 - fuente/src/lib/vector/pipeline-en-worker.ts
 - v98-barrido-arrastre.spec.ts
-- entorno-servidor.ts
-- fuente/src/lib/vector/hd-local/worker.ts
+- client.ts
+- abrirContraformas
 - src/lib/vector/hd-local/worker.ts
 - Guardián de la posición del bordado
 - server.ts
-- Textos bordados
+- sinEmpaqueEnElMarco
 - reglas-posiciones-por-prenda.ts
 - Mejoras del 2026-10-14 — especificación aterrizada
 - Flujo paso a paso — orden de Diego del 2026-10-15
-- dimensiones-de-cabecera.ts
+- guias-reno.mjs
 - textos-bordados.md
-- svg-vectorial.ts
+- Carrito / panel «Pedido»
 - juez.ts
 - correrCascadaHD
-- escalado.ts
-- v72-personalizar-tira-y-editar-logotipo.spec.ts
-- reglas-iva-frontera.ts
-- medir-torso.mjs
+- v110-nueve-comentarios.spec.ts
+- Seguimiento a la «Bitácora de pruebas funcionales» · UNITAM PV-NT
+- v36-integracion-atras-exacto.spec.ts
+- agrupar.ts
 - src/lib/logo-imagen.ts
 - src/lib/vector/sin-reflejo.ts
 - Investigación — RENO, el agente del chatbox de la plataforma UNITAM
 - top6.mts
 - archivo-copias-de-trabajo.md
 - PLANO DE LA EXPERIENCIA — lectura profunda y estructura nueva
-- Estudio de hilos
-- Conteo al 2026-09-23 (v34)
+- Vista bordada realista / motor HD de bordado
+- fuente/src/lib/erp/principales-por-tipo.generado.ts
 - Compilador de logotipos — reporte técnico de descubrimiento
 - fuente/src/lib/vector/medida.ts
 - CampoHoja
-- src/lib/vector/hd-local/worker.ts
+- barra.ts
 - diccionario-json-pedido-pv.md
 - El paquete de arte — lo que recibe Diseño
 - v44-p1-habituales.spec.ts
@@ -404,53 +404,52 @@
 - servicio-node.ps1
 - avisos-prenda/geometria.ts
 - plazo-de-produccion.ts
-- dist
+- inventario-textos-v44.md
 - top6.mts
 - Estudio por puntos (GRUPO · TIPO · VISTA) y fuera la botonera (2026-11-24)
 - reglas-folio.ts
-- validar-datos-negocio.mjs
-- reglas-corrida-tallas.ts
-- GuiasDeLaPrenda.tsx
-- pedido-json.ts
-- fuente/src/lib/vector/medida.ts
-- Primer volcado real del ERP — 2026-10-02 (exportar-del-erp.ps1 + datos:importar)
+- fondoLocal
+- separarDelFondoRobusto
+- InterruptorDeUso.tsx
+- T4 (P0) — Asignación automática de hilos
+- v50-borrador-sobrevive.spec.ts
+- medir-torso.mjs
 - «Al carrito» cierra la ficha; logotipos usados en 4.1 (2026-10-19)
-- Detección y localización (SSDlite ONNX + clásico)
+- Props
 - reglas-color-y-tela.ts
 - Catalogo UNITAM 2026 (base de conocimiento OCR)
 - GuiasDeLaPrenda.tsx
-- v44-p4-atras.spec.ts
+- encabezado
 - fuente/src/lib/vector/lienzo.ts
 - v36-integracion-hilo-adelante.spec.ts
 - comprobar.ps1
 - diagnostico-variaciones.ts
-- instanciar
-- sql.ts
+- T6 — La Ficha de Logotipo
+- flujo-4-pasos.md
 - Lo que necesitamos para mandar un logotipo al NT
-- orden-de-produccion.ts
+- Probador
 - arrancarPuenteRemoto
 - subir.$sesion.tsx
 - tokens.ts
 - Puente remoto al ERP (temporal, 2026-10-28)
-- instanciar
-- Datos DEMO
+- src/lib/vector/vtracer-motor.ts
+- v44-catalogo-tienda.spec.ts
 - v60-estudio-atras-y-alarma.spec.ts
 - fuente/src/lib/vector/logica-de-fotos.ts
 - T5 (P0) — Herramienta manual de asignación por área
 - tiempos.ts
 - src/lib/erp/estado-de-talla.ts (estadoDeCapturaDeTalla, topeDelNt, topar, avisosDeTalla)
-- formaCerradaAlrededor
 - spu_RegionesPrendaPosic_Sel (posiciones y medidas por prenda)
 - buzon-pedido-pv.md
 - Lista de Precios OFICIAL (xlsx convertido)
 - puente-remoto.md
-- fuente/src/lib/vector/segmentador-ia.ts
+- v49-ficha-sin-scroll.spec.ts
 - FOLIO-UNICO-para-Sistemas.md
-- tokens.ts
+- pago.ts
 - src/lib/erp/estado-de-talla.ts (estadoDeCapturaDeTalla, topeDelNt, topar, avisosDeTalla)
 - fuente/src/lib/vector/medida.ts
 - @vercel/blob
-- importar/README.md
+- contenedoresConSobrepeso
 - reglas-arte-logotipo.ts
 - BLOQUE 1 — Prerrequisitos (lo que hay que hacer antes de T1)
 - T3 — Tela de muestra libre
@@ -459,89 +458,69 @@
 - BLOQUE 2 — Las seis tareas del prompt, desglosadas
 - importar/README.md
 - T1 — Cargar los valores reales que ya tenemos
-- datos-reales.ts
+- reglas-folio.ts
 - Qué posiciones ofrece el ERP, y cómo las decide — leído del procedimiento
-- clienteNuevo
+- v118-catalogo-carrusel.spec.ts
 - useMantenerPresionado
-- simulador-iis.mjs
+- avisoDeHojaIncompleta
 - REGISTRO DE DATOS — procedencia de cada dato de negocio
 - ImagenHeif
 - Fondos en el estudio de hilos, logotipos a escala, «Editar logotipo» (2026-11-13)
 - 02 Procesamiento clasico para fotos dificiles de logotipos
 - Catalogo UNITAM 2026 (base de conocimiento OCR)
-- aceptarRecodificacionSiAparece
+- clienteNuevo
 - src/lib/erp/restricciones-catalogo.ts + catalogo-vivo.ts
 - acotar
-- PropsResultadoDelLogotipo
+- CampoHoja
 - instalar-todo.ps1
-- mssql
+- ref_node_crypto
 - v91-historial-de-pedidos.spec.ts
 - El formato es JPG, impuesto en cuatro puntos independientes
 - erp-siempre-conectado.ps1
-- Exportes
+- pedidoParaReimprimir
 - DESGLOSE v33 — todas las tareas, separadas, con objetivo y checklist
 - fuente/src/lib/vector/sin-reflejo.ts
-- 12 · El contorno del NT: sistema de coordenadas, tope de 8 y cómo mandarlo
-- Compuerta de fidelidad del vector (sólo «fiel» se ofrece)
 - En vivo (Playwright, 1920 × 1080)
-- BLOQUE 0 — Correcciones de premisa (leer antes de tocar nada)
 - Defectos conocidos (revisión adversarial, sin corregir)
-- v36-integracion-hilo-adelante.spec.ts
-- resumenMd
+- correr-banco.ts
 - Reglas duras
-- compactar-matriz.mjs
 - servicio-node.ps1
 - manejadoresTexto
 - logo-compilador.ts
-- landmarksDeMascara
-- reglas-limite-de-medida.ts
 - integrador.md
 - qa-auditor.md
 - Hoja
 - src/lib/erp/estado-de-talla.ts (estadoDeCapturaDeTalla, topeDelNt, topar, avisosDeTalla)
-- rejilla.ts
-- importar/README.md
+- INSTRUCCIONES.md
 - CSP y permisos del navegador
-- v113-prenda-en-el-estudio.spec.ts
 - fuente/src/lib/bordado/fondo-liso.ts
 - b) Campos y restricciones
 - p35.ts
 - subir-logo.md
 - Puente remoto al ERP (temporal, 2026-10-28)
 - .load
-- Arquitectura por secciones puras (logotipos, encabezado, partidas, textos-entrega, armar)
 - El detector de logotipos — de dónde sale y qué se puede decir de él
-- Decision: lista blanca (43)
-- refinarLaCajaGanadora
 - propuesta-sistemas-entrega.md
 - knip.json
 - p22.ts
 - faq-sitio.md / Dudas de la plataforma
 - p33.ts
-- 1. Verificado (con fuente)
 - v44-p6-metricas.spec.ts
 - acotar
 - datos-negocio.md
 - DescargaPdf.tsx
 - fuente/src/lib/calibracion-por-clave.generado.ts
 - fuente/src/lib/calibracion-por-clave.generado.ts
-- cajaALaTinta
 - esCalado
 - cuadrilateroDe
 - knip.json
-- RedisDelPuente
-- p28a.ts
 - p30.ts
 - p34.ts
 - p21.ts
-- almacenEnMemoria
-- packages/design-system/tokens.css
 - validarTelaDeMuestra / telasPermitidas (telas-de-muestra.ts)
 - bridge/consultas-clientes.ts (clientes, listas, precios)
-- DependenciasDeEntrega
 - esCalado
 - avisoDeOrdenDeColumnas
-- PropsMenuDeTamano
 - reenumeraHilos — el número del hilo es el orden de captura
 - Estudio de hilos (Hilos y fondo)
 - El estudio sólo ofrece las posiciones del ERP (mapa-de-posiciones.ts)
@@ -623,23 +602,23 @@
 ## Surprising Connections (you probably didn't know these)
 - `6.6 Outbox asíncrono para el alta en el NT` --references--> `PuertoHttp`  [INFERRED]
   docs/ARQUITECTURA.md → src/lib/alta-nt/puerto.ts
+- `T6.1 · El objeto único` --references--> `FichaLogotipo`  [INFERRED]
+  docs/DESGLOSE v33.md → src/lib/ficha-logotipo.ts
 - `5.3 Datos internos que hacen falta` --references--> `BorradorDePuntadas`  [INFERRED]
+  docs/investigacion-bordado/01-wilcom-api-y-motor-propio.md → src/lib/paquete-de-arte.ts
+- `6.2 Fases` --references--> `BorradorDePuntadas`  [INFERRED]
   docs/investigacion-bordado/01-wilcom-api-y-motor-propio.md → src/lib/paquete-de-arte.ts
 - `Estado de las brechas de §e` --references--> `evaluarRecodificacion()`  [INFERRED]
   conocimiento/negocio/recodificacion.md → src/lib/erp/recodificacion.ts
-- `A. Checklist del cierre (`revisarCierre`, también en la campana como `cierre.<id>`)` --references--> `revisarCierre()`  [INFERRED]
-  docs/alarmas-inventario.md → src/lib/cierre.ts
-- `Pendientes` --references--> `bordadosImposibles()`  [INFERRED]
-  docs/alarmas-inventario.md → src/lib/limites-logo.ts
 
 ## Import Cycles
-- 2-file cycle: `bridge/consultas-clientes.ts -> bridge/rutas.ts -> bridge/consultas-clientes.ts`
-- 2-file cycle: `bridge/consultas-logotipos.ts -> bridge/rutas.ts -> bridge/consultas-logotipos.ts`
 - 2-file cycle: `src/lib/mapa-de-posiciones.ts -> src/lib/posiciones-de-la-prenda.ts -> src/lib/mapa-de-posiciones.ts`
+- 2-file cycle: `bridge/consultas-logotipos.ts -> bridge/rutas.ts -> bridge/consultas-logotipos.ts`
+- 2-file cycle: `bridge/consultas-clientes.ts -> bridge/rutas.ts -> bridge/consultas-clientes.ts`
 - 2-file cycle: `bridge/consultas-entrega.ts -> bridge/rutas.ts -> bridge/consultas-entrega.ts`
 - 4-file cycle: `src/lib/cierre.ts -> src/lib/erp/confirmacion-de-telas.ts -> src/lib/erp/plan-json.ts -> src/server/pedidos/calcular.ts -> src/lib/cierre.ts`
-- 5-file cycle: `src/lib/calculo.ts -> src/lib/texto-bordado.ts -> src/lib/posicion-talla.ts -> src/lib/medidas-aro.ts -> src/lib/limites-logo.ts -> src/lib/calculo.ts`
 - 5-file cycle: `src/lib/calculo.ts -> src/lib/escalon-cobrado.ts -> src/lib/logo-compilador.ts -> src/lib/medidas-aro.ts -> src/lib/limites-logo.ts -> src/lib/calculo.ts`
+- 5-file cycle: `src/lib/calculo.ts -> src/lib/texto-bordado.ts -> src/lib/posicion-talla.ts -> src/lib/medidas-aro.ts -> src/lib/limites-logo.ts -> src/lib/calculo.ts`
 - 5-file cycle: `src/lib/cierre.ts -> src/lib/erp/confirmacion-de-telas.ts -> src/lib/erp/plan-json.ts -> src/lib/erp/pedido-pv/armar.ts -> src/server/pedidos/calcular.ts -> src/lib/cierre.ts`
 
 ## Hyperedges (group relationships)
@@ -704,87 +683,87 @@
 - **«Todo real: la cuenta manda» — sesión, sucursal, identidad del bridge e IVA por sucursal** — docs_definido_por_diego_todo_real_la_cuenta_manda, docs_definido_por_diego_inicio_de_sesion, docs_definido_por_diego_quien_atiende_es_la_sesion, docs_definido_por_diego_consultas_en_la_sucursal_de_la_cuenta, docs_definido_por_diego_pedido_en_la_sucursal_de_la_cuenta, docs_definido_por_diego_candado_por_identidad, docs_definido_por_diego_iva_del_erp_por_sucursal, docs_definido_por_diego_vendedor_de_la_sucursal, docs_definido_por_diego_nada_del_erp_sin_sesion [INFERRED 0.85]
 - **v44: arrastrar cae en la posición principal** — src_components_flujo_paso3_usearrastredellogo_usearrastredellogo, src_lib_arrastre_destino_destinoen, src_lib_posicion_principal_posicionprincipal, src_lib_reno_cerebro_clavepos [INFERRED 0.85]
 
-## Communities (599 total, 57 thin omitted)
+## Communities (579 total, 57 thin omitted)
 
-### Community 0 - "CentroDeAlertas.tsx"
-Cohesion: 0.06
-Nodes (48): opciones, alertas, base, conDistribuidor, cuenta, inventario, lista, sinErp (+40 more)
+### Community 0 - "textos-entrega.ts"
+Cohesion: 0.04
+Nodes (67): base, cat, claves, consulta, estadosCat, obligatorios, paq, sinCel (+59 more)
 
 ### Community 1 - "reglas-cotizacion-vida.ts"
-Cohesion: 0.03
-Nodes (69): 6. P2 · Código muerto, cot, ENC, ENT, grande, nuevo, OPC, PROSPECTO (+61 more)
+Cohesion: 0.04
+Nodes (67): 6. P2 · Código muerto, cot, ENC, ENT, grande, nuevo, OPC, PROSPECTO (+59 more)
 
 ### Community 2 - "src/lib/erp/replicar-por-equivalencia.ts"
 Cohesion: 0.02
-Nodes (191): D8 El total firmado lo calcula la tablet (hueco), Estado y cálculo, Pantalla: PDF del pedido 638 textos, conFast, dosLogos, f1, f2, f3 (+183 more)
+Nodes (207): arte(), delCatalogo(), arte, caso, caso130, catalogo(), conFast, conIva (+199 more)
 
 ### Community 3 - "alta-nt/contrato.ts"
 Cohesion: 0.02
-Nodes (135): armar.ts (armarPedidoNT), pPartidas XML (<Partida> por talla), Tallas extendidas con otro precio (IV00108 lista x SKU x talla), 4.1 `SolicitudLevantarPedido` (`src/server/pedidos/contrato.ts:170-194`), 4.3 Errores de plataforma (`src/server/plataforma/errores.ts`), 4.4 Otros contratos, 4.5 El contrato del NT: `Spu_SolLogInsertaNvoLog` (+ hilos + imagen), 4.6 Lo que el lado ERP tiene que exponer (+127 more)
+Nodes (197): armar.ts (armarPedidoNT), pPartidas XML (<Partida> por talla), Tallas extendidas con otro precio (IV00108 lista x SKU x talla), 2.4 Funciones de servidor, 4.5 El contrato del NT: `Spu_SolLogInsertaNvoLog` (+ hilos + imagen), 4.6 Lo que el lado ERP tiene que exponer, archivo, BASE (+189 more)
 
 ### Community 4 - "ref_node_fs"
-Cohesion: 0.02
-Nodes (99): aqui, grande, repetidos, salida, sku, telaPendiente, telas, tipos (+91 more)
+Cohesion: 0.01
+Nodes (130): aqui, grande, repetidos, salida, sku, telaPendiente, telas, tipos (+122 more)
 
 ### Community 5 - "sesion-del-bridge.server.ts"
 Cohesion: 0.02
-Nodes (129): Causa raíz (una frase), Lo que se borró (puntoCercano, RADIO_IMAN, destinoBajo...), Decisiones y defaults tomados, Marca EnListado del ERP, Fluidez del arrastre (antes/después), Fluidez (Chromium, CPU ×4, 180 movimientos, `e2e/v72-fluidez-del-arrastre.spec.ts`), Girado: hueco declarado, Lo que se borró (+121 more)
+Nodes (171): datos, filas, marcas, [sku = "", talla = ""], { usos }, zona(), blusa, conMedida() (+163 more)
 
 ### Community 6 - "Editor.tsx"
-Cohesion: 0.03
-Nodes (81): 5 · MEDIO — Un aviso que miente sobre lo que se está cobrando, casos, sinAjuste, react-dom, tecnicaDelTipo(), arteConLadoMayor(), copiaDelBordado(), ladoMayorCm() (+73 more)
+Cohesion: 0.02
+Nodes (136): Dónde vive en la plataforma, 5a · Vista ampliada muestra los logotipos (BordadoCompuesto), casos, sinAjuste, largo, sin, react-dom, OrigenDelErp() (+128 more)
 
 ### Community 7 - "src/lib/vector/localizar-logotipo.ts"
 Cohesion: 0.03
-Nodes (85): abrirCorreccion(), conLogotipoMedido(), pngDePrueba(), botonUsarLogotipo(), buscarHilo(), cruzarElMarcado(), cruzarLosHilos(), logotipoListo() (+77 more)
+Nodes (74): 56 e2e sin comparar (specs nuevas), abrirCorreccion(), conLogotipoMedido(), pngDePrueba(), CASOS, abrirAccionesDelLogotipo(), abrirZoomYFondo(), botonCorregirLogotipo() (+66 more)
 
 ### Community 8 - "pedido-nt/armar.ts"
 Cohesion: 0.01
-Nodes (337): mismaContrasena(), Cintas, difs, dig, ent, logos, p3, partidas (+329 more)
+Nodes (226): `pedidoObserv` (objeto) · las observaciones y el domicilio, que van a `pvpedobserv`, 2. `pedidoObserv` (objeto) → `pvpedobserv`, Decision: cambiado (52), Cintas, MODELO, difs, dig, ent (+218 more)
 
 ### Community 9 - "src/lib/calibracion-por-modelo.ts"
-Cohesion: 0.03
-Nodes (152): caso(), ARCHIVO, comprobar(), main(), resumen(), tela(), telas, texto (+144 more)
+Cohesion: 0.02
+Nodes (273): caso(), comprobar(), main(), partida(), prenda(), telaDe(), texto, ARCHIVO (+265 more)
 
 ### Community 10 - "reglas-dimensiones-de-cabecera.ts"
 Cohesion: 0.02
-Nodes (149): pvuPosicionPrenda (tabla del ERP), cambiosD1, caso(), catalogo(), Celda, claveDe(), conCatalogo(), deFamilia() (+141 more)
+Nodes (119): cambiosD1, caso(), catalogo(), Celda, claveDe(), conCatalogo(), deFamilia(), descDe() (+111 more)
 
 ### Community 11 - "PrendaDelTexto.tsx"
 Cohesion: 0.06
-Nodes (50): a, b, c, d, e, f, g, logo (+42 more)
+Nodes (53): a, b, c, d, e, f, g, logo (+45 more)
 
 ### Community 12 - "Fondos en el estudio de hilos, logotipos a escala, «Editar logotipo» (2026-11-13)"
-Cohesion: 0.04
-Nodes (111): corta, delCatalogo(), logo, imss, logos(), partida(), pemex, prenda() (+103 more)
+Cohesion: 0.02
+Nodes (176): corta, delCatalogo(), logo, BORDADO, campos, dry, dup, gorra (+168 more)
 
 ### Community 13 - "src/lib/vector/detector-logotipo.ts"
 Cohesion: 0.02
-Nodes (122): ancho, bText, c1, c2, c3, c4, campo, caso() (+114 more)
+Nodes (119): ancho, bText, c1, c2, c3, c4, campo, caso() (+111 more)
 
-### Community 14 - "TelasDeMuestra.tsx"
-Cohesion: 0.02
-Nodes (159): AccionesLogotipos.cs (código fuente del NT de escritorio), Decision: cambiado (52), deCatalogo, encabezado, entradaDelPlan(), entrega, nuevo, partidas (+151 more)
+### Community 14 - "DatosDelAltaEnElCierre.tsx"
+Cohesion: 0.17
+Nodes (24): esEste(), cerrada, editada, llave, logo, DatosDelAltaDeLaPartida(), DatosDelAltaEnElCierre(), guardar() (+16 more)
 
 ### Community 15 - "ref_node_fs"
 Cohesion: 0.06
-Nodes (70): AntesYDespues(), Alterna, Alternas, AsiQuedaLimpio(), IndicadorDeConfianza(), ReglaEnMilimetros(), SinVectorizar(), Trazando() (+62 more)
+Nodes (65): AntesYDespues(), Alterna, Alternas, AsiQuedaLimpio(), IndicadorDeConfianza(), ReglaEnMilimetros(), SinVectorizar(), Trazando() (+57 more)
 
 ### Community 16 - "src/lib/posicion-principal.ts"
 Cohesion: 0.01
 Nodes (142): scripts, build, build:dev, catalogo:embeddings, clientes:generar, datos:calibrar-modelos, datos:importar, datos:logotipos-por-sucursal (+134 more)
 
 ### Community 17 - "src/lib/posicion-principal.ts"
-Cohesion: 0.03
-Nodes (105): darDeAltaAntesDelPedido(), sanearMensaje(), copiarImagenRecodificada(), errorDePhp(), AccesoPedidoPv, AGENTES_SOLO_DE_MATRIZ, articuloDePartida(), articulosConRecargoPosible() (+97 more)
+Cohesion: 0.02
+Nodes (105): sanearMensaje(), ConfigImagen, Recodificado, AccesoPedidoPv, AGENTES_SOLO_DE_MATRIZ, articuloDePartida(), articulosConRecargoPosible(), BusquedaDePedido (+97 more)
 
 ### Community 18 - "contorno-nt.ts"
 Cohesion: 0.03
-Nodes (109): 13 · Estrategia: recorte automático y preciso del logotipo hacia el NT, 2. Inferido (sin comprobar), 3. Opciones, 4. Recomendación: B, con candados, 5. Preguntas para Matías, Comparación con logos reales (2026-10-23), Respuestas de Diego (2026-10-23) y decisión, casos (+101 more)
+Nodes (123): 13 · Estrategia: recorte automático y preciso del logotipo hacia el NT, 1.1 Ancho y alto salen del MISMO contorno, 1.2 Hay una SEGUNDA medida: AnchoX / AltoY (`pvlogoobserv2`), 1.3 Quién LEE el contorno y qué asume, 1.4 Recodificados, 1. Verificado (con fuente), 2. Inferido (sin comprobar), 3. Opciones (+115 more)
 
 ### Community 19 - "src/lib/vector/detector-logotipo.ts"
 Cohesion: 0.02
-Nodes (96): c0, esc, foto, rayado, s, sint, aciertoOra, aciertoSin (+88 more)
+Nodes (108): lado(), aciertoOra, aciertoSin, AQUI, correrConEjecutor(), Fila, filas, FOTO_REAL (+100 more)
 
 ### Community 20 - "correr.ts"
 Cohesion: 0.07
@@ -792,275 +771,275 @@ Nodes (28): Caso, CASOS, CON_DOS, CON_LOGO, CON_PEDIDO, Situacion, clave(), ctxD
 
 ### Community 21 - "Editor"
 Cohesion: 0.04
-Nodes (101): adaptarArticulo(), adaptarCliente(), adaptarClienteSel(), adaptarFamilia(), adaptarFichaCliente(), adaptarLogotipos(), adaptarMedida(), adaptarPosicion() (+93 more)
+Nodes (106): adaptarArticulo(), adaptarCliente(), adaptarClienteSel(), adaptarFichaCliente(), adaptarLogotipos(), adaptarMedida(), adaptarPosicion(), adaptarPosicionAgregada() (+98 more)
 
 ### Community 22 - "src/lib/vector/pipeline-logotipo.ts"
 Cohesion: 0.04
-Nodes (74): AQUI, BASE, Caja, cajaDeTinta(), comprobar(), dentroDelPoligono(), hexDe(), hilosYPlanos() (+66 more)
+Nodes (67): AQUI, BLANCO, Caso, CASOS, Esperado, filas, GUARDAR, logoPng() (+59 more)
 
 ### Community 23 - "contorno-nt.ts"
-Cohesion: 0.03
-Nodes (73): Compuerta, CAMISAS, bordarGenerarYAplicar(), CAMISAS, carrito(), estudio(), carrito(), definidosEnElCarrito() (+65 more)
+Cohesion: 0.04
+Nodes (76): Compuerta, CAMISAS, bordarGenerarYAplicar(), CAMISAS, carrito(), estudio(), carrito(), definidosEnElCarrito() (+68 more)
 
 ### Community 24 - "compuerta-fidelidad.ts"
-Cohesion: 0.02
-Nodes (118): lado(), AZUL, casos, escalera(), geo, paleta, r, raster() (+110 more)
+Cohesion: 0.03
+Nodes (98): buenos, cs, entradas, maxRoto, medir(), peorBueno, rasterDe(), rotos (+90 more)
 
 ### Community 25 - "reglas-aro-de-trabajo.ts"
 Cohesion: 0.04
-Nodes (59): articulo, camisas, camisasAntes, clases, curada10, delErp, filas, PRODUCTOS (+51 more)
+Nodes (68): adaptarFamilia(), articulo, camisas, camisasAntes, clases, curada10, delErp, filas (+60 more)
 
-### Community 26 - "src/lib/calibracion-de-dibujo.ts"
-Cohesion: 0.04
-Nodes (89): comprobar(), main(), partida(), prenda(), telaDe(), texto, comprobar(), main() (+81 more)
+### Community 26 - "src/lib/vector/compilar.ts"
+Cohesion: 0.06
+Nodes (55): AZUL, ColorRgba, TRANSPARENTE, Compilado, compilarLogotipo(), compilarVector(), ImagenRgba, OpcionesDeCompilacion (+47 more)
 
 ### Community 27 - "entrar"
 Cohesion: 0.03
-Nodes (11): Definido por Diego — BLOQUEADO (lista de decisiones), Alarmas, avisos y campana, Calibración del dibujo y de las posiciones por modelo, Carrito / panel «Pedido», Estudio de bordado (Personalizar logotipo), RENO (asistente), «Aplicar logotipo a todas las familias» y personalizaciones, Diseño visual, marca y dimensionado 1920×1080 (+3 more)
+Nodes (10): Definido por Diego — BLOQUEADO (lista de decisiones), Calibración del dibujo y de las posiciones por modelo, Estudio de bordado (Personalizar logotipo), Posiciones del ERP y puntos verdes, Textos bordados, «Aplicar logotipo a todas las familias» y personalizaciones, Diseño visual, marca y dimensionado 1920×1080, docs/rediseno/07-auditoria-upgrade.md (+2 more)
 
-### Community 28 - "abrirTalla"
+### Community 28 - "irAlCierre"
+Cohesion: 0.03
+Nodes (62): cobrarLoDeHoy(), confirmarTelaDeMuestra(), encabezadoDelCierre(), esperarHidratado(), hayFirmaEnElCierre(), irAlCierre(), TITULO_DEL_COMPROBANTE, todasLasSucursalesPorOmision() (+54 more)
+
+### Community 29 - "fuente/src/lib/vector/pipeline-logotipo.ts"
 Cohesion: 0.05
-Nodes (59): pedidoHastaElCierre(), abrirMasOpcionesTamano(), abrirTalla(), abrirZoomYFondo(), aceptarConsentimiento(), aceptarFecha(), aceptarLogotipo(), cobrarLoDeHoy() (+51 more)
-
-### Community 29 - "reglas-plan-json.ts"
-Cohesion: 0.07
-Nodes (28): alSp, alta, l, Obj, obligatorios, plan, sinTexto, texto (+20 more)
+Nodes (44): ahora(), AIRE_ANTES_DE_LIMPIAR, AjusteDeLuz, ALTO_DE_UNA_FOTO_OSCURA, AREA_MINIMA_PARA_RECORTAR_ANTES, AvisoDelPipeline, BAJO_DE_UNA_FOTO_LAVADA, Caja (+36 more)
 
 ### Community 30 - "descripcion-breve.ts"
 Cohesion: 0.03
-Nodes (100): cat, conFiltro, conTipoEnElErp, d, dibujadas, etiquetaMala, filas, filtradas (+92 more)
+Nodes (94): spu_RegionesPrendaPosic_Sel (procedimiento/función del ERP), cat, conFiltro, conTipoEnElErp, d, dibujadas, etiquetaMala, filas (+86 more)
 
-### Community 31 - "EstacionDeBordado.tsx"
-Cohesion: 0.09
-Nodes (31): contornoEnElRecorte(), Banco(), alListo(), cargar(), etapasDe(), hex(), montar(), OpcionesDelBanco (+23 more)
+### Community 31 - "ResultadoDelLogotipo.tsx"
+Cohesion: 0.04
+Nodes (60): contornosDelPath(), ContornoTrazado, corridaDelLogotipo(), f(), imagenDe(), num(), PasoDeLaCorrida, Punto (+52 more)
 
-### Community 32 - "v44-p6-metricas.spec.ts"
-Cohesion: 0.20
-Nodes (7): alaPrenda(), alEstudio(), Medida, MEDIDAS, medir(), Tarea, TAREAS
+### Community 32 - "tocarPunto"
+Cohesion: 0.06
+Nodes (23): selectorDelPunto(), tocarPunto(), elegirPrenda(), opcionDePrenda(), subir(), alDondeVa(), subpaso(), tira() (+15 more)
 
-### Community 33 - "escena-de-prenda.ts"
+### Community 33 - "bridge/servidor.ts"
 Cohesion: 0.02
-Nodes (110): ApiV1, esEnsayo(), ConsultaSql, OCUPADO, SECCIONES, SQL_VENTAS_POR_MODELO, TOPE_VENTAS_MS, unaALaVez() (+102 more)
+Nodes (107): Fila, esAltaReal(), ApiV1, esEnsayo(), GuardaDeSoloLectura, RegistroDeLlave, configImagen(), CuerpoPedidoPvZ (+99 more)
 
 ### Community 34 - "relay-logo.ts"
-Cohesion: 0.03
-Nodes (114): ARO13, diagonal, LIBRE, pecho, r, sinTocar, vetadas, armada (+106 more)
+Cohesion: 0.02
+Nodes (170): pvuPosicionPrenda (tabla del ERP), ARO13, diagonal, LIBRE, pecho, r, sinTocar, armada (+162 more)
 
 ### Community 35 - "entrar"
 Cohesion: 0.02
-Nodes (183): Cómo entregas, El contrato, Las reglas, Lo que NO tocas, Tu dominio, Cómo entregas, Las reglas, Tu dominio (+175 more)
+Nodes (177): Cómo entregas, El contrato, Las reglas, Lo que NO tocas, Tu dominio, Una sola fuente, aceptado, ARTE_FIRMADO (+169 more)
 
 ### Community 36 - "secciones.ts"
 Cohesion: 0.03
-Nodes (144): alta, e9, renglon, A, B, C, cantidades(), ch (+136 more)
+Nodes (103): conLista(), DIEZ, partida(), prenda, renglon(), texto(), A, B (+95 more)
 
 ### Community 37 - "edicion-pedido.ts"
 Cohesion: 0.03
-Nodes (111): partida(), prendaCon(), BORDADO, bordadoAparte, camisa, conTallaRara, masTalla, nueva (+103 more)
+Nodes (107): Arte publicado de logotipos (5 085 en Azure; 21 774 sin arte), Cargo de digitalización (SKU LG012A / LG013A), Catálogo de prendas (212 en 13 clases) — Lista de Precios OFICIAL, Catálogos SAT (régimen, uso de CFDI), Condiciones de pago (14), Corrida de tallas por modelo, Datos REAL, derivados/erp-digitalizacion.json (contrato XML <Digit>, 3 reglas de amarre, 4 SKU DIGIT*) (+99 more)
 
 ### Community 38 - "fuente/src/lib/vector/pipeline-en-worker.ts"
-Cohesion: 0.05
-Nodes (82): cabeza, g, lista, pedido, r, viejo, a, agregada (+74 more)
+Cohesion: 0.04
+Nodes (90): cabeza, g, lista, pedido, r, viejo, a, agregada (+82 more)
 
 ### Community 39 - "usePedido"
-Cohesion: 0.03
-Nodes (92): DOC, faltanEnCodigo, faltanEnDoc, Fila, filas, idsCod, idsDoc, RAIZ (+84 more)
+Cohesion: 0.04
+Nodes (81): conTexturaDeBordado(), correrPrepararFoto(), CORRIDAS, EN_CURSO, FotoPreparada, guardar(), LADO_MAXIMO_DE_ENTRADA, llaveDe() (+73 more)
 
 ### Community 40 - "src/lib/calibracion-de-dibujo.ts"
-Cohesion: 0.03
-Nodes (86): acotar(), ajustarSuperficie(), ALCANCE_DEL_SOPORTE, alisarSoporte(), analizar(), cajaEn(), esCalado(), fueraDe() (+78 more)
+Cohesion: 0.02
+Nodes (96): aLienzo(), AQUI, BANCO, comoHoy(), EXT, Fila, filas, GUARDAR (+88 more)
 
 ### Community 41 - "bridge-cliente.ts"
 Cohesion: 0.04
-Nodes (63): accesoDeEnsayo(), arrancarSondeoDelBuzon(), credencialesDelBuzon(), OpcionesDelBuzon, preciosDelJson(), procesarUno(), guardar(), soltar() (+55 more)
+Nodes (62): accesoDeEnsayo(), arrancarSondeoDelBuzon(), credencialesDelBuzon(), OpcionesDelBuzon, preciosDelJson(), procesarUno(), guardar(), soltar() (+54 more)
 
 ### Community 42 - "src/lib/vector/contraformas.ts"
-Cohesion: 0.03
-Nodes (63): FONDO, TINTA, AQUI, azar(), componentes(), construir(), Logo, LOGOS (+55 more)
+Cohesion: 0.04
+Nodes (46): FONDO, TINTA, lienzo(), azar(), conRegla(), foto(), pinta(), parteDelRenglon() (+38 more)
 
 ### Community 43 - "fuente/src/lib/mapa-de-posiciones.ts"
 Cohesion: 0.03
-Nodes (19): DEFINIDO-POR-DIEGO.md (lista de decisiones bloqueadas), 2026-10-06 · «¿Así va tu pedido?», IV00101 (tabla del ERP), pvcatcolor (tabla del ERP), pvPedKitLog (tabla del ERP), pvuRegionPrenda (tabla del ERP), pvuVistasTiposPrenda (tabla del ERP), 6 taps intocables (+11 more)
+Nodes (20): DEFINIDO-POR-DIEGO.md (lista de decisiones bloqueadas), AccionesLogotipos.cs (código fuente del NT de escritorio), 2026-10-06 · «¿Así va tu pedido?», IV00101 (tabla del ERP), pvcatcolor (tabla del ERP), pvPedKitLog (tabla del ERP), pvuRegionPrenda (tabla del ERP), pvuVistasTiposPrenda (tabla del ERP) (+12 more)
 
 ### Community 44 - "dependencies"
 Cohesion: 0.03
-Nodes (89): alias(), CODIGO_POR_STATUS, crearApiV1(), anotar(), manejar(), cerrar(), fallar(), responder() (+81 more)
+Nodes (82): alias(), CODIGO_POR_STATUS, crearApiV1(), anotar(), manejar(), cerrar(), fallar(), responder() (+74 more)
 
 ### Community 45 - "hilos-mapa.ts"
-Cohesion: 0.06
-Nodes (59): conLab, distintos(), EMPAREJABLES, EN_LA_CARTA, ESTIMADOS, ladoParaPaleta(), leerHilosDelLogotipo(), avisosMedibles() (+51 more)
-
-### Community 46 - "alta-nt/armar.ts"
-Cohesion: 0.07
-Nodes (45): 1 · GRAVE — El contorno que se traza nunca sale del estudio, 2 · GRAVE — El XML que el NT espera nunca se arma en una venta real, 3 · GRAVE — El pedido nunca dice en qué formato sale el logotipo, 4 · MEDIO — Se produce el archivo de Diseño, no el de mostrador, 6 · MENOR — La comparación lado a lado está escondida, Auditoría de funcionalidad · sección de bordado, Hallazgos, por daño, Lo que no se pudo verificar (+37 more)
-
-### Community 47 - "pedido-erp.tsx"
 Cohesion: 0.02
-Nodes (120): JsonPedidoPvZ, 2.1 Despliegue hoy, 2.2 Rutas, 2.5 Cadena de middleware, 2.6 Datos en reposo, 2.7 Sistemas externos, 2. Mapa del sistema, 6.3 Dónde vive la base de pedidos (+112 more)
+Nodes (225): conColor, enRojo, estimados, FilaColor, filas, filasColor, porClave, conLab (+217 more)
+
+### Community 46 - "Hallazgos, por daño"
+Cohesion: 0.17
+Nodes (11): 1 · GRAVE — El contorno que se traza nunca sale del estudio, 2 · GRAVE — El XML que el NT espera nunca se arma en una venta real, 3 · GRAVE — El pedido nunca dice en qué formato sale el logotipo, 4 · MEDIO — Se produce el archivo de Diseño, no el de mostrador, 5 · MEDIO — Un aviso que miente sobre lo que se está cobrando, 6 · MENOR — La comparación lado a lado está escondida, Auditoría de funcionalidad · sección de bordado, Hallazgos, por daño (+3 more)
+
+### Community 47 - "reglas-grupos-de-piezas-al-erp.ts"
+Cohesion: 0.01
+Nodes (253): JsonPedidoPvZ, 2.3 Módulos de cliente relevantes para el backend, 2.6 Datos en reposo, 4.2 Respuesta y errores de negocio (`contrato.ts:202-290`), 6.3 Dónde vive la base de pedidos, comprobar(), ENTREGA, OPCIONES (+245 more)
 
 ### Community 48 - "src/lib/calibracion-por-modelo.ts"
 Cohesion: 0.04
-Nodes (78): chico, chicoEnPecho, espalda, grandeEnEspalda, grandeEnPecho, imposible, manga, mediano (+70 more)
+Nodes (92): chico, chicoEnPecho, espalda, grandeEnEspalda, grandeEnPecho, imposible, manga, mediano (+84 more)
 
 ### Community 49 - "index.tsx"
-Cohesion: 0.09
-Nodes (38): abrirAlertas(), BarraResolviendo(), MarcaPaso, ProveedorPaso, InterruptorDeUso(), resaltarControl(), vaciarPila(), ABRIR_ESTUDIO_EN (+30 more)
+Cohesion: 0.05
+Nodes (62): v44 · decisiones autónomas · P3 · Vocabulario (2026-11-30), comprobar(), g, main(), Ventana, abrirAlertas(), BarraResolviendo(), FijarMarca (+54 more)
 
 ### Community 50 - "PortalDelLogotipo.tsx"
 Cohesion: 0.04
-Nodes (63): delegar, ROJO, aLab(), Alfa, bilineal(), blobADataUrl(), CajaDeTinta, cajaDeTinta() (+55 more)
+Nodes (68): delegar, ROJO, aLab(), Alfa, bilineal(), blobADataUrl(), CajaDeTinta, cajaDeTinta() (+60 more)
 
 ### Community 51 - "reglas-erp-aro-del-nt.ts"
 Cohesion: 0.05
-Nodes (48): ancho12, aro11, aro7, aroEn(), ba, blusa, Combinacion, combinaciones (+40 more)
+Nodes (49): ancho12, aro11, aro7, aroEn(), ba, blusa, Combinacion, combinaciones (+41 more)
 
-### Community 52 - "formato-para-el-erp.ts"
-Cohesion: 0.04
-Nodes (60): apaisado, chico, cuadrado, enorme, heic, raro, sinNada, svg (+52 more)
+### Community 52 - "EnvioAlPuntoDeVenta.tsx"
+Cohesion: 0.08
+Nodes (39): EnvioAlPuntoDeVenta(), esFallaDeRed(), Estado, Exito, IMAGEN_EN_CLARO, leerGuardado(), LLAVES_EN_VUELO, RechazoDelPuntoDeVenta (+31 more)
 
 ### Community 53 - "hd-servicio.ts"
-Cohesion: 0.04
-Nodes (71): spu_pvuClientes_Lkp (procedimiento/función del ERP), almacenEnMemoria(), ARTICULO, CLIENTES, comprobar(), envolver(), esSalud(), fetchFalso() (+63 more)
+Cohesion: 0.03
+Nodes (90): spu_pvuClientes_Lkp (procedimiento/función del ERP), almacenEnMemoria(), ARTICULO, CLIENTES, comprobar(), envolver(), esSalud(), fetchFalso() (+82 more)
 
 ### Community 54 - "ajustes-en-vivo.ts"
 Cohesion: 0.07
-Nodes (57): ajuste, almacenamiento, c1, fabrica, memoria, movido, uno, Arrastre (+49 more)
+Nodes (55): ajuste, almacenamiento, c1, fabrica, memoria, movido, uno, Arrastre (+47 more)
 
-### Community 55 - "crearClienteDelBridge"
-Cohesion: 0.04
-Nodes (110): Dónde vive en la plataforma, 12.1 La medida que el estudio ofrece (corrección del 2026-12-14, e2e v116), a1, a2, arte(), b1, b2, ch (+102 more)
+### Community 55 - "MenuDeTamano.tsx"
+Cohesion: 0.02
+Nodes (170): Decision: lista blanca (43), Pantalla: Mensaje (logica) 3916 textos, CASOS, a1, a2, arte(), b1, b2 (+162 more)
 
 ### Community 56 - "src/lib/recorte-manual.ts"
-Cohesion: 0.07
-Nodes (32): listo, logo, s, OrigenDeLaFoto, FondoFinal, HiloDelResultado, ImagenParaElNT, ASAS (+24 more)
+Cohesion: 0.09
+Nodes (25): listo, logo, s, ASAS, MarcaTuLogotipo(), escala(), mover(), teclas() (+17 more)
 
 ### Community 57 - "cliente-api.server.ts"
-Cohesion: 0.07
-Nodes (46): Errores encontrados y corregidos, copia, datos, { filas, regionesSinFila }, m0i, nombres, orden, R (+38 more)
-
-### Community 58 - "src/lib/recorte-manual.ts"
 Cohesion: 0.05
-Nodes (59): afinarAlNucleo(), aHex(), ALFA_MINIMA_DEL_FONDO_REAL, aplanarAPaleta(), CapaTrazada, Contorno, DELTA_E_GRUPO_DEL_CODO, DescarteDeColor (+51 more)
+Nodes (71): Restricciones de posiciones y vistas (Donde va?), Una posicion no se repite en la misma partida (ExistePersonalizacion), Regiones sin vista en la foto (avisoDeRegionesSinVista), copia, datos, { filas, regionesSinFila }, m0i, nombres (+63 more)
+
+### Community 58 - "fuente/src/lib/vector/trazar.ts"
+Cohesion: 0.03
+Nodes (89): P3 — T4 ya está construido, y con fidelidad al ERP, BLANCO_NEGRO, CATALOGO, DEGRADADO, distintos(), e1, e2, e3 (+81 more)
 
 ### Community 59 - "reglas-vector-vtracer.ts"
-Cohesion: 0.05
-Nodes (48): antes, cab, elegida, entradas, Fila, m, resumen(), stacked (+40 more)
+Cohesion: 0.04
+Nodes (56): aLado(), deFoto(), digital(), antes, cab, elegida, entradas, Fila (+48 more)
 
-### Community 60 - "catalogo-oficial.ts"
-Cohesion: 0.05
-Nodes (49): ad, camisaErp, chips, clasesCuradas, curada10, fam, fila, fuera (+41 more)
+### Community 60 - "src/lib/vector/reconstruccion-fidelidad.ts"
+Cohesion: 0.07
+Nodes (30): DependenciasDeReconstruccion, DesenlaceDeReconstruccion, dos(), ETIQUETA_RECONSTRUIDO, NOTA_DE_RECHAZO, notaDeReconstruccion(), OriginalDelPipeline, ProcedenciaReconstruida (+22 more)
 
 ### Community 61 - "precio-vivo.ts"
-Cohesion: 0.08
-Nodes (44): AtencionEnElPie(), ChipDelPie(), formatoDeReloj(), OpcionesSucursal(), cambiar(), RelojDelPedido(), SUCURSALES_OFRECIDAS, TarjetaDeQuienAtiende() (+36 more)
+Cohesion: 0.05
+Nodes (78): acceso, consultas, SUCURSALES, ULTIMA, USUARIOS, AtencionEnElPie(), ChipDelPie(), formatoDeReloj() (+70 more)
 
 ### Community 62 - "reglas-caracteristicas-publicadas.ts"
 Cohesion: 0.07
-Nodes (33): antes, archivo, base(), c1, c2, c3, cuadro, cuerpo (+25 more)
+Nodes (32): antes, archivo, base(), c1, c2, c3, cuadro, cuerpo (+24 more)
 
 ### Community 63 - "Paso3Bordado.tsx"
 Cohesion: 0.03
-Nodes (95): a) El flujo completo en el NT, c) El cobro y la digitalización, e) Estado actual de la plataforma y brechas, f) Plan de implementación por piezas (tablet 1920×1080), Textos bordados — cómo los captura, valida, cobra y guarda el NT, ancho, bajado, c1 (+87 more)
+Nodes (89): ancho, bajado, c1, c2, c3, cabeBien, caracter, cinco (+81 more)
 
-### Community 64 - "camino-automatico.ts"
-Cohesion: 0.11
-Nodes (29): 3. P1 · Datos que se pierden, arteAjustadoDe(), ArtePreparado, artePreparadoDe(), ArteRecibido, ETAPAS_AL_ARRANCAR(), hexDe(), parcheDelAjuste() (+21 more)
+### Community 64 - "Logo.tsx"
+Cohesion: 0.05
+Nodes (68): 3. P1 · Datos que se pierden, ArregloGuardado, useReportarArteEnCurso(), arteAjustadoDe(), ArtePreparado, artePreparadoDe(), ArteRecibido, ETAPAS_AL_ARRANCAR() (+60 more)
 
-### Community 65 - "reglas-habituales.ts"
-Cohesion: 0.04
-Nodes (57): EscenarioDelLogo(), acercarHacia(), limitar(), Props, UMBRAL_ARRASTRE, ZOOM_MAX, ZOOM_MIN, ALTERNATIVAS_POR_COLOR (+49 more)
+### Community 65 - "SeccionDeHilos"
+Cohesion: 0.27
+Nodes (12): cm(), esEstimado(), SeccionDeHilos(), agregar(), anunciar(), cambiar(), cambiarPor(), elegir() (+4 more)
 
 ### Community 66 - "entrar.ts"
 Cohesion: 0.03
-Nodes (58): altaRapida(), botonCorregirLogotipo(), buscador(), cerrarFicha(), compuertaPendiente(), compuertaPorOmision(), conCompuertaPorOmision, confirmarBorrado() (+50 more)
+Nodes (61): aceptarConsentimiento(), aceptarLogotipo(), altaRapida(), buscador(), confirmarBorrado(), cruzarUmbral(), elegirCamino(), entrar() (+53 more)
 
-### Community 67 - "reglas-borrador-firme.ts"
-Cohesion: 0.12
-Nodes (18): almacen, archivos(), b, base, conLogo, culpables, datos, encabezado (+10 more)
+### Community 67 - "borrador.ts"
+Cohesion: 0.06
+Nodes (46): almacen, archivos(), b, base, conLogo, culpables, datos, encabezado (+38 more)
 
-### Community 68 - "reglas/catalogo.ts"
-Cohesion: 0.07
-Nodes (41): c, conFamilia, conPosicion, delErp, estimados, HiloConOrigen, hilos, p (+33 more)
+### Community 68 - "reglas-familia-de-hilo.ts"
+Cohesion: 0.17
+Nodes (13): c, conFamilia, conPosicion, delErp, estimados, HiloConOrigen, hilos, p (+5 more)
 
-### Community 69 - "medidas-aro.ts"
-Cohesion: 0.05
-Nodes (57): ambiguas, conEdicionMexico, doce, gorras, hilo(), trece, CAPTURADO, cm() (+49 more)
+### Community 69 - "PlanAlPuntoDeVenta.tsx"
+Cohesion: 0.09
+Nodes (35): faltasDelAlta(), actuales, ImagenDelPedido, oyentes, useImagenesDelPedido(), BLOQUES_DE_PENDIENTES, FaltaCapturar(), PlanAlPuntoDeVenta() (+27 more)
 
 ### Community 70 - "__root.tsx"
 Cohesion: 0.04
-Nodes (50): adaptarListaDePedidos(), adaptarPedido(), adaptarPrendasCompradas(), adaptarSeries(), esPrendaDelPedido(), iso(), n(), resumirPedido() (+42 more)
+Nodes (71): SQL_PAQUETE_Y_OBSERVACIONES, sqlObservacionesDeLogos(), articulos, artPantalon, conErp, conLogo, conNombres, conObs (+63 more)
 
 ### Community 71 - "TextoEnLaPrenda.tsx"
-Cohesion: 0.06
-Nodes (62): conLista(), DIEZ, partida(), prenda, renglon(), texto(), logo, punto (+54 more)
+Cohesion: 0.04
+Nodes (89): a, b, bl, conLado, elecciones, l, l2, m (+81 more)
 
 ### Community 72 - "bordado.ts"
 Cohesion: 0.02
-Nodes (132): ctx, ESCENARIOS, partida, SalidaDelPortal, HojaDigitalizacion(), imagenDeSuelta(), lineaPlaneada(), Logo (+124 more)
+Nodes (121): Estado y cálculo, Pantalla: RENO (asistente) 674 textos, ctx, ESCENARIOS, partida, CANESU_DE_BLUSA, CARGO_DIGITALIZACION, CARGO_EXPRESS (+113 more)
 
-### Community 73 - "fuente/src/lib/bordado-para-todas.ts"
-Cohesion: 0.11
-Nodes (33): agruparPorFamilia(), avisoDeTecnicaEnGorra(), BordadoReplicado, eleccionInicialDe(), esGorra(), familiaDeBordado(), GORRA_NACE_EN_TECNICA_GORRA, GrupoDeFamilia (+25 more)
+### Community 73 - "bridge/sesion.ts"
+Cohesion: 0.09
+Nodes (32): AccesoDeSesion, adaptarSucursalesDeUsuario(), b64(), clave(), consulta(), duracionDeSesionMs(), firmarSesion(), guardarRevocadas() (+24 more)
 
 ### Community 74 - "en-vivo.ts"
-Cohesion: 0.05
-Nodes (58): v44 · decisiones autónomas, ahora, antes, calendario(), CONTACTOS, delComprobante, despues, entrada() (+50 more)
+Cohesion: 0.04
+Nodes (70): v44 · decisiones autónomas, ahora, antes, calendario(), CONTACTOS, delComprobante, despues, entrada() (+62 more)
 
 ### Community 75 - "alias.ts"
 Cohesion: 0.03
-Nodes (72): b1, b4, capa(), Capa, chico, letras, lineaYBloque, nColores() (+64 more)
+Nodes (71): b1, b4, capa(), Capa, chico, letras, lineaYBloque, nColores() (+63 more)
 
 ### Community 76 - "reglas-alta-nt.ts"
-Cohesion: 0.04
-Nodes (37): EditorPedido.cs (código fuente del NT de escritorio), LogosRepository.cs (código fuente del NT de escritorio), PedidoItemTalla.cs (código fuente del NT de escritorio), pv_cat_origenes (tabla del ERP), pvCatUsuarios (tabla del ERP), pvListaPrecioPla (tabla del ERP), pvlogoobserv (tabla del ERP), pvpeddigit (tabla del ERP) (+29 more)
+Cohesion: 0.05
+Nodes (32): EditorPedido.cs (código fuente del NT de escritorio), PedidoItemTalla.cs (código fuente del NT de escritorio), pv_cat_origenes (tabla del ERP), pvCatUsuarios (tabla del ERP), pvListaPrecioPla (tabla del ERP), pvlogoobserv (tabla del ERP), pvpeddigit (tabla del ERP), pvpedidos (tabla del ERP) (+24 more)
 
-### Community 77 - "Paso4Cerrar.tsx"
+### Community 77 - "reglas-imagen-al-nt.ts"
 Cohesion: 0.02
-Nodes (188): 2.4 Funciones de servidor, altas, arte(), base, bordar, cierre, conBordar, conHilo (+180 more)
+Nodes (107): deCatalogo, encabezado, entradaDelPlan(), entrega, nuevo, opciones, partidas, alertas (+99 more)
 
 ### Community 78 - "reglas-avisos-prenda.ts"
 Cohesion: 0.04
-Nodes (33): sembrarSesion(), DIR, esperarResultado(), FORMATOS, tabletEsperando(), FOTOS, RAIZ, FOTO (+25 more)
+Nodes (29): sembrarSesion(), DIR, esperarResultado(), FORMATOS, tabletEsperando(), conModulo(), moduloEmpaquetado(), ModuloEnLaPagina (+21 more)
 
 ### Community 79 - "HiloDelPedido.tsx"
-Cohesion: 0.05
-Nodes (59): w(), BurbujaOpcion(), Boton, BOTONES, Celebracion(), cuadro(), Hilo, HILOS (+51 more)
+Cohesion: 0.08
+Nodes (33): useAlertasDelPedido(), BurbujaOpcion(), CifraQueCambia(), Capa, CapaQueSale, Direccion, Escena(), useEnCapaQueSale() (+25 more)
 
 ### Community 80 - "MME — Unitam.Core/SolicitudLogotipos/Models/ManualMedidasEditor.cs"
-Cohesion: 0.08
-Nodes (31): 01-marcado-de-puntos.md (centro 500/2 del pedido), 10. Contra lo que ya estaba documentado, 14-tres-medidas-de-bordado.md (CalculaTamanoLogotipo bien; «máximo 18» con aro refutado), 6. La escala y la medida, Aro de bordado (AroItem { decimal Aro }: sólo el diámetro en cm), El aro de 28 no es círculo: rectángulo redondeado 28 × 27 cm, radio de esquina 135 px, ArosPosicionesSelec (MME:899-916): aros entre la medida menor y la mayor; vigente el menor, Bandera C_Diametro (S = se mide con aro, N = rectángulo libre) (+23 more)
+Cohesion: 0.05
+Nodes (58): 01-marcado-de-puntos.md (centro 500/2 del pedido), 0. La idea en cinco renglones, 10. Contra lo que ya estaba documentado, 11. No encontrado / dudas, 12. Datos: la copia de la app contra el ERP vivo (2026-12-14), 14-tres-medidas-de-bordado.md (CalculaTamanoLogotipo bien; «máximo 18» con aro refutado), 1. Qué ES el aro, 3. Cómo se elige el aro en el Manual de Medidas (alta del logotipo) (+50 more)
 
 ### Community 81 - "reglas-vector-vtracer.ts"
-Cohesion: 0.03
-Nodes (63): centroDeVista, DESCR, Dibujada, dibujadas, EXCEPCIONES_I8, invariante(), modelos, modelosConTabla (+55 more)
+Cohesion: 0.06
+Nodes (35): centroDeVista, DESCR, Dibujada, dibujadas, EXCEPCIONES_I8, invariante(), modelos, modelosConTabla (+27 more)
 
 ### Community 82 - "src/lib/erp/nivel-de-la-posicion.ts"
 Cohesion: 0.04
-Nodes (64): activos, Lox, porClave, Pos, posiciones, salida, sinClasificar, a10 (+56 more)
+Nodes (63): activos, Lox, porClave, Pos, posiciones, salida, sinClasificar, a10 (+55 more)
 
 ### Community 83 - "src/lib/vector/bordabilidad.ts"
 Cohesion: 0.06
-Nodes (54): Pantalla: Subir logotipo (celular / ruta suelta) 114 textos, agregar(), c, d, e(), etapas(), q, s (+46 more)
+Nodes (52): Pantalla: Subir logotipo (celular / ruta suelta) 114 textos, agregar(), c, d, e(), etapas(), q, s (+44 more)
 
 ### Community 84 - "DigitalizacionDelCatalogo.tsx"
 Cohesion: 0.04
-Nodes (84): T6.1 · El objeto único, T6.2 (P0) · `pendientes` obligatorio y honesto, T6.3 · `origen` por hilo hasta el papel, T6.4 · Enlace automático al cobro de digitalización, T6 — La Ficha de Logotipo, 6.2 Fases, Cuando no hay vector, Los huecos declarados (+76 more)
+Nodes (83): Los huecos declarados, ARTE, AZUL, base, BLANCO, Color, compilado, comprobar() (+75 more)
 
 ### Community 85 - "HiloDelPedido.tsx"
-Cohesion: 0.05
-Nodes (30): almacenEnMemoria(), CLIENTES, comprobar(), env(), main(), fuente(), crearClienteDelBridge(), caido() (+22 more)
+Cohesion: 0.06
+Nodes (24): almacenEnMemoria(), CLIENTES, comprobar(), env(), main(), fuente(), crearClienteDelBridge(), caido() (+16 more)
 
-### Community 86 - "pedido-erp.tsx"
-Cohesion: 0.02
-Nodes (185): 4.2 Respuesta y errores de negocio (`contrato.ts:202-290`), encabezado, entrega, logoDelCliente, opciones, a, b, base (+177 more)
+### Community 86 - "pedido-levantado.ts"
+Cohesion: 0.05
+Nodes (48): a, almacenEnMemoria(), b, base, p0, partida, r, r2 (+40 more)
 
 ### Community 87 - "AvisoDelExpress.tsx"
 Cohesion: 0.04
-Nodes (59): aLab(), Alfa, ArteHD, bilineal(), CajaDeTinta, cajaDeTinta(), cargarImagen(), chamferDeContornos() (+51 more)
+Nodes (62): aLab(), Alfa, ArteHD, bilineal(), blobADataUrl(), CajaDeTinta, cajaDeTinta(), cargarImagen() (+54 more)
 
 ### Community 88 - "MenuDeTamano.tsx"
 Cohesion: 0.06
-Nodes (51): AHORA, base, firma, l, lv, pub, PUBLICAS, SECRETO (+43 more)
+Nodes (45): DURACION_DE_SESION_MS, AHORA, base, firma, l, lv, pub, PUBLICAS (+37 more)
 
 ### Community 89 - "catalogo-hilos.ts"
 Cohesion: 0.06
@@ -1083,96 +1062,96 @@ Cohesion: 0.05
 Nodes (67): 60 archivos vacios (0 bytes) en el origen, todos con copia buena en Entrega, 01-ORIGINAL-RESPALDO (copia exacta e intacta de la carpeta original, no tocar), 02-CATALOGO-POR-SKU (una carpeta por SKU con fotos renombradas), 03-REPORTE (este Excel y los CSV de respaldo), Fuente D:\Fotos productos para bordados (carpeta original), 02-CATALOGO-POR-SKU\_SIN-SKU (productos que solo tienen nombre), 65.1% del universo listo para publicar, Convencion de nombre SKU_VISTA.jpg (con sufijo _v2 para segundas tomas) (+59 more)
 
 ### Community 94 - "ficha/index.ts"
-Cohesion: 0.10
-Nodes (26): TonoAviso, TONOS, ChipsOpcion(), OpcionChip, REJILLA, agrupar(), AnilloAvance(), Bloque (+18 more)
+Cohesion: 0.13
+Nodes (22): ChipsOpcion(), OpcionChip, REJILLA, agrupar(), AnilloAvance(), Bloque, FichaDelPedido(), HuecoVivo() (+14 more)
 
-### Community 95 - "ProbadorDeTelas.tsx"
-Cohesion: 0.04
-Nodes (43): antes, ids, JSON_TELAS, RAIZ, sinFoto, sinProc, telas, ERP (+35 more)
+### Community 95 - "probador-telas/catalogo.ts"
+Cohesion: 0.11
+Nodes (19): antes, ids, JSON_TELAS, RAIZ, sinFoto, sinProc, telas, NOMBRE_TEJIDO (+11 more)
 
 ### Community 96 - "src/lib/vector/post-proceso.ts"
-Cohesion: 0.03
-Nodes (98): AZUL, ColorRgba, TRANSPARENTE, AZUL, BLANCO, ColorRgb, emblema(), Imagen (+90 more)
+Cohesion: 0.04
+Nodes (61): AZUL, BLANCO, ColorRgb, emblema(), Imagen, lienzoBlanco(), ORO, pintar() (+53 more)
 
 ### Community 97 - "generar-banco.ts"
-Cohesion: 0.04
-Nodes (81): P3 — T4 ya está construido, y con fidelidad al ERP, T4.1 · Extracción de paleta con agrupación nombrada, T4.2 · Emparejamiento contra el catálogo, T4.3 · Todo llega como sugerencia, T4.4 · Confirmación explícita del conjunto, T4.5 · Catálogo DEMO declarado, T4 (P0) — Asignación automática de hilos, arrepentida (+73 more)
+Cohesion: 0.03
+Nodes (97): altoDeLogo, anchoDeBata, bordadoChico, gorraChico, gorraMediano, lasDos, parcheGrande, pin (+89 more)
 
 ### Community 98 - "fuente/src/lib/vector/post-proceso.ts"
-Cohesion: 0.02
-Nodes (99): APAGADO, caso, deDataUrl(), dependencias(), dePng(), enPixeles, loc, original (+91 more)
+Cohesion: 0.04
+Nodes (71): APAGADO, caso, deDataUrl(), dependencias(), dePng(), enPixeles, loc, original (+63 more)
 
-### Community 99 - "src/lib/vector/confianza.ts"
-Cohesion: 0.07
-Nodes (61): listaDePrecios, DigitalizacionesDeSucursal, consultaConSucursal(), api(), articulo, hilosDeTextoDelCliente, historialDelCliente, hojaDelPedido (+53 more)
+### Community 99 - "TelaViva.tsx"
+Cohesion: 0.11
+Nodes (30): w(), Boton, BOTONES, Celebracion(), cuadro(), Hilo, HILOS, MotivoCelebracion (+22 more)
 
-### Community 100 - "scripts/generar-principales-por-tipo.ts"
+### Community 100 - "consultar-catalogo.ts"
 Cohesion: 0.03
-Nodes (76): cargarEnvLocal(), ConfigBridge, env(), leerConfig(), secretosEnMemoria, sino(), Diagnóstico, tunel() (+68 more)
+Nodes (114): cargarEnvLocal(), ConfigBridge, env(), leerConfig(), secretosEnMemoria, sino(), ConsultaSql, Consultor (+106 more)
 
-### Community 101 - "paqueteria.ts"
-Cohesion: 0.06
-Nodes (43): BLANCO_NEGRO, CATALOGO, DEGRADADO, distintos(), e1, e2, e3, e4 (+35 more)
+### Community 101 - "HilosDeLaPrenda.tsx"
+Cohesion: 0.12
+Nodes (29): azul, base, estudio, hoja, sinRgb, AreaConHilo(), conClave(), HilosDeLaPrenda() (+21 more)
 
 ### Community 102 - "ProbadorDeTelas.tsx"
 Cohesion: 0.05
-Nodes (58): COMPLETO, m, TIENDA, A_DOMICILIO, absurdo, COMPLETO, CONTACTO, desconocida (+50 more)
+Nodes (59): COMPLETO, m, TIENDA, A_DOMICILIO, absurdo, COMPLETO, CONTACTO, desconocida (+51 more)
 
-### Community 103 - "glosario.md"
-Cohesion: 0.03
-Nodes (92): Spu_ExistenciaxSuc (procedimiento/función del ERP), Pantalla: RENO (asistente) 674 textos, Seis taps con bordado (generar opcional) en guias RENO, ahora, ALARMAS, Caso, CASOS, CONTACTOS (+84 more)
+### Community 103 - "recuperar.ts"
+Cohesion: 0.11
+Nodes (25): contestarConRag(), elegirHerramienta(), fechaLegible(), Json, noContesto(), redactar(), RespuestaRag, base64ABytes() (+17 more)
 
 ### Community 104 - "reglas-reconstruccion-ia.ts"
-Cohesion: 0.05
-Nodes (60): comprobar(), igual(), lee(), TALLAS, ZonaDeTexto, CONVERSIONES, familiaAprox(), lineasDe() (+52 more)
+Cohesion: 0.04
+Nodes (72): comprobar(), igual(), lee(), TALLAS, lucide-react, react, ConfirmarAccion(), CampoTexto() (+64 more)
 
 ### Community 105 - "routeTree.gen.ts"
-Cohesion: 0.06
-Nodes (58): d) SPs que la plataforma tiene que LEER y ENVIAR, Enviar — NT (`spu_Pedidos_Ins_Upd`), Enviar — PV (`Usp_InsPedidoPv`, JSON), Leer (catálogos; sólo SELECT, candidatos a la lista blanca de `bridge/sql.ts`), HILOS, LETRAS, posicion(), aceptaAro() (+50 more)
+Cohesion: 0.07
+Nodes (53): HILOS, LETRAS, aceptaAro(), AnchoDeCaracter, AnchoDeTexto, CATALOGO_HILOS, CATALOGO_LETRAS, CATALOGO_POSICIONES (+45 more)
 
 ### Community 106 - "reglas-busqueda-semantica.ts"
-Cohesion: 0.04
-Nodes (72): CONFIG, conMetricas(), correr(), correrConControl(), Escenario, LOGO, logs, SCHEMA_ESCALA (+64 more)
+Cohesion: 0.05
+Nodes (58): CONFIG, conMetricas(), correr(), correrConControl(), Escenario, LOGO, logs, SCHEMA_ESCALA (+50 more)
 
 ### Community 107 - "colorthief.ts"
 Cohesion: 0.06
 Nodes (59): base(), conPrecio, entradaOk, estilo1, estilo2, LOGO, noEsta, otroEstilo (+51 more)
 
-### Community 108 - "resolver-alarma.ts"
-Cohesion: 0.05
-Nodes (45): ab, abd, ac, af, ao, ap, base, c (+37 more)
+### Community 108 - "fuente/src/lib/vector/confianza.ts"
+Cohesion: 0.09
+Nodes (30): acotar01(), aHex(), AREA_MINIMA_DE_COLOR, AREA_MINIMA_DE_PIEZA, ComponenteDeConfianza, CONFIANZA_ALTA, CONFIANZA_MEDIA, ConfianzaDelVectorizado (+22 more)
 
 ### Community 109 - "recodificacion.ts"
-Cohesion: 0.04
-Nodes (115): e) Estado actual de la plataforma y brechas, filas, propias, todas, base, canc, cargos, cp (+107 more)
+Cohesion: 0.03
+Nodes (125): SQL_BUSCAR_LOGOS_SUCURSAL, SQL_USO_DE_LOGOTIPOS, e) Estado actual de la plataforma y brechas, Reglas nuevas (SP vivos, `OBJECT_DEFINITION`), LogosRepository.cs (código fuente del NT de escritorio), pvcatlogotipos (tabla del ERP), Spu_SolLogGeneraRecodificacion (procedimiento/función del ERP), Spu_SolLogGeneraRecodificacionv2 (procedimiento/función del ERP) (+117 more)
 
 ### Community 110 - "cierre.ts"
 Cohesion: 0.01
-Nodes (222): PENDIENTE: existencia en almacén/tienda/traspaso y mapa sucursal → SucLib, negocio/existencias.json (feed de inventario vacío; reproduce el modelo de existencia.ts), 2.3 Módulos de cliente relevantes para el backend, Catálogo central de reglas (src/lib/reglas/, evaluarPedido), comprobar(), ENTREGA, MODELO, OPCIONES (+214 more)
+Nodes (278): Órdenes de producción pendientes (lo que viene en camino), proximaEntrada, Spu_ExistenciaxSuc, Venta perdida a Planeación (GdaArtPlaneacion), PENDIENTE: existencia en almacén/tienda/traspaso y mapa sucursal → SucLib, negocio/existencias.json (feed de inventario vacío; reproduce el modelo de existencia.ts), A. Checklist del cierre (`revisarCierre`, también en la campana como `cierre.<id>`), Avisos pegados a su control (6) (+270 more)
 
 ### Community 111 - "reglas-corte-en-el-aro.ts"
 Cohesion: 0.06
 Nodes (58): AGENTE_COMPLETO, asignaciones, mAgente, mCla, mSuc, norm, normal, PADRON_DE_PRUEBA (+50 more)
 
 ### Community 112 - "generar-datos-reales.py"
-Cohesion: 0.06
-Nodes (59): voc, pdfjs-dist@^6.3.289, pdfjs-dist, xlsx, miniaturaDe(), tallasQueSeOfrecen(), llaveDeOpenAI, colorDePrenda() (+51 more)
+Cohesion: 0.08
+Nodes (42): voc, ofrecidas, overol, polo, seOfrece(), tallaSeOfrece(), tallasQueSeOfrecen(), colorDePrenda() (+34 more)
 
 ### Community 113 - "aro-de-trabajo.ts"
-Cohesion: 0.09
-Nodes (49): 12. Cómo lo replica la plataforma, Quién llama al aro de trabajo: pipeline de imagen, Paso 3, plan y cierre, elCierre(), aroDeLaPosicionEnLasTallas(), arteConLaMedidaDelAjuste(), arteConMedidaDeTamano(), medidaAlMaximo(), cabe() (+41 more)
+Cohesion: 0.07
+Nodes (63): 12.1 La medida que el estudio ofrece (corrección del 2026-12-14, e2e v116), 12. Cómo lo replica la plataforma, Quién llama al aro de trabajo: pipeline de imagen, Paso 3, plan y cierre, elCierre(), pasada(), SI(), aroDeLaPosicionEnLasTallas(), arteConLaMedidaDelAjuste() (+55 more)
 
-### Community 114 - "reglas-pedido-pdf.ts"
-Cohesion: 0.06
-Nodes (36): El contrato, cajaDibujada(), operadoresDePagina(), recuperarAdjuntos(), textoDeLasPaginas(), SIN_CONSTANCIA, SIN_SIMULADOR, ARTE (+28 more)
+### Community 114 - "secciones.ts"
+Cohesion: 0.02
+Nodes (151): Cómo entregas, El contrato, Las reglas, Tu dominio, 1 · `hilos.csv` — el catálogo de hilos · pendiente #19, Pantalla: PDF del pedido 638 textos, cajaDibujada(), comprobar() (+143 more)
 
 ### Community 115 - "src/lib/vector/rescate-forma-cerrada.ts"
 Cohesion: 0.04
-Nodes (58): CANDIDATAS, corto, de1, de2, junto, k12, k3, legado (+50 more)
+Nodes (52): CANDIDATAS, corto, de1, de2, junto, k12, k3, legado (+44 more)
 
 ### Community 116 - "src/lib/vector/post-proceso.ts"
 Cohesion: 0.07
-Nodes (54): aEncontrado(), aPrecio(), buscarClientes(), catalogoListas(), colorDeDescripcion(), configurarConsultorClientes(), consultor(), decidirListas() (+46 more)
+Nodes (55): aEncontrado(), aPrecio(), buscarClientes(), catalogoListas(), colorDeDescripcion(), configurarConsultorClientes(), consultor(), decidirListas() (+47 more)
 
 ### Community 117 - "reglas-aro-de-trabajo.ts"
 Cohesion: 0.04
@@ -1183,56 +1162,56 @@ Cohesion: 0.05
 Nodes (10): menor(), orden_talla(), ts(), degradadas(), main(), mascara(), tensor(), main() (+2 more)
 
 ### Community 119 - "posiciones-de-la-prenda.ts"
-Cohesion: 0.02
-Nodes (87): CasoRendija, CASOS_RENDIJA, medirRendija(), blanco, centros, data, huecos, img (+79 more)
+Cohesion: 0.04
+Nodes (50): CasoRendija, CASOS_RENDIJA, medirRendija(), blanco, centros, data, huecos, img (+42 more)
 
 ### Community 120 - "reglas-recorte-orilla-suave.ts"
 Cohesion: 0.06
 Nodes (56): apagaPendiente, apagaTerminado, ARREGLO_OK, AUTORIZADA, AUTORIZADA_SIN_FIRMA, aviso, LUNES, PASO (+48 more)
 
 ### Community 121 - "generar-datos-reales.py"
-Cohesion: 0.04
-Nodes (70): Estático: textos con un concepto del glosario, BASE, conComillas, hilo(), largo, noCabe, solicitud, trece (+62 more)
+Cohesion: 0.06
+Nodes (44): BASE, conComa, conViejo, datos, impreso, largo, malEscrito, POSICION (+36 more)
 
 ### Community 122 - "fuente/src/lib/vector/contraformas.ts"
-Cohesion: 0.05
-Nodes (46): abrirContraformas(), bahia(), dist(), distBg(), AREA_MINIMA_CONTRAFORMA, chaflan(), ClaroEncerrado, ContraformasAbiertas (+38 more)
+Cohesion: 0.09
+Nodes (21): AREA_MINIMA_CONTRAFORMA, ClaroEncerrado, ContraformasAbiertas, DELTA_E_DE_REGION, DELTA_E_DEL_EMPAQUE, FILO_DURO_MAXIMO, Imagen, ISLA_MAXIMA (+13 more)
 
 ### Community 123 - "bordado-realista.ts"
 Cohesion: 0.05
-Nodes (36): AIRE_DE_LA_FORMA, AIRE_DE_LA_TINTA, AIRE_MINIMO_DE_LA_TINTA, ALCANCE_DE_LA_SILUETA, ALCANCE_DE_LO_QUE_CUELGA, COBERTURA_DEL_FONDO_LISO, CONTENCION_EN_LA_FORMA, CONTRASTE_DE_LA_FORMA (+28 more)
+Nodes (56): AIRE_DE_LA_FORMA, AIRE_DE_LA_TINTA, AIRE_MINIMO_DE_LA_TINTA, ALCANCE_DE_LA_SILUETA, ALCANCE_DE_LO_QUE_CUELGA, cajaALaTinta(), col(), fila() (+48 more)
 
 ### Community 124 - "entregable.ts"
-Cohesion: 0.05
-Nodes (76): ANCHO_DE_PREVISUALIZACION_PX, DerivadoFaltante, generarDerivados(), MOTIVO_SIN_EPS, ResultadoDeDerivados, ahora(), ARCHIVO_PNG_VECTOR, Caja (+68 more)
+Cohesion: 0.04
+Nodes (91): ANCHO_DE_PREVISUALIZACION_PX, DerivadoFaltante, generarDerivados(), MOTIVO_SIN_EPS, ResultadoDeDerivados, ahora(), ARCHIVO_PNG_VECTOR, Caja (+83 more)
 
 ### Community 125 - "src/lib/vector/rescate-forma-cerrada.ts"
 Cohesion: 0.05
 Nodes (56): AIRE_DE_LA_FORMA, AIRE_DE_LA_TINTA, AIRE_MINIMO_DE_LA_TINTA, ALCANCE_DE_LA_SILUETA, ALCANCE_DE_LO_QUE_CUELGA, cajaALaTinta(), col(), fila() (+48 more)
 
-### Community 126 - "zod"
-Cohesion: 0.03
-Nodes (91): 6.1 Identidad de las trabajadoras, Túnel del ERP (Cloudflare), Cloudflare Tunnel saliente (cloudflared), BIEN, correr(), ENV, ENV_CF, fetchFalso() (+83 more)
+### Community 126 - "alias.ts"
+Cohesion: 0.02
+Nodes (153): 4.1 `SolicitudLevantarPedido` (`src/server/pedidos/contrato.ts:170-194`), 4.3 Errores de plataforma (`src/server/plataforma/errores.ts`), 4.4 Otros contratos, 4. Contratos, 6.1 Identidad de las trabajadoras, Túnel del ERP (Cloudflare), Cloudflare Tunnel saliente (cloudflared), Params (+145 more)
 
 ### Community 127 - "TecladoEnPantalla.tsx"
 Cohesion: 0.06
-Nodes (62): a, b, c, d, e, f, g, h (+54 more)
+Nodes (59): a, b, c, d, e, f, g, h (+51 more)
 
-### Community 128 - "destino-de-subida.ts"
-Cohesion: 0.07
-Nodes (40): RFC-1918, enLocalhost, enRed, publica, sesiones, celular, delRelevo, dobleFalla (+32 more)
+### Community 128 - "telas-de-muestra.ts"
+Cohesion: 0.09
+Nodes (24): arte, casos, ent, NON_WOVEN, PANT, POLO_DRY, COLOR_BLANCO, coloresMaximosDeLaTela() (+16 more)
 
-### Community 129 - "bordado.ts"
-Cohesion: 0.07
-Nodes (64): Alcance, EntradaDeCola, entradasVivas(), llaveDeCola(), masVieja(), RelevoCompartido, sesionValida(), llaveDelRelevo() (+56 more)
+### Community 129 - "relay-logo.ts"
+Cohesion: 0.03
+Nodes (127): RFC-1918, enLocalhost, enRed, publica, sesiones, celular, delRelevo, dobleFalla (+119 more)
 
-### Community 130 - "imagen-logotipo.server.ts"
-Cohesion: 0.16
-Nodes (14): Asignacion, asignarClaves(), avisoSinImagen(), ClavesDelSp, LogoConImagen, PasoDeImagen, pendienteSinMapa(), SERVICIO_DE_IMAGEN (+6 more)
+### Community 130 - "reglas-puerta-del-puente-con-sesion.ts"
+Cohesion: 0.09
+Nodes (24): AHORA, avisos, BUENA, listaCruda, listaLimpia, montar(), pedir(), Pedida (+16 more)
 
 ### Community 131 - "fuente/scripts/calibrar-modelos/auditar-choques.ts"
 Cohesion: 0.03
-Nodes (97): D. Zona de avisos del estudio (`avisos-prenda/cola.ts`, `ZonaDeAvisos.tsx`), antes, azar, base(), c1, c3, c3b, c3c (+89 more)
+Nodes (92): antes, azar, base(), c1, c3, c3b, c3c, c4 (+84 more)
 
 ### Community 132 - "AjustarLogotipo.tsx"
 Cohesion: 0.06
@@ -1246,49 +1225,49 @@ Nodes (45): aFoto(), bajar(), coherenciaEntreHermanos(), alta(), rh(), Dato, dat
 Cohesion: 0.04
 Nodes (55): ALCANCE_DEL_SOPORTE, AREA_DE_LO_DE_AFUERA, CAIDA_DE_ORILLA_DURA, Caja, Camara, Candidato, COBERTURA_DE_ARTE_PLANO, COLORES_DE_ARTE_PLANO (+47 more)
 
-### Community 135 - "recodificacion.ts"
-Cohesion: 0.05
-Nodes (49): v4.2 (21-oct) · texto bordado, ALFA_DENTRO, BordadoIluminado, BordadoPreparado, bordes(), caja(), cajaEn(), ColorRgb (+41 more)
+### Community 135 - "BordadoRealista.tsx"
+Cohesion: 0.10
+Nodes (26): Qué se corrigió, v4.2 (21-oct) · texto bordado, ColorRgb, Tecnica, MensajeAlBordado, MensajeDelBordado, aUrlLista(), BordadoRealista() (+18 more)
 
 ### Community 136 - "atras.tsx"
 Cohesion: 0.08
-Nodes (34): P4 · Atrás al paso inmediato anterior (2026-11-30), volver(), BotonAtras(), Api, avisar(), Ctx, esCapa(), esNodo() (+26 more)
+Nodes (35): P4 · Atrás al paso inmediato anterior (2026-11-30), volver(), BotonAtras(), Api, avisar(), Ctx, esCapa(), esNodo() (+27 more)
 
 ### Community 137 - "src/lib/calibracion/traducir-nt-a-foto.ts"
 Cohesion: 0.13
 Nodes (30): aCaja(), acotarS(), afinarConCm(), afinidadDeManga(), alta(), aMarcoManga(), bastillaDelDibujoEnLaFoto(), CAJA (+22 more)
 
 ### Community 138 - "temporada.ts"
-Cohesion: 0.14
-Nodes (17): base, dic, extra, hoy, largo, r, AjusteDeEntrega, aplicarTemporada() (+9 more)
+Cohesion: 0.08
+Nodes (26): base, dic, extra, hoy, largo, r, CodigoDelPedido(), ComprobanteLevantado() (+18 more)
 
 ### Community 139 - "reglas-voz.ts"
-Cohesion: 0.05
-Nodes (43): completa, compuesta, conPropuesta, conRuido, ficha, ids, llaves, n (+35 more)
+Cohesion: 0.08
+Nodes (29): completa, compuesta, conPropuesta, conRuido, ficha, ids, llaves, n (+21 more)
 
 ### Community 140 - "PanelCaracteristicas.tsx"
 Cohesion: 0.05
-Nodes (64): LienzoDePoligono(), aUV(), PoligonoAjeno, Props, r4(), Aviso, hoy(), ls (+56 more)
+Nodes (61): useCaracteristicas(), LienzoDePoligono(), aUV(), PoligonoAjeno, Props, r4(), Aviso, hoy() (+53 more)
 
 ### Community 141 - "2.2 Procedimientos"
-Cohesion: 0.08
-Nodes (32): 2.2 Procedimientos, §7 Qué valida y qué dice (mensajes), Área de impreso (3) y vinil (8): no usan aro; cuadro de 400 px, escala area.Ancho/400, Unitam.Repositories/Pedidos/CatalogoProductosRepository.cs, Lienzo uiPictureEditAros de 667 × 615 px (el aro se centra), Tablas pvuPosicionesLogotipos / pvuPosicionesLogotiposDet (posiciones guardadas del logotipo, con Aro), Tabla pvuPuntContornoImgLogo (puntos del contorno con su Aro), REPO — Unitam.Repositories/SolicitudLogotipos/ManualMedidasRepository.cs (+24 more)
+Cohesion: 0.06
+Nodes (41): 2.1 Tablas, 2.2 Procedimientos, 2. De dónde sale la medida de cada posición, §7 Qué valida y qué dice (mensajes), Área de impreso (3) y vinil (8): no usan aro; cuadro de 400 px, escala area.Ancho/400, Unitam.Repositories/Pedidos/CatalogoProductosRepository.cs, GetWH(logo) (MME:2597-2666): medida del logotipo (AnchoX/AltoY, Observaciones o Ancho/Alto), Lienzo uiPictureEditAros de 667 × 615 px (el aro se centra) (+33 more)
 
-### Community 142 - "directorio.ts"
-Cohesion: 0.23
-Nodes (11): CLAVES, claveExiste(), claveValida(), EstadoClave, MAX_CLAVE, MAX_NOMBRE, norm(), revisarClave() (+3 more)
+### Community 142 - "reglas-vector-entrenamiento-recorte.ts"
+Cohesion: 0.11
+Nodes (27): AQUI, BASE, Caja, cajaDeTinta(), comprobar(), dentroDelPoligono(), hexDe(), hilosYPlanos() (+19 more)
 
 ### Community 143 - "zod"
-Cohesion: 0.08
-Nodes (36): CLAVES, COMPLETO, copia, DESTINO, faltanEnCopia, mAlta, sinDato, ArchivoConstancia (+28 more)
+Cohesion: 0.07
+Nodes (46): CLAVES, CLAVES, COMPLETO, copia, DESTINO, faltanEnCopia, mAlta, sinDato (+38 more)
 
 ### Community 144 - "bridge/servicio.ts"
 Cohesion: 0.05
 Nodes (51): anchoEnCresta(), bordabilidadDelTrazo(), CapaRasterizada, cm(), componentes(), COSTURA_DE_CAPAS_MM, DELTA_E_NO_PLANO, distanciaA() (+43 more)
 
 ### Community 145 - "voz/propuesta.ts"
-Cohesion: 0.03
-Nodes (88): agrupado, avisoDemo, c, chico, conDry, conHalo, conHuerfana, conNormal (+80 more)
+Cohesion: 0.04
+Nodes (73): BLOQUE 0 — Correcciones de premisa (leer antes de tocar nada), P1 — Sí tenemos acceso al ERP, P2 — Las posiciones y sus límites ya están en el repo, y no son 15, P4 — El modelo de hilos ya es una lista, no un color único, P5 — v32 no está implementado, y v33 lo da por hecho en una sola frase, P6 — Rutas equivocadas en el prompt, Caja, cajaDelTope() (+65 more)
 
 ### Community 146 - "reglas-autorizacion-ciclo.ts"
 Cohesion: 0.10
@@ -1303,28 +1282,28 @@ Cohesion: 0.08
 Nodes (46): artePara745, base, corrido, cuadrado6, doble, escalaCreciente, escalaMaximaCentrada, escalaMaximaCorrida (+38 more)
 
 ### Community 149 - "src/lib/vector/hd-local/nucleo.ts"
-Cohesion: 0.14
-Nodes (21): ahora(), aTensorIsnet(), compararMascaras(), enPaso(), ErrorHd, escalarAlfa(), escalarBilineal(), escalarPlano() (+13 more)
+Cohesion: 0.08
+Nodes (38): aImageData(), crearWorker(), ErrorHdLocal, mejorarLogotipoLocal(), precargarHdLocal(), ResultadoHdLocal, aImageData(), crearWorker() (+30 more)
 
 ### Community 150 - "catalogo-embeddings.ts"
-Cohesion: 0.09
-Nodes (28): Ajuste, azar(), BLANCO, BRILLO, Empaque, empaque(), Escena, escenas() (+20 more)
+Cohesion: 0.07
+Nodes (34): Img, lienzo(), Ajuste, azar(), BLANCO, BRILLO, Empaque, empaque() (+26 more)
 
 ### Community 151 - "reglas-habituales.ts"
-Cohesion: 0.05
-Nodes (57): modelos, agregado, AHORA, c(), CATALOGO, consultor, filas, hace() (+49 more)
+Cohesion: 0.06
+Nodes (39): SQL_PRENDAS_DEL_CLIENTE, agregado, AHORA, c(), CATALOGO, consultor, filas, hace() (+31 more)
 
-### Community 152 - "v37-reglas-erp.spec.ts"
-Cohesion: 0.04
-Nodes (35): ASSETS, urlDeVite, Ficha, RAIZ, Resultado, banco(), FOTOS, grabar() (+27 more)
+### Community 152 - "TelasDeMuestra.tsx"
+Cohesion: 0.21
+Nodes (24): Estado, EstadoChip(), estadoDe(), mismaTela(), TarjetaDeTela(), telaDeLaTarjeta(), TelasDeMuestra(), useGuardarTela() (+16 more)
 
-### Community 153 - "manual-de-medidas.md"
-Cohesion: 0.09
-Nodes (30): 0. La idea en cinco renglones, 11. No encontrado / dudas, 12. Datos: la copia de la app contra el ERP vivo (2026-12-14), 1. Qué ES el aro, 2.1 Tablas, 2. De dónde sale la medida de cada posición, 3. Cómo se elige el aro en el Manual de Medidas (alta del logotipo), 4. Cómo se elige el aro y el límite en el PEDIDO (+22 more)
+### Community 153 - "herramientas-rag.ts"
+Cohesion: 0.12
+Nodes (21): ordenarAlarmas(), enMostrador(), partidasParaEntrega(), guia(), AlarmaParaReno, alarmaPorId(), alarmasActivas(), buscarConocimiento() (+13 more)
 
 ### Community 154 - "pedido-nt/armar.ts"
 Cohesion: 0.09
-Nodes (37): BloqueDeLaHoja, bloquesDeLaHoja(), envolver(), GRIS, hojaDeArtePdf(), HojaSinVector, hojaSinVectorPdf(), LINEA (+29 more)
+Nodes (36): BloqueDeLaHoja, bloquesDeLaHoja(), envolver(), GRIS, hojaDeArtePdf(), HojaSinVector, hojaSinVectorPdf(), LINEA (+28 more)
 
 ### Community 155 - "PanelCaracteristicas.tsx"
 Cohesion: 0.07
@@ -1336,67 +1315,67 @@ Nodes (12): agregar(), alCierreYLeer(), buscar(), alEstudio(), buscador(), elecc
 
 ### Community 157 - "ESTADO Y SIGUIENTE — dónde me quedé y qué sigue"
 Cohesion: 0.03
-Nodes (86): cargarModelo(), dependencies, imagetracerjs@^1.2.6, libheif-js@^1.23.2, lucide-react@^0.575.0, mammoth@^1.8.0, pdf-lib@^1.17.1, qrcode@^1.5.4 (+78 more)
+Nodes (84): cargarModelo(), dependencies, imagetracerjs@^1.2.6, libheif-js@^1.23.2, lucide-react@^0.575.0, pdf-lib@^1.17.1, qrcode@^1.5.4, react@^19.2.0 (+76 more)
 
-### Community 158 - "ir.ts"
-Cohesion: 0.07
-Nodes (32): A. Checklist del cierre (`revisarCierre`, también en la campana como `cierre.<id>`), Avisos pegados a su control (6), B. «Falta en …» del cierre (`bloqueosConPaso`, apaga «Levantar el pedido»), C. Línea y catálogo (`reglas/catalogo.ts`, campana), Checklist del cierre (revisarCierre, 14 alarmas), Cuentas, E. Restricciones que el sistema aplicó solo (`notificar`, campana «Restricciones identificadas»), F. Avisos que viven pegados a su control (fuera del modelo, sin cambio) (+24 more)
+### Community 158 - "motion.ts"
+Cohesion: 0.13
+Nodes (15): TecladoNumerico(), buscarControl(), visibles(), intentar(), visible(), reducido(), useContador(), useRevelar() (+7 more)
 
 ### Community 159 - "reglas-pedido-pdf.ts"
 Cohesion: 0.04
 Nodes (45): alRas, ancho, anchoSwoosh(), anillo, AZ, AZO, BL, cChico (+37 more)
 
 ### Community 160 - "LlegaDelCelular.tsx"
-Cohesion: 0.09
-Nodes (44): a, b, c, relay, soltar, ElVisor(), Estado, FALLOS_PARA_DECIRLO (+36 more)
+Cohesion: 0.10
+Nodes (40): a, b, c, relay, soltar, ElVisor(), Estado, FALLOS_PARA_DECIRLO (+32 more)
 
 ### Community 161 - "medida-de-la-posicion.ts"
-Cohesion: 0.04
-Nodes (68): a0, aviso, b6, enBlusa5L, logo14, med(), pecho, poloXs (+60 more)
+Cohesion: 0.08
+Nodes (30): a0, aviso, b6, enBlusa5L, logo14, med(), pecho, poloXs (+22 more)
 
 ### Community 162 - "Paso2Prendas.tsx"
 Cohesion: 0.08
 Nodes (44): aviso, CASOS, DIJO_QUE_SI, envio, envioOtraSuc, ESPERANDO, FISICO, RECHAZADO (+36 more)
 
-### Community 163 - "reglas-clase-de-arte.ts"
+### Community 163 - "rag.ts"
 Cohesion: 0.07
-Nodes (32): conColor, enRojo, estimados, FilaColor, filas, filasColor, porClave, buscables (+24 more)
+Nodes (23): ahora, ALARMAS, Caso, CASOS, CONTACTOS, CTX, CTX_SIN_ALARMAS, CTX_SIN_CLIENTE (+15 more)
 
 ### Community 164 - "reglas-busqueda-semantica.ts"
-Cohesion: 0.04
-Nodes (71): Apagada en Vercel (arranque en frio > paciencia 300 ms), Búsqueda semántica del catálogo (v45), Cómo funciona, desplegarAbreviaturas / SINONIMOS (abreviaturas del ERP), Indice modelos/embeddings/indice-catalogo.json (593 x 384 int8), Latencias medidas (laptop de trabajo, CPU), Límites, Medicion 40 consultas: 18.5 % -> 85.5 % precision@5 (+63 more)
+Cohesion: 0.02
+Nodes (125): Apagada en Vercel (arranque en frio > paciencia 300 ms), Búsqueda semántica del catálogo (v45), Cómo funciona, desplegarAbreviaturas / SINONIMOS (abreviaturas del ERP), Indice modelos/embeddings/indice-catalogo.json (593 x 384 int8), Latencias medidas (laptop de trabajo, CPU), Límites, Medicion 40 consultas: 18.5 % -> 85.5 % precision@5 (+117 more)
 
-### Community 165 - "v45-alarmas.spec.ts"
-Cohesion: 0.06
-Nodes (35): A. Exactitud (lo que se firma ≠ lo que se vio), Hallazgo D19: sistema de adaptación a pantallas (390 a 2560), B. Se traba o se pierde, Hallazgo C12: barras fijas de abajo tapan el contenido, C. Se ve roto (pantalla de Diego, 1536×730), D. Adaptación a otras pantallas, Hallazgos, por gravedad, Lo que SÍ funciona y no se toca (+27 more)
+### Community 165 - "v46-diagnostico-colaboradora-nueva.md"
+Cohesion: 0.11
+Nodes (17): A. Exactitud (lo que se firma ≠ lo que se vio), Hallazgo D19: sistema de adaptación a pantallas (390 a 2560), B. Se traba o se pierde, Hallazgo C12: barras fijas de abajo tapan el contenido, C. Se ve roto (pantalla de Diego, 1536×730), D. Adaptación a otras pantallas, Hallazgos, por gravedad, Lo que SÍ funciona y no se toca (+9 more)
 
 ### Community 166 - "Guía RENO: Precios y cargos"
 Cohesion: 0.10
-Nodes (24): crearServicio(), encabezadoHoja(), familias(), fastYObservaciones(), guardarSnapshot(), leerFamilias(), leerSeries(), leerSnapshot() (+16 more)
+Nodes (23): crearServicio(), encabezadoHoja(), familias(), fastYObservaciones(), guardarSnapshot(), leerFamilias(), leerSeries(), leerSnapshot() (+15 more)
 
 ### Community 167 - "Reglas de pedido de UNITAM (R1–R65)"
-Cohesion: 0.07
-Nodes (33): Cuatro cantidades por talla: CantidadAlmacen, CantidadTienda, CantidadTraspaso, ExistenciaAlmacen, Glosario de UNITAM, Aplicar estilo, Artículo tela de muestra, Clave del logotipo chico, Código de logotipo, Existencia en almacén, Existencia en tienda (+25 more)
+Cohesion: 0.04
+Nodes (59): Cuatro cantidades por talla: CantidadAlmacen, CantidadTienda, CantidadTraspaso, ExistenciaAlmacen, DigitLog: List<DigitalizacionItem> — la digitalización ya es una lista, Fricción medida del ERP: 134 pantallas, 240 modales, 39 confirmaciones, Cobrado: S / N / vacío (logotipo ANTIGUO), Pregunta abierta: ¿un logotipo ANTIGUO reutilizado se cobra?, Glosario de UNITAM, Aplicar estilo, Artículo tela de muestra (+51 more)
 
 ### Community 168 - "generadores.ts"
-Cohesion: 0.10
-Nodes (23): BLANCO, ColorRgba, NEGRO, mascaraDeUrl(), cajaCubre(), colorDeEsquinas(), contarIslas(), distancia() (+15 more)
-
-### Community 169 - "fuente/src/lib/vector/detector-logotipo-navegador.ts"
-Cohesion: 0.09
-Nodes (29): arrancar(), Carga, CargaMedida, cargar(), detectarEnNavegador(), ESPERA_DE_CARGA_MS, ESPERA_DE_INFERENCIA_MS, esperarDetector() (+21 more)
-
-### Community 170 - "reglas-menu-de-tamano.ts"
 Cohesion: 0.06
-Nodes (44): EL, f1, f2, fv, g, gen, gm, ids (+36 more)
+Nodes (35): BLANCO, ColorRgba, NEGRO, CORRER_MEDIANA, FACTOR_MAXIMO, LADO_GRANDE, LADO_OBJETIVO, lum() (+27 more)
 
-### Community 171 - "reglas-hd-local.ts"
-Cohesion: 0.09
-Nodes (20): AQUI, LADO, OrtNode, pFondo, pSr, RAIZ, BASE_BLOB, CACHE_HD_LOCAL (+12 more)
+### Community 169 - "leer.server.ts"
+Cohesion: 0.12
+Nodes (20): mammoth@^1.8.0, pdfjs-dist@^6.3.289, mammoth, pdfjs-dist, miniaturaDe(), llaveDeOpenAI, textoDeHoja(), EntradaModelo (+12 more)
 
-### Community 172 - "relevo-del-pedido.ts"
-Cohesion: 0.08
-Nodes (34): PartidaDelPedidoErp, HojaDelPedidoRpt, urlDeRastreo(), aWinAnsi(), agrupar(), BLANCO, CEN, ClienteDeLaHoja (+26 more)
+### Community 170 - "hoja-rpt.ts"
+Cohesion: 0.15
+Nodes (24): Agrupacion, agruparComoElSp(), deLaPartida(), armarHojaRpt(), nombresDe(), persDe(), cantidadesDeLaPartida(), DetalleDePersonalizacionRpt (+16 more)
+
+### Community 171 - "src/lib/vector/hd-local/worker.ts"
+Cohesion: 0.06
+Nodes (52): AQUI, LADO, OrtNode, pFondo, pSr, RAIZ, bytesDelModelo(), ejecutor() (+44 more)
+
+### Community 172 - "hoja-de-pedido-erp.ts"
+Cohesion: 0.10
+Nodes (20): PartidaDelPedidoErp, agrupar(), BLANCO, CEN, ClienteDeLaHoja, COL, DEC, enteroALetra() (+12 more)
 
 ### Community 173 - "posiciones-por-tipo-prenda.ts"
 Cohesion: 0.22
@@ -1406,29 +1385,29 @@ Nodes (6): Fila, i(), POSICIONES_POR_TIPO, posicionesDelTipo(), PosicionPorTipoP
 Cohesion: 0.07
 Nodes (41): Nodo pedidoEnc → pvpedidos, Nodo pedidoObserv → pvpedobserv, Bridge POST /erp/pedido-pv → Usp_InsPedidoPv @json, 1. Qué cambia, 2. Cómo instalar, 3. Cómo regresar a la v4.6, 4. Comprobación, 5. Cómo se validó (sin ejecutar) (+33 more)
 
-### Community 175 - "reglas-color-y-tela.ts"
-Cohesion: 0.09
-Nodes (23): v44 · decisiones autónomas · «Lo que suele comprar» (2026-11-30), Articulo, colorDistinto, conArticulo, conColor, conTela, ficha, sinArticulo (+15 more)
+### Community 175 - "panel/servidor.ts"
+Cohesion: 0.12
+Nodes (21): mssql@^12.7.2, BLOQUES_SP, BRIDGE, bridge(), cfg, Chequeo, conectar(), consultar() (+13 more)
 
 ### Community 176 - "cveColorDelErp"
-Cohesion: 0.08
-Nodes (38): a, clavesTexto, hueco, lista, malas, mas, p, pocas (+30 more)
+Cohesion: 0.04
+Nodes (68): v44 · decisiones autónomas · Estudio limpio, 3 posiciones y avisos por prenda (2026-11-30), a, clavesTexto, hueco, lista, malas, mas, p (+60 more)
 
-### Community 177 - "alarmas/adaptadores.ts"
-Cohesion: 0.10
-Nodes (28): ag, alarmas, alertas, base, bloqueos, cli, deCierre, erp (+20 more)
+### Community 177 - "impresion-pedido.ts"
+Cohesion: 0.08
+Nodes (22): auditadoCompleto(), brechasDeLaHoja(), CAMPOS_HOJA_ERP, ContenedorAuditado, DatosDeLaHoja, descripcionArreglo(), direccionFiscalImpresa(), EstadoDeImpresion (+14 more)
 
 ### Community 178 - "PlanAlPuntoDeVenta.tsx"
 Cohesion: 0.03
-Nodes (51): AccesoAltaCliente, AccesoAltaClienteSql, esAltaReal(), OpcionesAlta, ResultadoAlta, ConfigSql, AccesoPedidoPvSql, OpcionesEnvio (+43 more)
+Nodes (51): AccesoAltaCliente, AccesoAltaClienteSql, darDeAltaAntesDelPedido(), OpcionesAlta, ResultadoAlta, ConfigSql, AccesoPedidoPvSql, CODIGOS_DE_CONEXION (+43 more)
 
-### Community 180 - "Guía RENO: Precios y cargos"
-Cohesion: 0.10
-Nodes (23): base, front, fuenteCalc, srv, todas, ALMACEN_DE_SUCURSAL, AUTORIZACIONES_POR_SUCURSAL, EntradaPaqueteria (+15 more)
+### Community 180 - "datos-reales.ts"
+Cohesion: 0.04
+Nodes (62): diferenciasDeMontos(), 11.5 Específico de México, r, sinEsquema, base, front, fuenteCalc, srv (+54 more)
 
-### Community 181 - "posiciones-mas-usadas.ts"
-Cohesion: 0.06
-Nodes (40): v44 · decisiones autónomas · Estudio limpio, 3 posiciones y avisos por prenda (2026-11-30), hist, nc, r, regiones, sin, todas, tres (+32 more)
+### Community 181 - "atenderLogotipoHD"
+Cohesion: 0.16
+Nodes (14): costoDePaso(), alfaSuave(), atenderLogotipoHD(), anotar(), registrar(), blobPermitido(), DepsHD, ErrorHD (+6 more)
 
 ### Community 182 - "with"
 Cohesion: 0.06
@@ -1444,119 +1423,119 @@ Nodes (36): 12 · El efecto Wilcom en los logotipos del NT (censo 2026-11-13), 1
 
 ### Community 185 - "src/lib/vector/reconstruccion-fidelidad.ts"
 Cohesion: 0.14
-Nodes (18): Índice de logotipos (26 859, Sucursal Norte), conLogos, ESTUDIO, fuentes, pago, sug, NOMBRE_MINIMO_PARA_BUSCAR, buscarLogo() (+10 more)
+Nodes (17): Índice de logotipos (26 859, Sucursal Norte), conLogos, ESTUDIO, fuentes, pago, sug, NOMBRE_MINIMO_PARA_BUSCAR, buscarLogos() (+9 more)
 
 ### Community 186 - "Bridge del ERP (solo lectura) — README"
-Cohesion: 0.12
-Nodes (29): mangaDe(), aceptaMangaCortaPorClase(), ARREGLO_INTERNO, BordadoColocado, BordadoSenalado, bordadosEnZonaDeCorte(), CLASES_QUE_ACEPTAN_CORTE, CLASES_SIN_CORTE (+21 more)
+Cohesion: 0.11
+Nodes (29): mangaDe(), aceptaMangaCortaPorClase(), ARREGLO_INTERNO, BordadoSenalado, bordadosEnZonaDeCorte(), CLASES_QUE_ACEPTAN_CORTE, CLASES_SIN_CORTE, ConflictoConElCorte (+21 more)
 
 ### Community 187 - "v116-aro-de-la-posicion.spec.ts"
 Cohesion: 0.05
-Nodes (51): a7, aba, arr, b7, conLogo, dLibre, izq, j (+43 more)
+Nodes (49): a7, aba, arr, b7, conLogo, dLibre, izq, j (+41 more)
 
-### Community 188 - "reglas-vector-cuarto-con-puerta.ts"
-Cohesion: 0.09
-Nodes (22): Img, lienzo(), der, huecoA, huecoR, img, izq, { mascara } (+14 more)
+### Community 188 - "entorno-servidor.ts"
+Cohesion: 0.17
+Nodes (19): createSupabaseAdminClient(), createSupabaseFetch(), isNewSupabaseApiKey(), supabaseAdmin, authModo, avisarSiSeFiltra(), ConfigDeImagenIA, construir() (+11 more)
 
-### Community 189 - "crearRutaAlBridge"
-Cohesion: 0.23
-Nodes (16): motivoDeLaPuerta(), almacenPorOmision(), crearRutaAlBridge(), baseDe(), conSesion(), conTope(), decidir(), fijar() (+8 more)
+### Community 189 - "ProbadorDeTelas.tsx"
+Cohesion: 0.13
+Nodes (10): ANCHO_POR_OMISION_CM, hiloQueMasCubre(), leerImagen(), LUZ_INICIAL, ProbadorDeTelas(), tejidosConColores(), telasDelProbador(), deltaE00() (+2 more)
 
 ### Community 190 - "fuente/src/lib/vector/localizar-logotipo.ts"
 Cohesion: 0.02
-Nodes (180): azar(), conRegla(), foto(), pinta(), parteDelRenglon(), AIRE_DE_LA_VENTANA, ALARGAMIENTO_DE_RENGLON, ALARGAMIENTO_PARA_GIRAR (+172 more)
+Nodes (147): medir(), AIRE_DE_LA_VENTANA, ALARGAMIENTO_DE_RENGLON, ALARGAMIENTO_PARA_GIRAR, ALCANCE_DE_UNION, ALFA_DE_LA_SILUETA, alMedioSalto(), ALTO_DE_RENGLON_CHICO (+139 more)
 
 ### Community 191 - "clasificacion-de-prenda.ts"
 Cohesion: 0.10
 Nodes (22): blusa, casual, fuera, linea, pm, pmC, pmD, polo (+14 more)
 
 ### Community 192 - "llaves-del-sp.ts"
-Cohesion: 0.14
-Nodes (20): aLlavesDelSp(), AUTORIZACION, deLlavesDelSp(), quitar(), DIGIT, ENCABEZADO, esObj(), GENERAL (+12 more)
+Cohesion: 0.06
+Nodes (36): alSp, alta, l, Obj, obligatorios, plan, sinTexto, texto (+28 more)
 
 ### Community 193 - "fuente/scripts/calibrar-modelos/generar-por-clave.ts"
-Cohesion: 0.12
-Nodes (22): 00 Plan de las 10 horas: cualquier imagen a render util para bordado, Iteraciones I1-I8 del plan de logotipo, Necesito de Diego: set real de 60 fotos, grueso de hilo, visto bueno UX, Etiquetado de pixeles en OKLab con L a medio peso, 03 Que hace que un arte sea util para bordar, B1 Ancho local minimo por transformada de distancia, Chequeo de bordabilidad B1-B8, Tamano minimo para que todo se borde (vs tope de la posicion) (+14 more)
+Cohesion: 0.09
+Nodes (29): 00 Plan de las 10 horas: cualquier imagen a render util para bordado, Iteraciones I1-I8 del plan de logotipo, Necesito de Diego: set real de 60 fotos, grueso de hilo, visto bueno UX, 01 Modelos de IA para detectar y segmentar logotipos, BiRefNet como juez de referencia y pseudo-verdad, Detector SSDLite-MobileNetV3 propio (8.9 MB), EfficientSAM-Ti / MobileSAM (caja del detector a mascara), IS-Net general-use int8 (+21 more)
 
 ### Community 194 - "inventario-textos.ts"
 Cohesion: 0.12
 Nodes (12): CambioDeTexto, CAMBIOS_V44_P3, CONCEPTOS, conConcepto, decisiones, l, porPantalla, porTipo (+4 more)
 
 ### Community 195 - "OpcionesDeRuta"
-Cohesion: 0.05
-Nodes (36): args, baseDeRegion, BATA_DE_VISTA, bordeDeSolapa, cmSinEscala, conteo, corregidas, DIB (+28 more)
+Cohesion: 0.06
+Nodes (29): args, baseDeRegion, BATA_DE_VISTA, bordeDeSolapa, cmSinEscala, conteo, corregidas, DIB (+21 more)
 
-### Community 196 - "fuente/src/lib/posicion-principal.ts"
-Cohesion: 0.17
-Nodes (19): candidataDe(), CandidataPrincipal, clavesPrincipalesDelTipo(), clavesPrincipalesPorSku, DESCRIPCION_ESPALDA_CENTRADO, esEspaldaCentrado(), Especifica, esPuno() (+11 more)
+### Community 196 - "fuente/src/lib/obstaculos-de-la-prenda.ts"
+Cohesion: 0.14
+Nodes (17): Caja, cajaDelLogotipo(), cajasQueNoSePisan(), centroLibre(), claveDeZona(), ConCuello, cuelloDeLaVista(), despejarDeObstaculos() (+9 more)
 
 ### Community 197 - "fuente/src/lib/calibracion-de-dibujo.ts"
-Cohesion: 0.05
-Nodes (39): nuevoControl(), actualizarJson(), almacenEnMemoria(), AlmacenHD, anotarCorrida(), AVISO_REUTILIZADO, controlDelEntorno(), ControlHD (+31 more)
+Cohesion: 0.08
+Nodes (34): actualizarJson(), AlmacenHD, anotarCorrida(), AVISO_REUTILIZADO, controlDelEntorno(), ControlHD, CorridaDeUso, diaMx() (+26 more)
 
 ### Community 198 - "CarruselDePrendas.tsx"
-Cohesion: 0.09
-Nodes (36): c, { centro, paso, pasoLejano }, rapido, v1, v2, v3, CarruselDePrendas(), alSoltar() (+28 more)
+Cohesion: 0.05
+Nodes (63): c, { centro, paso, pasoLejano }, rapido, v1, v2, v3, mezcla, polos (+55 more)
 
 ### Community 199 - "conContenido"
 Cohesion: 0.08
-Nodes (48): Bridge del ERP (solo lectura) — README, API v1 (/api/v1, con llave), POST /erp/autorizar-flete y /api/v1/flete/autorizar (sólo comparan la contraseña), Pastilla AvisoDelErp («ERP en vivo», «ERP sin conexión · copia de…»), Bitácora JSONL de la API v1 (ERP_BRIDGE_BITACORA), Bridge del ERP: servicio Node que lee el SQL Server UNITAM con SP de lista blanca, Caché por ruta (ttlMs) y ETag débil, Circuito: 3 fallos de red lo abren 30 s y se sirve snapshot (+40 more)
+Nodes (49): Bridge del ERP (solo lectura) — README, API v1 (/api/v1, con llave), POST /erp/autorizar-flete y /api/v1/flete/autorizar (sólo comparan la contraseña), Pastilla AvisoDelErp («ERP en vivo», «ERP sin conexión · copia de…»), Bitácora JSONL de la API v1 (ERP_BRIDGE_BITACORA), Bridge del ERP: servicio Node que lee el SQL Server UNITAM con SP de lista blanca, Caché por ruta (ttlMs) y ETag débil, Circuito: 3 fallos de red lo abren 30 s y se sirve snapshot (+41 more)
 
 ### Community 200 - "alta-nt/contrato.ts"
 Cohesion: 0.04
-Nodes (47): 10. Verificación: cómo se sabe que funciona, 11.1 Se cambia solo con datos — sin tocar `src/`, 11.2 Se cambia en un archivo, 11.3 Se cambia en pocos lugares, 11.4 La decisión de fondo, 11.5 Específico de México, 11. Qué hay que cambiar para el demo 3, 12. Plan para que se sienta corto, rápido y acertado (+39 more)
+Nodes (46): 10. Verificación: cómo se sabe que funciona, 11.1 Se cambia solo con datos — sin tocar `src/`, 11.2 Se cambia en un archivo, 11.3 Se cambia en pocos lugares, 11.4 La decisión de fondo, 11. Qué hay que cambiar para el demo 3, 12. Plan para que se sienta corto, rápido y acertado, 13. Resumen para quien solo lea esto (+38 more)
 
-### Community 201 - "consultar-catalogo.ts"
-Cohesion: 0.04
-Nodes (67): Consultor, consultorCatalogo(), crearConsultorSimulado(), crearConsultorSql(), ParametroSql, revisarConsulta(), leerHojaRpt(), SQL_RPT_CATALOGOS (+59 more)
+### Community 201 - "logotipos-lectura.ts"
+Cohesion: 0.05
+Nodes (47): esTemporal(), limpiarSql(), palabra(), resolverAlias(), revisarSoloLectura(), VeredictoDeLectura, extraerLlave(), anotarFalla() (+39 more)
 
 ### Community 202 - "reglas-una-tarjeta-por-articulo.ts"
 Cohesion: 0.03
-Nodes (66): av, base, desc, sin, t32, t48, t56, t56libre (+58 more)
+Nodes (99): av, base, desc, sin, t32, t48, t56, t56libre (+91 more)
 
-### Community 203 - "src/lib/vector/confianza.ts"
-Cohesion: 0.06
-Nodes (42): aLado(), deFoto(), digital(), buenos, cs, entradas, maxRoto, medir() (+34 more)
+### Community 203 - "dependencias.server.ts"
+Cohesion: 0.16
+Nodes (10): Spu_ExistenciaxSuc (procedimiento/función del ERP), RespuestaErp, Contactos, dependenciasRag(), Embebedor, envolver(), motivo(), puertoConocimiento (+2 more)
 
 ### Community 204 - "ZoomExtremo.tsx"
 Cohesion: 0.06
-Nodes (39): HOSTILES, leer(), sanear(), acotar(), Caja, Capa, leerDataUrl(), leerVector() (+31 more)
+Nodes (40): HOSTILES, leer(), sanear(), acotar(), Caja, Capa, leerDataUrl(), leerVector() (+32 more)
 
-### Community 205 - "Bitácora de Sistemas: la plataforma se alinea al ERP (2026-12-04 tarde)"
-Cohesion: 0.17
-Nodes (8): fncClasifCli (procedimiento/función del ERP), pvcatlogotipos (tabla del ERP), pvlogoobserv2 (tabla del ERP), pvValidaExiClase (tabla del ERP), Spu_solLogObtieneLogos (procedimiento/función del ERP), spu_ValTipoLogoXTipoPrenda (procedimiento/función del ERP), Usp_VerificaModRecos (procedimiento/función del ERP), MODELOS_SIN_ARTICULO_VIGENTE
+### Community 205 - "generar-telas.ts"
+Cohesion: 0.12
+Nodes (14): ERP, hex(), main(), medir(), MOTIVO_VACIO, MUESTRA, ORDEN_TEJIDO, RAIZ (+6 more)
 
 ### Community 206 - "scripts/generar-principales-por-tipo.ts"
-Cohesion: 0.12
-Nodes (35): Almacen, almacen(), anotarUso(), base32(), base62(), Cache, emitirLlave(), entorno() (+27 more)
+Cohesion: 0.11
+Nodes (36): Almacen, almacen(), anotarUso(), base32(), base62(), Cache, emitirLlave(), entorno() (+28 more)
 
-### Community 207 - "01-wilcom-api-y-motor-propio.md"
-Cohesion: 0.07
-Nodes (44): CASOS, base, cargos, congeladaEspalda, copia, deNorte, ed, edC (+36 more)
+### Community 207 - "reno-indice.ts"
+Cohesion: 0.15
+Nodes (15): archivosDe(), leerFuentes(), main(), RAIZ, SALIDA, FUENTES_DEL_CONOCIMIENTO, IndiceEnDisco, Bloque (+7 more)
 
-### Community 208 - "subir.$sesion.tsx"
+### Community 208 - "guias.ts"
 Cohesion: 0.14
-Nodes (22): Estado, SubirFotoDelPedido(), mandar(), TOPE, nuevoIdDeImagen(), estadoDelRelevo, MAX_BYTES_DEL_RELEVO, paraLaPantalla() (+14 more)
+Nodes (12): Seis taps con bordado (generar opcional) en guias RENO, ARCHIVO_DE_TEMA, GUIAS, INDICE, GUIAS, guiasRelevantes(), INDICE_GUIAS, Tema (+4 more)
 
 ### Community 209 - "escena-de-prenda.ts"
-Cohesion: 0.04
-Nodes (49): CAMISA, ESTIMADA, huecoCm(), LOGO_PI, POLO, texto(), txt(), a (+41 more)
+Cohesion: 0.06
+Nodes (31): CAMISA, ESTIMADA, huecoCm(), LOGO_PI, POLO, texto(), txt(), chica (+23 more)
 
-### Community 210 - "FallosDeSesion"
-Cohesion: 0.07
-Nodes (18): Circuito, claseDeError(), crearSemaforos(), ejecutorResiliente(), entero(), ErrorOcupado, EstadoDelCircuito, FallosDeFlete (+10 more)
+### Community 210 - "Circuito"
+Cohesion: 0.22
+Nodes (5): Circuito, claseDeError(), ejecutorResiliente(), Metricas, Opciones
 
 ### Community 211 - "inventario-textos.ts"
-Cohesion: 0.06
-Nodes (52): anchoDePosicionParaTexto(), centavos(), Columna, consulta(), correr(), detalleDelModelo(), existencias(), clave() (+44 more)
+Cohesion: 0.12
+Nodes (32): anchoDePosicionParaTexto(), centavos(), Columna, consulta(), correr(), detalleDelModelo(), existencias(), clave() (+24 more)
 
 ### Community 212 - "fuente/src/lib/erp/nivel-de-la-posicion.ts"
-Cohesion: 0.05
-Nodes (48): Unitam.Core/SolicitudLogotipos/Models/ManualMedidasEditor.cs, Prioridades para traducir (P0–P3), Lo que necesitamos de sistemas — y por qué (contrato de existencia), src/lib/limites-logo.ts (tope de 12 hilos), Pregunta abierta: ¿los días del plazo son naturales o hábiles?, pvcatcolor (cve_color, color, rgb, activo), spu_MedidasPorTallas_Sel, spu_Pedidos_Restricciones_Cantidad_Productos (+40 more)
+Cohesion: 0.07
+Nodes (38): Unitam.Core/SolicitudLogotipos/Models/ManualMedidasEditor.cs, spu_MedidasPorTallas_Sel, spu_Posiciones_Grd, Catálogos que faltan para llenar el payload sin inventar, spu_CatHilos, Spu_CatProductoHilos_Sel — el color de hilo depende del producto, spu_LogotiposListaPrecios_Sel — precios de bordado por tamaño, spu_PosicionesPorTipoPrenda_Sel (+30 more)
 
-### Community 213 - "precio-vivo.ts"
-Cohesion: 0.09
-Nodes (36): c, caido, FILAS_APROMOCION, nv, p, pares, partidas, srv (+28 more)
+### Community 213 - "reglas-vector-contraformas.ts"
+Cohesion: 0.13
+Nodes (15): AQUI, azar(), componentes(), construir(), Logo, LOGOS, Medida, medir() (+7 more)
 
 ### Community 214 - "Editor"
 Cohesion: 0.04
@@ -1568,51 +1547,51 @@ Nodes (36): Cómo entregas, El contrato que ya existe, Las cinco reglas que no s
 
 ### Community 216 - "render/index.ts"
 Cohesion: 0.09
-Nodes (35): BASE, BUENA, gen, m13, mismaEscala, mp, mr, otraEscala (+27 more)
+Nodes (33): BASE, BUENA, gen, m13, mismaEscala, mp, mr, otraEscala (+25 more)
 
 ### Community 217 - "reglas-precios-mantenimiento.ts"
 Cohesion: 0.10
 Nodes (31): LogoBordadoHD(), blobDeDataUrl(), blobPorImagen(), CaminoBordado, CANCELAR, cola, elWorker(), EN_CURSO (+23 more)
 
 ### Community 218 - "Mejoras del 2026-10-14 — especificación aterrizada"
-Cohesion: 0.11
-Nodes (24): Mejoras del 2026-10-14 — especificación aterrizada, Checklist final de verificación (2026-10-14), D10 · ¿Producción usa DST/PES?, D1 · Listas habilitadas por cliente (sin candado de rol), D2 · Orden de producción sin precios, D4 · Fecha de entrega opcional, D5 · Tela sin confirmar frena «Levantar», D8 · Mínimo bordable en mm (abierta) (+16 more)
+Cohesion: 0.10
+Nodes (24): Mejoras del 2026-10-14 — especificación aterrizada, Catálogo central de reglas (src/lib/reglas/, evaluarPedido), Checklist final de verificación (2026-10-14), D10 · ¿Producción usa DST/PES?, D1 · Listas habilitadas por cliente (sin candado de rol), D2 · Orden de producción sin precios, D4 · Fecha de entrega opcional, D5 · Tela sin confirmar frena «Levantar» (+16 more)
 
 ### Community 219 - "correr-banco.ts"
 Cohesion: 0.08
-Nodes (27): bordado(), camisa, cuenta(), esperado, Fila, impreso, MEDIDO, s1 (+19 more)
+Nodes (26): bordado(), camisa, cuenta(), esperado, Fila, impreso, MEDIDO, s1 (+18 more)
 
 ### Community 220 - "src/lib/calibracion/silueta-prenda.ts"
-Cohesion: 0.13
-Nodes (20): cargar(), listar(), main(), medir(), pintar(), aCaja34(), detectarModo(), dilatar() (+12 more)
+Cohesion: 0.11
+Nodes (28): cargar(), listar(), main(), medir(), pintar(), aCaja34(), detectarModo(), dilatar() (+20 more)
 
 ### Community 221 - "metricas.ts"
-Cohesion: 0.12
-Nodes (28): area(), iouCaja(), cargar(), bienDeVerdad(), cajaAdmisible(), calcular(), agrupar(), Chequeos (+20 more)
+Cohesion: 0.11
+Nodes (31): area(), iouCaja(), cargar(), bienDeVerdad(), cajaAdmisible(), calcular(), agrupar(), Chequeos (+23 more)
 
 ### Community 222 - "colorthief.ts"
 Cohesion: 0.07
 Nodes (26): activos, Lox, porClave, Pos, posiciones, salida, sinClasificar, AnclaPosicion (+18 more)
 
 ### Community 223 - "evals/datos/reglas-nt-dibujo.ts"
-Cohesion: 0.05
-Nodes (38): SucLib — sucursal libre, ValidarInventario.cs — la regla completa de existencia, Mapa sucursal → SucLib, Órdenes de producción pendientes (lo que viene en camino), proximaEntrada, Spu_ExistenciaxSuc, Prospecto, Agentes, sucursales y clasificación de pedidos (70 reglas) (+30 more)
+Cohesion: 0.06
+Nodes (30): Prospecto, Agentes, sucursales y clasificación de pedidos (70 reglas), Un agente nace de un número de nómina (Spu_CatAgentes_Selrh), Asignación usuario → sucursales (se guarda por GRUPO, no por usuario), Módulo CatAgentes (23 reglas), Módulo CatClasificacionPedidos (19 reglas), Catálogo de perfiles del ERP (1, 5, 7, 9, 14, 27, 32, 33, 93) — hueco declarado, Defecto: el alta de cliente está escrita y no está conectada (+22 more)
 
 ### Community 224 - "dependencias.server.ts"
-Cohesion: 0.07
-Nodes (40): puntajes(), carpeta, huella, indice, ruta, t0, t1, t2 (+32 more)
+Cohesion: 0.10
+Nodes (29): puntajes(), @huggingface/transformers@4.3.2, @huggingface/transformers, carpeta, huella, indice, ruta, t0 (+21 more)
 
 ### Community 225 - "codigo-calibracion-posiciones README"
 Cohesion: 0.09
-Nodes (26): c(), conteo, d(), ids(), contactoBloquea(), ContactoDelAlta, digitos(), FaltaDeContacto (+18 more)
+Nodes (25): c(), conteo, d(), ids(), contactoBloquea(), ContactoDelAlta, digitos(), FaltaDeContacto (+17 more)
 
-### Community 226 - "mapas.ts"
-Cohesion: 0.03
-Nodes (70): AZUL, BLANCO, Rgba, ROJO, angs, c, f, m (+62 more)
+### Community 226 - "render/index.ts"
+Cohesion: 0.11
+Nodes (20): c, mapas, p, w, LETRAS, mapasDeEjemplo(), Trazo, NULO (+12 more)
 
 ### Community 227 - "hoja-rpt.ts"
-Cohesion: 0.07
-Nodes (35): a1, BLANCO, claves(), FOTO_BLANCA, FOTO_MARINO, FOTO_NEGRA, MARINO, MARINO_VIVO (+27 more)
+Cohesion: 0.08
+Nodes (26): a1, BLANCO, claves(), FOTO_BLANCA, FOTO_MARINO, FOTO_NEGRA, MARINO, MARINO_VIVO (+18 more)
 
 ### Community 228 - "entregable.ts"
 Cohesion: 0.06
@@ -1627,48 +1606,48 @@ Cohesion: 0.06
 Nodes (29): args, baseDeRegion, BATA_DE_VISTA, bordeDeSolapa, cmSinEscala, conteo, corregidas, DIB (+21 more)
 
 ### Community 231 - "plan-json.ts"
-Cohesion: 0.07
-Nodes (4): Bridge del ERP, buzón y puente, Servidor IIS de UNITAM y versiones V8–V11, Subida del logotipo por QR desde el celular, Seguridad: sesión obligatoria y protección de datos
+Cohesion: 0.06
+Nodes (6): IV00108 (precios por talla y lista del ERP), Bridge del ERP, buzón y puente, Servidor IIS de UNITAM y versiones V8–V11, Precios (IV00108 y Lista OFICIAL), Subida del logotipo por QR desde el celular, Seguridad: sesión obligatoria y protección de datos
 
 ### Community 232 - "Logica de tratamiento de fotos: de la foto al logotipo listo para bordar (v20)"
-Cohesion: 0.10
-Nodes (31): b.1 Estructura: tres textos por consecutivo, cada uno con letra y color, `pedidoNombres` (arreglo) · los textos bordados, que van a `pvpednombre`, 3. `pedidoNombres` (arreglo) → `pvpednombre`, pedido(), prenda(), BordadoDeLaPieza, CausaBase, cuantas() (+23 more)
+Cohesion: 0.09
+Nodes (32): `pedidoNombres` (arreglo) · los textos bordados, que van a `pvpednombre`, 3. `pedidoNombres` (arreglo) → `pvpednombre`, pedido(), prenda(), BordadoDeLaPieza, CausaBase, CausaSuperFast, cuantas() (+24 more)
 
-### Community 233 - "consultas-logotipos.ts"
-Cohesion: 0.07
-Nodes (46): FilaSql, buscarLogotiposEnSucursales(), configurarConsultorLogotipos(), DigitalizacionesDeSucursal, digitalizacionesPorSucursal(), estatusDe(), FichaDeRecodificacion, fichaDeRecodificacion() (+38 more)
+### Community 233 - "reglas-restricciones-logotipos.ts"
+Cohesion: 0.17
+Nodes (13): Restricciones del logotipo (v44), Letras script solo Mayuscula Inicial (02,03,15,16,18,19,26,34,35), fx, logos, svc, aInicialMayuscula(), anchoParaTextoCm(), avisoDeLogoExistente() (+5 more)
 
-### Community 234 - "01 · Wilcom Web API y motor de bordado propio"
-Cohesion: 0.10
-Nodes (26): AQUI, aRgba(), Caja4, Caso, CUOTAS, DETECTOR, guiaEnFoto(), huecosEn() (+18 more)
+### Community 234 - "reglas-vector-segmentador-ia.ts"
+Cohesion: 0.04
+Nodes (51): c0, esc, foto, rayado, s, sint, AQUI, aRgba() (+43 more)
 
 ### Community 235 - "reglas-medida-que-cabe-en-el-aro.ts"
-Cohesion: 0.09
+Cohesion: 0.08
 Nodes (20): bloqueos, caso(), comprobar(), CONTORNOS, [CUADRADO, DOS_A_UNO, , CIRCULO], de13, malA, malB (+12 more)
 
 ### Community 236 - "importar-erp.mjs"
 Cohesion: 0.09
 Nodes (31): absorberPedazos(), adaptarSalida(), area(), aTensor(), calcularLetterbox(), contencion(), CONTENCION_DE_PEDAZO, CONTRATO_DEL_DETECTOR (+23 more)
 
-### Community 237 - "clave-tamano.ts"
-Cohesion: 0.09
-Nodes (31): altoDeLogo, anchoDeBata, bordadoChico, gorraChico, gorraMediano, lasDos, parcheGrande, pin (+23 more)
+### Community 237 - "BordadoEnLaPrenda.tsx"
+Cohesion: 0.17
+Nodes (12): BordadoEnLaPrenda(), PropsBordadoEnLaPrenda, Aviso(), TonoAviso, TONOS, EntradaEscala, EscalaDelBordado, escalaDelBordadoEnPx() (+4 more)
 
 ### Community 238 - "scripts/generar-principales-por-tipo.ts"
 Cohesion: 0.09
 Nodes (24): cfg, corre(), DE_ZONA, destino, EN, esCentrado(), iSumar, N() (+16 more)
 
-### Community 239 - "Reglas del ERP: Arreglos, Descuentos, Vinil y Serigrafía (31 reglas)"
-Cohesion: 0.14
-Nodes (13): La cabecera del pedido tiene 38 campos, Unitam.Core/Pedidos/Models/EditorPedido.cs, SuperFast, PermiteMC por SKU (0/1/2), Spu_TopeSF (topes diarios BT, IT, A), Reglas del ERP: Arreglos, Descuentos, Vinil y Serigrafía (31 reglas), CARGO_RECORTE_MANGA = $120 sigue siendo DEMO, Defecto del ERP: el destajo del líder de serigrafía se suma dos veces (+5 more)
+### Community 239 - "generarHojaDelPedidoRpt"
+Cohesion: 0.29
+Nodes (9): pesos(), aWinAnsi(), generarHojaDelPedidoRpt(), altoDe(), generarHojaDePedidoErp(), altoDe(), importeConLetra(), Reporte (+1 more)
 
-### Community 241 - "familia.ts"
-Cohesion: 0.05
-Nodes (56): Restricciones de posiciones y vistas (Donde va?), Una posicion no se repite en la misma partida (ExistePersonalizacion), Regiones sin vista en la foto (avisoDeRegionesSinVista), conPosiciones, playeras, sinPosiciones, deLa13, delCliente (+48 more)
+### Community 241 - "catalogo-oficial.ts"
+Cohesion: 0.04
+Nodes (89): conPosiciones, playeras, sinPosiciones, p, sinFoto, sinPrecio, agruparPorFamilia(), avisoDeTecnicaEnGorra() (+81 more)
 
 ### Community 242 - "generar-clientes.mjs"
 Cohesion: 0.07
-Nodes (28): 01 · Wilcom Web API y motor de bordado propio, 0. Resumen ejecutivo, 1.1 Qué es (folleto de UNITAM + documentación pública), 1.2 Las llamadas, 1.3 Precio, 1.4 Alternativas comerciales, 1. La Wilcom Embroidery Web API hoy, 2.1 Ink/Stitch (extensión de Inkscape, Python) (+20 more)
+Nodes (29): 01 · Wilcom Web API y motor de bordado propio, 0. Resumen ejecutivo, 1.1 Qué es (folleto de UNITAM + documentación pública), 1.2 Las llamadas, 1.3 Precio, 1.4 Alternativas comerciales, 1. La Wilcom Embroidery Web API hoy, 2.1 Ink/Stitch (extensión de Inkscape, Python) (+21 more)
 
 ### Community 243 - "v45-alarmas.spec.ts"
 Cohesion: 0.06
@@ -1678,53 +1657,49 @@ Nodes (31): DELTA_E_A_UN_HILO, HILOS_DE_HOLGURA, IOU_CAJA_ACIERTO, IOU_DE_DETECC
 Cohesion: 0.09
 Nodes (32): Claves de cargo de logotipo (LG001A chico 38.79, LG001C mediano 54.31, LG001B grande 111.21, LG008A/LG009A/LG005B/LG006B impreso, VINRCH/VINR0G vinil), Clave de posicion de 2 caracteres (p.ej. 4C, B8, EX, DZ), Diametro 11 / 13 (cuando no hay ancho x alto), Especificacion: instruccion de taller con distancia en cm a una referencia (cuello, plaqueta, bastilla, costura), Familia PLAYERA COMFORT, Familia PLAY/PLAYERA C/RED (cuello redondo, Yazbek), Familia PLAYERA DRY ACTION (PLCSCCHD/PLCSDCHD), Familias PLAYERA POLO y PLAYERA ML (manga larga) (+24 more)
 
-### Community 245 - "reno/registro.ts"
-Cohesion: 0.27
-Nodes (9): cobrar(), Cuenta, cuentaDe(), cuentas, limpiar(), presupuestoAgotado(), registrar(), TOPES (+1 more)
+### Community 245 - "entrega-plazo.ts"
+Cohesion: 0.23
+Nodes (11): AcuerdoEntrega, EstadoEntrega, estadoEntrega(), fechaDesdePlazo(), fechaEntregaInvalida(), formatoFecha(), HAY_CATALOGO_DE_PLAZOS, hoyISO() (+3 more)
 
 ### Community 246 - "importar-erp.mjs"
-Cohesion: 0.17
-Nodes (20): ancho, aRgb(), campo(), CRITERIO_TONO, DIR, escribir(), hsl(), importarHilos() (+12 more)
+Cohesion: 0.11
+Nodes (28): CATALOGO_NT, COMPACTA, compactar(), DIR, enriquecerConCatalogoNt(), escribirCompacta(), ORIGINAL, POR_PRENDA (+20 more)
 
 ### Community 247 - "puente.ts"
-Cohesion: 0.04
-Nodes (102): activo(), arrancarPuenteRemoto(), anunciar(), guardarEstado(), lanzar(), leer(), intentar(), latir() (+94 more)
+Cohesion: 0.05
+Nodes (70): activo(), arrancarPuenteRemoto(), anunciar(), guardarEstado(), lanzar(), leer(), intentar(), latir() (+62 more)
 
 ### Community 248 - "Reglas de pedido de UNITAM (R1–R65)"
-Cohesion: 0.13
-Nodes (29): Logica de tratamiento de fotos: de la foto al logotipo listo para bordar (v20), Arbol de decision por tipo de foto (sin clasificador explicito), Archivo al ERP: JPG 350 px, calidad 0.92, fondo blanco, Catalogo IRIS sin RGB (SE_PUEDE_EMPAREJAR falso), compuerta-fidelidad medirFidelidad (fiel/revisar/descartado), Compuerta «¿hay logo?» (renglon chico, superficie lisa), Contradiccion abierta: arte real PNG ~1440 px vs JPG de 350, Detector SSDlite-MobileNetV3 ONNX agnostico de clase (+21 more)
+Cohesion: 0.12
+Nodes (31): Logica de tratamiento de fotos: de la foto al logotipo listo para bordar (v20), Arbol de decision por tipo de foto (sin clasificador explicito), Archivo al ERP: JPG 350 px, calidad 0.92, fondo blanco, Catalogo IRIS sin RGB (SE_PUEDE_EMPAREJAR falso), compuerta-fidelidad medirFidelidad (fiel/revisar/descartado), Compuerta «¿hay logo?» (renglon chico, superficie lisa), Contradiccion abierta: arte real PNG ~1440 px vs JPG de 350, cuerdasAfuera: el contorno al ERP no corta tinta (v14) (+23 more)
 
 ### Community 249 - "evals/datos/reglas-nt-dibujo.ts"
-Cohesion: 0.11
-Nodes (25): argExcel, desescapar(), ENTIDADES, esBasura(), esc(), escribir(), esCuentaGenerica(), esTelefono() (+17 more)
+Cohesion: 0.09
+Nodes (28): Índice de clientes (4 329 nombres, 1 604 con clave; 2 725 sin clave porque su clave era su RFC), logos_norte.xlsx (volcado del ERP, borrado del árbol y en .gitignore), PENDIENTE: RFC del cliente y las 2 725 claves que eran un RFC (rfc-de-cliente.ts), argExcel, desescapar(), ENTIDADES, esBasura(), esc() (+20 more)
 
-### Community 250 - "asi-lo-hice.ts"
-Cohesion: 0.12
-Nodes (20): contornosDelPath(), ContornoTrazado, corridaDelLogotipo(), f(), imagenDe(), num(), PasoDeLaCorrida, Punto (+12 more)
-
-### Community 251 - "ResultadoDelLogotipo.tsx"
-Cohesion: 0.08
-Nodes (3): Logotipo: recepción, recorte y arte, e2e/v97-arreglo-guarda.spec.ts, src/lib/arreglo-local.ts
+### Community 250 - "reglas-confirmacion-de-telas.ts"
+Cohesion: 0.13
+Nodes (11): cambio, confirmacion, conLaTela, logos, motivo, ok, punto(), sinLaTela (+3 more)
 
 ### Community 252 - "ficha.ts"
 Cohesion: 0.08
 Nodes (9): BuscadorPedidosRepository.cs (código fuente del NT de escritorio), ProductosPedido.cs (código fuente del NT de escritorio), Spu_Pedidos_Lkp (procedimiento/función del ERP), spu_Pedidos_Sel (procedimiento/función del ERP), spu_PesoComplemento (procedimiento/función del ERP), TallaPropertyDescriptor.cs (código fuente del NT de escritorio), Historial de compras, «Comprar otra vez» y «Repetir último pedido», Recodificación de logotipos (+1 more)
 
 ### Community 253 - "AUDITORIA-PEDIDO-NT-2026-10-21.md"
-Cohesion: 0.16
-Nodes (16): Auditoría · el pedido llega fiel al NT (2026-10-21), Bridge POST /erp/pedido-pv, Fecha de entrega = hoy + dias habiles del plazo, Logo nuevo por QR N7BB975A50 -> PB434, MONTO_DISTINTO_AL_FIRMADO (cobro de recodificacion), PB 10583: 133 de 133 campos iguales, Pedidos de prueba en PRUEBAS (serie PB), Pendientes: lienzo del NT, MANGA CORTA, texto 3, sucursal fija PRUEBAS (+8 more)
+Cohesion: 0.17
+Nodes (15): Auditoría · el pedido llega fiel al NT (2026-10-21), Bridge POST /erp/pedido-pv, Fecha de entrega = hoy + dias habiles del plazo, Logo nuevo por QR N7BB975A50 -> PB434, MONTO_DISTINTO_AL_FIRMADO (cobro de recodificacion), PB 10583: 133 de 133 campos iguales, Pedidos de prueba en PRUEBAS (serie PB), Pendientes: lienzo del NT, MANGA CORTA, texto 3, sucursal fija PRUEBAS (+7 more)
 
 ### Community 254 - "PedidoDesdeArchivo.tsx"
-Cohesion: 0.13
-Nodes (20): ACCEPT_DEL_PEDIDO, ACEPTADOS, BotonPedidoDesdeArchivo(), Decision, errorHonesto(), Fase, leerComoBase64(), MimeAceptado (+12 more)
+Cohesion: 0.10
+Nodes (27): ACCEPT_DEL_PEDIDO, ACEPTADOS, BotonPedidoDesdeArchivo(), Decision, errorHonesto(), Fase, leerComoBase64(), MimeAceptado (+19 more)
 
 ### Community 255 - "png.ts"
-Cohesion: 0.14
-Nodes (29): aCaja(), acotarS(), afinarConCm(), afinidadDeManga(), alta(), aMarcoManga(), bastillaDelDibujoEnLaFoto(), CAJA (+21 more)
+Cohesion: 0.13
+Nodes (30): aCaja(), acotarS(), afinarConCm(), afinidadDeManga(), alta(), aMarcoManga(), bastillaDelDibujoEnLaFoto(), CAJA (+22 more)
 
 ### Community 256 - "BITACORA.md"
 Cohesion: 0.05
-Nodes (67): conImagenASecas, danado, directos, esperado, estaticos, fuentes, grande, hay (+59 more)
+Nodes (66): 5.2 Lo que NO está hecho, por gravedad, conImagenASecas, danado, directos, esperado, estaticos, fuentes, grande (+58 more)
 
 ### Community 257 - "CLAUDE.md — UNITAM PV-NT (contexto operativo)"
 Cohesion: 0.11
@@ -1732,11 +1707,11 @@ Nodes (24): ahora(), aTensorIsnet(), compararMascaras(), DiferenciasDeMascara, E
 
 ### Community 258 - "13-estrategia-recorte-automatico.md"
 Cohesion: 0.20
-Nodes (16): Paso recorte-por-puntos (contornoDe, MAX_VERTICES 30), Ancho y alto salen del mismo contorno (+-0.5 cm exigido), AnchoX/AltoY (pvlogoobserv2): medida de Diseno, Comparacion con 7 logos reales: nuestro recorte nunca corta tinta, contornoDelOriginalEsMalo / recortarDeNuevo para recodificados, contornoPreciso (bandera CONTORNO_PRECISO, 3-50 vertices), Decision de Diego 2026-10-23: opcion B sin esperar a Matias, El limite de 8 es de la pantalla (2024-04-22), no del sistema (+8 more)
+Nodes (16): Recodificacion con @xmlContorno desde el original, Ancho y alto salen del mismo contorno (+-0.5 cm exigido), AnchoX/AltoY (pvlogoobserv2): medida de Diseno, Comparacion con 7 logos reales: nuestro recorte nunca corta tinta, contornoDelOriginalEsMalo / recortarDeNuevo para recodificados, contornoPreciso (bandera CONTORNO_PRECISO, 3-50 vertices), Decision de Diego 2026-10-23: opcion B sin esperar a Matias, El limite de 8 es de la pantalla (2024-04-22), no del sistema (+8 more)
 
 ### Community 259 - "BloqueCliente.tsx"
-Cohesion: 0.08
-Nodes (22): Pantalla: Datos del cliente 149 textos, avisoCorreo(), BloqueCliente(), cambiarRfc(), salir(), salirDelNombre(), conMiles(), Control() (+14 more)
+Cohesion: 0.07
+Nodes (33): spu_GuardaCliente (procedimiento/función del ERP), UscProspectosEdit.cs (código fuente del NT de escritorio), Pantalla: Datos del cliente 149 textos, useMarcarPaso(), avisoCorreo(), BloqueCliente(), cambiarRfc(), salir() (+25 more)
 
 ### Community 260 - "fuente/scripts/generar-principales-por-tipo.ts"
 Cohesion: 0.07
@@ -1751,24 +1726,24 @@ Cohesion: 0.11
 Nodes (29): feat(puntadas): motor propio de digitalización (tatami, satín, DST Tajima, TrueView), Auto-digitalización (bitmapArtDesign / vectorArtDesign), Wilcom Auto Fabric (ajuste por tela), datos-reales/negocio/bordabilidad.json, BorradorDePuntadas (src/lib/paquete-de-arte.ts:29), Chen et al., Embroidery Modeling and Rendering (GI 2012), 301 hilos IRIS (113 RGB del ERP, 188 estimados), Fases F0–F6 (datos, lector DST, motor v0, render, piloto, letras, envío a máquina) (+21 more)
 
 ### Community 263 - "fuente/evals/datos/reglas-nt-dibujo.ts"
-Cohesion: 0.10
-Nodes (18): destinos, pechoDer, pechoIzq, Gesto, Medidos, medirDestinos(), UMBRAL_DE_ARRASTRE, UMBRAL_DE_ARRASTRE_DEDO (+10 more)
+Cohesion: 0.06
+Nodes (29): Causa raíz (una frase), Lo que se borró (puntoCercano, RADIO_IMAN, destinoBajo...), Decisiones y defaults tomados, Marca EnListado del ERP, Fluidez del arrastre (antes/después), Fluidez (Chromium, CPU ×4, 180 movimientos, `e2e/v72-fluidez-del-arrastre.spec.ts`), Girado: hueco declarado, Lo que se borró (+21 more)
 
 ### Community 264 - "Bitacora del laboratorio de logotipos (v38)"
-Cohesion: 0.12
-Nodes (29): `pedidoNombresPartidas` (arreglo) · la liga entre cada nombre y su partida, que va a `pvpednommod`, 1. `pedidoEnc.superFast` → `pvpedidos.paquete`, 2. `pedidoObserv` (objeto) → `pvpedobserv`, 4. `pedidoDigit` (arreglo) → `pvpeddigit`, 5. `logotipos[].observacion` → `pvlogoobserv.observaciones`, 6. Recodificación: `pedidoLogos[].recodificar` + `sucursalLogo`, Contrato `Usp_InsPedidoPv` v4 (21-oct), logotipos[].observacion → pvlogoobserv.observaciones (CAPTURADO: PVIA) (+21 more)
+Cohesion: 0.13
+Nodes (28): `pedidoNombresPartidas` (arreglo) · la liga entre cada nombre y su partida, que va a `pvpednommod`, 1. `pedidoEnc.superFast` → `pvpedidos.paquete`, 4. `pedidoDigit` (arreglo) → `pvpeddigit`, 5. `logotipos[].observacion` → `pvlogoobserv.observaciones`, 6. Recodificación: `pedidoLogos[].recodificar` + `sucursalLogo`, Contrato `Usp_InsPedidoPv` v4 (21-oct), logotipos[].observacion → pvlogoobserv.observaciones (CAPTURADO: PVIA), pedidoDigit → pvpeddigit (una fila por logo distinto) (+20 more)
 
 ### Community 265 - "textos.ts"
-Cohesion: 0.08
-Nodes (25): Barandal npm run datos:probar:vocabulario, Decision: se queda (1704), Concepto glosario: Atras (Atras · Prendas), Concepto glosario: Bordado (tecnica), Concepto glosario: Hoja de la prenda, Concepto glosario: Inicio, Concepto glosario: Logotipo, Concepto glosario: Momentos (Armar · Cerrar) (+17 more)
+Cohesion: 0.09
+Nodes (20): Concepto glosario: Atras (Atras · Prendas), Concepto glosario: Bordado (tecnica), Concepto glosario: Hoja de la prenda, Concepto glosario: Inicio, Concepto glosario: Logotipo, Concepto glosario: Momentos (Armar · Cerrar), Concepto glosario: Pedido Fast, Concepto glosario: Pedido (panel) (+12 more)
 
-### Community 266 - "descripcion-breve.ts"
-Cohesion: 0.14
-Nodes (20): mezcla, polos, descripcionBreve(), FIBRA, LARGO_MAXIMO_DESCRIPCION, materialLegible(), nombreDeFamilia(), nombresParaTarjetas() (+12 more)
+### Community 266 - "crearProbador"
+Cohesion: 0.23
+Nodes (10): crearProbador(), cargarMapas(), dibujar(), parametros(), hexALineal(), distanciaFirmada(), edt1d(), edt2d() (+2 more)
 
 ### Community 267 - "transformacion.ts"
 Cohesion: 0.10
-Nodes (26): dentro(), EJE_CORRIDO_EN_EL_ERP, fallas, fueraCon(), fueraNt, j, ok(), porVista (+18 more)
+Nodes (27): dentro(), EJE_CORRIDO_EN_EL_ERP, fallas, fueraCon(), fueraNt, j, ok(), porVista (+19 more)
 
 ### Community 268 - "reglas-puntadas.ts"
 Cohesion: 0.09
@@ -1779,12 +1754,12 @@ Cohesion: 0.10
 Nodes (23): Ancho util y giro CSS del punto, Coordenadas en % de la caja 3:4 (foto 2:3 recortada), INSTRUCCIONES: medir donde va el logotipo en cada foto, Flujo de trabajo de lote (30 minutos, guardar poco a poco), Lados derecho/izquierdo de quien usa la prenda, Lotes lotes/regiones-<familia>-<n>.txt, Obstaculos (bolsa, botones, cierre, reflejante, costura, etiqueta, visera), Regiones completas 2026-10-26: zonas y obstaculos (+15 more)
 
 ### Community 270 - "modelo-embeddings.ts"
-Cohesion: 0.13
-Nodes (13): @huggingface/transformers@4.3.2, @huggingface/transformers, ARCHIVOS, descarga, destino, formas(), ids, lista (+5 more)
+Cohesion: 0.15
+Nodes (11): ARCHIVOS, descarga, destino, formas(), ids, lista, onnx, raiz (+3 more)
 
 ### Community 271 - "fuente/src/lib/vector/reconstruccion-fidelidad.ts"
-Cohesion: 0.12
-Nodes (28): PaqueteListo, aBase64(), ascii(), cabecera(), codificarPng(), codificarPngPorFranjas(), comoDataUrl(), crc32() (+20 more)
+Cohesion: 0.11
+Nodes (27): PaqueteListo, aBase64(), ascii(), cabecera(), codificarPng(), codificarPngPorFranjas(), comoDataUrl(), crc32() (+19 more)
 
 ### Community 272 - "fuente/src/lib/vector/detector-logotipo-navegador.ts"
 Cohesion: 0.07
@@ -1795,8 +1770,8 @@ Cohesion: 0.10
 Nodes (25): Los 19 endpoints del backend heredado, Arquitectura 2.0: una ruta, cuatro pestanas, un formulario, Auditoria General del kiosko UNITAM (commit 258a286), 8 bloqueadores heredados que un rediseno no arregla, Plan de 5 etapas (nunca una sexta), Los 5 sumideros de clicks del flujo actual, Clasificacion P0-P3 para economia de tokens, Decisiones de seguridad ya tomadas (no se re-discuten) (+17 more)
 
 ### Community 274 - "Calibracion de regiones de bordado por modelo"
-Cohesion: 0.07
-Nodes (31): SVN UnitamCode (NT-ventas), 2026-09-23 · El logotipo deja de ser una imagen, 2026-11-30 · v44 · decisiones autónomas, D1 · El encargo venía escrito contra otro repositorio, D2 · El ERP sí se puede leer, D2 El ERP si se puede leer, D3 · El vector se traza en el navegador, D3 El vector se traza en el navegador (imagetracerjs + colorthief) (+23 more)
+Cohesion: 0.04
+Nodes (47): SVN UnitamCode (NT-ventas), 2026-09-23 · El logotipo deja de ser una imagen, 2026-11-30 · v44 · decisiones autónomas, 8A Temporada de diciembre +5 dias habiles, D1 · El encargo venía escrito contra otro repositorio, D2 · El ERP sí se puede leer, D2 El ERP si se puede leer, D3 · El vector se traza en el navegador (+39 more)
 
 ### Community 275 - "reglas-impresion-pedido.ts"
 Cohesion: 0.08
@@ -1816,31 +1791,31 @@ Nodes (28): 1. Curva de tallas (`CurvaTallas.tsx`, `lib/partidas.ts`), 2026-09-0
 
 ### Community 279 - "diccionario-json-pedido-pv.md / contorno[] de 3-50 segmentos"
 Cohesion: 0.11
-Nodes (20): articulo, css, f(), hoja, paso2, RS0, RS3, tabla (+12 more)
+Nodes (21): articulo, css, f(), hoja, paso2, RS0, RS3, tabla (+13 more)
 
-### Community 280 - "reglas-bridge-v1.ts"
-Cohesion: 0.06
-Nodes (21): api, dir, JPG, ok, PNG, Recibido, recibidos, servicio (+13 more)
+### Community 280 - "reglas-hoja-rpt.ts"
+Cohesion: 0.22
+Nodes (9): ParametroSql, leerHojaRpt(), SQL_RPT_CATALOGOS, SQL_RPT_CON_NOMBRE, SQL_RPT_CORREOS, SQL_RPT_ENCABEZADO, SQL_RPT_NOMBRES, SQL_RPT_PARTIDAS (+1 more)
 
-### Community 281 - "Armar.tsx"
-Cohesion: 0.14
-Nodes (14): comprobar(), g, main(), Ventana, useNivelDelCarrito(), Armar(), Bloque, BLOQUE_DE (+6 more)
+### Community 281 - "sugerir-tela-de-muestra.ts"
+Cohesion: 0.19
+Nodes (11): DatosDelAltaNt(), Datos, descripcionSugerida(), FAMILIAS, familiasDeTela(), LARGO_DESCRIPCION_LOGO, NOMBRE_DE_CLAVE, norm() (+3 more)
 
 ### Community 282 - "Alarmas, tips y restricciones: un solo sistema («Ir a arreglarlo»)"
 Cohesion: 0.10
-Nodes (27): dentro(), EJE_CORRIDO_EN_EL_ERP, fallas, fueraCon(), fueraNt, j, ok(), porVista (+19 more)
+Nodes (26): dentro(), EJE_CORRIDO_EN_EL_ERP, fallas, fueraCon(), fueraNt, j, ok(), porVista (+18 more)
 
 ### Community 283 - "entorno-servidor.ts"
-Cohesion: 0.07
-Nodes (45): AlineadaAlModelo, alinearAlModelo(), alinearZonaDeFamilia(), ARCHIVO, foto(), MEDIDAS_POR_FOTO, LugarEnElModelo, lugarEnElModelo() (+37 more)
+Cohesion: 0.13
+Nodes (26): AlineadaAlModelo, alinearAlModelo(), alinearZonaDeFamilia(), ARCHIVO, foto(), MEDIDAS_POR_FOTO, LugarEnElModelo, lugarEnElModelo() (+18 more)
 
 ### Community 284 - "Almacenamiento y formato de la imagen del logotipo en el ERP"
 Cohesion: 0.09
 Nodes (20): alisarSoporte(), analizar(), cajaEn(), aplicarH(), cascaronConvexo(), coincidenciaConPista(), diagnosticoVacio(), direccionDominante() (+12 more)
 
-### Community 285 - "csrf-detras-de-proxy.ts"
-Cohesion: 0.33
-Nodes (4): esDeRedInterna(), LOOPBACK, origenDelSitio(), urlDe()
+### Community 285 - "reglas-probador-mapas.ts"
+Cohesion: 0.15
+Nodes (5): AZUL, BLANCO, Rgba, ROJO, coloresDelBordado()
 
 ### Community 286 - "src/lib/vector/bezier.ts"
 Cohesion: 0.28
@@ -1850,13 +1825,17 @@ Nodes (22): ajustarTramo(), ajustarUna(), ANGULO_DE_ESQUINA, anilloEnCurvas(), a
 Cohesion: 0.11
 Nodes (28): Bitacora del laboratorio de logotipos (v38), Banco de 330 casos (familias sinteticas, baja-resolucion, digital-a-sangre, bordado-tela-oscura), Burger King como arte digital: banda blanca sale a medias, Compuerta de regresion evals/laboratorio/regresion.ts, «Hay logo» con criterio de deteccion IoU >= 0.5, esFranjaPasante / predicadoColorDelFondo (sin cablear), Inundacion a escala fija 512 rechazada (estabilidad 35.7 -> 34.3 %), Numero de hilos por umbral con margen: rechazado (frontera tono->hilo) (+20 more)
 
-### Community 288 - "DeDondeSale.tsx"
-Cohesion: 0.14
-Nodes (16): SQL_USO_DE_LOGOTIPOS, consultor, filas, logos, sinNada, svc, unidos, usos (+8 more)
+### Community 288 - "v42-logo-sin-posicion.spec.ts"
+Cohesion: 0.21
+Nodes (10): Fallan en v46 y PASAN en main (candidatas a regresión) — 15, Fallan igual en main (viejas) — 25, 25 e2e que fallan igual en main, 15 e2e candidatas a regresión (fallan v46, pasan main), Sin comparar (main no llegó o spec nueva) — 56, e2e v43 calibración camisa/bata y pantalón/overol, v46 · e2e que fallan (2-dic, proyecto ipad, con 1 reintento), alDondeVa() (+2 more)
 
-### Community 289 - "Datos REAL"
-Cohesion: 0.06
-Nodes (43): Arte publicado de logotipos (5 085 en Azure; 21 774 sin arte), negocio/bordabilidad.json (8 umbrales de Wilcom y guías de digitalizadores, EXTERNO; advertir, nunca bloquear), Cargo de digitalización (SKU LG012A / LG013A), Catálogo de prendas (212 en 13 clases) — Lista de Precios OFICIAL, Catálogos SAT (régimen, uso de CFDI), CENSO en src/lib/procedencia.ts: 77 datos (46 REAL, 22 PENDIENTE, 9 DEMO) al 2026-10-21, Cómo se lee este archivo («¿qué tan demo sigue siendo esto?»; cargar respuestas = editar un JSON de negocio/), Condiciones de pago (14) (+35 more)
+### Community 289 - "REGISTRO-DE-DATOS.md"
+Cohesion: 0.04
+Nodes (64): negocio/bordabilidad.json (8 umbrales de Wilcom y guías de digitalizadores, EXTERNO; advertir, nunca bloquear), DEMO: cargo express ($140), sin fuente documentada, Carta física IRIS Poliseda / Ultrabrite: 301 colores con clave y nombre (mismo catálogo del ERP), Catálogo de colores de hilo (negocio/colores-hilo.json), Catálogos que el SP exigía — base viva, 2026-10-06 (sólo SELECT contra UNITAM y UNITA), CENSO en src/lib/procedencia.ts: 77 datos (46 REAL, 22 PENDIENTE, 9 DEMO) al 2026-10-21, DEMO: color de hilo por defecto (#081D3E), Cómo se lee este archivo («¿qué tan demo sigue siendo esto?»; cargar respuestas = editar un JSON de negocio/) (+56 more)
+
+### Community 290 - "MiniaturaDeLogo.tsx"
+Cohesion: 0.26
+Nodes (11): carga(), conTurno(), enCamino, enMemoria, fila, Fuente, Guardado, guardar() (+3 more)
 
 ### Community 291 - "T3 — Tela de muestra libre"
 Cohesion: 0.22
@@ -1867,32 +1846,32 @@ Cohesion: 0.10
 Nodes (23): base, bordado0, distr, fueraMenudeo, fueraP, huellas, mayoreo, menudeo (+15 more)
 
 ### Community 293 - "puntadas/geometria.ts"
-Cohesion: 0.27
-Nodes (14): Anillo, anillosDe(), areaFirmada(), aSegmento(), caminoPorAnillo(), dentroDeAnillo(), dentroDeForma(), distanciaAOrilla() (+6 more)
+Cohesion: 0.17
+Nodes (22): capasDesdeTrazo(), TOLERANCIA_MM, TrazoMinimo, traslado(), aLaVista(), Anillo, anillosDe(), areaDeForma() (+14 more)
 
-### Community 294 - "descripcion-breve.ts"
-Cohesion: 0.07
-Nodes (34): acotar(), AIRE_DE_LA_SUGERENCIA, arrastrar(), Asa, AvisoDelRecuadro, avisoDelRecuadro(), CajaRelativa, conAire() (+26 more)
+### Community 294 - "src/lib/vector/rescate-por-anillo.ts"
+Cohesion: 0.05
+Nodes (40): cajaALaTintaVecina(), cajaSugeridaDe(), fondoLiso(), HUECO_ENTRE_PIEZAS, mediana(), ORILLA_LISA, Pieza, TINTA_CONTRA_EL_FONDO (+32 more)
 
 ### Community 295 - "reglas-regiones-de-bordado.ts"
 Cohesion: 0.11
 Nodes (27): cuenta, cuentaNuevas, deducida, esperado, esperadoNuevas, leida, NUEVAS_DEL_VOLCADO_COMPLETO, POLO_CABALLERO (+19 more)
 
 ### Community 296 - "sesion-del-bridge.server.ts"
-Cohesion: 0.09
-Nodes (47): aplicarPublicacion(), estadoVacio(), idDeEnvioValido(), enMemoria, enVercel(), escribirDisco(), fila, leerDisco() (+39 more)
+Cohesion: 0.08
+Nodes (52): aplicarPublicacion(), estadoVacio(), idDeEnvioValido(), CABECERA_LLAVE_DEL_PUENTE, LLAVE_REDIS_DEL_PUENTE, FIRMA_DE_PRUEBA, MotivoSinSesion, VeredictoDelBridge (+44 more)
 
 ### Community 297 - "Calibracion de regiones de bordado por modelo"
 Cohesion: 0.11
 Nodes (24): aBlob(), cache, CANCELADO, cola, crearWorker(), despachar(), enHiloPrincipal(), Entrada (+16 more)
 
 ### Community 298 - "Historial de compras y «Comprar otra vez» (2026-10-06)"
-Cohesion: 0.09
-Nodes (20): P3 Vocabulario: Pedido no Carrito, Dos momentos: Armar y Cerrar, Cambios aplicados (antes → después), Conceptos, Glosario del mostrador · v44, Termino: Logotipo (no Logo), Termino: Pedido (no Carrito), Glosario · pendientes del estudio (aplicar al integrar) (+12 more)
+Cohesion: 0.12
+Nodes (16): P3 Vocabulario: Pedido no Carrito, Cambios aplicados (antes → después), Conceptos, Glosario del mostrador · v44, Termino: Logotipo (no Logo), Termino: Pedido (no Carrito), Glosario · pendientes del estudio (aplicar al integrar), Nombre accesible ≠ texto visible (lo encontró el recorrido en vivo) (+8 more)
 
 ### Community 299 - "reglas-impresion-pedido.ts"
-Cohesion: 0.05
-Nodes (57): aDomicilio, brechas, CAJA, clavesBordado, clavesEnvio, conBord, conBordado, dir (+49 more)
+Cohesion: 0.08
+Nodes (25): aDomicilio, brechas, CAJA, clavesBordado, clavesEnvio, conBord, conBordado, dir (+17 more)
 
 ### Community 300 - "fuente/src/lib/vector/bezier.ts"
 Cohesion: 0.08
@@ -1903,20 +1882,20 @@ Cohesion: 0.13
 Nodes (23): areaDe(), Confianza, confianzaDelTrazo(), contornoDe(), ajustar(), cuerdasAfuera(), dentro(), dentroDe() (+15 more)
 
 ### Community 302 - "reglas-vector-entrenamiento-recorte.ts"
-Cohesion: 0.09
-Nodes (13): cargarEnNode(), estado, EstadoDelVtracer, Exportes, mensaje(), motivoDeFallo(), MotorVtracer, motorVtracer() (+5 more)
+Cohesion: 0.08
+Nodes (23): cargarEnNode(), estado, EstadoDelVtracer, Exportes, instanciar(), conError(), dv(), escribirTexto() (+15 more)
 
 ### Community 304 - "routeTree.gen.ts"
 Cohesion: 0.07
-Nodes (34): @tanstack/react-router@1.170.41, @tanstack/react-router, CONTEO, DatoDeNegocio, DE_LAS_COLABORADORAS, Estado, getRouter(), PantallaCargando() (+26 more)
+Nodes (31): @tanstack/react-router@1.170.41, @tanstack/react-router, CONTEO, DatoDeNegocio, DE_LAS_COLABORADORAS, Estado, COLOR, Datos() (+23 more)
 
 ### Community 305 - "fuente/evals/datos/reglas-catalogo-posiciones-nt.ts"
 Cohesion: 0.08
 Nodes (24): cat, conFiltro, conTipoEnElErp, d, etiquetaMala, filas, filtradas, id11 (+16 more)
 
-### Community 306 - "src/lib/vector/hd-local/index.ts"
-Cohesion: 0.15
-Nodes (17): blobADataUrl(), aImageData(), crearWorker(), ErrorHdLocal, mejorarLogotipoLocal(), precargarHdLocal(), ResultadoHdLocal, aImageData() (+9 more)
+### Community 306 - "escucha.ts"
+Cohesion: 0.23
+Nodes (8): estadoDeError(), EstadoEscucha, fabrica(), FabricaDeReconocedor, hayEscucha(), NEGACION, Reconocedor, useEscucha()
 
 ### Community 307 - "v44-p9-recorte.spec.ts"
 Cohesion: 0.08
@@ -1939,72 +1918,72 @@ Cohesion: 0.13
 Nodes (25): ACERCA, CAJA, cajaDeLaPrenda(), colorDeFondo(), DESTINO, encuadrada(), escribir(), esModelo() (+17 more)
 
 ### Community 312 - "ruta-al-bridge.ts"
-Cohesion: 0.09
-Nodes (24): aplicarCabecerasDeSeguridad(), cabecerasDeSeguridad(), origenBridge(), origenSupabase(), POLITICA_DE_PERMISOS, politicaDeContenido(), PREFIJO_BLOB, ModoDeConexion (+16 more)
+Cohesion: 0.08
+Nodes (35): anunciaSesionEnCabecera(), CABECERA_ESTADO_DEL_PUENTE, caminoPublicoDelPuente(), ESTADO_SIN_SESION, motivoDeLaPuerta(), MotivoSinErp, RUTA_DEL_PUENTE, RUTA_SESION_VIGENTE (+27 more)
 
 ### Community 313 - "reglas-buscar-hilo-de-texto.ts"
-Cohesion: 0.07
-Nodes (34): agregado, c01, conAcento, consultor, elegibles, filas, h1018, mas (+26 more)
+Cohesion: 0.05
+Nodes (56): Spu_SolLogObtieneColoresHilo (procedimiento/función del ERP), agregado, c01, conAcento, consultor, elegibles, filas, h1018 (+48 more)
 
 ### Community 314 - "reglas-buscar-hilo-de-texto.ts"
 Cohesion: 0.13
-Nodes (25): Almacenamiento y formato de la imagen del logotipo en el ERP, AccionesLogotipos.cs, Arte opaco por construccion (sin canal alfa), bridge/logotipos-lectura.ts (GET /erp/logotipos/:clave/imagen), Carpeta compartida por sucursal servida tambien por HTTP (ObtenerRutaLogotipo), Clave de logotipo de 15 caracteres generada por la base, Copia en almacenamiento en la nube para que el cliente autorice, Escala px/cm por aro (5.5=50, 8.5=35, 11/13=32, 28=17) (+17 more)
+Nodes (26): Almacenamiento y formato de la imagen del logotipo en el ERP, AccionesLogotipos.cs, Arte opaco por construccion (sin canal alfa), bridge/logotipos-lectura.ts (GET /erp/logotipos/:clave/imagen), Carpeta compartida por sucursal servida tambien por HTTP (ObtenerRutaLogotipo), Clave de logotipo de 15 caracteres generada por la base, Copia en almacenamiento en la nube para que el cliente autorice, Recorte geometrico a la caja de los puntos marcados (Crop) (+18 more)
 
-### Community 315 - "El paquete de arte"
+### Community 315 - "Lo que necesitamos de sistemas — y por qué (contrato de existencia)"
 Cohesion: 0.07
-Nodes (30): Auditoría del ERP actual — grupo de ventas, Unitam.UI/SolicitudLogotipos/AccionesLogotipos.cs, Arquitectura de 4 capas del NT (UI, Core, Repositories, DataEntities), DigitLog: List<DigitalizacionItem> — la digitalización ya es una lista, Fricción medida del ERP: 134 pantallas, 240 modales, 39 confirmaciones, Unitam.Core/Pedidos/Models/PedidoItem.cs (la partida), PedidoItemPersonalizacion — 28 campos por logotipo y talla, Reglas que solo estaban en el código (240 mensajes al usuario) (+22 more)
+Nodes (31): Auditoría del ERP actual — grupo de ventas, Unitam.UI/SolicitudLogotipos/AccionesLogotipos.cs, Arquitectura de 4 capas del NT (UI, Core, Repositories, DataEntities), La cabecera del pedido tiene 38 campos, Unitam.Core/Pedidos/Models/EditorPedido.cs, Unitam.Core/Pedidos/Models/PedidoItem.cs (la partida), PedidoItemPersonalizacion — 28 campos por logotipo y talla, Prioridades para traducir (P0–P3) (+23 more)
 
 ### Community 316 - "Reporte de conexión al ERP 2026-10-08"
-Cohesion: 0.12
-Nodes (19): Reporte de conexión al ERP 2026-10-08, Lo que bloquea el envío real, en orden, Bloques 2.1–2.6 del pedido (pvpedidos, pvpedmod, pvPedKitLog, pvpednombre, pvpedobserv, pvpeddigit), Hallazgo: @id_pedido no existe en ninguna tabla del pedido, Camino de la imagen del logotipo (<sucursal>\<cve_logo>.jpg), Matriz de 68 columnas verdes (66 llenas), Veredicto: entra el logotipo pero NO el pedido, Petición a Sistemas — UNITAM PV-NT (+11 more)
+Cohesion: 0.05
+Nodes (44): Pedido al NT por Usp_InsPedidoPv — contrato, armarPedidoNT y sus helpers (skuDelNt, claveLgDelBordado, cmDelErp…), Arquitectura por secciones puras (logotipos, encabezado, partidas, textos-entrega, armar), spu_Pedidos_Ins_Upd (camino anterior de mostrador), Usp_InsPedidoPv (SP de Sistemas para la plataforma), Reporte de conexión al ERP 2026-10-08, Lo que bloquea el envío real, en orden, Bloques 2.1–2.6 del pedido (pvpedidos, pvpedmod, pvPedKitLog, pvpednombre, pvpedobserv, pvpeddigit) (+36 more)
 
 ### Community 317 - "textos-bordados.md"
 Cohesion: 0.08
 Nodes (24): 10. Qué hacer con este documento, 1. El panorama en números, 2. Posiciones y medidas de bordado, 3. Precios e IVA, 4. Logotipos e hilos, 5. Pedido, cotización y cierre, 6. Clientes, SAT y existencia, 7. Autorizaciones e impresión (+16 more)
 
-### Community 318 - "generadores.ts"
-Cohesion: 0.13
-Nodes (24): bordado, conCve, impresionDry, nonWoven, otros, sinCve, motivo(), sePuedeElegir() (+16 more)
+### Community 318 - "Diccionario del JSON del pedido · `Usp_InsPedidoPv` v4.3"
+Cohesion: 0.22
+Nodes (11): Diccionario del JSON del pedido · `Usp_InsPedidoPv` v4.3, `general` (objeto) · los datos comunes, que se leen una sola vez, `logotipos` (arreglo) · el alta de cada logo nuevo, que va a `pvcatlogotipos`, `pedidoDigit` (arreglo) · cada logo por digitalizar, que va a `pvpeddigit`, `pedidoEnc` (objeto) · el encabezado, que va a `pvpedidos`, `pedidoLogos` (arreglo) · los bordados y los textos de cada partida, que van a `pvPedKitLog`, `pedidoPartidas` (arreglo) · las prendas y la partida DIGITALIZACIO, que van a `pvpedmod`, Riesgos de corte o de pérdida que se encontraron (+3 more)
 
 ### Community 319 - "Paso1Cliente"
 Cohesion: 0.07
-Nodes (46): conA, conB, dependientes, enBlanco, fichaB, p1, sin, ComoLeAvisamos() (+38 more)
+Nodes (43): conA, conB, dependientes, enBlanco, fichaB, p1, sin, ComoLeAvisamos() (+35 more)
 
 ### Community 320 - "fuente/src/lib/obstaculos-de-la-prenda.ts"
 Cohesion: 0.12
-Nodes (16): archivosDe(), gen, hallazgos, ignorados, PERMITIDOS, claveDeCliente(), CLIENTES_SIN_CLAVE_POR_EL_RFC, conectarOrigenDeRfc() (+8 more)
+Nodes (17): archivosDe(), gen, hallazgos, ignorados, PERMITIDOS, claveDeCliente(), CLIENTES_SIN_CLAVE_POR_EL_RFC, conectarOrigenDeRfc() (+9 more)
 
 ### Community 321 - "src/lib/vector/preparar-logotipo.ts"
 Cohesion: 0.03
 Nodes (70): aPngBytes(), conArte(), correr(), Evento, huellaDe(), huellas, logoDeV77(), pinta() (+62 more)
 
 ### Community 322 - "2. Qué se entrega"
-Cohesion: 0.15
-Nodes (20): Armar la carpeta, Arquitectura del servidor de UNITAM: IIS + URL Rewrite + ARR como proxy; la aplicación corre en Node, bridge.mjs (bundle de bridge/servidor.ts con esbuild, ESM, node22), Cifrado al SQL: UNITAM_SQL_ENCRYPT y UNITAM_SQL_TRUST_CERT, compilar-sitio.mjs (fija las cuatro VITE_*, compila y abre el paquete para comprobar), COMPROBAR.cmd (revisa la instalación; -Reiniciar web|bridge|todo), config\*.ejemplo (variables de la web y del bridge, sin credenciales), Contenido de la carpeta: sitio\, bridge\dist\bridge.mjs, node\ portable, instaladores\ (.msi), instalar\, config, los tres .cmd, LEEME-INSTALACION.md, VERSION.txt; nunca un .env lleno (+12 more)
+Cohesion: 0.09
+Nodes (29): Armar la carpeta, Arquitectura del servidor de UNITAM: IIS + URL Rewrite + ARR como proxy; la aplicación corre en Node, bridge.mjs (bundle de bridge/servidor.ts con esbuild, ESM, node22), Cifrado al SQL: UNITAM_SQL_ENCRYPT y UNITAM_SQL_TRUST_CERT, compilar-sitio.mjs (fija las cuatro VITE_*, compila y abre el paquete para comprobar), COMPROBAR.cmd (revisa la instalación; -Reiniciar web|bridge|todo), config\*.ejemplo (variables de la web y del bridge, sin credenciales), Contenido de la carpeta: sitio\, bridge\dist\bridge.mjs, node\ portable, instaladores\ (.msi), instalar\, config, los tres .cmd, LEEME-INSTALACION.md, VERSION.txt; nunca un .env lleno (+21 more)
 
 ### Community 323 - "almacen.ts"
 Cohesion: 0.10
 Nodes (25): Calibracion de regiones de bordado por modelo, Vista lado izquierdo (-lado-izq), Familia de prenda PT_ACCESOR, Familia de prenda PT_BATA, Familia de prenda PT_BLUSA, Familia de prenda PT_CAMISA, Familia de prenda PT_CHAMARR, Familia de prenda PT_GORRA (+17 more)
 
-### Community 324 - "pdf/generar.ts"
-Cohesion: 0.10
-Nodes (32): correr(), bytesDeDataUrl(), bloqueFila(), bloqueHecho(), bloqueImagen(), bloqueMono(), bloqueNota(), bloqueRenglones() (+24 more)
+### Community 324 - "almacenEnMemoria"
+Cohesion: 0.18
+Nodes (3): nuevoControl(), almacenEnMemoria(), Semaforo
 
 ### Community 325 - "PrendaDelTexto"
 Cohesion: 0.08
 Nodes (24): AccionesDePestana, accionesDePestana(), BRECHAS_DECLARADAS, CambioDePrecios, COLUMNAS_EXCEL, COLUMNAS_QUE_ESPERA_EL_PEGADO, Desajuste, EntradaDeLista (+16 more)
 
 ### Community 326 - "textos-cintas-bordado.md"
-Cohesion: 0.08
-Nodes (37): a) El flujo completo en el NT, AccionesLogotipos.cs (NT), Original 2017+ autorizada al instante por SISTEMAS, b) Restricciones, Brechas G1-G9 de la plataforma, Bridge /erp/logotipos/* (buscar, ficha), c) EL COBRO — el ERP no cobra la recodificación, d) SPs para la plataforma (+29 more)
+Cohesion: 0.09
+Nodes (36): a) El flujo completo en el NT, AccionesLogotipos.cs (NT), Original 2017+ autorizada al instante por SISTEMAS, b) Restricciones, Brechas G1-G9 de la plataforma, Bridge /erp/logotipos/* (buscar, ficha), c) EL COBRO — el ERP no cobra la recodificación, d) SPs para la plataforma (+28 more)
 
 ### Community 327 - "POST /logotipos/imagen al servicio PHP del ERP"
 Cohesion: 0.33
 Nodes (4): GuardaImagen (AccionesLogotipos.cs:132-163), imagenesDespuesDelSp / asignarClaves / subirImagenes, POST /logotipos/imagen al servicio PHP del ERP, SolicitudLogotipos.php (172.16.0.17)
 
 ### Community 328 - "relevo"
-Cohesion: 0.21
-Nodes (22): A(), B(), be16(), be32(), bmp(), bmpViejo(), comprobar(), gif() (+14 more)
+Cohesion: 0.12
+Nodes (39): A(), B(), be16(), be32(), bmp(), bmpViejo(), comprobar(), gif() (+31 more)
 
 ### Community 329 - "arnes.ts"
 Cohesion: 0.26
@@ -2019,24 +1998,28 @@ Cohesion: 0.15
 Nodes (17): aFoto(), bajar(), coherenciaEntreHermanos(), alta(), rh(), Dato, dato(), enCaja() (+9 more)
 
 ### Community 332 - "Logo"
-Cohesion: 0.18
-Nodes (19): Agente = usuario con agente='S'; viajan aparte @pAgente y @pCve_Usuario, Tabla pvCatUsuarios (password varchar(8) en texto plano, status, agente), Cómo comprobar sin levantar un pedido (consultas de marca, series y usuarios), Cómo instalar (ALTER PROCEDURE completo, como UTF-8), Cómo revertir (ejecutar el archivo de la v4.6 o v4.7), Cómo se validó (sin ejecutar) y qué falta, Compatibilidad: el JSON no cambia de forma, cambia su efecto, JBARRIOS deja de servir fuera de PRUEBAS (19 pedidos con Id_Origen = 6) (+11 more)
-
-### Community 333 - "12-efecto-wilcom.md"
 Cohesion: 0.13
-Nodes (24): Pendientes: lo que no sabemos todavia, ajuste-logo.ts (aun no lee cDiametro), Area = posicion donde se borda, C_Diametro / V_Diametro por posicion, CARGO_EXPRESS = 140 sin fuente, Carta de color IRIS Poliseda/Ultrabrite (301 colores), Caso proceso-02: 1254 vs 1018 FOXY RED, Cuestionario a colaboradoras (108 preguntas) - no se hara (+16 more)
+Nodes (20): Cómo comprobar sin levantar un pedido (consultas de marca, series y usuarios), Cómo instalar (ALTER PROCEDURE completo, como UTF-8), Cómo revertir (ejecutar el archivo de la v4.6 o v4.7), Cómo se validó (sin ejecutar) y qué falta, Compatibilidad: el JSON no cambia de forma, cambia su efecto, JBARRIOS deja de servir fuera de PRUEBAS (19 pedidos con Id_Origen = 6), Marca PVNT_SUCURSAL_REAL=1 en la definición instalada, Mientras la v4.8 no se instale, todo pedido cae en PRUEBAS (+12 more)
+
+### Community 333 - "Pendientes: lo que no sabemos todavia"
+Cohesion: 0.07
+Nodes (45): Pendientes: lo que no sabemos todavia, ajuste-logo.ts (aun no lee cDiametro), Area = posicion donde se borda, C_Diametro / V_Diametro por posicion, CARGO_EXPRESS = 140 sin fuente, Carta de color IRIS Poliseda/Ultrabrite (301 colores), Caso proceso-02: 1254 vs 1018 FOXY RED, Cuestionario a colaboradoras (108 preguntas) - no se hara (+37 more)
 
 ### Community 334 - "Guardián de la posición del bordado"
-Cohesion: 0.08
-Nodes (25): 1. Qué es y qué no es, 3. Los tres flujos, 3a. Imagen → alta de logotipo para el NT, 3b. Levantar el pedido, 3c. Relevo por QR, celular → tablet, 5.1 Lo que existe, 5.2 Lo que NO está hecho, por gravedad, 5. Seguridad (+17 more)
+Cohesion: 0.07
+Nodes (29): 1. Qué es y qué no es, 2.1 Despliegue hoy, 2.2 Rutas, 2.5 Cadena de middleware, 2.7 Sistemas externos, 2. Mapa del sistema, 3. Los tres flujos, 3a. Imagen → alta de logotipo para el NT (+21 more)
+
+### Community 335 - "Prompt maestro: rediseno de la plataforma de levantamiento de pedidos"
+Cohesion: 0.07
+Nodes (9): fncClasifCli (procedimiento/función del ERP), ManualMedidasEditor.cs (código fuente del NT de escritorio), pvlogoobserv2 (tabla del ERP), pvValidaExiClase (tabla del ERP), spu_ValTipoLogoXTipoPrenda (procedimiento/función del ERP), Alarmas, avisos y campana, Medida, tamaño y aro del logotipo, RENO (asistente) (+1 more)
 
 ### Community 336 - "Catálogo de prendas y ficha de la prenda"
-Cohesion: 0.07
-Nodes (6): IV00108 (precios por talla y lista del ERP), Catálogo de prendas y ficha de la prenda, Cliente (paso 1: buscar y alta), Fotos de prenda, Listas de precios por cliente, Precios (IV00108 y Lista OFICIAL)
+Cohesion: 0.08
+Nodes (4): Catálogo de prendas y ficha de la prenda, Cliente (paso 1: buscar y alta), Fotos de prenda, Listas de precios por cliente
 
 ### Community 337 - "textos-visibles.ts"
-Cohesion: 0.13
-Nodes (23): Excepcion, exento(), Falla, LISTA_BLANCA, RAIZ, revisarVocabulario(), ATRIBUTOS_VISIBLES, esArchivoDeDatos() (+15 more)
+Cohesion: 0.22
+Nodes (13): ATRIBUTOS_VISIBLES, esArchivoDeDatos(), extraerConocimientoReno(), extraerDeArchivo(), linea(), meter(), textoDeLiteral(), visitar() (+5 more)
 
 ### Community 338 - "api.ts"
 Cohesion: 0.11
@@ -2050,137 +2033,133 @@ Nodes (17): destino, destinoCat, detPorPos, idxSerie, idxTexto, k(), out, posCon
 Cohesion: 0.18
 Nodes (12): PedidoItem.cs (código fuente del NT de escritorio), pvcatborimp_codigo (tabla del ERP), Spu_SolLogInsertaNvoLog (procedimiento/función del ERP), esTecnicaSinDigitalizacion(), faltaDeCodigoDigit(), FilaBorimp, filaDeBorimp(), PVCATBORIMP_CODIGO (+4 more)
 
-### Community 341 - "InicioDeSesion.tsx"
-Cohesion: 0.16
-Nodes (19): CompuertaDeSesion(), InicioDeSesion(), alEnviar(), entrar(), pedir(), leerSucursalElegida(), leerUltimoUsuario(), MENSAJES (+11 more)
+### Community 341 - "reglas-vocabulario.ts"
+Cohesion: 0.24
+Nodes (10): Excepcion, exento(), Falla, LISTA_BLANCA, RAIZ, revisarVocabulario(), extraerTextos(), recorrer() (+2 more)
 
 ### Community 342 - "Observaciones de la revisión en sucursal (REV, SUC, NV)"
 Cohesion: 0.10
 Nodes (21): Posiciones de bordado por prenda: resumen, Regiones de espalda por tipo de prenda, ¿La talla manda? (misma posición CH y 0L), MASTER de Datos Reales, Las 102 sucursales reales, 27 estatus del ciclo de pedido, IVA: dos tasas (16 % y 8 %), 4 listas de precios reales (+13 more)
 
-### Community 343 - "reno.ts"
-Cohesion: 0.06
-Nodes (48): catalogo, ofrecidas, 3.7 `extraer`, NOMBRE_CLASE, rangoPrenda(), seOfrece(), TIPOS_LOGO, ofrecidas (+40 more)
+### Community 343 - "voz/propuesta.ts"
+Cohesion: 0.18
+Nodes (19): puntos(), extraer(), normalizar(), curvaDeTallas(), describirBordado(), describirPrendas(), DIGITO, laEntiende() (+11 more)
 
 ### Community 344 - "render-prenda.ts"
-Cohesion: 0.08
-Nodes (39): BASE, bordadoRealista(), useUrlDelTexto(), VISTAS_ORDEN, Escena, VistaRasterizada, cuentaDeBordados(), arteDelCompuesto() (+31 more)
+Cohesion: 0.05
+Nodes (59): BASE, ALFA_DENTRO, BordadoIluminado, BordadoPreparado, bordadoRealista(), bordes(), caja(), cajaEn() (+51 more)
 
 ### Community 346 - "reglas-vista-bordada-fondo-liso.ts"
 Cohesion: 0.15
 Nodes (17): AQUI, bordes(), caja(), comprobar(), contraformas(), DIR, distancia(), Entrada (+9 more)
 
-### Community 347 - "@vercel/blob"
-Cohesion: 0.29
-Nodes (6): @vercel/blob@^2.8.0, @vercel/blob, almacenEnBlob(), leerCrudo(), guardarEnBlobPrivado(), leerDeBlobPrivado()
+### Community 347 - "tiempos.ts"
+Cohesion: 0.13
+Nodes (16): @vercel/blob@^2.8.0, @vercel/blob, almacenEnBlob(), leerCrudo(), guardarEnBlobPrivado(), leerDeBlobPrivado(), listarTiemposDePedidos, RespuestaPanelTiempos (+8 more)
 
 ### Community 348 - "fuente/src/lib/vector/pipeline-en-worker.ts"
-Cohesion: 0.07
-Nodes (35): CajaDelLogo, cajaDelLogoEnWorker(), cajasPendientes, descartar(), elWorker(), FallaDelWorker, fallarTodo(), MensajeAlPipeline (+27 more)
+Cohesion: 0.05
+Nodes (50): acotar(), AIRE_DE_LA_SUGERENCIA, arrastrar(), Asa, AvisoDelRecuadro, avisoDelRecuadro(), CajaRelativa, conAire() (+42 more)
 
 ### Community 349 - "v98-barrido-arrastre.spec.ts"
-Cohesion: 0.20
-Nodes (21): BloqueDeTrazo, corrida(), filaTatami(), generarObjeto(), grosorMedio(), GrupoDeTrazos, marcar(), ObjetoGenerado (+13 more)
+Cohesion: 0.13
+Nodes (34): digitalizar(), empujar(), puntada(), saltar(), estadisticasDe(), rgbDeHex(), BloqueDeTrazo, CapaDePuntada (+26 more)
 
-### Community 350 - "entorno-servidor.ts"
-Cohesion: 0.07
-Nodes (43): @supabase/supabase-js@^2.116.0, @supabase/supabase-js, attachSupabaseAuth, createSupabaseClient(), createSupabaseFetch(), isNewSupabaseApiKey(), createSupabaseAdminClient(), createSupabaseFetch() (+35 more)
+### Community 350 - "client.ts"
+Cohesion: 0.13
+Nodes (19): @supabase/supabase-js@^2.116.0, @supabase/supabase-js, attachSupabaseAuth, createSupabaseClient(), createSupabaseFetch(), isNewSupabaseApiKey(), supabase, leerEntorno() (+11 more)
 
-### Community 351 - "fuente/src/lib/vector/hd-local/worker.ts"
-Cohesion: 0.18
-Nodes (18): bytesDelModelo(), ejecutor(), LADO_ENTRADA_WASM, LADO_ENTRADA_WEBGPU, mejorar(), MensajeAlWorkerHd, MensajeDelWorkerHd, modeloSr() (+10 more)
+### Community 351 - "abrirContraformas"
+Cohesion: 0.22
+Nodes (8): abrirContraformas(), bahia(), dist(), distBg(), criterioDeHalo(), cuantil(), solidezDe(), VECINOS()
 
 ### Community 352 - "src/lib/vector/hd-local/worker.ts"
 Cohesion: 0.10
 Nodes (20): Auditoría: varios logotipos y Personalizar todo, Personalizar todo (varios logotipos), src/lib/relay-logo.ts (una imagen por sesión), Bitácora de conexiones 25–28 sep 2026, La lógica en cuatro caminos, Error recurrente en producción (320 veces), Wilcom EmbroideryStudio, Pruebas en dispositivo v36 (+12 more)
 
 ### Community 353 - "Guardián de la posición del bordado"
-Cohesion: 0.13
-Nodes (19): contorno[] (3 a 50 segmentos en el lienzo de 500 → pvuPuntContornoImgLogo), Nodo general (cveSucursal, cveCte, agente, qGenera), llaves-del-sp.ts (llaves internas snake → camel del SP), Nodo logotipos → pvcatlogotipos (alta de logo nuevo), Partida DIGITALIZACIO (una sola, cantidad = número de logos), Nodo pedidoDigit → pvpeddigit (sin num_part), Nodo pedidoLogos → pvPedKitLog, Nodo pedidoNombres → pvpednombre (+11 more)
+Cohesion: 0.24
+Nodes (13): contorno[] (3 a 50 segmentos en el lienzo de 500 → pvuPuntContornoImgLogo), Nodo general (cveSucursal, cveCte, agente, qGenera), llaves-del-sp.ts (llaves internas snake → camel del SP), Nodo logotipos → pvcatlogotipos (alta de logo nuevo), Partida DIGITALIZACIO (una sola, cantidad = número de logos), Nodo pedidoDigit → pvpeddigit (sin num_part), Nodo pedidoLogos → pvPedKitLog, Nodo pedidoNombres → pvpednombre (+5 more)
 
 ### Community 354 - "server.ts"
 Cohesion: 0.17
 Nodes (12): consumeLastCapturedError(), describeError(), describeStatus(), originalConsoleError, safeStringify(), renderErrorPage(), calentarSemantica(), fetch() (+4 more)
+
+### Community 355 - "sinEmpaqueEnElMarco"
+Cohesion: 0.29
+Nodes (8): morfologia(), piezasDe(), sinEmpaqueEnElMarco(), dE(), enMarco(), finoPegado(), regiones(), vecinos()
 
 ### Community 356 - "reglas-posiciones-por-prenda.ts"
 Cohesion: 0.20
 Nodes (8): bata, camisa, d, dama, polo, pos(), tallasBata, todas
 
 ### Community 357 - "Mejoras del 2026-10-14 — especificación aterrizada"
-Cohesion: 0.17
-Nodes (18): CASOS, fmtPct(), hoja(), cmp(), idaYVuelta(), main(), pct(), png() (+10 more)
+Cohesion: 0.23
+Nodes (13): CASOS, fmtPct(), hoja(), cmp(), idaYVuelta(), main(), pct(), png() (+5 more)
 
 ### Community 358 - "Flujo paso a paso — orden de Diego del 2026-10-15"
-Cohesion: 0.18
-Nodes (18): AvisoDelExpress(), Causa(), CorteDeManga(), PorQueNo(), BLANCO_DE_TOQUE, Boton(), EstadoDeLuz, Hueco() (+10 more)
-
-### Community 359 - "dimensiones-de-cabecera.ts"
 Cohesion: 0.25
-Nodes (17): ascii(), bmp(), Dimensiones, dimensionesPorCabecera(), gif(), isobmff(), jpeg(), MAX_LADO_DE_ENTRADA (+9 more)
+Nodes (15): AvisoDelExpress(), Causa(), CorteDeManga(), PorQueNo(), BLANCO_DE_TOQUE, Boton(), EstadoDeLuz, Hueco() (+7 more)
+
+### Community 359 - "guias-reno.mjs"
+Cohesion: 0.27
+Nodes (9): ARCHIVO, cita(), cuerpo, DIR, faltan, leer(), presentes, SALIDA (+1 more)
 
 ### Community 360 - "textos-bordados.md"
 Cohesion: 0.17
 Nodes (21): BordadoNombre: tres textos (Nombre, Departamento, Texto3) con letra y color, Brechas B1-B9 de textos (alto libre, ancho estimado...), Solo inicial mayuscula en cursivas/script (dbo.InitCap), La letra es el tamano (alto viene en el nombre de la letra), LG006A 1 BORDADO TEXTO ($31.90 por pieza), LG007A 2 BORDADO TEXTO 1 Y TEXTO 2 ($50.00), MATRIZ se salta las validaciones de texto, Nombres por pieza (lista repartida pieza por pieza) (+13 more)
 
-### Community 361 - "svg-vectorial.ts"
-Cohesion: 0.14
-Nodes (15): arcoACubicas(), ARGUMENTOS, atributo(), CajaEnLaPagina, color(), dibujarSvg(), Forma, leerSvg() (+7 more)
-
 ### Community 362 - "juez.ts"
-Cohesion: 0.08
-Nodes (21): 01 Modelos de IA para detectar y segmentar logotipos, BiRefNet como juez de referencia y pseudo-verdad, Detector SSDLite-MobileNetV3 propio (8.9 MB), EfficientSAM-Ti / MobileSAM (caja del detector a mascara), IS-Net general-use int8, OWLv2 / Grounding DINO como maestro offline, SAM-HQ Light, AQUI (+13 more)
+Cohesion: 0.11
+Nodes (14): AQUI, b, banco, BASE, c, CAND, faltan, lineas (+6 more)
 
 ### Community 363 - "correrCascadaHD"
 Cohesion: 0.29
 Nodes (5): correrCascadaHD(), rapida(), DepsCascadaHD, desdeServidor(), esperaPorSaturacion()
 
-### Community 364 - "escalado.ts"
-Cohesion: 0.16
-Nodes (17): LADO_LARGO_MINIMO_PX, MARGEN_MM, REGLA_DE_RESOLUCION, TOPE_MEGAPIXELES_RASTER, ARCHIVO_PNG_RASTER, cajaDeAlfa(), DECLARACION_NO_VECTORIAL, EntradaDelRaster (+9 more)
+### Community 364 - "v110-nueve-comentarios.spec.ts"
+Cohesion: 0.33
+Nodes (6): abrirMenuDelPunto(), alEstudio(), enElEstudio(), hastaDondeVaElTexto(), NUEVE, subirPng()
 
-### Community 365 - "v72-personalizar-tira-y-editar-logotipo.spec.ts"
-Cohesion: 0.14
-Nodes (9): abrirAccionesDelLogotipo(), contador(), hastaElArte(), RAIZ, Area, carrito(), E, irPorLaTira() (+1 more)
+### Community 365 - "Seguimiento a la «Bitácora de pruebas funcionales» · UNITAM PV-NT"
+Cohesion: 0.25
+Nodes (7): Cómo se probó y qué falta probar, Diferencias que encontramos contra la bitácora, Observaciones de sucursal, Por decidir con Diego (no se tocaron), Pruebas, Seguimiento a la «Bitácora de pruebas funcionales» · UNITAM PV-NT, REV-5 · digitalización suelta y su relación con el cobro
 
-### Community 366 - "reglas-iva-frontera.ts"
-Cohesion: 0.22
-Nodes (12): r, sinEsquema, IVA_FRONTERA, IVA_NACIONAL, SUCURSALES_FRONTERA, AvisoDeTasa, FRONTERA_DUDOSA, FRONTERA_QUE_NO_EXISTE (+4 more)
-
-### Community 367 - "medir-torso.mjs"
-Cohesion: 0.21
-Nodes (8): iou(), main(), mascara(), sumar(), vistas, fotos, lineas, medidas
+### Community 367 - "agrupar.ts"
+Cohesion: 0.67
+Nodes (5): iou(), main(), mascara(), sumar(), vistas
 
 ### Community 368 - "src/lib/logo-imagen.ts"
-Cohesion: 0.13
-Nodes (16): 6.4 Almacén compartido de límites y presupuesto, apiCaracteristicas(), json(), RUTA_API_CARACTERISTICAS, almacen, AlmacenDeLimites, almacenDeLimites(), claveDeActor() (+8 more)
+Cohesion: 0.12
+Nodes (17): 6.4 Almacén compartido de límites y presupuesto, apiCaracteristicas(), json(), RUTA_API_CARACTERISTICAS, topeDeLaPuerta(), almacen, AlmacenDeLimites, almacenDeLimites() (+9 more)
 
 ### Community 369 - "src/lib/vector/sin-reflejo.ts"
-Cohesion: 0.14
-Nodes (14): CONFIG_POR_OMISION, ConfigDePuntadas, OrigenDelParametro, Estadisticas, ObjetoDigitalizado, Parada, Pieza, Rejilla (+6 more)
+Cohesion: 0.18
+Nodes (12): CONFIG_POR_OMISION, ConfigDePuntadas, OrigenDelParametro, Estadisticas, ObjetoDigitalizado, Parada, Pieza, Rejilla (+4 more)
 
 ### Community 370 - "Investigación — RENO, el agente del chatbox de la plataforma UNITAM"
 Cohesion: 0.14
 Nodes (19): Comando, TipoDeComando, BITS_X, BITS_Y, CabeceraDst, campo(), ComandoDst, conSigno() (+11 more)
 
 ### Community 371 - "top6.mts"
-Cohesion: 0.16
-Nodes (20): Recorte geometrico a la caja de los puntos marcados (Crop), Lienzo del manual de medidas 667x615 px, cuerdasAfuera: el contorno al ERP no corta tinta (v14), Colocacion del JPG en el lienzo confirmada (k = AnchoJPG / (xMax - xMin)), Coordenadas en px del lienzo de pantalla, origen arriba-izquierda, Crop del NT: LocX/LocY = (xMin, yMin) del contorno, Reconstruir el poligono encadenando LinFin -> LinIni, holgura(aro): px por cm del aro (+12 more)
+Cohesion: 0.20
+Nodes (17): Contorno como XML de puntos (xmlContorno), Colocacion del JPG en el lienzo confirmada (k = AnchoJPG / (xMax - xMin)), Coordenadas en px del lienzo de pantalla, origen arriba-izquierda, Crop del NT: LocX/LocY = (xMin, yMin) del contorno, Reconstruir el poligono encadenando LinFin -> LinIni, holgura(aro): px por cm del aro, Lienzo de 500 px con centro (250, 250), Medida = (max - min) / holgura, truncada a 1 decimal (+9 more)
 
 ### Community 372 - "archivo-copias-de-trabajo.md"
 Cohesion: 0.08
-Nodes (26): dobles(), listo(), 1. Propósito, 3.10 `limpieza-resolucion`, 3.11 `luz-color`, 3.12 `centrar-dimensionar`, 3.13 `formatos`, 3.14 `hilos` (+18 more)
+Nodes (27): dobles(), listo(), 1. Propósito, 3.10 `limpieza-resolucion`, 3.11 `luz-color`, 3.12 `centrar-dimensionar`, 3.13 `formatos`, 3.14 `hilos` (+19 more)
 
 ### Community 373 - "PLANO DE LA EXPERIENCIA — lectura profunda y estructura nueva"
 Cohesion: 0.11
 Nodes (18): 0.bis · Lo primero, y es mío, 0. La respuesta a la preocupación, 1. Lo que sí está sano, 2.1 El precio que el cliente aprueba no es el que se cobra, 2.2 Un bordado de TEXTO se puede cobrar en $0 y el pedido se levanta, 2.3 La lista de precios se muestra con una y se cobra con otra, 2.4 La firma sobrevive a cambios de dinero que ella misma dice que la invalidan, 2.5 "Sin bordado" imprime el bordado igual (+10 more)
 
-### Community 375 - "Conteo al 2026-09-23 (v34)"
-Cohesion: 0.40
-Nodes (5): Conteo al 2026-09-23 (v34), Conteos anteriores, El RFC salió del repositorio (2026-09-23), npm run datos:validar (cuenta las filas del registro y las coteja contra datos-reales/negocio/), Qué trajo v33 (2026-09-15)
+### Community 375 - "fuente/src/lib/erp/principales-por-tipo.generado.ts"
+Cohesion: 0.25
+Nodes (7): PrincipalDelTipo, PRINCIPALES_GENERADO_EL, PRINCIPALES_POR_TIPO, PrincipalesDeUnTipo, TIPO_DE_SKU_PADRE, ZonaPrincipal, ZONAS_PRINCIPALES
 
 ### Community 376 - "Compilador de logotipos — reporte técnico de descubrimiento"
 Cohesion: 0.14
-Nodes (19): Búsqueda con color y descripción completa del ERP, Copiar pedido: tallas del ERP, observaciones y propiedad del cliente, Logotipo existente entra con su medida (pvlogoobserv2 → observaciones → pvcatlogotipos), PB10 se puede usar: bloqueo «sin imagen» sólo para recodificar, Talla vigente sin existencia «se surte de producción» (pvValidaExiClase), Textos sin contador «/50», guía de pvcatLetrasDetalle y nombre de letra, «Vaciar pedido» pide confirmación, NV-1 · motivos falsos al copiar prendas propiedad del cliente (+11 more)
+Nodes (18): Búsqueda con color y descripción completa del ERP, Copiar pedido: tallas del ERP, observaciones y propiedad del cliente, Logotipo existente entra con su medida (pvlogoobserv2 → observaciones → pvcatlogotipos), PB10 se puede usar: bloqueo «sin imagen» sólo para recodificar, Talla vigente sin existencia «se surte de producción» (pvValidaExiClase), Textos sin contador «/50», guía de pvcatLetrasDetalle y nombre de letra, «Vaciar pedido» pide confirmación, NV-1 · motivos falsos al copiar prendas propiedad del cliente (+10 more)
 
 ### Community 377 - "fuente/src/lib/vector/medida.ts"
 Cohesion: 0.11
@@ -2190,25 +2169,25 @@ Nodes (12): g, [gr, gg, gb], HILOS_SIN_AZUL, { imagen, diag }, casos, filas, [sa
 Cohesion: 0.12
 Nodes (13): antes, BLANCO, conAlfa, papel, placa, q2, quito, Rgba (+5 more)
 
-### Community 379 - "src/lib/vector/hd-local/worker.ts"
-Cohesion: 0.26
-Nodes (14): pareceOnnx(), bytesDelModelo(), ejecutor(), LADO_ENTRADA_WASM, LADO_ENTRADA_WEBGPU, mejorar(), modeloSr(), OpcionesWorkerHd (+6 more)
+### Community 379 - "barra.ts"
+Cohesion: 0.25
+Nodes (6): angs, c, f, m, regs, rgba
 
 ### Community 380 - "diccionario-json-pedido-pv.md"
-Cohesion: 0.06
-Nodes (36): binAl(), dentro(), halo(), hB, hS, it, L_MARINO, loc (+28 more)
+Cohesion: 0.05
+Nodes (45): binAl(), dentro(), halo(), hB, hS, it, L_MARINO, loc (+37 more)
 
 ### Community 381 - "El paquete de arte — lo que recibe Diseño"
 Cohesion: 0.10
-Nodes (19): Cómo entregas, Las reglas, Qué armas, Tu dominio, El paquete de arte, Cómo se abre en Wilcom, Cómo se arma, desde código, Dónde está cada cosa (+11 more)
+Nodes (20): Cómo entregas, Las reglas, Qué armas, Tu dominio, El paquete de arte, Cuando no hay vector, Cómo se abre en Wilcom, Cómo se arma, desde código (+12 more)
 
 ### Community 382 - "v44-p1-habituales.spec.ts"
 Cohesion: 0.19
 Nodes (17): Misma foto + misma version = mismo resultado, SelloDeLaLogica (version, huellaDeEntrada sha256, ruta), Altas de PRUEBAS mayormente planas (24 de 37), Censo de 360 logotipos del NT bajados por el bridge, src/lib/bordado/clase-de-arte.ts (claseDeArte: wilcom/plano/foto), 85.6 % del NT ya es imagen bordada, Escaneo de la muestra cosida, La firma no depende de la capa HD (+9 more)
 
 ### Community 383 - "puente-remoto.md"
-Cohesion: 0.24
-Nodes (12): Contraseña en texto plano: sin hash, sin vigencia, sin bloqueo por intentos, Delegación (pvDelegar): el puesto sube a '01' o '22', Fuentes: checkout NT-VENTAS-LEGACY (SVN r3956) y sys.sql_modules de UNITAM, Tabla IngresoSistema: el login escribe en cada llamada, Inicio de sesión del NT — leído de la base viva y del checkout (2026-12-07), Opciones efectivas: las del grupo con las excepciones del usuario encima, Pendiente con Sistemas: proyecto del ejecutable y rastro en IngresoSistema, Un usuario tiene un perfil (pvuUsuariosPerfiles → pvuGruposUsuarios; mostrador = 4 «CEDIS») (+4 more)
+Cohesion: 0.21
+Nodes (15): Agente = usuario con agente='S'; viajan aparte @pAgente y @pCve_Usuario, Contraseña en texto plano: sin hash, sin vigencia, sin bloqueo por intentos, Delegación (pvDelegar): el puesto sube a '01' o '22', Fuentes: checkout NT-VENTAS-LEGACY (SVN r3956) y sys.sql_modules de UNITAM, Tabla IngresoSistema: el login escribe en cada llamada, Inicio de sesión del NT — leído de la base viva y del checkout (2026-12-07), Opciones efectivas: las del grupo con las excepciones del usuario encima, Pendiente con Sistemas: proyecto del ejecutable y rastro en IngresoSistema (+7 more)
 
 ### Community 384 - "probar-arranque-del-sitio.ps1"
 Cohesion: 0.11
@@ -2226,13 +2205,13 @@ Nodes (17): NOTION_TOKEN, npx, uvx, fetch, filesystem, git, memory, notion (+9 m
 Cohesion: 0.25
 Nodes (12): aTexto(), aUtc(), BaseDeProduccion, baseDeProduccion(), diasDeProduccion(), Fila, habil(), HORA_DE_CORTE (+4 more)
 
-### Community 388 - "dist"
-Cohesion: 0.25
-Nodes (13): digitalizar(), empujar(), puntada(), saltar(), estadisticasDe(), rutearObjeto(), traslado(), aLaVista() (+5 more)
+### Community 388 - "inventario-textos-v44.md"
+Cohesion: 0.29
+Nodes (5): Barandal npm run datos:probar:vocabulario, Decision: se queda (1704), Hallazgo: nombre accesible distinto en estudio (Un logotipo / Un texto), Pantallas: Encabezado / Inicio / Avisos / Servidor / Otra, Recorrido en vivo Playwright 1920x1080 (10 pantallas)
 
 ### Community 389 - "top6.mts"
-Cohesion: 0.08
-Nodes (29): ajustarAlContorno(), ArteAlContorno, cajaDeLaTinta(), CajaPx, conOrillaSuave(), en(), lejos(), nucleo() (+21 more)
+Cohesion: 0.17
+Nodes (16): ajustarAlContorno(), ArteAlContorno, cajaDeLaTinta(), CajaPx, conOrillaSuave(), en(), lejos(), nucleo() (+8 more)
 
 ### Community 390 - "Estudio por puntos (GRUPO · TIPO · VISTA) y fuera la botonera (2026-11-24)"
 Cohesion: 0.12
@@ -2242,33 +2221,29 @@ Nodes (15): c(), cfg, DIR, MUESTRA, q, solo, SQL_CM, SQL_COLS_PED (+7 more)
 Cohesion: 0.20
 Nodes (18): Lote de calibración espalda-1 (47 modelo-vista), Lote de calibración espalda-2 (46 modelo-vista), Lote de calibración frente-1 (33 modelo-vista), Lote de calibración frente-2 (33 modelo-vista), Lote de calibración frente-3 (31 modelo-vista), Lote de calibración lado-der-1 (43 modelo-vista), Lote de calibración lado-der-2 (42 modelo-vista), Lote de calibración lado-extra-1 (39 modelo-vista) (+10 more)
 
-### Community 392 - "validar-datos-negocio.mjs"
-Cohesion: 0.12
-Nodes (16): Catálogos que el SP exigía — base viva, 2026-10-06 (sólo SELECT contra UNITAM y UNITA), derivados/erp-peso-por-sku.json (2 521 SKU con peso), derivados/erp-plazos-de-entrega.json (6 plazos, 537 renglones sucursal × plazo), derivados/erp-posiciones-por-prenda.json (121 tipos, 4 398 posiciones activas, 43 286 filas de medida por talla), derivados/erp-posiciones-por-tipo-prenda.json (5 518 posiciones activas en 120 tipos), derivados/erp-precios-logotipo.json (244 precios: 49 SKU LG* × 6 listas), derivados/erp-tela-por-sku.json (798 SKU, 689 con tela, 120 tipos), PENDIENTE: plazos de entrega por sucursal y si los días son naturales o hábiles (fechas-entrega.json) (+8 more)
-
-### Community 393 - "reglas-corrida-tallas.ts"
-Cohesion: 0.15
-Nodes (11): armadas, calzado, camisa, cotizables, desordenadas, filipina, LISTAS_TODAS, playeraErp (+3 more)
-
-### Community 394 - "GuiasDeLaPrenda.tsx"
+### Community 392 - "fondoLocal"
 Cohesion: 0.29
-Nodes (6): esCinco(), GuiasDeLaPrenda(), SUB_X, SUB_Y, TICKS_X, TICKS_Y
+Nodes (4): chaflan(), fondoLocal(), sinIslasDeFondo(), traeAlfa()
 
-### Community 395 - "pedido-json.ts"
-Cohesion: 0.18
-Nodes (16): sembrarFoto(), SIN_VECTORIZAR, digestDisponible(), sha256Hex(), nombreDelVector(), armarPedidoJson(), canonico(), FORMATO_PEDIDO_JSON (+8 more)
+### Community 393 - "separarDelFondoRobusto"
+Cohesion: 0.29
+Nodes (5): mediana3x3(), ruidoDelMarco(), separarDelFondoAunChica(), separarDelFondoRobusto(), tintaEnElMarco()
 
-### Community 396 - "fuente/src/lib/vector/medida.ts"
-Cohesion: 0.22
-Nodes (12): Caja, cajaDelTope(), cajaDelTrazo(), cajaDePuntos(), CHICO, encajarEnLienzo(), Encaje, LIENZO_POR_OMISION (+4 more)
+### Community 394 - "InterruptorDeUso.tsx"
+Cohesion: 0.33
+Nodes (4): InterruptorDeUso(), Uso, usoGuardado(), LLAVE_DEL_MODO
 
-### Community 397 - "Primer volcado real del ERP — 2026-10-02 (exportar-del-erp.ps1 + datos:importar)"
-Cohesion: 0.17
-Nodes (12): 3 931 pares (posición, talla vendida) sin fila: medida desconocida, no prestada, pvuTipoTela (telas de muestra), derivados/erp-catalogo-posiciones-nt.json (medidas + seriesMedida de las 6 092 posiciones; fuente de la medida de la matriz), Hueco: cobertura.modosDeMedida e incoherenciasDelErp de la matriz siguen siendo del volcado del 2026-10-02, Hueco: mismo (tipo, clave) con dos Id_PosicionPrenda vigentes (5 pares; 15·0803P5 difiere en la medida), Hueco: 3 931 pares (posición, talla vendida) sin fila en pvuPosicionPrendaDetalle → null, Hueco: 30 posiciones vigentes cuya región no está en ninguna vista del tipo (posicionesSinVista), derivados/matriz-posiciones.json (5 897 posiciones, 56 175 posición × talla, 114 tipos de prenda) y su .compacta.json (+4 more)
+### Community 395 - "T4 (P0) — Asignación automática de hilos"
+Cohesion: 0.33
+Nodes (6): T4.1 · Extracción de paleta con agrupación nombrada, T4.2 · Emparejamiento contra el catálogo, T4.3 · Todo llega como sugerencia, T4.4 · Confirmación explícita del conjunto, T4.5 · Catálogo DEMO declarado, T4 (P0) — Asignación automática de hilos
 
-### Community 399 - "Detección y localización (SSDlite ONNX + clásico)"
-Cohesion: 0.18
-Nodes (12): Bordabilidad (semáforo, MAX_HILOS 12), Centrar y limpiar motas (ajustarAlContorno), Detección y localización (SSDlite ONNX + clásico), Falla: «listo» silencioso con caja equivocada, Metas de calidad del laboratorio (evals/laboratorio/metas.ts), Entrada y normalización (normalizarImagen), Diagnóstico / pre-análisis (preAnalizar, veredicto), Separar fondo y limpieza (separarDelFondoRobusto, sinHalo, sinReflejo) (+4 more)
+### Community 396 - "v50-borrador-sobrevive.spec.ts"
+Cohesion: 0.47
+Nodes (5): LOGO, logoGrande(), medir(), pedidoConLogo(), siguePedido()
+
+### Community 397 - "medir-torso.mjs"
+Cohesion: 0.33
+Nodes (3): fotos, lineas, medidas
 
 ### Community 400 - "reglas-color-y-tela.ts"
 Cohesion: 0.13
@@ -2282,9 +2257,9 @@ Nodes (16): Aviso «no alcanza Mediano» en el canesú (MenuDeTamano.tsx), Flujo
 Cohesion: 0.16
 Nodes (17): 5 sub-posiciones más usadas + «Más posiciones…», Criterio no-variante, Desempate uso-de-la-prenda / uso-general / única / clave-más-baja, erp-posiciones-por-prenda.json, Marca EnListado del ERP (137 principales), Para validar por Diseño (principal por default), posicionPrincipal (src/lib/posicion-principal.ts), Principal por default (501, para validar por Diseño) (+9 more)
 
-### Community 403 - "v44-p4-atras.spec.ts"
-Cohesion: 0.15
-Nodes (12): encabezadoDelCierre(), alLevantar(), carrito(), alCierreSinBordado(), alEstudioConLogo(), Borrador, borrador(), carrito() (+4 more)
+### Community 403 - "encabezado"
+Cohesion: 0.40
+Nodes (4): fechaErp(), encabezado(), encabezado(), horaErp()
 
 ### Community 404 - "fuente/src/lib/vector/lienzo.ts"
 Cohesion: 0.27
@@ -2295,28 +2270,24 @@ Cohesion: 0.12
 Nodes (16): 0. Veredicto en una página, 10. Riesgos de hacerlo mal (para que no pasen), 1. Dónde vive RENO y a quién le habla, 2. Lo que RENO debe saber (conocimiento) — tres capas, como corresponde, 3.1 Lectura (se ejecutan en el backend, sin efecto), 3.2 Escritura sobre el pedido (se ejecutan en el cliente sobre el estado único, revalidadas contra backend), 3.3 Navegación y ayuda (se ejecutan en el cliente, sin tocar datos), 3. Lo que RENO debe poder hacer (herramientas) — el catálogo completo (+8 more)
 
 ### Community 406 - "comprobar.ps1"
-Cohesion: 0.26
-Nodes (7): Detener-NuestroEnPuerto(), Es-Nuestro(), Pedir-PorIIS(), Proceso-EnPuerto(), Ruta-Larga(), Ruta-Node(), EstadoDelPuerto()
+Cohesion: 0.25
+Nodes (8): Detener-NuestroEnPuerto(), Es-Nuestro(), Leer-Instalacion(), Pedir-PorIIS(), Proceso-EnPuerto(), Ruta-Larga(), Ruta-Node(), EstadoDelPuerto()
 
 ### Community 407 - "diagnostico-variaciones.ts"
 Cohesion: 0.22
 Nodes (14): Acciones, caja(), CasoDelCorte, CasoDelExpress, conBordado(), MANGA, montarCorte(), montarExpress() (+6 more)
 
-### Community 408 - "instanciar"
-Cohesion: 0.39
-Nodes (10): instanciar(), conError(), dv(), escribirTexto(), guardar(), mem(), pasarBytes(), pasarTexto() (+2 more)
+### Community 408 - "T6 — La Ficha de Logotipo"
+Cohesion: 0.40
+Nodes (5): T6.1 · El objeto único, T6.2 (P0) · `pendientes` obligatorio y honesto, T6.3 · `origen` por hilo hasta el papel, T6.4 · Enlace automático al cobro de digitalización, T6 — La Ficha de Logotipo
 
-### Community 409 - "sql.ts"
-Cohesion: 0.11
-Nodes (20): Fila, GuardaDeSoloLectura, crudo(), DIR, leer(), CODIGOS_DE_RED, configDelPool(), Ejecutor (+12 more)
+### Community 409 - "flujo-4-pasos.md"
+Cohesion: 0.40
+Nodes (4): Dos momentos: Armar y Cerrar, Datos del cliente -> Prendas -> Personalizar logotipo -> Cerrar, Cómo se levanta un pedido, Se puede regresar
 
 ### Community 410 - "Lo que necesitamos para mandar un logotipo al NT"
 Cohesion: 0.12
 Nodes (16): Lo que necesitamos para mandar un logotipo al NT, Criterio de éxito de la prueba de integración (5 pasos), cve_logotipo (varchar(15) OUTPUT) — la clave la genera el servidor, POST /logotipos/alta (multipart/form-data), POST de la imagen a rest.ObtieneURl("Logotipos") — solo JPG, Pregunta abierta: ¿cuál es la URL real de la llave Logotipos?, Base [UNITAM]: pvcatlogotipos y pvcatlogstatus, spEliminaSoli(@ID) sobre pvcatlogstatus (+8 more)
-
-### Community 411 - "orden-de-produccion.ts"
-Cohesion: 0.19
-Nodes (16): comprobar(), correrPunto1(), ANCHO_DEL_RENDER_MM, bloquesDelRender(), armarOrdenDeProduccion(), fechaLegible(), generarOrdenDeProduccion(), hilosDe() (+8 more)
 
 ### Community 412 - "arrancarPuenteRemoto"
 Cohesion: 0.13
@@ -2324,23 +2295,19 @@ Nodes (15): Botón-hilo (primario navy 56 px con puntada azure), Burbuja-carrete
 
 ### Community 413 - "subir.$sesion.tsx"
 Cohesion: 0.12
-Nodes (23): instalarRespaldoDeArte(), debeRecargar(), esFallaDeChunk(), instalarRecargaPorChunk(), leerMarca(), recargarConBorradorGuardado(), recargarSiEsChunk(), recargarUnaVez() (+15 more)
+Nodes (22): MarcaUnitam(), debeRecargar(), esFallaDeChunk(), instalarRecargaPorChunk(), leerMarca(), recargarConBorradorGuardado(), recargarSiEsChunk(), recargarUnaVez() (+14 more)
 
 ### Community 414 - "tokens.ts"
-Cohesion: 0.13
-Nodes (15): Entrenamiento de pedidos contra el NT (Diego, 2026-10-27), Errores encontrados, Para decidir (Diego), Pedido 1 · PB 10605 · EQUIPO DE PRUEBAS (EQPRUEBAS, lista MENUDEO), Pedido 2 · EQUIPO DE PRUEBAS (EPR000106NW6-N, distribuidor, prioridad 20), Pedidos 16 a 23, Pedidos 3 a 6 · con el conductor (`scripts/entrenamiento/pedido.ts`), Pedidos 7 a 15 (+7 more)
+Cohesion: 0.12
+Nodes (16): Entrenamiento de pedidos contra el NT (Diego, 2026-10-27), Errores encontrados, Errores encontrados y corregidos, Para decidir (Diego), Pedido 1 · PB 10605 · EQUIPO DE PRUEBAS (EQPRUEBAS, lista MENUDEO), Pedido 2 · EQUIPO DE PRUEBAS (EPR000106NW6-N, distribuidor, prioridad 20), Pedidos 16 a 23, Pedidos 3 a 6 · con el conductor (`scripts/entrenamiento/pedido.ts`) (+8 more)
 
 ### Community 415 - "Puente remoto al ERP (temporal, 2026-10-28)"
 Cohesion: 0.28
 Nodes (15): arrastrar(), barridoDeLogotipos(), centro(), dondeEstaElTexto(), Eleccion, elegirSiPregunta(), enSuZona(), libre() (+7 more)
 
-### Community 416 - "instanciar"
-Cohesion: 0.39
-Nodes (10): instanciar(), conError(), dv(), escribirTexto(), guardar(), mem(), pasarBytes(), pasarTexto() (+2 more)
-
-### Community 417 - "Datos DEMO"
-Cohesion: 0.09
-Nodes (20): DEMO: cargo express ($140), sin fuente documentada, Carta física IRIS Poliseda / Ultrabrite: 301 colores con clave y nombre (mismo catálogo del ERP), Catálogo de colores de hilo (negocio/colores-hilo.json), DEMO: color de hilo por defecto (#081D3E), DEMO: contacto recordado por tablet (Paso1Cliente, localStorage), DEMO: coordenadas x/y de los 5 encuadres, Datos DEMO, DEMO: expedientes de cliente completos (clientes-demo.ts) (+12 more)
+### Community 416 - "src/lib/vector/vtracer-motor.ts"
+Cohesion: 0.11
+Nodes (18): cargarEnNode(), estado, Exportes, forzarFalloDeVtracer(), instanciar(), conError(), dv(), escribirTexto() (+10 more)
 
 ### Community 418 - "v60-estudio-atras-y-alarma.spec.ts"
 Cohesion: 0.12
@@ -2362,10 +2329,6 @@ Nodes (15): CLAUDE.md — UNITAM PV-NT (contexto operativo para agentes), Comand
 Cohesion: 0.17
 Nodes (9): cve_logotipo = serie de la sucursal + consecutivo (pvcatsucfolio), Compilador de logotipos — reporte técnico de descubrimiento, Arquitectura Logo Processor y expediente del logotipo, Once incógnitas PENDIENTE DE CONFIRMAR (B1–B11), Pipeline de 14 pasos, de validar el archivo a medir confianza, pvcatborimp_codigo: el puente técnica ↔ digitalización lo resuelve el servidor, Riesgos técnicos K1–K7 del compilador, El XML del contorno: un <Partida> por segmento, siete atributos (+1 more)
 
-### Community 423 - "formaCerradaAlrededor"
-Cohesion: 0.24
-Nodes (10): dist(), esClaroNeutro(), formaCerradaAlrededor(), llenadoGirado(), mediana(), morfologia(), piezas(), reducir() (+2 more)
-
 ### Community 424 - "spu_RegionesPrendaPosic_Sel (posiciones y medidas por prenda)"
 Cohesion: 0.13
 Nodes (26): 209 modelos sin foto de 608 (campo vacío, «Foto pendiente»), Reporte de fotos de prenda, Acervo anterior (17 modelos solo acervo; 15 Drive + acervo), Archivos vacíos (0 bytes) en el propio Drive — hay que pedirlos de nuevo (60), BACSCC0D03R6D (bata R6D; faltaba Espalda, completada en el rescate), CAISML0A4033C (sin frente en Drive; rescatado con 4 vistas y acercamiento), Carpeta de Drive de mercadotecnia (origen principal, 2026-10-10), Fotos llevadas al encuadre del acervo (235; factores ×1.03 a ×1.31) (+18 more)
@@ -2382,17 +2345,13 @@ Nodes (14): Archivo de copias de trabajo (2026-11-02), archivo/rama/cand-v18-rec
 Cohesion: 0.28
 Nodes (11): Arquitectura laptop -> Vercel -> trycloudflare -> bridge 8788 -> SQL, bridge/puente-remoto.ts (ERP_PUENTE_REMOTO=1), cloudflared --protocol http2, Conflicto de rutas Wi-Fi + VPN (172.16.x), ERP_PUENTE_LLAVE / BUZON_PV_LLAVE, Modo servidor oficial (VITE_ERP_MODO=servidor), src/server/erp/puente.ts (Vercel), Redis pvpuente:vigente (TTL 200 s) (+3 more)
 
-### Community 428 - "fuente/src/lib/vector/segmentador-ia.ts"
-Cohesion: 0.24
-Nodes (7): aTensorSegmentador(), EjecutorSegmentador, LADO_MAXIMO_SEGMENTADOR, MascaraGuia, mascaraGuia(), MODELO_SEGMENTADOR, TensorPlano
-
 ### Community 429 - "FOLIO-UNICO-para-Sistemas.md"
 Cohesion: 0.37
 Nodes (9): 70 combinaciones de folio repetidas en la base (ninguna de la plataforma), Defecto: el escritorio lee max(consecutivo)+1 sin candado y escribe después, Orden recomendado: A, luego B, valorar C, Otros procedimientos con el patrón «leer, insertar, luego actualizar» (no revisados), Tabla pvcatsucfolio: contador de folios por sucursal (tipo_docto 'P' y 'L'), pvpedidos no tiene llave única por sucursal + serie + folio, SP spu_Pedidos_Ins_Upd (guardado de pedidos del escritorio), Entrega A: Usp_InsPedidoPv v4.9 — la plataforma nunca repite un folio (+1 more)
 
-### Community 430 - "tokens.ts"
-Cohesion: 0.14
-Nodes (13): 1. Diagnóstico en números, 2. La estructura nueva del flujo: tres escenas, 3. Sistema visual unificado (solo tokens existentes), 4.2 Estado, 4.3 Carga, 4. Arquitectura del frontend, 5. Backend a nivel internacional, 6. Bugs encontrados (no se tocaron: cambian comportamiento) (+5 more)
+### Community 430 - "pago.ts"
+Cohesion: 0.06
+Nodes (52): 1. Diagnóstico en números, 2. La estructura nueva del flujo: tres escenas, 3. Sistema visual unificado (solo tokens existentes), 4.1 Partir los gigantes (solo mover, sin cambiar lógica), 4.2 Estado, 4.3 Carga, 4. Arquitectura del frontend, 5. Backend a nivel internacional (+44 more)
 
 ### Community 431 - "src/lib/erp/estado-de-talla.ts (estadoDeCapturaDeTalla, topeDelNt, topar, avisosDeTalla)"
 Cohesion: 0.20
@@ -2403,12 +2362,12 @@ Cohesion: 0.11
 Nodes (18): 1. Dónde estamos, 2.bis La escena — v36, 2. El código del ERP — dónde vive y cómo volver a bajarlo, 2.quater La cadena del logotipo — en curso, 2.quinquies El umbral — v38, 3. Terminado, 4. Existencia (R1 y R2), con detalle, 4c. Como quedo la fecha de entrega (+10 more)
 
 ### Community 433 - "@vercel/blob"
-Cohesion: 0.09
-Nodes (20): Diccionario del JSON del pedido · `Usp_InsPedidoPv` v4.3, `general` (objeto) · los datos comunes, que se leen una sola vez, `logotipos` (arreglo) · el alta de cada logo nuevo, que va a `pvcatlogotipos`, `pedidoDigit` (arreglo) · cada logo por digitalizar, que va a `pvpeddigit`, `pedidoEnc` (objeto) · el encabezado, que va a `pvpedidos`, `pedidoLogos` (arreglo) · los bordados y los textos de cada partida, que van a `pvPedKitLog`, `pedidoObserv` (objeto) · las observaciones y el domicilio, que van a `pvpedobserv`, `pedidoPartidas` (arreglo) · las prendas y la partida DIGITALIZACIO, que van a `pvpedmod` (+12 more)
+Cohesion: 0.17
+Nodes (8): abrirPrenda(), alCarrito(), DEMO, idaYVuelta(), prenda(), rutaDelLogo(), subirLogo(), tallas()
 
-### Community 434 - "importar/README.md"
-Cohesion: 0.15
-Nodes (13): CAPTURAS, cuerpo, errores, t0, BordadoDelPlan, bordar(), correr(), Escalon (+5 more)
+### Community 434 - "contenedoresConSobrepeso"
+Cohesion: 0.67
+Nodes (3): contenedoresConSobrepeso(), motivoSobrepeso(), sobrepasaPeso()
 
 ### Community 435 - "reglas-arte-logotipo.ts"
 Cohesion: 0.13
@@ -2435,32 +2394,28 @@ Cohesion: 0.33
 Nodes (6): BLOQUE 2 — Las seis tareas del prompt, desglosadas, T2.1 · Previsualización por posición, T2.2 · Ficha de especificaciones, siempre pegada a la previsualización, T2.3 · Comparación de dos posiciones sin perder configuración, T2.4 · Marcado de "no validada", T2 — Previsualización por posición con sus especificaciones
 
 ### Community 441 - "importar/README.md"
-Cohesion: 0.14
-Nodes (14): alta-factura · 29 líneas, alta-nombre · 13 líneas, alta-whatsapp · 23 líneas, bienvenida · 13 líneas, catalogo · 73 líneas, cierre · 83 líneas, Cifras, comprobante · 40 líneas (+6 more)
+Cohesion: 0.12
+Nodes (17): alta-factura · 29 líneas, alta-nombre · 13 líneas, alta-whatsapp · 23 líneas, bienvenida · 13 líneas, catalogo · 73 líneas, cierre · 83 líneas, Cifras, comprobante · 40 líneas (+9 more)
 
 ### Community 442 - "T1 — Cargar los valores reales que ya tenemos"
 Cohesion: 0.33
 Nodes (6): T1.1 · Tamaño chico 8 × 7.6 cm como REAL, T1.2 · Las posiciones: reconciliar, no inventar, T1.3 · Campo `claveTamano`, T1.4 · La nota fijo-vs-máximo, T1.5 · Cobertura honesta, T1 — Cargar los valores reales que ya tenemos
 
-### Community 443 - "datos-reales.ts"
-Cohesion: 0.06
-Nodes (37): malas, CodigoDelPedido(), ComprobanteLevantado(), FaseDelEnvio, FechaDeEntrega(), CapturaDelRayito(), Existencia(), minutosHasta() (+29 more)
+### Community 443 - "reglas-folio.ts"
+Cohesion: 0.24
+Nodes (10): malas, FolioPartido, folioValido(), LARGO_FOLIO, LARGO_SERIE, normalizarFolio(), partirFolio(), sucursalDeFolio() (+2 more)
 
 ### Community 444 - "Qué posiciones ofrece el ERP, y cómo las decide — leído del procedimiento"
 Cohesion: 0.24
 Nodes (9): L, TARGET, VARIOS, cobertura(), espaciadoEfectivo(), peorSalida(), puntadaMasLarga(), RADIO_DE_COBERTURA_MM (+1 more)
 
-### Community 445 - "clienteNuevo"
-Cohesion: 0.04
-Nodes (30): enElCatalogo(), CASOS, hastaElPaso3(), clienteNuevo(), SKUS, hastaElCierre(), hastaLaTarjeta(), arrastrar() (+22 more)
+### Community 445 - "v118-catalogo-carrusel.spec.ts"
+Cohesion: 0.39
+Nodes (5): arrastrar(), carrusel(), centro(), enCarrusel(), total()
 
 ### Community 446 - "useMantenerPresionado"
 Cohesion: 0.27
 Nodes (9): Presion, Puntero, useMantenerPresionado(), alBajar(), alMover(), cancelar(), dejarDeOir(), ponerAnillo() (+1 more)
-
-### Community 447 - "simulador-iis.mjs"
-Cohesion: 0.18
-Nodes (9): agente, [carpeta, puertoIis, puertoWeb, urlBridge], cuenta, iis, MAX_CONSULTA, MAX_CUERPO, MAX_URL, reglas (+1 more)
 
 ### Community 448 - "REGISTRO DE DATOS — procedencia de cada dato de negocio"
 Cohesion: 0.21
@@ -2482,9 +2437,9 @@ Nodes (8): 02 Procesamiento clasico para fotos dificiles de logotipos, Detector 
 Cohesion: 0.26
 Nodes (12): Catalogo UNITAM 2026 (base de conocimiento OCR), UNITAM Uniformes: fundada 1956, sede Tampico, +95 sucursales, +1 000 000 de prendas en existencia, Portada, historia de la empresa e indice del catalogo, Linea de vestir y ejecutiva (camisa y blusa gabardina, prefijos CAEJ/BLEJ/CAVS/BLVS), Linea casual (camisa y blusa casual, bermuda, prefijos CACS/BLCS), Linea playeras y gorras (polo performance, prime, dry action, cuello redondo, prefijos PLCS/PLES/PLCCR/GO), Linea industrial y vigilancia (mezclilla, vigilancia, chaleco de seguridad, cinta reflejante), Linea hoteleria y restaurante (filipina, camarista, prefijos BACS/GCCS/CSCS) (+4 more)
 
-### Community 453 - "aceptarRecodificacionSiAparece"
-Cohesion: 0.04
-Nodes (39): aceptarRecodificacionSiAparece(), arrastrarAlPunto(), confirmarPosicionPocoUsada(), elegirAlSoltar(), elegirEnElMenuDelPunto(), menuDelBordado(), alTamanoConLogoDelIndice(), alTamanoConLogoSubido() (+31 more)
+### Community 453 - "clienteNuevo"
+Cohesion: 0.03
+Nodes (77): enElCatalogo(), pedidoHastaElCierre(), hastaElPaso3(), abrirMasOpcionesTamano(), abrirTalla(), aceptarRecodificacionSiAparece(), alTamanoEnLaPrenda(), arrastrarAlPunto() (+69 more)
 
 ### Community 455 - "src/lib/erp/restricciones-catalogo.ts + catalogo-vivo.ts"
 Cohesion: 0.20
@@ -2496,11 +2451,11 @@ Nodes (7): escudo(), aPng(), correr(), Fila, Laboratorio motor HD (lab.html, rej
 
 ### Community 458 - "instalar-todo.ps1"
 Cohesion: 0.10
-Nodes (11): Fijar-VariableEnv(), Guardar-Instalacion(), Leer-Instalacion(), InstalarMsi(), Ok(), Get-WebBinding(), Get-Website(), New-WebBinding() (+3 more)
+Nodes (12): Fijar-VariableEnv(), Guardar-Instalacion(), Aviso(), InstalarMsi(), Ok(), Permisos(), Get-WebBinding(), Get-Website() (+4 more)
 
-### Community 459 - "mssql"
-Cohesion: 0.10
-Nodes (15): mssql@^12.7.2, mssql, corta, env, filas, modelos, precios, desdeElErp() (+7 more)
+### Community 459 - "ref_node_crypto"
+Cohesion: 0.33
+Nodes (3): escribir(), huella(), iConv
 
 ### Community 460 - "v91-historial-de-pedidos.spec.ts"
 Cohesion: 0.19
@@ -2522,37 +2477,21 @@ Nodes (4): BLOQUE 4 — Decisiones que bloquean, y quién las contesta, BLOQUE 5
 Cohesion: 0.27
 Nodes (11): distancia(), flanco(), Imagen, luz(), piezas(), ResultadoSinRaya, ResultadoSinReflejo, saturacion() (+3 more)
 
-### Community 466 - "12 · El contorno del NT: sistema de coordenadas, tope de 8 y cómo mandarlo"
-Cohesion: 0.25
-Nodes (8): 12 · El contorno del NT: sistema de coordenadas, tope de 8 y cómo mandarlo, 1. Dónde vive, 2. El tope de 8 puntos, 3. El sistema de coordenadas, 4. La transformación de nuestras coordenadas a las del NT, 5. Reducir a ≤ 8 vértices que ENVUELVAN el logotipo, 6. Dónde engancharlo y las recodificaciones, Colocación de la imagen en el lienzo — CONFIRMADA (2026-10-23)
-
-### Community 467 - "Compuerta de fidelidad del vector (sólo «fiel» se ofrece)"
-Cohesion: 0.25
-Nodes (8): pvcatlogotipos y tablas del logotipo (bloque activo), Compuerta de fidelidad del vector (sólo «fiel» se ofrece), Contorno por puntos (contornoDe, MAX_VERTICES 30, XML), Contradicción abierta: JPG 350 px vs PNG con alfa medido, Contrato del logotipo NT (Spu_SolLogInsertaNvoLog, 25 parámetros), Formato para el NT: JPG 350 px q0.92 sobre blanco (aArchivoDelErp), Lectura de hilos (leerColoresDelArte → hilosParaElNt), Paquete de Diseño (logo.svg sólo si fiel, ficha, hoja de arte)
-
 ### Community 468 - "En vivo (Playwright, 1920 × 1080)"
 Cohesion: 0.17
 Nodes (11): Accessibility & Inclusion, Brand Commitments, Capabilities and Constraints, Evidence on Hand, Operating Context, Platform, Positioning, Product (+3 more)
-
-### Community 469 - "BLOQUE 0 — Correcciones de premisa (leer antes de tocar nada)"
-Cohesion: 0.33
-Nodes (6): BLOQUE 0 — Correcciones de premisa (leer antes de tocar nada), P1 — Sí tenemos acceso al ERP, P2 — Las posiciones y sus límites ya están en el repo, y no son 15, P4 — El modelo de hilos ya es una lista, no un color único, P5 — v32 no está implementado, y v33 lo da por hecho en una sola frase, P6 — Rutas equivocadas en el prompt
 
 ### Community 470 - "Defectos conocidos (revisión adversarial, sin corregir)"
 Cohesion: 0.25
 Nodes (8): Bordado, Calibración, Cómo se pensaba cerrar, Defectos conocidos (revisión adversarial, sin corregir), En pausa: textos, cintas reflejantes, bordado cosido y calibración (28-oct-2026), Huecos de datos (no se rellenan a ojo), Lo que pidió Diego (pedido original), Textos
 
-### Community 472 - "resumenMd"
-Cohesion: 0.36
-Nodes (7): leerFilas(), resumir(), f(), ft(), resumenMd(), tabla(), tablaVector()
+### Community 472 - "correr-banco.ts"
+Cohesion: 0.10
+Nodes (25): AQUI, banco, casos, CasoDelBanco, leerMascara(), AQUI, aRgba(), contraLaVerdad() (+17 more)
 
 ### Community 473 - "Reglas duras"
 Cohesion: 0.08
 Nodes (15): docs/AUDITORIA GENERAL.md (auditoría de PRUEBA 1), bridge/pedido-pv.ts — autorizar, cotizable + motivoSinPrecio (catalogo-oficial.ts), docs/DEFINIDO-POR-DIEGO.md (lista de lo definido), packages/design-system/tokens.css (colores y tipografías; no se inventan), ESCONDER_SIN_FOTO = false / seOfrece (catalogo-oficial.ts), IV00108 (precio por talla del ERP), <MarcaDemo> (marca de lo inventado: cargo express, recorte de manga) (+7 more)
-
-### Community 474 - "compactar-matriz.mjs"
-Cohesion: 0.28
-Nodes (8): CATALOGO_NT, COMPACTA, compactar(), DIR, enriquecerConCatalogoNt(), escribirCompacta(), ORIGINAL, POR_PRENDA
 
 ### Community 475 - "servicio-node.ps1"
 Cohesion: 0.36
@@ -2563,16 +2502,8 @@ Cohesion: 0.20
 Nodes (9): Restricciones del catalogo: familias, producto y tarjeta, Hueco: tres nombreDeFamilia duplicados (NOMBRE_OFICIAL_ERP), IdTamano=0 (LG020A, Extra Grande, tipo D/P, inactiva): tamano fuera de catalogo, spu_pvCatLogotipos_Grd (logos existentes del cliente), pvuCatTipoLogotipo (1 Bordado .. 8 Vinil) / @pIdTipoLogo, spu_RegionesPrendaPosic_Sel (posiciones y medidas por prenda), Sublineas 05 (impreso) y 09 (vinil) fuera del bordado, UscImagenPrendaPosicion.cs (parametros girado/3D/tipo logo) (+1 more)
 
 ### Community 477 - "logo-compilador.ts"
-Cohesion: 0.05
-Nodes (76): areasImpreso, areasVinil, arte, comoBordado, comoImpreso, imposibleDeArea, c(), maximoAroDeLaPosicion (+68 more)
-
-### Community 478 - "landmarksDeMascara"
-Cohesion: 0.46
-Nodes (8): landmarksDeMascara(), hombro(), manga(), px(), tramoDelEje(), tramoDelEjeSinCache(), mediana(), tramosDeFila()
-
-### Community 479 - "reglas-limite-de-medida.ts"
-Cohesion: 0.38
-Nodes (4): largo, sin, CambioATexto, cambioATexto()
+Cohesion: 0.02
+Nodes (159): Auditor del ajuste de logotipos, Cómo entregas, Cómo trabajas, El camino completo del arte, Las siete preguntas de cada auditoría, Reglas duras que acotan cualquier recomendación tuya, 12 · El contorno del NT: sistema de coordenadas, tope de 8 y cómo mandarlo, 1. Dónde vive (+151 more)
 
 ### Community 480 - "integrador.md"
 Cohesion: 0.18
@@ -2586,25 +2517,21 @@ Nodes (10): CAMBIO_DE_LA_VERSION, comoComparable(), ver(), EstadoDelPaso, FUERA_
 Cohesion: 0.20
 Nodes (8): fncClasifCli (clasificacion de cliente por ventas 6 meses, solo sube), evals reglas-iva-frontera.ts obsoleta (lista a mano), Restricciones de tallas e inventario, src/lib/erp/estado-de-talla.ts (estadoDeCapturaDeTalla, topeDelNt, topar, avisosDeTalla), LibExi=0 en toda sucursal (pvLiberaExistencia vacia): topes siempre aplican, pvValidaExiClase (PT_CHAMARR, PT_GORRA, PT_CALZADO topan almacen), Re-validacion al cierre (revalidar-existencias.ts), spu_PedidoPartida_Sel RS2 (Almacen, Tienda, Clase, Traspasos)
 
-### Community 484 - "rejilla.ts"
-Cohesion: 0.29
-Nodes (4): [foto, salida, ...resto], main(), [x0, y0, x1, y1], zi
-
-### Community 485 - "importar/README.md"
-Cohesion: 0.17
-Nodes (16): 1 · `hilos.csv` — el catálogo de hilos · pendiente #19, 2 · `telas.csv` — las telas de muestra · pendiente #20, 3 · `regiones.csv` — las casillas del dibujo · pendiente #21, 4.bis · `tipos-prenda-detalle.csv` — obligatorio junto con `posiciones.csv`, 4 · `posiciones.csv` — el resto de los tipos de prenda · pendientes #30 y #31, 5 · Las imágenes de posición · pendiente #29, cve_color es clave interna, no IRIS, npm run datos:importar (+8 more)
+### Community 484 - "INSTRUCCIONES.md"
+Cohesion: 0.14
+Nodes (10): src/lib/calibracion-de-dibujo.ts (zonas por familia), Coordenadas en % de la caja 3:4 (x, y, ancho, giro; lados de quien usa la prenda), scripts/calibrar-modelos/generar.ts (traslada a cada color del grupo), npm run datos:probar:calibracion-sin-obstaculos, Puntos por vista (cuello, manga, puño, cuelloAtras, manga_pt), Regiones completas y obstáculos (zonas, bolsa, botones, cierre…) 2026-10-26, [foto, salida, ...resto], main() (+2 more)
 
 ### Community 486 - "CSP y permisos del navegador"
 Cohesion: 0.24
 Nodes (10): 4.1 Logotipo del estudio de bordado · tarjeta «Logotipo» (v48, 2026-12-02), 4.1 Logotipo del estudio de bordado · tarjeta «Texto» (v48, 2026-12-02), Créditos de imágenes de banco, 4.1 Logotipo del estudio de bordado (tarjetas Logotipo/Texto), Foto conos de hilo (Inicio, PJ Wallace, Unsplash), Foto parche VINTAGE (tarjeta Logotipo 4.1, Marija Zaric), Foto letras love bordadas (tarjeta Texto 4.1, Sabine Freiberger), Inicio · «¿Ya es cliente o es la primera vez?» (v47, 2026-12-02) (+2 more)
 
-### Community 487 - "v113-prenda-en-el-estudio.spec.ts"
-Cohesion: 0.22
-Nodes (3): elegirPrenda(), opcionDePrenda(), subir()
+### Community 488 - "fuente/src/lib/bordado/fondo-liso.ts"
+Cohesion: 0.20
+Nodes (5): buf, errores, figs, TODOS, TODOS
 
 ### Community 489 - "b) Campos y restricciones"
-Cohesion: 0.33
-Nodes (6): b.2 Tipografías válidas (la letra **es** el tamaño), b.3 Validaciones al asignar el texto a una pieza, b.4 Colores de hilo, b.5 Posiciones y combinación con logotipo, b.6 Textos distintos por pieza (lista de nombres), b) Campos y restricciones
+Cohesion: 0.12
+Nodes (17): a) El flujo completo en el NT, b.1 Estructura: tres textos por consecutivo, cada uno con letra y color, b.2 Tipografías válidas (la letra **es** el tamaño), b.3 Validaciones al asignar el texto a una pieza, b.4 Colores de hilo, b.5 Posiciones y combinación con logotipo, b.6 Textos distintos por pieza (lista de nombres), b) Campos y restricciones (+9 more)
 
 ### Community 490 - "p35.ts"
 Cohesion: 0.20
@@ -2615,24 +2542,12 @@ Cohesion: 0.43
 Nodes (6): Arte pendiente de publicar, Digitalizacion una vez por logotipo + tecnica + tamano, Digitalización, El arte se borda por clave, no por nombre, Logotipos, Tres caminos
 
 ### Community 492 - "Puente remoto al ERP (temporal, 2026-10-28)"
-Cohesion: 0.33
-Nodes (6): Activar (una vez, en la PC SISTEMAS11, con el código ya en `main`), Arquitectura, Cómo se recupera solo, Límites, Puente remoto al ERP (temporal, 2026-10-28), Qué se reemplaza con la infraestructura oficial
-
-### Community 494 - "Arquitectura por secciones puras (logotipos, encabezado, partidas, textos-entrega, armar)"
-Cohesion: 0.40
-Nodes (5): Pedido al NT por Usp_InsPedidoPv — contrato, armarPedidoNT y sus helpers (skuDelNt, claveLgDelBordado, cmDelErp…), Arquitectura por secciones puras (logotipos, encabezado, partidas, textos-entrega, armar), spu_Pedidos_Ins_Upd (camino anterior de mostrador), Usp_InsPedidoPv (SP de Sistemas para la plataforma)
+Cohesion: 0.25
+Nodes (8): Activar (una vez, en la PC SISTEMAS11, con el código ya en `main`), Arquitectura, Cómo se recupera solo, Diagnóstico, Límites, Puente remoto al ERP (temporal, 2026-10-28), Qué se reemplaza con la infraestructura oficial, tunel()
 
 ### Community 495 - "El detector de logotipos — de dónde sale y qué se puede decir de él"
 Cohesion: 0.20
 Nodes (7): imagetracerjs, ColorRgba, DatosDeTrazo, ImagenRgba, OpcionesDeTrazo, RutaTrazada, SegmentoTrazado
-
-### Community 496 - "Decision: lista blanca (43)"
-Cohesion: 0.50
-Nodes (4): Decision: lista blanca (43), Pantalla: Mensaje (logica) 3916 textos, src/lib/paquete-arte/* (paquete para Diseno), src/lib/vector/* (pre-analisis, localizar-logotipo, pipeline-logotipo)
-
-### Community 497 - "refinarLaCajaGanadora"
-Cohesion: 0.40
-Nodes (6): conLaCaja(), dentroDe(), interDe(), iouDe(), recorteDe(), refinarLaCajaGanadora()
 
 ### Community 498 - "propuesta-sistemas-entrega.md"
 Cohesion: 0.22
@@ -2654,10 +2569,6 @@ Nodes (4): margenTolerado, Percentiles, resolucionMax, tamanos
 Cohesion: 0.22
 Nodes (9): 1. Qué cambia y por qué, 2. Respaldo previo, 3. Cómo instalar, 4. Cómo comprobar sin levantar un pedido, 5. Prueba sugerida, en PRUEBAS, 6. Cómo se validó (sin ejecutar) y qué falta, 7. Cómo revertir, Instalar `Usp_InsPedidoPv` v4.8 (+1 more)
 
-### Community 503 - "1. Verificado (con fuente)"
-Cohesion: 0.40
-Nodes (5): 1.1 Ancho y alto salen del MISMO contorno, 1.2 Hay una SEGUNDA medida: AnchoX / AltoY (`pvlogoobserv2`), 1.3 Quién LEE el contorno y qué asume, 1.4 Recodificados, 1. Verificado (con fuente)
-
 ### Community 504 - "v44-p6-metricas.spec.ts"
 Cohesion: 0.28
 Nodes (5): BRIDGE(), bridgeSimulado(), compra, pedido, sobre()
@@ -2671,7 +2582,7 @@ Cohesion: 0.22
 Nodes (8): description, exports, ./css, main, name, private, type, version
 
 ### Community 507 - "DescargaPdf.tsx"
-Cohesion: 0.18
+Cohesion: 0.19
 Nodes (21): DescargaHojaResumida(), descargar(), DescargaPdf(), compartir(), descargar(), generarTipo(), prendasCompuestas(), horasQueFaltan() (+13 more)
 
 ### Community 508 - "fuente/src/lib/calibracion-por-clave.generado.ts"
@@ -2681,10 +2592,6 @@ Nodes (3): libheif-js/libheif-wasm/libheif-bundle.mjs, ImagenHeif, LibHeif
 ### Community 509 - "fuente/src/lib/calibracion-por-clave.generado.ts"
 Cohesion: 0.32
 Nodes (5): El ERP reescala el arte a ~350 px; el DPI es irrelevante, src/lib/logos-norte-url.ts — la convención <clave>.png del blob, Medición de 210 PNG reales del blob público de producción, 100% PNG con canal alfa, sin tope de 350 px, textura de puntada, Recorte al pixel en el 81.4%, con un 18.6% de lienzo de bordado sin recortar
-
-### Community 510 - "cajaALaTinta"
-Cohesion: 0.60
-Nodes (4): cajaALaTinta(), col(), fila(), L()
 
 ### Community 511 - "esCalado"
 Cohesion: 0.25
@@ -2698,10 +2605,6 @@ Nodes (7): Descontinuados (MIN(ITEMTYPE)=2) ocultos por omision; chip Incluir de
 Cohesion: 0.25
 Nodes (7): Biblioteca de referencia de Claude Code, Cómo minarlos, Plugin de diseño: ui-ux-pro-max, Por qué no se instalaron los ~980 agentes, Qué se instaló de verdad y qué solo se clonó, Servidores MCP configurados, Skills oficiales instaladas
 
-### Community 515 - "p28a.ts"
-Cohesion: 0.36
-Nodes (5): alArreglo(), atras(), CM, esperarPaso(), paso()
-
 ### Community 516 - "p30.ts"
 Cohesion: 0.39
 Nodes (6): BRIDGE(), bridgeSimulado(), compras, logo(), pedido(), sobre()
@@ -2713,10 +2616,6 @@ Nodes (5): coberturaDeColoresPrincipales(), marcoLiso(), OpcionesDePreAnalisis, 
 ### Community 518 - "p21.ts"
 Cohesion: 0.25
 Nodes (7): color, duration, easing, fontSize, shadow, space, tokens
-
-### Community 520 - "packages/design-system/tokens.css"
-Cohesion: 0.29
-Nodes (6): Auditor del ajuste de logotipos, Cómo entregas, Cómo trabajas, El camino completo del arte, Las siete preguntas de cada auditoría, Reglas duras que acotan cualquier recomendación tuya
 
 ### Community 521 - "validarTelaDeMuestra / telasPermitidas (telas-de-muestra.ts)"
 Cohesion: 0.29
@@ -2893,29 +2792,29 @@ Nodes (3): interpretarPrecio(), leerPegado(), revisarGuardado()
   habilidades/codigo-calibracion-posiciones/fuente/scripts/calibrar-modelos/INSTRUCCIONES.md · relation: conceptually_related_to
 - `La gorra nace en técnica «Gorra» (LG014A); APAGADA hasta la tabla posición → tamaño (2026-11-04)` → `Gorra fuera de «aplicar a todas» (2026-10-23)`  [AMBIGUOUS]
   docs/DEFINIDO-POR-DIEGO.md · relation: conceptually_related_to
-- `Textos y cintas en pausa por Dirección; rama pausa/textos-cintas-bordado (2026-10-28)` → `Textos: cada posición nueva pregunta «Logotipo · Texto» (2026-11-14)`  [AMBIGUOUS]
-  docs/DEFINIDO-POR-DIEGO.md · relation: conceptually_related_to
 - `Bandera ExistePNG con condicion invertida` → `PNG de muestra final depositado por Diseno`  [AMBIGUOUS]
   conocimiento/logotipo/02-almacenamiento-y-formato.md · relation: conceptually_related_to
+- `Textos y cintas en pausa por Dirección; rama pausa/textos-cintas-bordado (2026-10-28)` → `Textos: cada posición nueva pregunta «Logotipo · Texto» (2026-11-14)`  [AMBIGUOUS]
+  docs/DEFINIDO-POR-DIEGO.md · relation: conceptually_related_to
 
 ## Knowledge Gaps
-- **503 isolated node(s):** `armarPedidoNT y sus helpers (skuDelNt, claveLgDelBordado, cmDelErp…)`, `spu_Pedidos_Ins_Upd (camino anterior de mostrador)`, `Bloques 2.1–2.6 del pedido (pvpedidos, pvpedmod, pvPedKitLog, pvpednombre, pvpedobserv, pvpeddigit)`, `Camino de la imagen del logotipo (<sucursal>\<cve_logo>.jpg)`, `Matriz de 68 columnas verdes (66 llenas)` (+498 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 9906 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **503 isolated node(s):** `Bloques 2.1–2.6 del pedido (pvpedidos, pvpedmod, pvPedKitLog, pvpednombre, pvpedobserv, pvpeddigit)`, `Camino de la imagen del logotipo (<sucursal>\<cve_logo>.jpg)`, `Matriz de 68 columnas verdes (66 llenas)`, `Casillas del dibujo (pvuRegionPrenda, PoscTop/PoscLeft, 12+3)`, `27 catálogos faltantes que bloquean 73 reglas del ERP` (+498 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 9905 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **57 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `react` connect `Paso4Cerrar.tsx` to `CentroDeAlertas.tsx`, `src/lib/erp/replicar-por-equivalencia.ts`, `alta-nt/contrato.ts`, `sesion-del-bridge.server.ts`, `Editor.tsx`, `pedido-nt/armar.ts`, `PrendaDelTexto.tsx`, `Fondos en el estudio de hilos, logotipos a escala, «Editar logotipo» (2026-11-13)`, `TelasDeMuestra.tsx`, `ref_node_fs`, `contorno-nt.ts`, `EstacionDeBordado.tsx`, `relay-logo.ts`, `entrar`, `secciones.ts`, `edicion-pedido.ts`, `fuente/src/lib/vector/pipeline-en-worker.ts`, `src/lib/calibracion-por-modelo.ts`, `index.tsx`, `PortalDelLogotipo.tsx`, `formato-para-el-erp.ts`, `hd-servicio.ts`, `ajustes-en-vivo.ts`, `crearClienteDelBridge`, `src/lib/recorte-manual.ts`, `cliente-api.server.ts`, `precio-vivo.ts`, `Paso3Bordado.tsx`, `reglas-habituales.ts`, `reglas/catalogo.ts`, `TextoEnLaPrenda.tsx`, `bordado.ts`, `HiloDelPedido.tsx`, `src/lib/vector/bordabilidad.ts`, `pedido-erp.tsx`, `AvisoDelExpress.tsx`, `ficha/index.ts`, `ProbadorDeTelas.tsx`, `generar-banco.ts`, `reglas-reconstruccion-ia.ts`, `recodificacion.ts`, `cierre.ts`, `TecladoEnPantalla.tsx`, `fuente/scripts/calibrar-modelos/auditar-choques.ts`, `recodificacion.ts`, `atras.tsx`, `reglas-voz.ts`, `PanelCaracteristicas.tsx`, `voz/propuesta.ts`, `reglas-autorizacion-ciclo.ts`, `reglas-vector-segmentador-ia.ts`, `reglas-habituales.ts`, `PanelCaracteristicas.tsx`, `ESTADO Y SIGUIENTE — dónde me quedé y qué sigue`, `LlegaDelCelular.tsx`, `reglas-busqueda-semantica.ts`, `cveColorDelErp`, `posiciones-mas-usadas.ts`, `Bridge del ERP (solo lectura) — README`, `v116-aro-de-la-posicion.spec.ts`, `CarruselDePrendas.tsx`, `ZoomExtremo.tsx`, `01-wilcom-api-y-motor-propio.md`, `subir.$sesion.tsx`, `reglas-precios-mantenimiento.ts`, `mapas.ts`, `hoja-rpt.ts`, `asi-lo-hice.ts`, `PedidoDesdeArchivo.tsx`, `BloqueCliente.tsx`, `fuente/evals/datos/reglas-nt-dibujo.ts`, `diccionario-json-pedido-pv.md / contorno[] de 3-50 segmentos`, `Armar.tsx`, `reglas-buscar-hilo-de-texto.ts`, `Paso1Cliente`, `InicioDeSesion.tsx`, `Flujo paso a paso — orden de Diego del 2026-10-15`, `subir.$sesion.tsx`, `datos-reales.ts`, `useMantenerPresionado`, `DescargaPdf.tsx`?**
-  _High betweenness centrality (0.046) - this node is a cross-community bridge._
-- **What connects `armarPedidoNT y sus helpers (skuDelNt, claveLgDelBordado, cmDelErp…)`, `spu_Pedidos_Ins_Upd (camino anterior de mostrador)`, `Bloques 2.1–2.6 del pedido (pvpedidos, pvpedmod, pvPedKitLog, pvpednombre, pvpedobserv, pvpeddigit)` to the rest of the system?**
+- **Why does `react` connect `reglas-reconstruccion-ia.ts` to `textos-entrega.ts`, `src/lib/erp/replicar-por-equivalencia.ts`, `alta-nt/contrato.ts`, `sesion-del-bridge.server.ts`, `Editor.tsx`, `PrendaDelTexto.tsx`, `Fondos en el estudio de hilos, logotipos a escala, «Editar logotipo» (2026-11-13)`, `DatosDelAltaEnElCierre.tsx`, `ref_node_fs`, `contorno-nt.ts`, `ResultadoDelLogotipo.tsx`, `relay-logo.ts`, `entrar`, `secciones.ts`, `edicion-pedido.ts`, `fuente/src/lib/vector/pipeline-en-worker.ts`, `hilos-mapa.ts`, `src/lib/calibracion-por-modelo.ts`, `index.tsx`, `PortalDelLogotipo.tsx`, `EnvioAlPuntoDeVenta.tsx`, `hd-servicio.ts`, `ajustes-en-vivo.ts`, `MenuDeTamano.tsx`, `src/lib/recorte-manual.ts`, `cliente-api.server.ts`, `precio-vivo.ts`, `Paso3Bordado.tsx`, `Logo.tsx`, `PlanAlPuntoDeVenta.tsx`, `TextoEnLaPrenda.tsx`, `HiloDelPedido.tsx`, `src/lib/vector/bordabilidad.ts`, `pedido-levantado.ts`, `AvisoDelExpress.tsx`, `ficha/index.ts`, `generar-banco.ts`, `TelaViva.tsx`, `HilosDeLaPrenda.tsx`, `recodificacion.ts`, `cierre.ts`, `TecladoEnPantalla.tsx`, `relay-logo.ts`, `fuente/scripts/calibrar-modelos/auditar-choques.ts`, `BordadoRealista.tsx`, `atras.tsx`, `temporada.ts`, `PanelCaracteristicas.tsx`, `voz/propuesta.ts`, `reglas-autorizacion-ciclo.ts`, `reglas-vector-segmentador-ia.ts`, `TelasDeMuestra.tsx`, `PanelCaracteristicas.tsx`, `ESTADO Y SIGUIENTE — dónde me quedé y qué sigue`, `motion.ts`, `LlegaDelCelular.tsx`, `reglas-busqueda-semantica.ts`, `cveColorDelErp`, `v116-aro-de-la-posicion.spec.ts`, `ProbadorDeTelas.tsx`, `CarruselDePrendas.tsx`, `ZoomExtremo.tsx`, `reglas-precios-mantenimiento.ts`, `render/index.ts`, `BordadoEnLaPrenda.tsx`, `PedidoDesdeArchivo.tsx`, `BloqueCliente.tsx`, `fuente/evals/datos/reglas-nt-dibujo.ts`, `diccionario-json-pedido-pv.md / contorno[] de 3-50 segmentos`, `sugerir-tela-de-muestra.ts`, `MiniaturaDeLogo.tsx`, `escucha.ts`, `reglas-buscar-hilo-de-texto.ts`, `Paso1Cliente`, `Flujo paso a paso — orden de Diego del 2026-10-15`, `InterruptorDeUso.tsx`, `subir.$sesion.tsx`, `pago.ts`, `useMantenerPresionado`, `DescargaPdf.tsx`?**
+  _High betweenness centrality (0.064) - this node is a cross-community bridge._
+- **What connects `Bloques 2.1–2.6 del pedido (pvpedidos, pvpedmod, pvPedKitLog, pvpednombre, pvpedobserv, pvpeddigit)`, `Camino de la imagen del logotipo (<sucursal>\<cve_logo>.jpg)`, `Matriz de 68 columnas verdes (66 llenas)` to the rest of the system?**
   _503 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `CentroDeAlertas.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.05584415584415584 - nodes in this community are weakly interconnected._
-- **Why does `DEFINIDO-POR-DIEGO.md (lista de decisiones bloqueadas)` connect `fuente/src/lib/mapa-de-posiciones.ts` to `src/lib/erp/replicar-por-equivalencia.ts`, `imagen-logotipo.server.ts`, `sesion-del-bridge.server.ts`, `Editor.tsx`, `recodificacion.ts`, `fuente/evals/datos/reglas-nt-dibujo.ts`, `reglas-dimensiones-de-cabecera.ts`, `Fondos en el estudio de hilos, logotipos a escala, «Editar logotipo» (2026-11-13)`, `«Al carrito» cierra la ficha; logotipos usados en 4.1 (2026-10-19)`, `TelasDeMuestra.tsx`, `reglas-impresion-pedido.ts`, `Armar.tsx`, `entrar`, `PanelCaracteristicas.tsx`, `csrf-detras-de-proxy.ts`, `medida-de-la-posicion.ts`, `fuente/src/lib/vector/reconstruccion-fidelidad.ts`, `reglas-busqueda-semantica.ts`, `edicion-pedido.ts`, `fuente/src/lib/vector/pipeline-en-worker.ts`, `hd-servicio.ts`, `crearClienteDelBridge`, `clasificacion-de-prenda.ts`, `reglas-habituales.ts`, `src/lib/vector/preparar-logotipo.ts`, `src/lib/erp/restricciones-catalogo.ts + catalogo-vivo.ts`, `reglas-alta-nt.ts`, `Bitácora de Sistemas: la plataforma se alinea al ERP (2026-12-04 tarde)`, `Paso4Cerrar.tsx`, `Prompt maestro: rediseno de la plataforma de levantamiento de pedidos`, `Catálogo de prendas y ficha de la prenda`, `subir.$sesion.tsx`, `01-wilcom-api-y-motor-propio.md`, `escena-de-prenda.ts`, `Hacia el NT: se consulta en NORTE y todo lo que se ESCRIBE va a PRUEBAS (2026-10-06)`, `Editor`, `Descripción y tela de muestra del logotipo nuevo en el paso 3 (2026-10-08, sustituida)`, `plan-json.ts`, `glosario.md`, `cierre.ts`, `medir-torso.mjs`, `posicionPrincipal`, `Estudio de hilos`, `ResultadoDelLogotipo.tsx`, `ficha.ts`?**
-  _High betweenness centrality (0.033) - this node is a cross-community bridge._
+- **Should `textos-entrega.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.04231560387893035 - nodes in this community are weakly interconnected._
+- **Why does `@playwright/test` connect `src/lib/vector/localizar-logotipo.ts` to `ref_node_fs`, `p30.ts`, `v50-borrador-sobrevive.spec.ts`, `contorno-nt.ts`, `reglas-catalogos-faltantes.ts`, `irAlCierre`, `ESTADO Y SIGUIENTE — dónde me quedé y qué sigue`, `Puente remoto al ERP (temporal, 2026-10-28)`, `tocarPunto`, `v42-logo-sin-posicion.spec.ts`, `v44-catalogo-tienda.spec.ts`, `v45-busqueda-semantica.spec.ts`, `v49-ficha-sin-scroll.spec.ts`, `src/lib/erp/estado-de-talla.ts (estadoDeCapturaDeTalla, topeDelNt, topar, avisosDeTalla)`, `@vercel/blob`, `v118-catalogo-carrusel.spec.ts`, `entrar.ts`, `clienteNuevo`, `El formato es JPG, impuesto en cuatro puntos independientes`, `src/lib/erp/restricciones-catalogo.ts + catalogo-vivo.ts`, `reglas-avisos-prenda.ts`, `v110-nueve-comentarios.spec.ts`, `v36-integracion-atras-exacto.spec.ts`, `v44-p6-metricas.spec.ts`?**
+  _High betweenness centrality (0.032) - this node is a cross-community bridge._
 - **Should `reglas-cotizacion-vida.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.0347289840960727 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.03691045796308954 - nodes in this community are weakly interconnected._
 
 ### Low-confidence Hints
 _AMBIGUOUS edges — the extractor was unsure. Verify before acting on these._

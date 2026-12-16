@@ -11280,9 +11280,9 @@
     "semantic_hash": "db644b545003fd0255ccec9682ed6c98"
   },
   "instalador-iis/instalar/instalar-todo.ps1": {
-    "mtime": 1797375917.016366,
-    "seen": 1797415726.7628055,
-    "ast_hash": "28a0786e1b69994564477d5f8b73cf1e",
+    "mtime": 1797460067.5544598,
+    "seen": 1797460155.8608532,
+    "ast_hash": "c57e614b12ec443600beb9c890c370cf",
     "semantic_hash": ""
   },
   "instalador-iis/instalar/recoger-diagnostico.ps1": {
@@ -12261,6 +12261,12 @@
     "mtime": 1797454102.1977484,
     "seen": 1797454755.8647833,
     "ast_hash": "72987bfa6a7d652f6516ba8287995aa3",
+    "semantic_hash": ""
+  },
+  "ERROR2V11.1.png": {
+    "mtime": 1797459836.5797064,
+    "seen": 1797460155.8653607,
+    "ast_hash": "97c74758cd4d8da288e8e8ef2c360a04",
     "semantic_hash": ""
   },
   "package-lock.json": {

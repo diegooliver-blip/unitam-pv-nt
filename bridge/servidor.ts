@@ -1177,16 +1177,29 @@ async function main() {
     join(dirname(rutaRegistroPedidosPv()), "sesion.secreto"),
   );
   usarArchivoDeRevocadas(join(dirname(rutaRegistroPedidosPv()), "sesiones-revocadas.json"));
-  const pedidoPv =
-    !accesoPv || !cfg.sql
-      ? null
-      : crearEnvioPedidoPv({
-          sesiones: { secreto: secretoDeSesion },
-          acceso: accesoPv,
-          imagen: () => configImagen(process.env, cfg.simulado),
-          sql: cfg.sql,
-          alta: { acceso: accesoAlta, real: altaReal },
-        });
+  /* EL REGISTRO DE PEDIDOS ILEGIBLE NO TUMBA EL BRIDGE (2026-12-16): con los permisos
+   * de `pedidos-pv.jsonl` dañados, `crearEnvioPedidoPv` tronaba al leerlo, `main` no
+   * llegaba a escuchar y el sitio entero decía «No hay conexión con el ERP». Ahora el
+   * bridge arranca (consultas e inicio de sesión funcionan) y sólo queda apagado el
+   * envío de pedidos, que sin ese registro no puede garantizar que no se repitan. */
+  let pedidoPv: ReturnType<typeof crearEnvioPedidoPv> | null = null;
+  try {
+    pedidoPv =
+      !accesoPv || !cfg.sql
+        ? null
+        : crearEnvioPedidoPv({
+            sesiones: { secreto: secretoDeSesion },
+            acceso: accesoPv,
+            imagen: () => configImagen(process.env, cfg.simulado),
+            sql: cfg.sql,
+            alta: { acceso: accesoAlta, real: altaReal },
+          });
+  } catch (e) {
+    console.error(
+      `[bridge] NO SE PUEDEN ENVIAR PEDIDOS: no pude leer el registro de pedidos (${e instanceof Error ? e.message : String(e)}). ` +
+        "Corre REPARAR.cmd como administrador y reinicia el bridge.",
+    );
+  }
   /* EL BUZÓN (docs/erp/buzon-pedido-pv.md): los pedidos levantados fuera de
    * esta red llegan por Redis y salen por el MISMO `pedidoPv`. */
   void arrancarSondeoDelBuzon({
