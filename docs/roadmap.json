@@ -1056,5 +1056,9 @@
       "fecha": "2026-12-16T17:00:00-06:00",
       "texto": "V11.1 · Sistemas corrió la V11 en el servidor y COMPROBAR marcó web y bridge caídos. La captura muestra COMPROBAR corrido desde la carpeta descomprimida (sin instalacion.json, puertos por omisión): no prueba por qué están caídos ni si INSTALAR llegó a correr. Corregido: COMPROBAR localiza la instalación real por la tarea programada y avisa si el paquete no se ha instalado; al fallar un servicio imprime las últimas líneas de su bitácora; el bridge ya no termina en silencio si se lanza por un enlace, ruta corta u otra capitalización (reproducido con el supervisor real). Abierto: confirmar en el servidor con la V11.1; si falla, la captura ya trae la causa."
     }
+    ,{
+      "fecha": "2026-12-17T23:00:00-06:00",
+      "texto": "V11 EN EL SERVIDOR (confirmado por Diego: «ya sirvió completamente bien»). Causa de las tres instalaciones fallidas del 16-dic: el paso de permisos nuevo del instalador (icacls con /T sobre ProgramData\\unitam-bridge) detenía INSTALAR con «Access is denied» y dejaba los archivos de datos sin permiso ni para SYSTEM; el bridge moría al arrancar (EPERM al abrir pedidos-pv.jsonl) y el sitio decía «No hay conexión con el ERP». Arreglo: REPARAR.cmd (V11.3) repara la carpeta y reinicia el bridge en segundos; el instalador ya no usa /T, no se detiene por permisos y relanza los servicios si algo falla; el bridge arranca aunque no pueda leer el registro de pedidos. Abierto: el link público sigue sin ERP (túnel gratuito de Cloudflare sin DNS: hace falta túnel con dominio); mandar al servidor los ajustes de «Recalibrar»; probar a fondo lo táctil en la pantalla física."
+    }
   ]
 }
