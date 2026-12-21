@@ -56,6 +56,13 @@ import {
 } from "./logotipos-lectura";
 import { AccesoAltaClienteSql, esAltaReal } from "./alta-cliente";
 import {
+  AccesoSolicitudSql,
+  CODIGO_SP_NO_INSTALADO,
+  crearEnvioSolicitud,
+  MENSAJE_SP_NO_INSTALADO,
+  type EnvioSolicitud,
+} from "./solicitud-logotipo";
+import {
   AccesoPedidoPvSql,
   crearEnvioPedidoPv,
   rutaRegistroPedidosPv,
@@ -131,6 +138,8 @@ export interface OpcionesServidor {
   bitacora?: string | null;
   /** POST /erp/pedido-pv (null/ausente = 503: sin SQL o en simulado). */
   pedidoPv?: EnvioPedidoPv | null;
+  /** POST /erp/solicitud-logotipo (null/ausente = 501 SP_NO_INSTALADO: nunca un pedido). */
+  solicitudLogo?: EnvioSolicitud | null;
   /** Puerto del puente remoto: TODA petición exige esta llave (x-puente-llave). */
   llaveDelPuente?: string | null;
   /** Fallos de la contraseña del flete; por omisión el del proceso (lo
@@ -199,6 +208,8 @@ export const POST_SIN_CABECERA: ReadonlySet<string> = new Set([
   "/erp/cerrar-sesion",
   "/erp/pedido-pv",
   "/erp/pedido-pv/revisar",
+  "/erp/solicitud-logotipo",
+  "/erp/solicitud-logotipo/revisar",
   "/erp/vendedores",
 ]);
 /** Consultas largas (historial, hoja, acumulados): semáforo aparte y más chico. */
@@ -593,6 +604,77 @@ export function crearServidor(
         return;
       }
     }
+    /* LA SOLICITUD DE LOGOTIPO SIN PEDIDO (bridge/solicitud-logotipo.ts). Una
+     * llamada = un logotipo. Sin el SP o sin escritura: 501, NUNCA un pedido. */
+    const rutaSol = (req.url ?? "").replace(/\/+$/, "");
+    const solRevisar = rutaSol === "/erp/solicitud-logotipo/revisar";
+    if (req.method === "POST" && (rutaSol === "/erp/solicitud-logotipo" || solRevisar)) {
+      const sol = op.solicitudLogo;
+      if (!sol) {
+        enviar({
+          status: 501,
+          cuerpo: {
+            ok: false,
+            error: { tipo: "sp", codigo: CODIGO_SP_NO_INSTALADO, mensaje: MENSAJE_SP_NO_INSTALADO },
+          },
+          aviso: null,
+        });
+        return;
+      }
+      const partes: Buffer[] = [];
+      let largo = 0;
+      let excedido = false;
+      req.on("data", (c: Buffer) => {
+        largo += c.length;
+        if (largo > TOPE_CUERPO_PEDIDO) excedido = true;
+        else partes.push(c);
+      });
+      req.on("end", () => {
+        const inicio = Date.now();
+        if (excedido) {
+          enviar({
+            status: 413,
+            cuerpo: {
+              ok: false,
+              error: { tipo: "validacion", mensaje: "La solicitud con su imagen pesa demasiado" },
+            },
+            aviso: null,
+          });
+          return;
+        }
+        let crudo: unknown = null;
+        try {
+          crudo = JSON.parse(Buffer.concat(partes).toString("utf8"));
+        } catch {
+          /* null → 400 de forma */
+        }
+        if (firmaDeCabecera && crudo && typeof crudo === "object" && !Array.isArray(crudo)) {
+          const c = crudo as { sesion?: unknown };
+          if (c.sesion === undefined || c.sesion === null || c.sesion === "")
+            c.sesion = firmaDeCabecera;
+        }
+        (solRevisar ? sol.revisar(crudo) : sol.manejar(crudo)).then(
+          (s) => {
+            console.log(`[bridge] POST ${rutaSol} ${s.status} ${Date.now() - inicio} ms`);
+            enviar({ status: s.status, cuerpo: s.cuerpo, aviso: null });
+          },
+          (e: unknown) => {
+            const msg = sanearMensaje(e instanceof Error ? e.message : String(e), cfg.sql);
+            const r = ref();
+            console.error(`[bridge] POST ${rutaSol} ref=${r}: ${msg}`);
+            enviar({
+              status: 502,
+              cuerpo: {
+                ok: false,
+                error: { tipo: "sql", mensaje: `No se pudo hablar con el ERP (ref ${r}).`, ref: r },
+              },
+              aviso: null,
+            });
+          },
+        );
+      });
+      return;
+    }
     /* EL PEDIDO AL PUNTO DE VENTA: la única escritura (bridge/pedido-pv.ts).
      * `/erp/pedido-pv/revisar` (bitácora 4-dic-2026) es la MISMA revisión SIN
      * escritura: sale por `envio.revisar`, que nunca ejecuta el SP. */
@@ -931,7 +1013,19 @@ export function crearServidor(
         const c = salida.cuerpo;
         /* Lo que este bridge ya entiende (contrato 2026-12-14). */
         if (salida.status === 200 && c && typeof c === "object")
-          salida = { ...salida, cuerpo: { ...c, sesionEnCabecera: true, cerrarSesion: true } };
+          salida = {
+            ...salida,
+            cuerpo: {
+              ...c,
+              sesionEnCabecera: true,
+              cerrarSesion: true,
+              /* ¿Está instalado Usp_InsSolicitudLogoPv? Sin él la tablet guarda
+               * la solicitud como pendiente; nunca la manda como pedido. */
+              solicitudDeLogotipo: op.solicitudLogo
+                ? await op.solicitudLogo.instalado().catch(() => false)
+                : false,
+            },
+          };
       } else if (ruta === "/erp/salud-escritura") {
         /* Sólo lee (SELECT 1 + HAS_PERMS_BY_NAME) por el MISMO pool del pedido. */
         const t0 = Date.now();
@@ -1200,6 +1294,24 @@ async function main() {
         "Corre REPARAR.cmd como administrador y reinicia el bridge.",
     );
   }
+  /* La solicitud de logotipo usa la compuerta del pedido (`autorizar`): sin
+   * envío de pedidos tampoco hay solicitudes. Su registro es propio. */
+  let solicitudLogo: EnvioSolicitud | null = null;
+  try {
+    solicitudLogo =
+      pedidoPv && sqlEscritura && !cfg.simulado
+        ? crearEnvioSolicitud({
+            acceso: new AccesoSolicitudSql(sqlEscritura),
+            autorizar: pedidoPv.autorizar,
+            imagen: () => configImagen(process.env, cfg.simulado),
+            sql: cfg.sql,
+          })
+        : null;
+  } catch (e) {
+    console.error(
+      `[bridge] NO SE PUEDEN ENVIAR SOLICITUDES DE LOGOTIPO: no pude leer su registro (${e instanceof Error ? e.message : String(e)}).`,
+    );
+  }
   /* EL BUZÓN (docs/erp/buzon-pedido-pv.md): los pedidos levantados fuera de
    * esta red llegan por Redis y salen por el MISMO `pedidoPv`. */
   void arrancarSondeoDelBuzon({
@@ -1214,6 +1326,7 @@ async function main() {
     simulado: cfg.simulado,
     legadoSinLlave,
     pedidoPv,
+    solicitudLogo,
     saludEscritura,
     secretoDeSesion,
   }).listen(cfg.puerto, cfg.host, () => {

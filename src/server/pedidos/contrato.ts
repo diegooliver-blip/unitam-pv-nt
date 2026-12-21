@@ -1,3 +1,4 @@
+import { MENSAJE_DIGITALIZACION_SOLA } from "@/lib/digitalizacion-suelta";
 import { z } from "zod";
 
 import { FUENTES_TEXTO } from "@/lib/bordado";
@@ -360,6 +361,13 @@ export const SolicitudLevantarPedido = z
   .refine((s) => s.partidas.length > 0 || (s.digitalizaciones?.length ?? 0) > 0, {
     message: "el pedido no lleva prendas ni digitalizaciones",
     path: ["partidas"],
+  })
+  /* C41 (comentario 12 de sucursal, 2026-12-21): una digitalización sola no es
+   * un pedido; nace como solicitud de logotipo (`solicitud-de-logotipo.ts`).
+   * Con prendas, la digitalización sigue viajando como servicio del pedido. */
+  .refine((s) => !(s.partidas.length === 0 && (s.digitalizaciones?.length ?? 0) > 0), {
+    message: MENSAJE_DIGITALIZACION_SOLA,
+    path: ["digitalizaciones"],
   });
 export type SolicitudLevantarPedido = z.infer<typeof SolicitudLevantarPedido>;
 export type BordadoSolicitado = z.infer<typeof EsquemaBordado>;
