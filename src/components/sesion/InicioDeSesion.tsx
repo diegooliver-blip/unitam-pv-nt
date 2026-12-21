@@ -11,6 +11,7 @@ import {
   type EstadoDeSesion,
   type SucursalDeSesion,
 } from "@/lib/sesion";
+import { MarcaEnPiezas } from "@/components/sesion/MarcaEnPiezas";
 
 /* EL ACCESO · la primera pantalla de la plataforma (Diego, 2026-12-07).
  *
@@ -323,17 +324,6 @@ export function InicioDeSesion({ revelado = true }: { revelado?: boolean }) {
  * El logotipo es el archivo de siempre: se muestra en siete recortes (el reno
  * y cada letra, medidos sobre el PNG), no se redibuja. */
 
-/** Dónde empieza y termina cada pieza del logotipo, en % de su ancho. */
-const PIEZAS: readonly (readonly [number, number])[] = [
-  [0, 18.1], // el reno
-  [18.1, 33.65], // u
-  [33.65, 49.06], // n
-  [49.06, 56.36], // i
-  [56.36, 64.84], // t
-  [64.84, 76.11], // a
-  [76.11, 100], // m
-];
-
 /** Lo que dura el telón de carga, contado desde que la página SE PINTÓ (ahí
  *  arrancan las letras): entran todas, se cose el hilo y se sostiene un momento. */
 const TELON_MS = 2700;
@@ -365,23 +355,7 @@ function TelonDeCarga({ saliendo }: { saliendo: boolean }) {
     <div className="telon" data-saliendo={saliendo ? "si" : "no"} aria-hidden="true">
       <span className="telon__luz" />
       <div className="telon__centro">
-        <div className="telon__marca">
-          {PIEZAS.map(([de, a], i) => (
-            <img
-              key={de}
-              src="/logo-unitam-ajustado.png"
-              alt=""
-              width={1061}
-              height={247}
-              draggable={false}
-              className={i === 0 ? "telon__pieza telon__pieza--reno" : "telon__pieza"}
-              style={{
-                clipPath: `inset(-20% ${100 - a}% -20% ${de}%)`,
-                ["--i" as string]: i,
-              }}
-            />
-          ))}
-        </div>
+        <MarcaEnPiezas />
         <span className="telon__hilo" />
         <span className="telon__rotulo">Levantamiento de pedidos</span>
       </div>

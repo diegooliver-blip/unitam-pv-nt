@@ -39,6 +39,13 @@ import {
 import { useSesion } from "@/lib/sesion";
 import { usePedido } from "@/lib/pedido-erp";
 import { firmaDeLaSesion, sucursalDelEnvio } from "@/lib/erp/identidad";
+import {
+  ESPERA_LARGA_MS,
+  MINIMO_VISIBLE_MS,
+  navegadorAutomatizado,
+  queSePinta,
+} from "@/lib/pantalla-de-envio";
+import { PantallaDeEnvio } from "@/components/flujo/cierre/PantallaDeEnvio";
 
 /* EL PEDIDO, AL PUNTO DE VENTA (PRUEBAS) · el envío real (Diego, 2026-10-13).
  *
@@ -181,6 +188,9 @@ export function EnvioAlPuntoDeVenta({
   onFolio,
   onFase,
   onEntrega,
+  onPinta,
+  onSiguienteCliente,
+  onCorregir,
 }: {
   llave: string | null;
   conArte: ReturnType<typeof fichasConArte>;
@@ -193,6 +203,13 @@ export function EnvioAlPuntoDeVenta({
   /** La fecha para el cliente con su desglose (v44 · 8A): la MISMA que viaja
    *  como `fechaent`. El comprobante la enseña aunque esta caja vaya en silencio. */
   onEntrega?: ((entrega: EntregaDelPedido | null) => void) | undefined;
+  /** Lo que esta pieza pinta (`queSePinta`): con la pantalla de envío abierta
+   *  el comprobante no repite sus botones, y el aviso del folio de prueba se
+   *  calla mientras el pedido viaja. */
+  onPinta?: ((pinta: { pantallaAbierta: boolean; avisoDeAlmacen: boolean }) => void) | undefined;
+  /** Los botones de la pantalla de envío: los mismos del comprobante. */
+  onSiguienteCliente?: (() => void) | undefined;
+  onCorregir?: (() => void) | undefined;
 }) {
   const plazos = useMemo(() => plazosDeSucursal(sucursalDelEnvio()), []);
   const [cveEntrega, setCveEntrega] = useState<string>(
@@ -226,6 +243,23 @@ export function EnvioAlPuntoDeVenta({
   });
   const enVuelo = useRef(false);
   const autoIntentado = useRef(false);
+  /* LA PANTALLA DE ENVÍO (21-dic-2026): desde cuándo está abierta (mínimo
+   * visible y espera larga) y si la colaboradora la cerró para ver el pedido.
+   * Qué se pinta lo decide `queSePinta`; aquí sólo se lleva el reloj. */
+  const [autoGastado, setAutoGastado] = useState(false);
+  const [abiertaDesde, setAbiertaDesde] = useState<number | null>(null);
+  const [cerradaAMano, setCerradaAMano] = useState(false);
+  const [ahora, setAhora] = useState(() => Date.now());
+  useEffect(() => {
+    if (abiertaDesde === null) return;
+    const relojes = [MINIMO_VISIBLE_MS, ESPERA_LARGA_MS].map((ms) =>
+      window.setTimeout(
+        () => setAhora(Date.now()),
+        Math.max(0, abiertaDesde + ms - Date.now()) + 20,
+      ),
+    );
+    return () => relojes.forEach((r) => window.clearTimeout(r));
+  }, [abiertaDesde]);
   /* LA IMAGEN DE UN LOGOTIPO QUE NO SUBIÓ SE DICE (2026-12-09): el pedido
    * quedó, pero Diseño recibiría el logotipo sin imagen. La caja deja el
    * silencio y ofrece reenviar con la misma llave (el bridge reintenta sólo
@@ -387,7 +421,11 @@ export function EnvioAlPuntoDeVenta({
       LLAVES_EN_VUELO.add(llave);
       const callado = previo !== undefined;
       if (callado) setReintentoDeImagen("mandando");
-      else setEstado({ fase: "mandando" });
+      else {
+        /* Otro envío: la pantalla de envío vuelve aunque se hubiera cerrado. */
+        setCerradaAMano(false);
+        setEstado({ fase: "mandando" });
+      }
       const ctl = new AbortController();
       const reloj = setTimeout(() => ctl.abort(), TIEMPO_LIMITE_MS);
       try {
@@ -451,8 +489,13 @@ export function EnvioAlPuntoDeVenta({
         setEstado({ fase: "listo", r: r.data });
         if (callado) setReintentoDeImagen(null);
       } catch (e) {
-        if (esFallaDeRed(e))
-          console.warn(`[envio-pv] ${e instanceof Error ? e.message : String(e)}`);
+        /* La causa técnica va a la consola; la pantalla de envío sólo dice qué
+         * hacer en el mostrador. */
+        console.warn(
+          `[envio-pv] ${e instanceof RechazoDelPuntoDeVenta ? `rechazo ${e.tipo ?? "sin tipo"}: ` : ""}${
+            e instanceof Error ? e.message : String(e)
+          }`,
+        );
         /* El pedido ya tenía folio: un reintento de imagen fallido no lo borra. */
         if (callado) {
           setReintentoDeImagen("fallo");
@@ -500,6 +543,7 @@ export function EnvioAlPuntoDeVenta({
     if (guardado?.llave === llave && queHacerAlRetomar(guardado).accion === "esperar-a-su-cuenta")
       return;
     autoIntentado.current = true;
+    setAutoGastado(true);
     void mandar();
   }, [
     estado.fase,
@@ -522,196 +566,249 @@ export function EnvioAlPuntoDeVenta({
   /* Si el pedido no quedó copiado en la tablet, la caja se ve hasta el folio:
    * una recarga antes lo perdería. */
   const sinCopiaPendiente = sinCopiaEnTablet && estado.fase !== "listo";
-  const enSilencio =
-    !recuperadoTrasRecarga &&
-    !sinCopiaPendiente &&
-    !avisoDeImagen &&
-    !avisoDeLectura &&
-    !deOtraCuenta &&
-    (estado.fase === "listo" || estado.fase === "en-cola" || estado.fase === "mandando");
+  /* SIN «PANTALLA DE ERROR UN INSTANTE» (sucursal, 21-dic-2026): mientras el
+   * envío automático espera las existencias la caja también va en silencio
+   * —antes se veía con sus pendientes y «Mandar al punto de venta» hasta que
+   * salía—, y lo que se ve es la pantalla de envío. `lib/pantalla-de-envio.ts`. */
+  const pinta = queSePinta({
+    fase: estado.fase,
+    pideUnaMano:
+      recuperadoTrasRecarga ||
+      sinCopiaPendiente ||
+      !!avisoDeImagen ||
+      !!avisoDeLectura ||
+      !!deOtraCuenta,
+    autoSaldra: !!llave && !autoGastado,
+    automatizado: navegadorAutomatizado(),
+    saliendo,
+    veniaAbierta: abiertaDesde !== null,
+    cerradaAMano,
+    msVisible: abiertaDesde === null ? 0 : Math.max(0, ahora - abiertaDesde),
+    folio: folioPv,
+    tipoDeRechazo,
+    reintentarSirve,
+  });
+  /* La imagen sin subir y el cierre por lectura nunca van en silencio: ya lo
+   * dice `pideUnaMano`, y aquí queda escrito otra vez a propósito. */
+  const enSilencio = pinta.caja === "silencio" && !avisoDeImagen && !avisoDeLectura;
+  const pantallaAbierta = pinta.pantalla !== null;
+  useEffect(() => {
+    if (!pantallaAbierta || abiertaDesde !== null) return;
+    const t = Date.now();
+    setAbiertaDesde(t);
+    setAhora(t);
+  }, [pantallaAbierta, abiertaDesde]);
+  const avisoDeAlmacen = pinta.avisoDeAlmacen;
+  useEffect(() => {
+    if (!saliendo) onPinta?.({ pantallaAbierta, avisoDeAlmacen });
+  }, [pantallaAbierta, avisoDeAlmacen, onPinta, saliendo]);
+  const verElPedido = () => {
+    setCerradaAMano(true);
+    setAbiertaDesde(null);
+  };
+  const reintentarDesdeLaPantalla = () => {
+    const t = Date.now();
+    setAbiertaDesde(t);
+    setAhora(t);
+    void mandar();
+  };
   return (
-    <section
-      data-testid="envio-al-punto-de-venta"
-      data-en-silencio={enSilencio ? "si" : undefined}
-      className={
-        enSilencio ? "sr-only" : "mt-4 rounded-xl border border-border bg-card p-4 text-sm"
-      }
-      aria-live="polite"
-    >
-      <h3 className="font-bold text-foreground">Punto de venta ({sucursalDelEnvio()})</h3>
-      {sinCopiaPendiente && (
-        <p data-testid="envio-pv-sin-copia" className="mt-1 text-xs font-semibold text-destructive">
-          Este pedido no quedó guardado en la tablet: no recargues la página hasta que tenga folio
-          del punto de venta.
-        </p>
+    <>
+      {pinta.pantalla && (
+        <PantallaDeEnvio
+          pantalla={pinta.pantalla}
+          onReintentar={reintentarDesdeLaPantalla}
+          onCorregir={onCorregir}
+          onSiguienteCliente={onSiguienteCliente}
+          onVerElPedido={verElPedido}
+        />
       )}
-      {recuperadoTrasRecarga && (
-        <p data-testid="envio-pv-recuperado" className="mt-1 text-xs text-muted-foreground">
-          {estado.fase === "listo"
-            ? "Pedido recuperado tras recargar la página: ya estaba en el punto de venta, no se volvió a mandar."
-            : deOtraCuenta
-              ? "Pedido recuperado tras recargar la página: faltaba mandarlo al punto de venta."
-              : "Pedido recuperado tras recargar la página: faltaba mandarlo al punto de venta. Se manda con la misma llave, no se duplica."}
-        </p>
-      )}
-
-      {estado.fase === "listo" ? (
-        <div data-testid="envio-pv-listo" className="mt-2 space-y-1">
-          <p className="flex items-center gap-2 font-semibold text-success">
-            <Check className="size-4" aria-hidden="true" />
-            Pedido {estado.r.serie} {Number(estado.r.folio)} en el punto de venta (
-            {sucursalDelEnvio()})
+      <section
+        data-testid="envio-al-punto-de-venta"
+        data-en-silencio={enSilencio ? "si" : undefined}
+        className={
+          enSilencio ? "sr-only" : "mt-4 rounded-xl border border-border bg-card p-4 text-sm"
+        }
+        aria-live="polite"
+      >
+        <h3 className="font-bold text-foreground">Punto de venta ({sucursalDelEnvio()})</h3>
+        {sinCopiaPendiente && (
+          <p
+            data-testid="envio-pv-sin-copia"
+            className="mt-1 text-xs font-semibold text-destructive"
+          >
+            Este pedido no quedó guardado en la tablet: no recargues la página hasta que tenga folio
+            del punto de venta.
           </p>
-          {estado.r.repetido && (
-            <p className="text-xs text-muted-foreground">
-              Ya se había mandado: es el mismo pedido, no se levantó otro.
+        )}
+        {recuperadoTrasRecarga && (
+          <p data-testid="envio-pv-recuperado" className="mt-1 text-xs text-muted-foreground">
+            {estado.fase === "listo"
+              ? "Pedido recuperado tras recargar la página: ya estaba en el punto de venta, no se volvió a mandar."
+              : deOtraCuenta
+                ? "Pedido recuperado tras recargar la página: faltaba mandarlo al punto de venta."
+                : "Pedido recuperado tras recargar la página: faltaba mandarlo al punto de venta. Se manda con la misma llave, no se duplica."}
+          </p>
+        )}
+
+        {estado.fase === "listo" ? (
+          <div data-testid="envio-pv-listo" className="mt-2 space-y-1">
+            <p className="flex items-center gap-2 font-semibold text-success">
+              <Check className="size-4" aria-hidden="true" />
+              Pedido {estado.r.serie} {Number(estado.r.folio)} en el punto de venta (
+              {sucursalDelEnvio()})
             </p>
-          )}
-          {estado.r.logos.length > 0 && (
-            <ul className="text-xs text-foreground">
-              {estado.r.logos.map((l) => (
-                <li key={l.ref_logo}>
-                  Logotipo <b>{l.cve_logo}</b> · {IMAGEN_EN_CLARO[l.imagen]}
-                  {l.detalle ? ` (${l.detalle})` : ""}
-                </li>
-              ))}
-            </ul>
-          )}
-          {avisoDeLectura && (
-            <p
-              data-testid="envio-pv-resuelto-por-lectura"
-              role="alert"
-              className="mt-2 flex items-start gap-2 font-semibold text-foreground"
-            >
-              <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              {avisoDeLectura}
-            </p>
-          )}
-          {avisoDeImagen && (
-            <div data-testid="envio-pv-imagen-sin-subir" className="mt-2">
-              <p role="alert" className="flex items-start gap-2 font-semibold text-destructive">
-                <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                {avisoDeImagen}
+            {estado.r.repetido && (
+              <p className="text-xs text-muted-foreground">
+                Ya se había mandado: es el mismo pedido, no se levantó otro.
               </p>
-              {reintentoDeImagen === "fallo" && (
-                <p className="mt-1 text-xs text-foreground">
-                  No se pudo reintentar ahora. El pedido sigue en el punto de venta; vuelve a
-                  intentarlo o avisa a Sistemas para que suban la imagen.
+            )}
+            {estado.r.logos.length > 0 && (
+              <ul className="text-xs text-foreground">
+                {estado.r.logos.map((l) => (
+                  <li key={l.ref_logo}>
+                    Logotipo <b>{l.cve_logo}</b> · {IMAGEN_EN_CLARO[l.imagen]}
+                    {l.detalle ? ` (${l.detalle})` : ""}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {avisoDeLectura && (
+              <p
+                data-testid="envio-pv-resuelto-por-lectura"
+                role="alert"
+                className="mt-2 flex items-start gap-2 font-semibold text-foreground"
+              >
+                <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                {avisoDeLectura}
+              </p>
+            )}
+            {avisoDeImagen && (
+              <div data-testid="envio-pv-imagen-sin-subir" className="mt-2">
+                <p role="alert" className="flex items-start gap-2 font-semibold text-destructive">
+                  <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                  {avisoDeImagen}
                 </p>
-              )}
+                {reintentoDeImagen === "fallo" && (
+                  <p className="mt-1 text-xs text-foreground">
+                    No se pudo reintentar ahora. El pedido sigue en el punto de venta; vuelve a
+                    intentarlo o avisa a Sistemas para que suban la imagen.
+                  </p>
+                )}
+                <button
+                  type="button"
+                  data-testid="reintentar-imagen-del-logotipo"
+                  onClick={() => void mandar(estado.r)}
+                  disabled={reintentoDeImagen === "mandando"}
+                  className="touch mt-2 inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-primary disabled:opacity-50"
+                >
+                  <RotateCw className="size-4" aria-hidden="true" />
+                  {reintentoDeImagen === "mandando"
+                    ? "Reintentando…"
+                    : "Reintentar el envío de la imagen"}
+                </button>
+              </div>
+            )}
+          </div>
+        ) : estado.fase === "en-cola" ? (
+          <div data-testid="envio-pv-en-cola" className="mt-2">
+            <CargandoEnLinea texto={estado.texto} />
+          </div>
+        ) : estado.fase === "mandando" || enSilencio ? (
+          <CargandoEnLinea className="mt-2" texto="Mandando el pedido al punto de venta…" />
+        ) : (
+          <>
+            {estado.fase === "fallo" && (
+              <p role="alert" className="mt-2 flex items-start gap-2 text-destructive">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                {estado.mensaje}
+              </p>
+            )}
+            {estado.fase === "fallo" && estado.detalles && estado.detalles.length > 0 && (
+              <ul
+                data-testid="envio-pv-detalles"
+                className="mt-1 list-disc space-y-1 pl-4 text-xs text-foreground"
+              >
+                {estado.detalles.map((d) => (
+                  <li key={d}>{d}</li>
+                ))}
+              </ul>
+            )}
+            {estado.fase === "fallo" && queHacerConElRechazo(estado.tipo) && (
+              <p data-testid="envio-pv-que-hacer" className="mt-2 font-semibold text-foreground">
+                {queHacerConElRechazo(estado.tipo)}
+              </p>
+            )}
+            {porCaducar && (
+              <p
+                data-testid="envio-pv-por-caducar"
+                role="alert"
+                className="mt-2 font-semibold text-destructive"
+              >
+                {porCaducar}
+              </p>
+            )}
+            {bloqueo && (
+              <p
+                data-testid={deOtraCuenta ? "envio-pv-de-otra-cuenta" : undefined}
+                role={deOtraCuenta ? "alert" : undefined}
+                className={
+                  deOtraCuenta ? "mt-2 font-semibold text-foreground" : "mt-2 text-muted-foreground"
+                }
+              >
+                {bloqueo}
+              </p>
+            )}
+            {faltan.length > 0 && (
+              <ul data-testid="envio-pv-faltan" className="mt-1 list-disc space-y-1 pl-4 text-xs">
+                {faltan.map((f) => (
+                  <li key={f}>{f}</li>
+                ))}
+              </ul>
+            )}
+            {plazos.length > 1 && reintentarSirve && (
+              <fieldset className="mt-3">
+                <legend className="text-xs font-semibold text-muted-foreground">
+                  Plazo de entrega
+                </legend>
+                <div className="mt-1 flex flex-wrap gap-2">
+                  {plazos.map((p) => (
+                    <button
+                      key={p.clave}
+                      type="button"
+                      aria-pressed={cveEntrega === p.clave}
+                      onClick={() => setCveEntrega(p.clave)}
+                      className={`touch rounded-lg border px-3 text-xs font-semibold ${
+                        cveEntrega === p.clave
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-card text-foreground"
+                      }`}
+                    >
+                      {p.clave} · {p.descripcion} ({p.dias} d)
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+            {reintentarSirve && !deOtraCuenta && (
               <button
                 type="button"
-                data-testid="reintentar-imagen-del-logotipo"
-                onClick={() => void mandar(estado.r)}
-                disabled={reintentoDeImagen === "mandando"}
-                className="touch mt-2 inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-primary disabled:opacity-50"
+                data-testid="mandar-al-punto-de-venta"
+                onClick={() => void mandar()}
+                disabled={bloqueo != null}
+                className="cta-primario touch mt-3 inline-flex items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-50"
               >
-                <RotateCw className="size-4" aria-hidden="true" />
-                {reintentoDeImagen === "mandando"
-                  ? "Reintentando…"
-                  : "Reintentar el envío de la imagen"}
+                {estado.fase === "fallo" ? (
+                  <RotateCw className="size-4" aria-hidden="true" />
+                ) : (
+                  <Send className="size-4" aria-hidden="true" />
+                )}
+                {estado.fase === "fallo" ? "Reintentar" : "Mandar al punto de venta"}
               </button>
-            </div>
-          )}
-        </div>
-      ) : estado.fase === "en-cola" ? (
-        <div data-testid="envio-pv-en-cola" className="mt-2">
-          <CargandoEnLinea texto={estado.texto} />
-        </div>
-      ) : estado.fase === "mandando" ? (
-        <CargandoEnLinea className="mt-2" texto="Mandando el pedido al punto de venta…" />
-      ) : (
-        <>
-          {estado.fase === "fallo" && (
-            <p role="alert" className="mt-2 flex items-start gap-2 text-destructive">
-              <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              {estado.mensaje}
-            </p>
-          )}
-          {estado.fase === "fallo" && estado.detalles && estado.detalles.length > 0 && (
-            <ul
-              data-testid="envio-pv-detalles"
-              className="mt-1 list-disc space-y-1 pl-4 text-xs text-foreground"
-            >
-              {estado.detalles.map((d) => (
-                <li key={d}>{d}</li>
-              ))}
-            </ul>
-          )}
-          {estado.fase === "fallo" && queHacerConElRechazo(estado.tipo) && (
-            <p data-testid="envio-pv-que-hacer" className="mt-2 font-semibold text-foreground">
-              {queHacerConElRechazo(estado.tipo)}
-            </p>
-          )}
-          {porCaducar && (
-            <p
-              data-testid="envio-pv-por-caducar"
-              role="alert"
-              className="mt-2 font-semibold text-destructive"
-            >
-              {porCaducar}
-            </p>
-          )}
-          {bloqueo && (
-            <p
-              data-testid={deOtraCuenta ? "envio-pv-de-otra-cuenta" : undefined}
-              role={deOtraCuenta ? "alert" : undefined}
-              className={
-                deOtraCuenta ? "mt-2 font-semibold text-foreground" : "mt-2 text-muted-foreground"
-              }
-            >
-              {bloqueo}
-            </p>
-          )}
-          {faltan.length > 0 && (
-            <ul data-testid="envio-pv-faltan" className="mt-1 list-disc space-y-1 pl-4 text-xs">
-              {faltan.map((f) => (
-                <li key={f}>{f}</li>
-              ))}
-            </ul>
-          )}
-          {plazos.length > 1 && reintentarSirve && (
-            <fieldset className="mt-3">
-              <legend className="text-xs font-semibold text-muted-foreground">
-                Plazo de entrega
-              </legend>
-              <div className="mt-1 flex flex-wrap gap-2">
-                {plazos.map((p) => (
-                  <button
-                    key={p.clave}
-                    type="button"
-                    aria-pressed={cveEntrega === p.clave}
-                    onClick={() => setCveEntrega(p.clave)}
-                    className={`touch rounded-lg border px-3 text-xs font-semibold ${
-                      cveEntrega === p.clave
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-card text-foreground"
-                    }`}
-                  >
-                    {p.clave} · {p.descripcion} ({p.dias} d)
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-          )}
-          {reintentarSirve && !deOtraCuenta && (
-            <button
-              type="button"
-              data-testid="mandar-al-punto-de-venta"
-              onClick={() => void mandar()}
-              disabled={bloqueo != null}
-              className="cta-primario touch mt-3 inline-flex items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-50"
-            >
-              {estado.fase === "fallo" ? (
-                <RotateCw className="size-4" aria-hidden="true" />
-              ) : (
-                <Send className="size-4" aria-hidden="true" />
-              )}
-              {estado.fase === "fallo" ? "Reintentar" : "Mandar al punto de venta"}
-            </button>
-          )}
-        </>
-      )}
-    </section>
+            )}
+          </>
+        )}
+      </section>
+    </>
   );
 }
