@@ -16,6 +16,11 @@
  *
  * `armarOrdenDeProduccion` es puro (contenido); `generarOrdenDeProduccion`
  * lo dibuja con el mismo papel y los mismos bloques que la cotización. */
+import {
+  combinacionDe,
+  llaveDelLogotipo,
+  type CombinacionesDelPedido,
+} from "@/lib/personalizacion/combinaciones-de-hilo";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { claveLogotipo, cmDeTamano, renglonEfectivo } from "@/lib/bordado";
 import { escalonCobrado } from "@/lib/escalon-cobrado";
@@ -96,6 +101,26 @@ function hilosDe(e: Eleccion): Renglon {
     return { etiqueta: "Hilos", valor: `Los del logotipo ${e.logo} en el catálogo del NT` };
   }
   return { etiqueta: "Hilos", valor: "Ver «Hilos por logotipo» al final de esta orden" };
+}
+
+/** COMBINACIÓN DE HILOS de estas piezas (comentario 8, 2026-12-21): su NOMBRE
+ *  y sus hilos, junto a «Hilos». La base (sin id) no agrega renglón. */
+function combinacionDeHilos(
+  e: Eleccion,
+  tabla: CombinacionesDelPedido | undefined,
+): Renglon[] {
+  if (e.modo !== "imagen" || !e.combinacionId) return [];
+  const nombre =
+    combinacionDe(tabla, llaveDelLogotipo(e), e.combinacionId)?.nombre ?? e.combinacionId;
+  const claves = (e.mapaHilos?.areas ?? [])
+    .map((a) => a.hiloClave)
+    .filter((c): c is string => Boolean(c));
+  return [
+    {
+      etiqueta: "Combinación de hilos",
+      valor: claves.length > 0 ? `${nombre} · hilos ${claves.join(", ")}` : nombre,
+    },
+  ];
 }
 
 function telaDe(e: Eleccion): Renglon {
@@ -181,6 +206,9 @@ export function armarOrdenDeProduccion(e: EntradaDelPdf): SeccionDeLaOrden[] {
           el.tipo,
           el.texto.texto,
           el.nota ?? "",
+          /* Comentario 8: otra combinación de hilos es otro bordado. Sin
+           * combinación la llave es la de siempre. */
+          ...(el.combinacionId ? [el.combinacionId] : []),
         ]);
         const b = bordados.get(llave);
         if (b) b.tallas.push(r.talla);
@@ -204,6 +232,7 @@ export function armarOrdenDeProduccion(e: EntradaDelPdf): SeccionDeLaOrden[] {
         tamanoDe(clave, p.modelo, el),
         el.tipo ? { etiqueta: "Técnica", valor: el.tipo } : pendiente("Técnica", "Sin técnica."),
         hilosDe(el),
+        ...combinacionDeHilos(el, e.combinaciones),
         telaDe(el),
       ];
       if (alNt) {

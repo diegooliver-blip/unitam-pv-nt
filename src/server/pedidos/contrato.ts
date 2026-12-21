@@ -147,6 +147,11 @@ export const EsquemaBordado = z.strictObject({
     .strictObject({ clave: texto(15).min(1), sucursal: texto(15).min(1) })
     .nullable()
     .optional(),
+  /** Combinación de hilos del logotipo (comentario 8, 2026-12-21;
+   *  `combinaciones-de-hilo.ts`). No cambia ningún monto: sólo distingue el
+   *  alta de cada combinación de un logotipo nuevo (`llaveDeLogo`). Ausente =
+   *  la base, y el pedido viaja idéntico a antes. */
+  combinacionId: texto(8).optional(),
 });
 
 /** LA DIGITALIZACIÓN COMO PRODUCTO (Diego, 2026-11-04,

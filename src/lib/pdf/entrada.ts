@@ -180,6 +180,9 @@ export type EntradaDelPdf = {
    *  imprimen. Vacío cuando el pedido no lleva arte del cliente: eso no es un
    *  error, es que no hay logotipo que describir. */
   logotipos: readonly LogotipoDelPdf[];
+  /** Comentario 8 (2026-12-21): la tabla de combinaciones de hilo, para que
+   *  la orden nombre la de cada grupo de piezas. Ausente = sin combinaciones. */
+  combinaciones?: import("@/lib/personalizacion/combinaciones-de-hilo").CombinacionesDelPedido;
   evidencia: EvidenciaArmada | null;
   consentimiento: Consentimiento | null;
   /** El PNG del trazo, que es lo que hoy guarda `FirmaCliente`. */
