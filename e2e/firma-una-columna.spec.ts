@@ -138,6 +138,7 @@ test("5.2: sin PDF que descargar; casilla → firma → continuar en ese orden",
   await page.mouse.down();
   await page.mouse.move(caja.x + caja.width - 40, caja.y + caja.height / 2 - 18, { steps: 12 });
   await page.mouse.up();
+  await page.getByTestId("firma-lista").click();
   await expect(page.getByText(/bordado firmado por el cliente/i)).toBeVisible();
   /* Nada se mueve al firmar: el bloque de la firma no cambia de alto. */
   expect(Math.abs((await seccion.boundingBox())!.height - altoAntes)).toBeLessThan(4);

@@ -13,10 +13,8 @@ export function SeccionFirma({
   const {
     totales: t,
     firma,
-    setFirma,
     consentimiento,
     setConsentimiento,
-    setParamsFirmados,
     capturaFirmada,
     evidencia,
   } = usePedido();
@@ -27,10 +25,10 @@ export function SeccionFirma({
     bordadosParaFirmar,
     medidaQueSeFirma,
     hilosQueSeFirman,
-    paramsAhora,
     avisoDeFirma,
-    setAvisoDeFirma,
     capturando,
+    confirmarFirma,
+    invalidarFirma,
     errorFirma,
     firmarElPedido,
     evidenciasArmadas,
@@ -40,6 +38,8 @@ export function SeccionFirma({
    * ocupa siempre el alto del lienzo (h-56) más la fila de «Borrar firma», y
    * la línea de estado tiene su alto reservado. Los taps siguen separados:
    * casilla → «Firmar el pedido» (prepara la evidencia) → trazo.
+   * LA FIRMA ES DE VARIOS TRAZOS (sucursal, 2026-12-21): el tap «firmar»
+   * termina con «Listo», no al levantar el dedo. No fusiona ningún tap.
    * El botón «Descargar PDF del pedido» de arriba SALIÓ (Diego, 2026-10-23):
    * `DescargaHojaResumida.tsx` se conserva en el código, sin montar. */
   return (
@@ -114,22 +114,27 @@ export function SeccionFirma({
               <div aria-hidden className="h-11" />
             </div>
           ) : (
-            /* `FirmaCliente` entrega el PNG del trazo, y sólo si hubo trazo
-             * de verdad (un toque no es firma, `esTrazoDeFirma`). Se anota
-             * CON QUÉ parámetros se firmó. */
+            /* `FirmaCliente` entrega el PNG de la firma UNA vez, al tocar
+             * «Listo», y sólo si hubo firma de verdad (`esTrazoDeFirma` sobre
+             * todos los trazos). `confirmarFirma` la mete al pedido junto con
+             * su evidencia y anota CON QUÉ parámetros se firmó; borrar una
+             * firma dada por buena la invalida y se puede volver a firmar. */
             <FirmaCliente
-              onFirma={(png) => {
-                setFirma(png);
-                if (png !== null) {
-                  setParamsFirmados(paramsAhora);
-                  setAvisoDeFirma(null);
-                  /* Firmado: «Levantar el pedido» a la vista (v44 · R1). */
+              firma={firma}
+              onFirma={async (png) => {
+                if (png === null) {
+                  invalidarFirma();
+                  return;
+                }
+                const quedo = await confirmarFirma(png);
+                /* Firmado: «Levantar el pedido» a la vista (v44 · R1). */
+                if (quedo)
                   requestAnimationFrame(() =>
                     document
                       .querySelector("[data-levantar]")
                       ?.scrollIntoView({ block: "nearest", behavior: "auto" }),
                   );
-                }
+                return quedo;
               }}
             />
           )}

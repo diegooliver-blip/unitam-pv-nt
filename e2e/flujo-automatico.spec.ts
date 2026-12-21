@@ -168,6 +168,7 @@ test("sube la foto, el sistema hace todo, la prenda la lleva y el PDF trae el pr
   await page.mouse.down();
   await page.mouse.move(caja.x + caja.width - 40, caja.y + caja.height / 2 - 18, { steps: 12 });
   await page.mouse.up();
+  await page.getByTestId("firma-lista").click();
   await expect(page.getByText(/bordado firmado por el cliente/i)).toBeVisible();
   await cobrarLoDeHoy(page);
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();

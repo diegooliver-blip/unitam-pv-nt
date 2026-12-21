@@ -113,6 +113,7 @@ test("cierre24: resumen y firma en una pantalla, sin «Sí, así va»", async ({
   await page.mouse.down();
   await page.mouse.move(c.x + c.width - 40, c.y + c.height / 2 - 18, { steps: 12 });
   await page.mouse.up();
+  await page.getByTestId("firma-lista").click();
   await levantar.scrollIntoViewIfNeeded();
   if (foto) await page.screenshot({ path: `${foto}/cierre24-${vp.width}-firmado.png` });
 
