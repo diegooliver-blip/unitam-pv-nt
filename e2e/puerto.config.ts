@@ -9,7 +9,11 @@ export default {
   ...base,
   /* Este archivo vive en e2e/: las rutas relativas se resuelven desde aquí. */
   testDir: ".",
-  webServer: servidor
+  /* SERVIDOR_LISTO=1: el sitio ya está levantado en PUERTO (un solo build
+   * servido por varios `vite preview`, ver scripts/regresion-rapida.mjs). */
+  webServer: process.env["SERVIDOR_LISTO"]
+    ? undefined
+    : servidor
     ? {
         ...servidor,
         command: `npm run build && npx vite preview --port ${puerto}`,
