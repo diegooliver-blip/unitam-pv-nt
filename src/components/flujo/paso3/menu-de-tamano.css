@@ -248,29 +248,11 @@
   }
 }
 
-/* «Ver en talla», dentro del inspector: chips chicos, blanco de 44 px. */
-.menu-tam__tallas {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-}
-.menu-tam__talla {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 8px;
-  border: 1px solid var(--tela-borde);
-  border-radius: var(--tela-radio-s);
-  background: var(--tela-fondo);
-  font-size: var(--font-size-xs);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+/* La línea pasiva de tallas (2026-12-21): una sola, bajo la clasificación. */
+.menu-tam__libre-tallas {
+  margin: 0;
   color: var(--tela-texto-2);
-}
-.menu-tam__talla[aria-checked="true"] {
-  border-color: var(--tela-azure);
-  background: var(--tela-azure-suave);
-  color: var(--tela-navy);
+  font-size: var(--font-size-xs);
 }
 
 /* ── 2026-10-15 noche · un solo menú: «Para levantar» y avisos plegados ── */
@@ -426,7 +408,6 @@
 .menu-tam__prenda,
 .menu-tam__seg,
 .menu-tam__chip,
-.menu-tam__talla,
 .menu-tam__mismo {
   cursor: pointer;
   transition:
@@ -442,8 +423,7 @@
     background: var(--tela-navy-suave);
   }
   .menu-tam__seg:hover:not([aria-pressed="true"]),
-  .menu-tam__chip:hover:not([aria-pressed="true"]),
-  .menu-tam__talla:hover:not([aria-checked="true"]) {
+  .menu-tam__chip:hover:not([aria-pressed="true"]) {
     border-color: var(--tela-azure);
     box-shadow: var(--tela-sombra-1);
     color: var(--tela-navy);
@@ -454,14 +434,12 @@
 }
 .menu-tam__fila:active,
 .menu-tam__seg:active,
-.menu-tam__chip:active,
-.menu-tam__talla:active {
+.menu-tam__chip:active {
   transform: scale(0.98);
 }
 .menu-tam__fila:focus-visible,
 .menu-tam__seg:focus-visible,
 .menu-tam__chip:focus-visible,
-.menu-tam__talla:focus-visible,
 .menu-tam__mas > summary:focus-visible {
   outline: 2px solid var(--tela-azure);
   outline-offset: 2px;
@@ -554,7 +532,6 @@
   .menu-tam__seg,
   .menu-tam__seg::after,
   .menu-tam__chip,
-  .menu-tam__talla,
   .menu-tam__mismo,
   .menu-tam__libre-campo input,
   .menu-tam__mas > summary {
@@ -562,8 +539,7 @@
   }
   .menu-tam__fila:active,
   .menu-tam__seg:active,
-  .menu-tam__chip:active,
-  .menu-tam__talla:active {
+  .menu-tam__chip:active {
     transform: none;
   }
   .menu-tam__monto,

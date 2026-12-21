@@ -1,5 +1,7 @@
 import { clasificarMedida } from "@/lib/clasificacion-de-medida";
 import { derivarTamano } from "@/lib/logo-compilador";
+import { claveLogotipo } from "@/lib/bordado";
+import { revisarMedidaLibre } from "@/lib/medida-libre";
 
 /* Cajas inteligentes de medida (Diego, 2026-10-13): el tamaño que dice la
  * pantalla es el de `derivarTamano` (ManualMedidasEditor.cs:1828-1899). */
@@ -37,6 +39,30 @@ for (const t of [1, 3, 8] as const)
     for (let b = 0.5; b <= 62; b += 2.5)
       if (clasificarMedida(a, b, t).idTamano !== derivarTamano(a, b, t)) distintas++;
 comprobar("idéntico a derivarTamano en toda la rejilla", distintas === 0, String(distintas));
+
+/* 2026-12-21 · sucursal, comentario 9: cada corte con SU clave de catálogo.
+ * Cortes: `CalculaTamanoLogotipo`, ManualMedidasEditor.cs:1828-1899 (lado
+ * mayor ≤13 Chico · ≤20 Mediano · >20 Grande). La clave es la del renglón de
+ * precio (`claveLogotipo`); las tres deben existir y ser distintas. */
+const corte = (a: number, b: number) => {
+  const t = revisarMedidaLibre(a, b, "Bordado", [], () => null).tamano;
+  return { t, clave: t ? claveLogotipo("Bordado", t) : "" };
+};
+comprobar("13 × 5 → chico (el 13 entra)", corte(13, 5).t === "chico");
+comprobar("13.1 × 5 → mediano", corte(13.1, 5).t === "mediano");
+comprobar("5 × 20 → mediano (el 20 entra)", corte(5, 20).t === "mediano");
+comprobar("20.1 × 5 → grande", corte(20.1, 5).t === "grande");
+const claves = [corte(13, 5).clave, corte(20, 5).clave, corte(20.1, 5).clave];
+comprobar(
+  "cada corte tiene su clave de catálogo, las tres distintas",
+  claves.every((k) => /^LG\d{3}[A-Z]$/.test(k)) && new Set(claves).size === 3,
+  claves.join(" · "),
+);
+comprobar("Chico de bordado = LG001A", claves[0] === "LG001A", claves[0]);
+comprobar(
+  "sin renglón en el catálogo no hay clave (pantalla: «clave pendiente»)",
+  claveLogotipo("Técnica que no existe", "chico") === "",
+);
 
 console.log(fallas ? `\n${fallas} falla(s)` : "\nTodo en orden.");
 if (fallas) process.exit(1);

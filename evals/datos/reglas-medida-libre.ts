@@ -6,6 +6,8 @@ import {
   maximoEnElAro,
   medidaConRueda,
   leerCm,
+  lineaDeTallasQueCaben,
+  topeMasChicoCm,
   AVISO_NO_CONTINUA,
   avisoFueraDeLimite,
   leyendaFueraDelBastidor,
@@ -20,6 +22,11 @@ import {
 import { medidaDelCatalogo, type MedidaDeTalla } from "@/lib/erp/medida-de-la-posicion";
 import { filasDePartida, paraLevantarDelEstudio } from "@/lib/menu-de-tamano";
 import type { Eleccion, Partida, RenglonTalla } from "@/lib/calculo";
+import { claveLogotipo, cmDeTamano, type PosicionPrevia } from "@/lib/bordado";
+import { escalonCobrado } from "@/lib/escalon-cobrado";
+import { armarAltaDelLogotipo, entradaDesdeEleccion } from "@/lib/alta-nt/armar";
+import { medidaDelAjuste } from "@/components/flujo/ficha-del-pedido";
+import { readFileSync } from "node:fs";
 
 /* MEDIDA LIBRE CON LÍMITE DEL BASTIDOR (Diego, 2026-10-15) · `lib/medida-libre.ts`.
  * Clasificación: `derivarTamano` (ManualMedidasEditor.cs:1828-1899).
@@ -472,6 +479,175 @@ console.log("\nLo que no cabe se ajusta solo en todo el pedido (Diego, 2026-11-2
       () => true,
       medidaDe,
     ).length === 0,
+  );
+}
+
+
+/* ── 2026-12-21 · sucursal, comentarios 2 y 9 ──────────────────────────────── */
+{
+  console.log("\nSin «Ver en talla»: el tope de las tarjetas es el de la talla más restrictiva");
+  const aro = (d: number): MedidaDeTalla => ({
+    cDiametro: "S",
+    vDiametro: "",
+    ancho: null,
+    alto: null,
+    diametro: d,
+  });
+  const porTalla: Record<string, MedidaDeTalla | null> = {
+    CH: aro(13),
+    M: aro(13),
+    XL: aro(13),
+    "3XL": aro(9),
+    "4XL": null,
+  };
+  const de = (t: string) => porTalla[t] ?? null;
+  comprobar("CH + 3XL → 9 (manda la 3XL)", topeMasChicoCm(["CH", "3XL"], de) === 9);
+  comprobar(
+    "no depende del orden ni de cuál se ve",
+    topeMasChicoCm(["3XL", "CH"], de) === topeMasChicoCm(["CH", "M", "3XL"], de),
+  );
+  comprobar("la talla sin medida no acota", topeMasChicoCm(["CH", "4XL"], de) === 13);
+  comprobar("ninguna con medida → null (no se inventa)", topeMasChicoCm(["4XL"], de) === null);
+  /* Lo mismo que hace el menú con `posTope`: la tarjeta con el tope de la fila. */
+  const pos = { maxCm: 13 } as unknown as PosicionPrevia;
+  const tope = topeMasChicoCm(["CH", "3XL"], de)!;
+  comprobar(
+    "la tarjeta de Chico enseña 9, no 13",
+    cmDeTamano({ ...pos, maxCm: Math.min(pos.maxCm!, tope) }, "chico") === 9,
+  );
+  const menu = readFileSync("src/components/flujo/paso3/MenuDeTamano.tsx", "utf8");
+  comprobar(
+    "MenuDeTamano.tsx: cero «Ver en talla» / talla-que-se-ve en pantalla",
+    !/talla-que-se-ve|menu-tam__talla\b|>\s*Ver en talla/.test(menu),
+  );
+  comprobar(
+    "MenuDeTamano.tsx: las tarjetas salen de posTope (talla más restrictiva)",
+    /cmDeTamano\(posTope, "chico"\)/.test(menu) && /topeMasChicoCm\(fila\.tallas/.test(menu),
+  );
+  comprobar(
+    "menu-de-tamano.css: sin los chips de talla",
+    !/menu-tam__talla\b[^s]/.test(
+      readFileSync("src/components/flujo/paso3/menu-de-tamano.css", "utf8"),
+    ),
+  );
+
+  console.log("\nLa línea de tallas que caben (pasiva, con las tallas de la partida)");
+  const corrida = ["CH", "M", "XL", "3XL"];
+  const rev = (a: number, h: number, tallas: string[]) =>
+    revisarMedidaLibre(a, h, "Bordado", tallas, de);
+  const todas = lineaDeTallasQueCaben(rev(5, 3, corrida), corrida);
+  comprobar("todas caben", todas === "Cabe en tallas CH–3XL", String(todas));
+  const una = lineaDeTallasQueCaben(rev(10, 4, corrida), corrida);
+  comprobar(
+    "una no cabe: lo dice con su máximo",
+    una === "Cabe en tallas CH–XL · no cabe en 3XL (máx. 9 cm de diámetro)",
+    String(una),
+  );
+  const salteado = lineaDeTallasQueCaben(
+    { tallasQueExceden: ["M"], tallasSinMedida: [], primera: { talla: "M", maximo: "9 cm" } },
+    corrida,
+  );
+  comprobar(
+    "rangos no contiguos: no se junta lo que no es vecino",
+    salteado === "Cabe en tallas CH, XL–3XL · no cabe en M (máx. 9 cm)",
+    String(salteado),
+  );
+  const con4 = [...corrida, "4XL"];
+  const sin = lineaDeTallasQueCaben(rev(5, 3, con4), con4);
+  comprobar(
+    "talla sin medida del ERP: se dice aparte, no como que cabe",
+    sin === "Cabe en tallas CH–3XL · sin medida del ERP en 4XL",
+    String(sin),
+  );
+  const ninguna = lineaDeTallasQueCaben(rev(20, 5, ["3XL"]), ["3XL"]);
+  comprobar("ninguna cabe", /^No cabe en 3XL \(máx\. 9 cm/.test(ninguna ?? ""), String(ninguna));
+  comprobar("una sola talla, singular", lineaDeTallasQueCaben(rev(5, 3, ["CH"]), ["CH"]) === "Cabe en talla CH");
+  comprobar(
+    "tallas ajenas a la partida no aparecen (no se inventa rango)",
+    lineaDeTallasQueCaben(
+      { tallasQueExceden: ["5XL"], tallasSinMedida: [], primera: null },
+      ["CH", "M"],
+    ) === "Cabe en tallas CH–M",
+  );
+  comprobar("sin tallas → null", lineaDeTallasQueCaben(rev(5, 3, []), []) === null);
+
+  console.log("\nLa misma medida y la misma clave en menú, resumen, solicitud y NT (P9-R4)");
+  for (const [ancho, alto, clase] of [
+    [10, 6, "chico"],
+    [15, 10, "mediano"],
+    [25, 10, "grande"],
+  ] as const) {
+    const e = {
+      modo: "imagen",
+      logo: "LOGO1",
+      logoNombre: "",
+      tipo: "Bordado",
+      /* La tarjeta dice otra cosa a propósito: manda la medida. */
+      tamano: "chico",
+      texto: { texto: "" },
+      arte: { anchoCm: ancho, altoCm: alto, medidaFijada: true, posicionAjuste: "0803A0" },
+    } as unknown as Eleccion;
+    /* 1 · menú del estudio: lo que dice «Entra en X · clave». */
+    const delMenu = revisarMedidaLibre(ancho, alto, e.tipo, [], () => null).tamano;
+    const claveMenu = delMenu ? claveLogotipo(e.tipo, delMenu) : "";
+    /* 2 · resumen (carrito, hoja y ficha del PDF): `escalonCobrado` + `claveLogotipo`
+     *     (`ficha-del-pedido.ts`, `tamano.nombre` / `tamano.clave`) y `medidaDelAjuste`. */
+    const delResumen = escalonCobrado(e);
+    const m = medidaDelAjuste(e);
+    /* 3 · solicitud: lo que sale de la elección hacia el servidor. */
+    const sol = entradaDesdeEleccion(e, {
+      cliente: { clave: "C01234", esMostrador: false },
+      sucursal: "PRUEBAS",
+      usuario: "MOSTRADOR",
+      imagen: null,
+      tipo: 1,
+    });
+    /* 4 · NT: `ancho`/`alto` del alta y `cve_tamano` = claveLogotipo(técnica,
+     *     tamanoCobrado) (`pedido-pv/logotipos.ts`). */
+    const nt = armarAltaDelLogotipo(sol).parametros;
+    const val = (c: unknown) => (c as { valor?: string }).valor ?? null;
+    const claveNt = sol.tamanoCobrado ? claveLogotipo(sol.tecnica, sol.tamanoCobrado) : "";
+    comprobar(
+      `${ancho} × ${alto} → ${clase} en las cuatro`,
+      delMenu === clase && delResumen === clase && sol.tamanoCobrado === clase,
+      `${delMenu} / ${delResumen} / ${sol.tamanoCobrado}`,
+    );
+    comprobar(
+      `${ancho} × ${alto} → la misma medida en las cuatro`,
+      m?.anchoCm === ancho &&
+        m.altoCm === alto &&
+        sol.anchoCm === ancho &&
+        sol.altoCm === alto &&
+        Number(val(nt.ancho)) === ancho &&
+        Number(val(nt.alto)) === alto,
+      `${m?.anchoCm}×${m?.altoCm} / ${sol.anchoCm}×${sol.altoCm} / ${val(nt.ancho)}×${val(nt.alto)}`,
+    );
+    comprobar(
+      `${ancho} × ${alto} → la misma clave (${claveMenu}), de catálogo`,
+      /^LG001[A-Z]$/.test(claveMenu) &&
+        claveMenu === claveLogotipo(e.tipo, delResumen) &&
+        claveMenu === claveNt,
+      `${claveMenu} / ${claveNt}`,
+    );
+  }
+  const ficha = readFileSync("src/components/flujo/ficha-del-pedido.ts", "utf8");
+  const pv = readFileSync("src/lib/erp/pedido-pv/logotipos.ts", "utf8");
+  comprobar(
+    "la ficha del resumen lee escalonCobrado + claveLogotipo",
+    /nombre: escalonCobrado\(e\)/.test(ficha) &&
+      /clave: claveLogotipo\(e\.tipo, escalonCobrado\(e\)\)/.test(ficha),
+  );
+  comprobar(
+    "el NT lleva la clave del escalón cobrado",
+    /claveLogotipo\(tecnica, alta\.tamanoCobrado\)/.test(pv),
+  );
+  comprobar(
+    "el menú enseña la clave con claveLogotipo y no la inventa («clave pendiente»)",
+    /claveLogotipo\(el\.tipo, claseTxt\)/.test(menu) && /clave pendiente/.test(menu),
+  );
+  comprobar(
+    "técnica sin renglón en el catálogo → sin clave (no se inventa)",
+    claveLogotipo("Técnica que no existe", "chico") === "",
   );
 }
 
