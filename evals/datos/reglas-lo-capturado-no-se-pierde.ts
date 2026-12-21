@@ -184,7 +184,8 @@ const fuente = readFileSync("src/lib/pedido-erp.tsx", "utf8");
 comprobar(
   "el store expone estadoDeGuardado, guardarAhora y el borrador de los estudios",
   [
-    "estadoDeGuardado,",
+    "export function useEstadoDeGuardado()",
+    "clavesDeEstudio,",
     "guardarAhora: guardarBorradorPendiente",
     "borradorDeEstudio,",
     "setBorradorDeEstudio,",
@@ -259,6 +260,145 @@ const ruta = readFileSync("src/routes/index.tsx", "utf8");
 comprobar(
   "la ruta conserva el camino al reescribir el lugar",
   ruta.includes("leerLugarDelCamino()"),
+);
+
+
+/* ── C16 pantalla: la barra de pasos, salir con algo a medias, la ficha ── */
+const pasos = await import("@/lib/pasos-del-logo");
+const nada = { arte: false, recorte: false, hilos: false, colocado: false, generado: false };
+const b0 = pasos.estadoDeLosPasos("subir", nada);
+comprobar(
+  "la barra es Subir · Recortar · Hilos · Bordado · Listo",
+  b0.map((x) => x.rotulo).join(" · ") === "Subir · Recortar · Hilos · Bordado · Listo",
+);
+comprobar(
+  "sin arte sólo «Subir» se toca, y es el actual",
+  b0[0]!.estado === "actual" && b0.filter((x) => x.tocable).length === 1,
+);
+const b1 = pasos.estadoDeLosPasos("hilos", { ...nada, arte: true, recorte: true });
+comprobar(
+  "con arte: un actual, lo hecho sale del pedido y todo se toca",
+  b1.map((x) => x.estado).join(",") === "hecho,hecho,actual,pendiente,pendiente" &&
+    b1.every((x) => x.tocable),
+);
+comprobar(
+  "nunca hay dos pasos actuales",
+  pasos.PASOS_DEL_LOGO.every(
+    (p) =>
+      pasos
+        .estadoDeLosPasos(p, { arte: true, recorte: true, hilos: true, colocado: true, generado: true })
+        .filter((x) => x.estado === "actual").length === 1,
+  ),
+);
+const en = { subpaso: "logotipo", vista: "editor", enHilos: false, recortando: false, hayArte: true } as const;
+comprobar(
+  "el paso actual sale de la pantalla: recorte > hilos > estudio > arte",
+  pasos.pasoActualDelLogo({ ...en, hayArte: false }) === "subir" &&
+    pasos.pasoActualDelLogo(en) === "recortar" &&
+    pasos.pasoActualDelLogo({ ...en, enHilos: true }) === "hilos" &&
+    pasos.pasoActualDelLogo({ ...en, enHilos: true, recortando: true }) === "recortar" &&
+    pasos.pasoActualDelLogo({ ...en, subpaso: "tamano" }) === "bordado" &&
+    pasos.pasoActualDelLogo({ ...en, vista: "modelado" }) === "listo",
+);
+comprobar(
+  "«Continuar» va al siguiente y en «Listo» no hay siguiente",
+  pasos.siguientePaso("subir") === "recortar" &&
+    pasos.siguientePaso("bordado") === "listo" &&
+    pasos.siguientePaso("listo") === null,
+);
+comprobar(
+  "salir pregunta sólo con un recorte o una medida a medias",
+  !pasos.preguntaAlSalir([]) &&
+    !pasos.preguntaAlSalir(["otra:cosa"]) &&
+    pasos.preguntaAlSalir(["recorte:abc"]) &&
+    pasos.preguntaAlSalir(["otra:cosa", "medida:abc"]),
+);
+comprobar(
+  "la hoja dice qué quedó a medias",
+  pasos.detalleDeLoAMedias(["recorte:a"]).includes("un recorte sin aplicar") &&
+    pasos.detalleDeLoAMedias(["medida:a"]).includes("una medida escrita sin confirmar") &&
+    pasos.detalleDeLoAMedias(["recorte:a", "medida:b"]).includes("y una medida"),
+);
+const atendidos: string[] = [];
+const quitarOyente = pasos.alPedirPaso((p) => (atendidos.push(p), p === "hilos"));
+pasos.pedirPaso("hilos", 1000);
+quitarOyente();
+pasos.pedirPaso("recortar", 1000);
+const tarde: string[] = [];
+pasos.alPedirPaso((p) => (tarde.push(p), true), 1500)();
+pasos.alPedirPaso((p) => (tarde.push(p), true), 1600)();
+pasos.pedirPaso("recortar", 1000);
+pasos.alPedirPaso((p) => (tarde.push(p), true), 9000)();
+comprobar(
+  "el paso pedido sin quien lo atienda espera al estudio que se monta, una vez y pronto",
+  atendidos.join() === "hilos" && tarde.join() === "recortar",
+);
+pasos.marcarRecorteAbierto(true);
+const abierto = pasos.hayRecorteAbierto();
+pasos.marcarRecorteAbierto(false);
+pasos.marcarRecorteAbierto(false);
+comprobar("el recorte avisa si está abierto", abierto && !pasos.hayRecorteAbierto());
+
+sesion.set("unitam:lugar", JSON.stringify({ momento: "armar" }));
+lugar.anotarLugarDelCamino({ partidaId: "p1", logoAbierto: "hilos", logoEn: "PIF" });
+lugar.olvidarLugarAlCargar();
+comprobar(
+  "los hilos abiertos de un logotipo se retoman sólo en ESE logotipo, una vez",
+  lugar.tomarEstudioDelLogo("ESP") === undefined &&
+    lugar.tomarEstudioDelLogo("PIF") === "hilos" &&
+    lugar.tomarEstudioDelLogo("PIF") === undefined,
+);
+lugar.olvidarLugarAlCargar();
+comprobar(
+  "y no se cuelan en lo que recibe el Editor",
+  !("logoAbierto" in lugar.tomarLugarDelEstudio("p1")),
+);
+
+const ficha = await import("@/components/flujo/ficha-del-pedido");
+ficha.olvidarDecisionesEnMemoria();
+ficha.recordarEleccionDelArte("p1", "PIF", { cual: "vector" } as never);
+ficha.recordarArteVectorial("p1", "PIF", { svg: "<svg/>", anchoMm: 80 } as never);
+ficha.recordarSalidaDelPortal("p2", "ESP", { svg: "<svg/>", anchoMm: 1, altoMm: 2 } as never);
+const antesDeRecargar = JSON.stringify([
+  ficha.decisionesDe("p1", "PIF"),
+  ficha.decisionesDe("p2", "ESP"),
+]);
+const enDisco = structuredClone(ficha.decisionesAGuardar());
+ficha.olvidarDecisionesEnMemoria();
+comprobar(
+  "la ficha: lo decidido vuelve idéntico tras recargar",
+  ficha.restaurarDecisiones(enDisco) === 2 &&
+    JSON.stringify([ficha.decisionesDe("p1", "PIF"), ficha.decisionesDe("p2", "ESP")]) ===
+      antesDeRecargar,
+);
+ficha.recordarEleccionDelArte("p1", "PIF", { cual: "png" } as never);
+comprobar(
+  "la ficha: lo decidido en esta carga manda sobre el disco, y la basura se ignora",
+  ficha.restaurarDecisiones(enDisco) === 0 &&
+    ficha.restaurarDecisiones("x") === 0 &&
+    ficha.restaurarDecisiones([["solo"], [1, {}], ["k", null]]) === 0 &&
+    JSON.stringify(ficha.decisionesDe("p1", "PIF").eleccion) === '{"cual":"png"}',
+);
+const fichaTs = readFileSync("src/components/flujo/ficha-del-pedido.ts", "utf8");
+comprobar(
+  "la ficha no toca el borrador ni su versión",
+  !fichaTs.includes("VERSION_BORRADOR") && !fichaTs.includes("localStorage"),
+);
+const paso3 = readFileSync("src/components/flujo/Paso3Bordado.tsx", "utf8");
+comprobar(
+  "«Guardar cambios» está en el bordado, el arreglo y el recorte; la barra, en el paso",
+  paso3.includes("<GuardarCambios />") &&
+    paso3.includes("<PasosDelLogo") &&
+    readFileSync("src/components/flujo/paso3/ArregloDelLogotipo.tsx", "utf8").includes("<GuardarCambios") &&
+    readFileSync("src/components/flujo/paso3/RecorteDelLogotipo.tsx", "utf8").includes("<GuardarCambios"),
+);
+comprobar(
+  "«Continuar» guarda antes de pasar al siguiente",
+  /await guardarAhora\(\);\s+irAlPasoDelLogo\(siguiente\)/.test(paso3),
+);
+comprobar(
+  "«Reiniciar asignación al cambiar de prenda» sigue en su sitio",
+  paso3.includes("if (reiniciar) reiniciarAsignacion(p);"),
 );
 
 console.log(fallas === 0 ? "\nTodo en orden." : `\n${fallas} falla(s).`);

@@ -27,9 +27,13 @@ export type LugarDelCamino = {
   posicion?: string;
   subpaso?: "logotipo" | "donde" | "tamano" | "hilos";
   seccion?: "donde" | "que";
+  /** Qué estudio de un logotipo estaba abierto (`Logo`): sus hilos o su panel
+   *  «Editar logotipo», y en qué lugar de la prenda está ese logotipo. */
+  logoAbierto?: "hilos" | "editar";
+  logoEn?: string;
 };
 
-const CAMPOS = ["partidaId", "posicion", "subpaso", "seccion"] as const;
+const CAMPOS = ["partidaId", "posicion", "subpaso", "seccion", "logoAbierto", "logoEn"] as const;
 const SUBPASOS: readonly string[] = ["logotipo", "donde", "tamano", "hilos"];
 
 type Almacen = Pick<Storage, "getItem" | "setItem">;
@@ -52,6 +56,11 @@ export function caminoDe(crudo: unknown): LugarDelCamino {
       ? { subpaso: l.subpaso as NonNullable<LugarDelCamino["subpaso"]> }
       : {}),
     ...(l.seccion === "donde" || l.seccion === "que" ? { seccion: l.seccion } : {}),
+    ...((l.logoAbierto === "hilos" || l.logoAbierto === "editar") &&
+    typeof l.logoEn === "string" &&
+    l.logoEn
+      ? { logoAbierto: l.logoAbierto, logoEn: l.logoEn }
+      : {}),
   };
 }
 
@@ -109,8 +118,18 @@ export function tomarLugarDelEstudio(partidaId: string): Omit<LugarDelCamino, "p
   if (alCargar === null) alCargar = leerLugarDelCamino();
   if (alCargar.partidaId !== partidaId || entregados.has("estudio")) return {};
   entregados.add("estudio");
-  const { partidaId: _p, ...resto } = alCargar;
+  const { partidaId: _p, logoAbierto: _a, logoEn: _e, ...resto } = alCargar;
   return resto;
+}
+
+/** El estudio que tenía abierto el logotipo de `lugar` al cargar la página
+ *  (sus hilos o «Editar logotipo»), UNA vez y sólo a ESE logotipo: otro `Logo`
+ *  que se monte antes no se lo lleva. */
+export function tomarEstudioDelLogo(lugar: string): "hilos" | "editar" | undefined {
+  if (alCargar === null) alCargar = leerLugarDelCamino();
+  if (!lugar || alCargar.logoEn !== lugar || entregados.has("logo")) return undefined;
+  entregados.add("logo");
+  return alCargar.logoAbierto;
 }
 
 /** Sólo para pruebas: como si la página se cargara otra vez. */

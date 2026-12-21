@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Image as IconoImagen, TriangleAlert, X } from "lucide-react";
+import { anotarLugarDelCamino, tomarEstudioDelLogo } from "@/lib/lugar-del-camino";
+import { alPedirPaso } from "@/lib/pasos-del-logo";
 import { motivoNoSePudoLeer } from "@/lib/formato-para-el-erp";
 import { genericoDeSku, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 import { PRENDAS } from "@/lib/catalogo-oficial";
@@ -598,7 +600,15 @@ export function Logo({
   useEffect(() => alLlegarALaCola(() => setEnCola((n) => n + 1)), []);
   /* LA SECCIÓN DE HILOS (pedido de Diego): se abre con «Continuar» del
    * resultado, encima y reteniendo la entrevista; su «Continuar» suelta. */
-  const [seccionHilos, setSeccionHilos] = useState(false);
+  /* RECARGAR A LA MITAD RETOMA AQUÍ (C16, 2026-12-21): si este logotipo —un
+   * arte del cliente que sigue en el pedido— tenía abiertos sus hilos o su
+   * «Editar logotipo» al cargar la página, se reabre. Si el arte ya no está,
+   * lo de siempre. «¿Así está bien?» no se retoma: el resultado de la
+   * estación vive en memoria; el arte que dejó sí está en el pedido. */
+  const [delLugar] = useState(() =>
+    el.logo && el.arteDelCliente ? tomarEstudioDelLogo(lugarElegido) : undefined,
+  );
+  const [seccionHilos, setSeccionHilos] = useState(delLugar === "hilos");
   /* DE DÓNDE SE ABRIERON LOS HILOS (2026-11-13): desde el arreglo («Hilos y
    * fondo») «Volver» regresa al arreglo, no a «¿Así está bien?». */
   const hilosDesdeArreglo = useRef(false);
@@ -673,7 +683,37 @@ export function Logo({
    * cancelar, «otra foto» o cerrar no dejan nada armado
    * (`src/lib/editar-logotipo.ts`). El menú del logo en el Estudio de bordado
    * abre este panel directo (`pedirEditar`). */
-  const [editando, setEditando] = useState(false);
+  const [editando, setEditando] = useState(delLugar === "editar");
+  /* El lugar se anota al abrir y se borra al cerrar (sólo quien lo anotó). */
+  const anoteElLugar = useRef(false);
+  useEffect(() => {
+    const abierto = seccionHilos ? "hilos" : editando ? "editar" : undefined;
+    if (abierto && lugarElegido) {
+      anoteElLugar.current = true;
+      anotarLugarDelCamino({ logoAbierto: abierto, logoEn: lugarElegido });
+    } else if (anoteElLugar.current) {
+      anoteElLugar.current = false;
+      anotarLugarDelCamino({ logoAbierto: undefined, logoEn: undefined });
+    }
+  }, [seccionHilos, editando, lugarElegido]);
+  /* La barra de pasos del logotipo nuevo pide «Hilos» o «Subir»/«Recortar»
+   * (`pasos-del-logo.ts`): lo atiende el logotipo que trae arte del cliente. */
+  const conArteDelCliente = !!el.logo && !!el.arteDelCliente;
+  useEffect(
+    () =>
+      alPedirPaso((paso) => {
+        if (!conArteDelCliente) return false;
+        if (paso === "hilos") {
+          hilosDesdeArreglo.current = true;
+          hilosEncadenados.current = false;
+          setSeccionHilos(true);
+          return true;
+        }
+        if (paso === "subir" || paso === "recortar") setSeccionHilos(false);
+        return false;
+      }),
+    [conArteDelCliente],
+  );
   useEffect(() => {
     if (pedirEditar <= 0) return;
     setEditando(true);

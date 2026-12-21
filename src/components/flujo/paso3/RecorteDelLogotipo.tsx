@@ -9,6 +9,8 @@ import {
   type CajaPx,
 } from "@/lib/recorte-del-logotipo";
 import { usePedido } from "@/lib/pedido-erp";
+import { GuardarCambios } from "@/components/GuardarCambios";
+import { marcarRecorteAbierto } from "@/lib/pasos-del-logo";
 import { huellaCorta } from "@/lib/personalizacion/grupos-de-piezas";
 
 /* LA HERRAMIENTA DE RECORTE (Diego, 2026-11-30: «solo permíteles RECORTAR la
@@ -62,6 +64,11 @@ export function RecorteDelLogotipo({
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- sólo al soltar o cambiar la caja
   }, [caja, arrastrando, inicial]);
+  /* La barra de pasos dice «Recortar» mientras esto está abierto. */
+  useEffect(() => {
+    marcarRecorteAbierto(true);
+    return () => marcarRecorteAbierto(false);
+  }, []);
   const soltarBorrador = () => setBorradorDeEstudio(claveDelBorrador, undefined);
   const marco = useRef<HTMLDivElement>(null);
   const arrastre = useRef<{ asa: Asa; x: number; y: number; inicio: CajaPx } | null>(null);
@@ -183,6 +190,7 @@ export function RecorteDelLogotipo({
         <span className="recorte__medida" data-testid="recorte-medida">
           {caja ? `${caja.ancho} × ${caja.alto} px` : "…"}
         </span>
+        <GuardarCambios />
         <button
           type="button"
           className="arreglo__secundario"

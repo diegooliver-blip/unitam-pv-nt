@@ -2,7 +2,20 @@ import { anotarLugarDelCamino, tomarDelLugar } from "@/lib/lugar-del-camino";
 import { resaltarControl } from "@/lib/alarmas/ir";
 import { esRecargaDeLaPlataforma } from "@/lib/recarga-por-chunk";
 import { QueSigue } from "@/components/alertas/QueSigue";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { GuardarCambios } from "@/components/GuardarCambios";
+import { PasosDelLogo } from "./paso3/PasosDelLogo";
+import {
+  clavesAMedias,
+  detalleDeLoAMedias,
+  estadoDeLosPasos,
+  hayRecorteAbierto,
+  oirRecorteAbierto,
+  pasoActualDelLogo,
+  pedirPaso,
+  preguntaAlSalir,
+  type PasoDelLogo,
+} from "@/lib/pasos-del-logo";
 import { ArrowRight, TriangleAlert } from "lucide-react";
 import { AVISO_CORTE_EN_POSICION, tallasConCorteEnConflicto } from "@/lib/manga-del-renglon";
 import { bordadosDe, usePedido } from "@/lib/pedido-erp";
@@ -110,6 +123,9 @@ export function Paso3Bordado({
     quitarPosicion,
     actualizarPartida,
     setFirma,
+    guardarAhora,
+    clavesDeEstudio,
+    setBorradorDeEstudio,
   } = usePedido();
   /* Posiciones marcadas sin logotipo que se preguntan antes de generar
    * (Diego, 2026-10-24; `paso3/PosicionSinLogotipo.tsx`). */
@@ -291,7 +307,10 @@ export function Paso3Bordado({
   const [saliendo, setSaliendo] = useState(false);
   useNivelAtras({
     profundidad: 1.5,
-    puede: () => opciones.incluirLogo,
+    /* SÓLO PREGUNTA SI HAY ALGO SIN GUARDAR (C16, 2026-12-21): el pedido ya se
+     * guarda solo; lo único que se puede perder es lo que un estudio tiene a
+     * medias (recorte sin aplicar, medida escrita sin confirmar). */
+    puede: () => opciones.incluirLogo && preguntaAlSalir(clavesDeEstudio()),
     volver: () => setSaliendo(true),
   });
   /* Recargar o cerrar la pestaña: el navegador pone su propia caja (no deja
@@ -309,16 +328,26 @@ export function Paso3Bordado({
   }, [opciones.incluirLogo]);
   const alarmaDeSalida = saliendo ? (
     <ConfirmarAccion
-      titulo="¿Seguro que quieres salir del estudio?"
-      detalle={`Estás en «${PASOS_DEL_FLUJO[pasoVisible] ?? "Personalizar logotipo"}». Si sales o regresas, se pierde lo que personalizaste en esta prenda.`}
-      seguro="Seguir en el estudio"
-      destruir="Salir del estudio"
+      titulo="Tienes cambios sin guardar"
+      detalle={`Estás en «${PASOS_DEL_FLUJO[pasoVisible] ?? "Personalizar logotipo"}». ${detalleDeLoAMedias(clavesDeEstudio())}`}
+      seguro="Seguir aquí"
+      destruir="Descartar"
       testId="alarma-salir-del-estudio"
       seguroTestId="alarma-salir-seguir"
       destruirTestId="alarma-salir-confirmar"
+      alterna={{
+        texto: "Guardar",
+        testId: "alarma-salir-guardar",
+        onClick: () => {
+          setSaliendo(false);
+          /* Lo a medias ya vive en el borrador: se escribe YA y se sale. */
+          void guardarAhora().then(onAtras);
+        },
+      }}
       onCancelar={() => setSaliendo(false)}
       onConfirmar={() => {
         setSaliendo(false);
+        for (const c of clavesAMedias(clavesDeEstudio())) setBorradorDeEstudio(c, undefined);
         onAtras();
       }}
     />
@@ -369,6 +398,44 @@ export function Paso3Bordado({
    * ajustes». Un logotipo que todavía espera su posición no se genera: el
    * cierre ya lo bloquea (`logo-sin-posicion.ts`) y aquí se apaga antes. */
   const enEstudio = subpaso !== "logotipo";
+  /* LA BARRA DE PASOS DEL LOGOTIPO NUEVO (C16, P16-R7): a la vista mientras se
+   * trabaja un arte del cliente (o todavía no hay ningún logotipo). Con sólo
+   * logotipos del catálogo no hay camino de logo nuevo que enseñar. */
+  const recortando = useSyncExternalStore(oirRecorteAbierto, hayRecorteAbierto, () => false);
+  const bordadosDeLaPrenda = partida ? bordadosDe(partida) : [];
+  const artesDelCliente = bordadosDeLaPrenda.filter((e) => !!e.arteDelCliente);
+  const hayArteDelCliente = artesDelCliente.length > 0;
+  const barraDelLogo =
+    vista === "editor" && (hayArteDelCliente || !bordadosDeLaPrenda.some((e) => !!e.logo));
+  const pasosDelLogo = estadoDeLosPasos(
+    pasoActualDelLogo({ subpaso, vista, enHilos, recortando, hayArte: hayArteDelCliente }),
+    {
+      arte: hayArteDelCliente,
+      recorte: artesDelCliente.some((e) => !!e.arte?.recorteDelUsuario),
+      hilos: artesDelCliente.some((e) => !!e.mapaHilos),
+      colocado: artesDelCliente.some((e) => !e.sinPosicion),
+      generado: hayArteDelCliente && !!partida && todoGenerado(partida),
+    },
+  );
+  function irAlPasoDelLogo(paso: PasoDelLogo) {
+    if (!partida) return;
+    if (paso === "subir" || paso === "recortar" || paso === "hilos") {
+      /* Viven en «Logotipo»: si el estudio va más adelante, se abre ahí y el
+       * estudio que atiende el paso lo recibe al montarse. */
+      if (subpaso !== "logotipo") {
+        abrirEnLogotipo(partida.id);
+        setVuelta((v) => v + 1);
+      }
+      pedirPaso(paso);
+      return;
+    }
+    if (paso === "listo" && todoGenerado(partida)) return setVista("modelado");
+    /* «Listo» sin generar lleva a donde está «Generar»: no lo presiona. */
+    if (paso === "listo") abrirEnGenerar(partida.id);
+    else if (subpaso !== "logotipo") return;
+    else abrirEnDonde(partida.id);
+    setVuelta((v) => v + 1);
+  }
   /* «ELIGE AL MENOS UN LOGOTIPO…» SÓLO CUANDO DE VERDAD NO HAY NADA (auditoría
    * 2026-11-14): con un arte en curso (arreglo, «¿Así está bien?», hilos) o un
    * logotipo/texto ya en la prenda, la ayuda contradecía la pantalla. Con algo
@@ -558,6 +625,16 @@ export function Paso3Bordado({
             )}
             <PersonalizarPorGrupos partida={partida} onVerTalla={setSkuVisto} />
           </div>
+          {barraDelLogo && (
+            <PasosDelLogo
+              pasos={pasosDelLogo}
+              onIr={irAlPasoDelLogo}
+              onContinuar={async (siguiente) => {
+                await guardarAhora();
+                irAlPasoDelLogo(siguiente);
+              }}
+            />
+          )}
           <ProveedorArteEnCurso value={reportarArte}>
             <Editor
               key={`${partida.id}${claveDeEdicion(partida)}#${vuelta}`}
@@ -585,7 +662,10 @@ export function Paso3Bordado({
            * manda su «Volver» (a «¿Así está bien?»); el «Atrás» de esta barra
            * salía del bordado entero. Si la barra se queda sin nada que decir
            * (sin «Generar», sin avisos), no se pinta. */}
-          {(!enHilos || barraConAlgo) && (
+          {/* «GUARDAR CAMBIOS» EN CADA PARTE DEL CAMINO (C16, 2026-12-21): la
+           * barra ya siempre tiene algo que decir —cómo va el guardado—, así
+           * que también se pinta en los hilos. */}
+          {opciones.incluirLogo && (
             <div className="estudio-acciones mt-4">
               {enCorte.length > 0 && (
                 <p
@@ -607,6 +687,7 @@ export function Paso3Bordado({
                * «Generar». Ya no hay bandeja «Siguiente» aparte. */}
               <div className="estudio-acciones__fila">
                 {!enHilos && <BotonAtras onClick={() => volverComoElNavegador(onAtras)} />}
+                <GuardarCambios />
                 <div className="estudio-acciones__medio">
                   {/* «Qué sigue» en la barra: sólo en pantallas bajas (laptop de
                    * Diego, 1536×730), donde arriba le quitaba ~50 px a la prenda
