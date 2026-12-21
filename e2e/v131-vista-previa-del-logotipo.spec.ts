@@ -90,8 +90,11 @@ test("deslizar entre cinco y regresar deja la búsqueda intacta", async ({ page 
   );
   const lista = page.getByTestId("logotipos-en-vivo");
   await lista.evaluate((u) => (u.scrollTop = 120));
-  const scroll = await lista.evaluate((u) => u.scrollTop);
+  /* Tocar el primer renglón lo trae a la vista (el navegador desplaza la
+   * lista para poder tocarlo): lo que se compara es el desplazamiento CON LA
+   * VISTA PREVIA ABIERTA contra el de después de regresar. */
   await renglones(page).first().click();
+  const scroll = await lista.evaluate((u) => u.scrollTop);
   await expect(page.getByTestId("vista-previa-anterior")).toBeDisabled();
   for (let i = 1; i < 5; i++) {
     if (i % 2) await page.getByTestId("vista-previa-siguiente").click();
