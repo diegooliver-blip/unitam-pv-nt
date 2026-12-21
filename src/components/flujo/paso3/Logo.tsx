@@ -2213,6 +2213,24 @@ export function Logo({
                     },
                   }
                 : {})}
+              /* COMBINACIONES DENTRO DEL ESTUDIO (comentario 23 + 8): la
+               * activa se ve arriba y las muestras editan ESA. */
+              combinacion={
+                el.combinacionId
+                  ? ((combinaciones[llaveDelLogotipo(el)] ?? []).find(
+                      (c) => c.id === el.combinacionId,
+                    )?.nombre ?? el.combinacionId)
+                  : "Base"
+              }
+              combinaciones={
+                el.mapaHilos ? (
+                  <CombinacionesDeHilo
+                    logo={llaveDelLogotipo(el)}
+                    referencia={el}
+                    bloqueo={edicionDelLogo(el).hilos ? null : edicionDelLogo(el).motivo}
+                  />
+                ) : null
+              }
               onContinuar={() => {
                 hilosEncadenados.current = false;
                 hilosDesdeArreglo.current = false;
@@ -2228,18 +2246,6 @@ export function Logo({
                 else setRecepcion(true);
               }}
             />
-            {/* COMBINACIONES DE HILO (comentario 8): con los hilos ya
-             * identificados, el mismo logotipo puede ir con otros hilos en
-             * algunas piezas. La misma pieza de «Editar esta prenda». */}
-            {el.mapaHilos && (
-              <div className="mt-3">
-                <CombinacionesDeHilo
-                  logo={llaveDelLogotipo(el)}
-                  referencia={el}
-                  bloqueo={edicionDelLogo(el).hilos ? null : edicionDelLogo(el).motivo}
-                />
-              </div>
-            )}
           </div>
         )}
       </div>

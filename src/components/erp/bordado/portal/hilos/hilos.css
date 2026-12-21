@@ -657,7 +657,7 @@
 
 /* ── EL ESTUDIO DE HILOS, REDISEÑO (Diego, 2026-10-19) ─────────────────────
  * «Muchísimo más bonito, ultra dinámico, futurista y fresh, mismo estilo de la
- * página». Mismo lenguaje «tela»: Playfair para la pregunta, Geist para el
+ * página». Mismo lenguaje «tela»: la grotesca del sistema (Geist) para el
  * trabajo, navy/azure de marca y sólo variables `--tela-*` (styles-tela.css,
  * que mezcla los tokens). Los colores de hilo siguen siendo dato: van en
  * línea desde el catálogo/mapa. Todo lo que se mueve tiene su versión quieta
@@ -1570,4 +1570,187 @@
   .hl-estados {
     display: none;
   }
+}
+
+/* ── EL ESTUDIO FÁCIL, DINÁMICO Y ANIMADO (comentario 23, 2026-12-21) ──────
+ * Muestras con apariencia de hilo (gradientes finos que sugieren la hebra,
+ * sin imágenes), el selector único y el fundido de la previa. Sólo transform
+ * y opacity se animan; con `prefers-reduced-motion` todo es instantáneo. */
+.hl-combi-activa {
+  margin-left: 0.6rem;
+  padding: 0.1rem 0.55rem;
+  border: 1px solid var(--tela-borde);
+  border-radius: 999px;
+  font-size: var(--font-size-sm);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.hl-img--saliente {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  animation: hl-funde 320ms var(--ease-out-expo) forwards;
+}
+@keyframes hl-funde {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+.hl-muestras {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.hl-muestra-li {
+  animation: hl-muestra-entra 360ms var(--ease-out-expo) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+@keyframes hl-muestra-entra {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.hl-muestra {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 56px;
+  padding: 0.4rem 0.85rem 0.4rem 0.45rem;
+  border: 1px solid var(--tela-borde);
+  border-radius: var(--tela-radio-m);
+  background: var(--color-neutral-0);
+  color: var(--tela-tinta);
+  text-align: left;
+  transition: transform 160ms var(--ease-out-expo);
+}
+.hl-muestra:active { transform: scale(0.97); }
+.hl-muestra[data-abierta="si"] { border-color: var(--tela-azure); }
+.hl-muestra[data-sin-hilo="si"] { border-style: dashed; }
+.hl-muestra__pareja { display: flex; align-items: center; }
+/* El color DETECTADO del arte, chico y al lado: lo que el hilo imita. */
+.hl-muestra__arte {
+  width: 14px;
+  height: 40px;
+  border-radius: 7px 0 0 7px;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-neutral-900) 12%, transparent);
+}
+/* La hebra: el color del hilo con un torcido fino en diagonal y un brillo
+ * a lo largo, como un carrete visto de cerca. */
+.hl-muestra__hilo {
+  display: block;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 0 10px 10px 0;
+  background:
+    repeating-linear-gradient(
+      115deg,
+      color-mix(in oklab, var(--color-neutral-0) 22%, transparent) 0 1px,
+      transparent 1px 3.5px,
+      color-mix(in oklab, var(--color-neutral-900) 16%, transparent) 3.5px 4.5px,
+      transparent 4.5px 6px
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--color-neutral-0) 26%, transparent),
+      transparent 38%,
+      color-mix(in oklab, var(--color-neutral-900) 22%, transparent)
+    ),
+    var(--hebra);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-neutral-900) 14%, transparent);
+  animation: hl-funde-entra 280ms var(--ease-out-expo) both;
+}
+.hl-selector .hl-muestra__hilo,
+.hl-opcion .hl-muestra__hilo { border-radius: 10px; width: 36px; height: 36px; }
+@keyframes hl-funde-entra {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.hl-muestra__txt { display: grid; line-height: 1.15; }
+.hl-muestra__txt .hl-mono { font-family: var(--font-family-mono); font-size: var(--font-size-sm); }
+.hl-muestra__nombre { font-size: 0.85rem; opacity: 0.75; max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hl-acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 0.6rem; }
+.hl-boton--suave { min-height: 44px; }
+.hl-alertas { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.4rem; }
+.hl-alerta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: var(--tela-radio-m);
+  border: 1px solid color-mix(in oklab, var(--color-warning-500) 55%, transparent);
+  background: color-mix(in oklab, var(--color-warning-500) 12%, transparent);
+  font-size: 0.92rem;
+}
+.hl-alerta__salida { min-height: 40px; padding: 0 0.8rem; border-radius: 999px; border: 1px solid currentColor; font-weight: 600; }
+.hl-combinaciones { margin-top: 0.75rem; }
+
+/* El selector único: una hoja que sube desde abajo, encima del estudio. */
+.hl-selector-velo {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: color-mix(in oklab, var(--color-neutral-900) 38%, transparent);
+  animation: hl-funde-entra 180ms linear both;
+}
+.hl-selector {
+  width: min(640px, 100%);
+  max-height: min(82vh, 760px);
+  overflow: auto;
+  padding: 1rem 1.1rem 1.25rem;
+  border-radius: var(--tela-radio-l) var(--tela-radio-l) 0 0;
+  background: var(--color-neutral-0);
+  color: var(--tela-tinta);
+  box-shadow: var(--tela-sombra-2);
+  animation: hl-selector-sube 260ms var(--ease-out-expo) both;
+}
+@keyframes hl-selector-sube {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.hl-selector__cabeza { display: flex; align-items: center; gap: 0.75rem; }
+.hl-selector__titulo { margin: 0; font-size: var(--font-size-lg); font-weight: 600; letter-spacing: -0.01em; }
+.hl-selector__cerrar { margin-left: auto; width: 44px; height: 44px; border-radius: 999px; font-size: 1.5rem; }
+.hl-selector__seccion { margin: 1rem 0 0.4rem; font-size: var(--font-size-sm); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.6; }
+.hl-selector__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.hl-selector__lista > li { animation: hl-muestra-entra 280ms var(--ease-out-expo) both; animation-delay: calc(var(--i, 0) * 35ms); }
+.hl-opcion {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 56px;
+  padding: 0.35rem 0.7rem 0.35rem 0.4rem;
+  border: 1px solid var(--tela-borde);
+  border-radius: var(--tela-radio-m);
+  text-align: left;
+}
+.hl-opcion[data-mas-parecido="si"] { border-color: var(--tela-azure); background: var(--tela-azure-suave); }
+.hl-opcion:disabled { opacity: 0.45; }
+.hl-opcion__txt { display: grid; line-height: 1.15; }
+.hl-opcion__txt .hl-mono { font-family: var(--font-family-mono); }
+.hl-opcion__nombre { font-size: 0.9rem; opacity: 0.75; }
+.hl-opcion__nivel { margin-left: auto; font-size: var(--font-size-sm); font-weight: 600; white-space: nowrap; }
+.hl-opcion--chica { width: auto; min-height: 48px; }
+.hl-selector__recientes { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hl-muestra-li,
+  .hl-muestra__hilo,
+  .hl-selector-velo,
+  .hl-selector,
+  .hl-selector__lista > li { animation: none; }
+  .hl-muestra { transition: none; }
+  /* Sin fundido, la previa vieja no se queda encima. */
+  .hl-img--saliente { display: none; }
 }

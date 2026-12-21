@@ -47,6 +47,14 @@ export function Gotero({ srcVista, srcLimpio, mapa, activo, onTocar, resaltar }:
   const lupaTexto = useRef<HTMLSpanElement>(null);
   const lupaHilo = useRef<HTMLSpanElement>(null);
   const [pixeles, setPixeles] = useState<ImageData | null>(null);
+  /* La previa que se va: se guarda al cambiar `srcVista` (durante el render,
+   * el patrón de «estado derivado del prop anterior»). */
+  const [vigente, setVigente] = useState(srcVista);
+  const [saliente, setSaliente] = useState<string | null>(null);
+  if (vigente !== srcVista) {
+    setSaliente(vigente);
+    setVigente(srcVista);
+  }
   const [onda, setOnda] = useState<{ x: number; y: number; n: number; color: string } | null>(null);
   const cuadro = useRef(0);
   const zonaPintada = useRef(-2);
@@ -321,6 +329,19 @@ export function Gotero({ srcVista, srcLimpio, mapa, activo, onTocar, resaltar }:
           className="hl-img"
           draggable={false}
         />
+        {/* EL CAMBIO DE COLOR SE FUNDE (comentario 23, P23-R3): la previa
+         * anterior queda encima y se desvanece (sólo opacity). */}
+        {saliente && saliente !== srcVista && (
+          <img
+            key={`sale-${saliente}`}
+            src={saliente}
+            alt=""
+            aria-hidden="true"
+            className="hl-img hl-img--saliente"
+            draggable={false}
+            onAnimationEnd={() => setSaliente(null)}
+          />
+        )}
         <canvas
           ref={velo}
           className="hl-velo"
