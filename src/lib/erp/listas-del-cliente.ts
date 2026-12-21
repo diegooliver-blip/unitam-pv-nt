@@ -119,7 +119,16 @@ export function listasDelEncabezado(e: {
 }): Lista[] {
   /* Lo más que la sucursal de listas permite: lo que traiga la ficha del ERP
    * (consultada en PRUEBAS) no puede pasar de ahí. */
-  const tope = listasHabilitadas({ prioridad: 20, sucursal: sucursalDeConsulta() });
+  /* `distribuidorAutorizado: true` (comentario 13, 2026-12-21): el tope es lo
+   * más que la SUCURSAL permite. Si el RFC está autorizado en Torreón lo juzgó
+   * ya quien armó `listasHabilitadas` (el bridge con `pvDistRFCs` en vivo, o la
+   * ficha con su bandera `Distribuidor`); sin esto el tope le quitaba
+   * DISTRIBUIDOR en TORREON/CTORREON2 a quien el bridge se la había habilitado. */
+  const tope = listasHabilitadas({
+    prioridad: 20,
+    sucursal: sucursalDeConsulta(),
+    distribuidorAutorizado: true,
+  });
   const h = (e.listasHabilitadas ?? []).map((l) => listaValida(l)).filter(Boolean) as Lista[];
   if (h.length > 0) return LISTAS.filter((l) => h.includes(l) && tope.includes(l));
   return listasDelCliente(e.prioridad ?? null);
