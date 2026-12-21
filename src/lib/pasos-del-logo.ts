@@ -1,6 +1,8 @@
 /* LA BARRA DE PASOS DEL LOGOTIPO NUEVO (comentario 16, P16-R7 · 2026-12-21).
  *
- * «Subir · Recortar · Hilos · Bordado · Listo»: dónde va quien trabaja un
+ * «Subir · Tu logo · Hilos · Bordado · Listo» (comentario 22, P22-R1: el
+ * «Recortar» de antes vive DENTRO de «Tu logo», que además pide el nombre y la
+ * medida antes de los hilos): dónde va quien trabaja un
  * logotipo nuevo, qué ya quedó y a dónde puede saltar. Aquí vive sólo la
  * LÓGICA (pura, la prueba `reglas-lo-capturado-no-se-pierde`); la pantalla es
  * `paso3/PasosDelLogo.tsx`.
@@ -10,13 +12,13 @@
  * activar bordado → elegir logo/texto → generar → firmar → confirmar).
  * «Listo» lleva a donde está «Generar»; no lo presiona. */
 
-export const PASOS_DEL_LOGO = ["subir", "recortar", "hilos", "bordado", "listo"] as const;
+export const PASOS_DEL_LOGO = ["subir", "tu-logo", "hilos", "bordado", "listo"] as const;
 export type PasoDelLogo = (typeof PASOS_DEL_LOGO)[number];
 export type EstadoDelPaso = "hecho" | "actual" | "pendiente";
 
 export const ROTULO_DEL_PASO: Record<PasoDelLogo, string> = {
   subir: "Subir",
-  recortar: "Recortar",
+  "tu-logo": "Tu logo",
   hilos: "Hilos",
   bordado: "Bordado",
   listo: "Listo",
@@ -28,6 +30,8 @@ export type AvanceDelLogo = {
   arte: boolean;
   /** El arte tiene un recorte aplicado. */
   recorte: boolean;
+  /** «Tu logo» ya se guardó: el logotipo tiene nombre (`Eleccion.descripcion`). */
+  nombre?: boolean;
   /** Los hilos del arte ya se leyeron o eligieron. */
   hilos: boolean;
   /** El logotipo ya tiene posición en la prenda. */
@@ -41,14 +45,15 @@ export function pasoActualDelLogo(p: {
   subpaso: "logotipo" | "donde" | "tamano";
   vista: "editor" | "modelado";
   enHilos: boolean;
+  /** «Tu logo» (o su recorte) está abierto. */
   recortando: boolean;
   hayArte: boolean;
 }): PasoDelLogo {
   if (p.vista === "modelado") return "listo";
-  if (p.recortando) return "recortar";
+  if (p.recortando) return "tu-logo";
   if (p.enHilos) return "hilos";
   if (p.subpaso !== "logotipo") return "bordado";
-  return p.hayArte ? "recortar" : "subir";
+  return p.hayArte ? "tu-logo" : "subir";
 }
 
 export type PasoDeLaBarra = {
@@ -65,7 +70,7 @@ export type PasoDeLaBarra = {
 export function estadoDeLosPasos(actual: PasoDelLogo, a: AvanceDelLogo): PasoDeLaBarra[] {
   const hecho: Record<PasoDelLogo, boolean> = {
     subir: a.arte,
-    recortar: a.arte && a.recorte,
+    "tu-logo": a.arte && (a.recorte || !!a.nombre),
     hilos: a.arte && a.hilos,
     bordado: a.arte && a.colocado,
     listo: a.arte && a.generado,

@@ -8,8 +8,7 @@ import {
   cruzarElMarcado,
   cruzarLosHilos,
   marcarDesdeElCarrito,
-  ubicarElTexto,
-} from "./entrar";
+  ubicarElTexto, pasarTuLogo } from "./entrar";
 
 /* v110 · LOS NUEVE COMENTARIOS DEL 9-DIC-2026, a 1536×730, contra un build ya
  * levantado:
@@ -56,6 +55,7 @@ async function alEstudio(page: Page, sku = "CACSML0A2203C", piezas = 2, color = 
   await marcarDesdeElCarrito(page, /./);
   await subirPng(page, color);
   await page.getByTestId("tarjeta-usar").click();
+  await pasarTuLogo(page);
   await cruzarLosHilos(page);
   await enElEstudio(page);
 }
@@ -327,6 +327,7 @@ test("4 · aviso de hilo contra prenda: logotipo negro subido sobre prenda negra
   await subirPng(page, "#000000");
   await cap(page, "04-tarjeta-logotipo-negro");
   await page.getByTestId("tarjeta-usar").click();
+  await pasarTuLogo(page);
   await cruzarLosHilos(page);
   await enElEstudio(page);
   const menu = await abrirMenuDelPunto(page, "Pecho izquierdo");

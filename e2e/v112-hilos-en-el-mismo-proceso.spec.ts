@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { abrirTalla, clienteNuevo, cruzarElMarcado } from "./entrar";
+import { abrirTalla, clienteNuevo, cruzarElMarcado, pasarTuLogo } from "./entrar";
 
 /* LOS HILOS, EN EL MISMO PROCESO DEL LOGOTIPO (Diego, 2026-12-14: «después de
  * subir el logotipo, hacer el recorte, en ese mismo proceso que escojan sus
@@ -54,6 +54,7 @@ test("[Usar] abre los hilos enseguida y «Elegir después» no bloquea", async (
   await hastaLaTarjeta(page);
   await foto(page, "1-tarjeta");
   await page.getByTestId("tarjeta-usar").click();
+  await pasarTuLogo(page);
   const estudio = page.getByTestId("seccion-hilos");
   await expect(estudio).toBeVisible();
   await expect(estudio).toContainText("Ahora, los hilos de tu logotipo");
@@ -92,6 +93,7 @@ test("tocar un color enfoca su ficha y cambiarlo se ve en la previa", async ({ p
   test.slow();
   await hastaLaTarjeta(page);
   await page.getByTestId("tarjeta-usar").click();
+  await pasarTuLogo(page);
   await expect(page.locator(".hl-chip")).toHaveCount(3);
   const lienzo = page.locator(".hl-lienzo");
   await expect(lienzo).toHaveAttribute("data-listo", "si");

@@ -29,7 +29,8 @@ export type LugarDelCamino = {
   seccion?: "donde" | "que";
   /** Qué estudio de un logotipo estaba abierto (`Logo`): sus hilos o su panel
    *  «Editar logotipo», y en qué lugar de la prenda está ese logotipo. */
-  logoAbierto?: "hilos" | "editar";
+  /*  «tu-logo» (C22): el paso «Tu logo» (nombre, medida, recorte) antes de los hilos. */
+  logoAbierto?: "hilos" | "editar" | "tu-logo";
   logoEn?: string;
 };
 
@@ -56,7 +57,7 @@ export function caminoDe(crudo: unknown): LugarDelCamino {
       ? { subpaso: l.subpaso as NonNullable<LugarDelCamino["subpaso"]> }
       : {}),
     ...(l.seccion === "donde" || l.seccion === "que" ? { seccion: l.seccion } : {}),
-    ...((l.logoAbierto === "hilos" || l.logoAbierto === "editar") &&
+    ...((l.logoAbierto === "hilos" || l.logoAbierto === "editar" || l.logoAbierto === "tu-logo") &&
     typeof l.logoEn === "string" &&
     l.logoEn
       ? { logoAbierto: l.logoAbierto, logoEn: l.logoEn }
@@ -125,7 +126,7 @@ export function tomarLugarDelEstudio(partidaId: string): Omit<LugarDelCamino, "p
 /** El estudio que tenía abierto el logotipo de `lugar` al cargar la página
  *  (sus hilos o «Editar logotipo»), UNA vez y sólo a ESE logotipo: otro `Logo`
  *  que se monte antes no se lo lleva. */
-export function tomarEstudioDelLogo(lugar: string): "hilos" | "editar" | undefined {
+export function tomarEstudioDelLogo(lugar: string): "hilos" | "editar" | "tu-logo" | undefined {
   if (alCargar === null) alCargar = leerLugarDelCamino();
   if (!lugar || alCargar.logoEn !== lugar || entregados.has("logo")) return undefined;
   entregados.add("logo");

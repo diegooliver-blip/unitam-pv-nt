@@ -38,6 +38,19 @@ interface Excepcion {
 }
 
 export const LISTA_BLANCA: readonly Excepcion[] = [
+  /* NOMBRE DEL PASO PEDIDO POR SUCURSAL. */
+  {
+    archivo: "src/lib/pasos-del-logo.ts",
+    texto: "Tu logo",
+    porque: "nombre literal del paso que pidió la sucursal (comentario 22, tanda 2): «Tu logo»",
+    desde: "2026-12-21",
+  },
+  {
+    archivo: "src/components/flujo/paso3/TuLogo.tsx",
+    texto: "Tu logo",
+    porque: "nombre literal del paso que pidió la sucursal (comentario 22, tanda 2): «Tu logo»",
+    desde: "2026-12-21",
+  },
   /* DATO DEL ERP. */
   {
     archivo: "src/components/erp/reglas/AvisoDelExpress.tsx",

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { redondearMedida } from "@/lib/medida-del-logotipo-cm";
 import { usePedido } from "@/lib/pedido-erp";
 import { huellaCorta } from "@/lib/personalizacion/grupos-de-piezas";
 import {
@@ -21,6 +20,7 @@ import { alPedirPaso } from "@/lib/pasos-del-logo";
 import type { MapaDeHilos } from "@/lib/hilos-mapa";
 import type { CajaPx } from "@/lib/recorte-del-logotipo";
 import { RecorteDelLogotipo } from "./RecorteDelLogotipo";
+import { CamposDeMedida } from "./CamposDeMedida";
 import "./arreglo-del-logotipo.css";
 
 /* EL ARREGLO DEL LOGOTIPO (Diego, 2026-10-29: «TODA esta sección de ARREGLO
@@ -166,13 +166,14 @@ export function ArregloDelLogotipo({
   const [recortando, setRecortando] = useState(
     () => borradorDeEstudio(claveDelRecorte) !== undefined,
   );
-  /* La barra de pasos pide «Recortar»: se abre aquí. Otro paso lo cierra (el
-   * rectángulo a medias se queda en el borrador). */
+  /* La barra de pasos ya no pide «Recortar» aquí (C22): «Tu logo» lo atiende
+   * `Logo`. Cualquier paso cierra el recorte abierto (el rectángulo a medias
+   * se queda en el borrador). */
   useEffect(
     () =>
-      alPedirPaso((paso) => {
-        setRecortando(paso === "recortar");
-        return paso === "recortar";
+      alPedirPaso(() => {
+        setRecortando(false);
+        return false;
       }),
     [],
   );
@@ -205,18 +206,6 @@ export function ArregloDelLogotipo({
     setBorradorDeEstudio(claveDeLaMedida, hayCambios ? { ancho, alto } : undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- sólo al cambiar la medida escrita
   }, [ancho, alto, hayCambios]);
-
-  /* La medida guarda la proporción del arte: un logo no se estira. */
-  const cambiarAncho = (s: string) => {
-    setAncho(s);
-    const n = aNumero(s);
-    if (n != null && proporcion) setAlto(String(redondearMedida(n * proporcion)));
-  };
-  const cambiarAlto = (s: string) => {
-    setAlto(s);
-    const n = aNumero(s);
-    if (n != null && proporcion) setAncho(String(redondearMedida(n / proporcion)));
-  };
 
   const guardar = (conArte = arte, salir = false) =>
     onGuardar(
@@ -336,28 +325,17 @@ export function ArregloDelLogotipo({
         <div className="arreglo__fila">
           <div className="arreglo__bloque">
             <p className="arreglo__etiqueta">Medida en la prenda</p>
-            <div className="arreglo__medida">
-              <input
-                inputMode="decimal"
-                value={ancho}
-                onChange={(e) => cambiarAncho(e.target.value)}
-                onFocus={() => (conFocoMedida.current = true)}
-                onBlur={() => (conFocoMedida.current = false)}
-                aria-label="Ancho en centímetros"
-                data-testid="arreglo-ancho"
-              />
-              <span aria-hidden>×</span>
-              <input
-                inputMode="decimal"
-                value={alto}
-                onChange={(e) => cambiarAlto(e.target.value)}
-                onFocus={() => (conFocoMedida.current = true)}
-                onBlur={() => (conFocoMedida.current = false)}
-                aria-label="Largo en centímetros"
-                data-testid="arreglo-alto"
-              />
-              <span className="arreglo__unidad">cm</span>
-            </div>
+            <CamposDeMedida
+              ancho={ancho}
+              largo={alto}
+              proporcion={proporcion}
+              onCambiar={(a, l) => {
+                setAncho(a);
+                setAlto(l);
+              }}
+              onFoco={(f) => (conFocoMedida.current = f)}
+              prefijo="arreglo"
+            />
           </div>
           {areas.length > 0 && (
             <div className="arreglo__bloque" data-testid="arreglo-hilos">
