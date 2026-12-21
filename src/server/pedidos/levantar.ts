@@ -41,8 +41,8 @@ export const levantarPedido = createServerFn({ method: "POST" })
       tiempos,
       vivo,
       adaptador,
-      { prioridadParaLevantar, consultarPrioridadViva },
-      { listasFueraDelPedido },
+      { prioridadParaLevantar, consultorDePrioridadViva },
+      { juzgarListasAlLevantar },
       S,
     ] = await Promise.all([
       import("./repositorio"),
@@ -51,7 +51,7 @@ export const levantarPedido = createServerFn({ method: "POST" })
       import("./precio-vivo"),
       import("./precio-vivo.server"),
       import("@/server/clientes/prioridad-del-cliente.server"),
-      import("@/lib/erp/listas-del-cliente"),
+      import("./listas-al-levantar"),
       import("@/lib/erp/sesion-firmada"),
     ]);
     const ctx = (context ?? {}) as ContextoLeido;
@@ -75,37 +75,37 @@ export const levantarPedido = createServerFn({ method: "POST" })
      * prioridad 0 (`spu_Pedidos_Ins_Upd:432-444`). Se frena antes de levantar.
      * 2026-12-14 · la prioridad es la VIVA del ERP (`fncClasifCli`, la misma que
      * arma el selector de la pantalla); la copia sólo decide si el ERP no contesta. */
+    /* 2026-12-21 (comentario 13) · sin API con llave —el servidor de IIS— se le
+     * pregunta al bridge local con la sesión de la tablet. Y si nadie contesta,
+     * la copia YA NO bloquea por la prioridad del cliente: el bridge la juzga en
+     * vivo antes de escribir. Ver `listas-al-levantar.ts`. */
+    const { getRequest } = await import("@tanstack/react-start/server");
+    let firma: string | null = null;
+    try {
+      firma = getRequest().headers.get(S.CABECERA_DE_SESION);
+    } catch {
+      firma = null;
+    }
     const viva = await prioridadParaLevantar(
       data.cliente.clave,
-      consultarPrioridadViva,
+      consultorDePrioridadViva(firma),
       data.sucursal,
     );
-    /* EL RESPALDO CIERRA (2026-12-14): con la copia —el ERP no contestó— sólo
-     * levantan las listas para todos. Ver `respaldoCierra`. */
-    const p = S.prioridadQueJuzga(viva, cierra);
-    const conBordado = data.partidas.filter((x) => x.renglones.some((r) => r.bordados.length > 0));
-    const fuera = listasFueraDelPedido(
-      {
-        prenda: [data.lista, ...data.partidas.map((x) => x.lista)],
-        bordado: conBordado.map((x) => x.listaBordado ?? x.lista),
-      },
-      p.prioridad,
-      p.distribuidorAutorizado,
-      data.sucursal,
-    );
-    if (fuera.length > 0) {
+    const listas = juzgarListasAlLevantar(data, viva, cierra);
+    if (listas.conCopia)
+      console.log(
+        JSON.stringify({
+          nivel: "aviso",
+          evento: "listas-juzgadas-con-copia",
+          requestId: ctx.requestId ?? null,
+          sucursal: data.sucursal,
+          bloqueo: listas.motivos.length > 0,
+        }),
+      );
+    if (listas.motivos.length > 0) {
       return {
         ok: false,
-        error: {
-          codigo: "BLOQUEADO",
-          mensaje: QUE_HACER.BLOQUEADO,
-          motivos: [...(p.degradada ? [S.MENSAJE_ERP_SIN_CONFIRMAR_LISTA] : [])].concat(
-            fuera.map(
-              (f) =>
-                `Lista ${f.lista} en ${f.elemento === "bordado" ? "el bordado" : "la prenda"}: ${f.motivo}. Cambia la lista ${f.elemento === "bordado" ? "del bordado" : "de la prenda"}.`,
-            ),
-          ),
-        },
+        error: { codigo: "BLOQUEADO", mensaje: QUE_HACER.BLOQUEADO, motivos: listas.motivos },
       };
     }
     const repos = await abrirRepositorios();
@@ -113,7 +113,10 @@ export const levantarPedido = createServerFn({ method: "POST" })
      * Si el ERP no contesta: con camino al ERP en este servidor el pedido se
      * FRENA (2026-12-14); sin camino (la tablet le habla directo al bridge) la
      * copia del 2026-09-10 entra DECLARADA y el bridge recalcula al escribir. */
-    const precios = await vivo.cargarPreciosVivos(data.partidas, adaptador.consultarPreciosDelErp);
+    const precios = await vivo.cargarPreciosVivos(
+      data.partidas,
+      adaptador.consultorDePreciosDelErp(firma),
+    );
     /* Con camino al ERP y sin respuesta, no se cobra con la lista del 10-sep. */
     if (cierra && S.hayPrecioSinConfirmar(precios))
       return bloqueado(S.MENSAJE_ERP_SIN_CONFIRMAR_PRECIO);

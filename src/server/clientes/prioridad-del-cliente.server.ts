@@ -60,25 +60,55 @@ export async function prioridadParaLevantar(
     viva = null;
   }
   if (viva == null || !Number.isFinite(viva)) return { ...copia, origen: "copia" };
-  return { prioridad: viva, distribuidorAutorizado: copia.distribuidorAutorizado, origen: "erp" };
+  /* La prioridad viva YA trae el candado de Torreón aplicado con `pvDistRFCs`
+   * en vivo (`bridge/consultas-clientes.ts`, `decidirListas`): un 20 vivo es un
+   * distribuidor con RFC autorizado en esa sucursal. Juzgarlo otra vez con el
+   * `RFC_AUTORIZADO` de la copia rechazaba DISTRIBUIDOR a quien el bridge se la
+   * acababa de habilitar (comentario 13, 2026-12-21). */
+  return {
+    prioridad: viva,
+    distribuidorAutorizado: viva === 20 ? true : copia.distribuidorAutorizado,
+    origen: "erp",
+  };
 }
 
-/** El adaptador real: la misma ruta que usa la pantalla. `null` = no contestó. */
-export const consultarPrioridadViva: ConsultaDePrioridadViva = async (clave, sucursal) => {
-  const [{ llamarApi, sobre, seg, TIMEOUTS_MS }, { listasDelCliente }, { sucursalEnForma }] =
-    await Promise.all([
-      import("@/server/erp/cliente-api.server"),
-      import("@/lib/erp/api-v1/clientes"),
-      import("@/lib/erp/sucursal-de-consulta"),
-    ]);
-  const suc = sucursalEnForma(sucursal);
-  if (!suc) return null;
-  const r = await llamarApi(`/clientes/${seg(clave)}/listas`, {
+/** El adaptador real: la misma ruta que usa la pantalla. `null` = no contestó.
+ *
+ *  Con `ERP_API_URL`/`ERP_API_KEY` va por la API v1 con llave. SIN ellas (el
+ *  servidor de IIS, modo directo) le pregunta al bridge local con la sesión de
+ *  la tablet (`bridge-interno.server.ts`): antes lanzaba y decidía la copia del
+ *  27-oct, que bloqueaba DISTRIBUIDOR a quien el ERP vivo se la habilita. */
+export function consultorDePrioridadViva(
+  firma?: string | null,
+  dep: import("@/server/erp/bridge-interno.server").DependenciasDelBridgeInterno = {},
+): ConsultaDePrioridadViva {
+  return async (clave, sucursal) => {
+    const [{ sobre, seg, TIMEOUTS_MS }, { listasDelCliente }, { sucursalEnForma }, B] =
+      await Promise.all([
+        import("@/server/erp/cliente-api.server"),
+        import("@/lib/erp/api-v1/clientes"),
+        import("@/lib/erp/sucursal-de-consulta"),
+        import("@/server/erp/bridge-interno.server"),
+      ]);
     /* Sin sucursal del pedido en forma no se supone ninguna: no se pregunta. */
-    query: { sucursal: suc },
-    esquema: sobre(listasDelCliente),
-    timeoutMs: TIMEOUTS_MS.detalle,
-    nullSi404: true,
-  });
-  return r ? r.datos.prioridad : null;
-};
+    const suc = sucursalEnForma(sucursal);
+    if (!suc) return null;
+    const ruta = `/clientes/${seg(clave)}/listas`;
+    const op = {
+      query: { sucursal: suc },
+      esquema: sobre(listasDelCliente),
+      timeoutMs: TIMEOUTS_MS.detalle,
+      nullSi404: true,
+    };
+    if (!B.hayApiConLlave(dep.env ?? process.env)) {
+      const r = await B.leerDelBridgeInterno(ruta, { ...op, firma }, dep);
+      return r ? r.datos.prioridad : null;
+    }
+    const { llamarApi } = await import("@/server/erp/cliente-api.server");
+    const r = await llamarApi(ruta, op);
+    return r ? r.datos.prioridad : null;
+  };
+}
+
+/** Sin sesión que reenviar: sólo sirve donde hay API con llave. */
+export const consultarPrioridadViva: ConsultaDePrioridadViva = consultorDePrioridadViva(null);

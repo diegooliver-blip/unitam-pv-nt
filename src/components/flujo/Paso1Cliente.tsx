@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, CircleCheck, Mail, Phone, RotateCcw, Search, UserPlus, X } from "lucide-react";
 import { Espera, Pregunta } from "@/components/tela";
-import { listaValida } from "@/lib/precios";
 import { usePedido } from "@/lib/pedido-erp";
 import { buscarClientesDelERP, type FilaCliente } from "@/server/clientes/directorio";
 import { correoValido, formatoTelefono, telefonoCompleto } from "@/lib/sat";
@@ -11,6 +10,11 @@ import { encabezadoDesdeFicha, encabezadoSinCliente } from "@/lib/erp/ficha-del-
 import { listasDelCliente as FormaListasDelCliente } from "@/lib/erp/api-v1/clientes";
 import type { ClienteDelErp } from "@/lib/erp/contrato-bridge";
 import { listaInicialDelCliente, listasDelCliente } from "@/lib/erp/listas-del-cliente";
+import {
+  fichaSinPisarListas,
+  parcheDeListasVivas,
+  type ListasVivas,
+} from "@/lib/erp/listas-vivas";
 import { useNivelAtras } from "@/lib/atras";
 import { useMarcarPaso } from "./navegacion";
 import { PrecargaDelCliente } from "./ComprasAnteriores";
@@ -56,6 +60,8 @@ type Coincidencia = { nombre: string; clave: string; etiqueta: string | null; el
  *  montar, el ref nacía en null y la ficha (régimen, uso CFDI, correo) llegaba y
  *  se tiraba como «de otro cliente» (entrenamiento de pedidos, 2026-10-27). */
 const fichaPedida: { current: string | null } = { current: null };
+/** Las listas vivas (`fncClasifCli`) del cliente elegido: la ficha no las pisa. */
+const listasVivas: { current: ListasVivas | null } = { current: null };
 
 /** La ayuda de «¿A nombre de quién?» mientras se busca. */
 const AYUDA_BUSQUEDA =
@@ -222,13 +228,11 @@ export function Paso1Cliente({
       if (!v.success) return;
       /* La colaboradora ya eligió a otro: la respuesta vieja se tira. */
       if (fichaPedida.current !== clave) return;
-      const habilitadas = [...new Set(v.data.habilitadas.map((l) => listaValida(l)))];
-      if (habilitadas.length === 0) return;
-      setEncabezado({
-        listasHabilitadas: habilitadas,
-        prioridad: v.data.prioridad,
-        lista: listaInicialDelCliente(v.data.preferida || preferidaFicha, habilitadas),
-      });
+      const parche = parcheDeListasVivas(v.data, preferidaFicha);
+      if (!parche) return;
+      /* Lo vivo gana a la ficha, llegue en el orden que llegue (`listas-vivas.ts`). */
+      listasVivas.current = { clave, parche };
+      setEncabezado(parche);
     } catch {
       /* ERP sin respuesta: se conserva la regla local. */
     }
@@ -250,7 +254,14 @@ export function Paso1Cliente({
           setFichaFallo(c);
           return;
         }
-        setEncabezado({ ...encabezadoDesdeFicha(r.datos, sucursal), buscandoCliente: false });
+        setEncabezado({
+          ...fichaSinPisarListas(
+            encabezadoDesdeFicha(r.datos, sucursal),
+            listasVivas.current,
+            c.clave,
+          ),
+          buscandoCliente: false,
+        });
       })
       .catch(() => {
         if (fichaPedida.current === c.clave) setFichaFallo(c);
