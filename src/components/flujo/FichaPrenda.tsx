@@ -512,9 +512,9 @@ export function FichaPrenda({
                           }
                           onClick={() => {
                             /* «12*polo» en el buscador: la primera talla que se
-                             * toca se lleva las 12. Si no, el toque lleva al campo. */
+                             * toca se lleva las 12. C44 (2026-12-21): el toque
+                             * ya no mueve el foco a su campo de piezas. */
                             if (multiplica) elegir(s.sku, porAsignar);
-                            campos.current.get(s.sku)?.focus({ preventScroll: true });
                           }}
                           className="prendas-talla"
                         >

@@ -126,15 +126,9 @@ export function SeccionFirma({
                   invalidarFirma();
                   return;
                 }
-                const quedo = await confirmarFirma(png);
-                /* Firmado: «Levantar el pedido» a la vista (v44 · R1). */
-                if (quedo)
-                  requestAnimationFrame(() =>
-                    document
-                      .querySelector("[data-levantar]")
-                      ?.scrollIntoView({ block: "nearest", behavior: "auto" }),
-                  );
-                return quedo;
+                /* C44 (2026-12-21): firmar ya no desplaza la pantalla hasta
+                 * «Levantar» (sustituye v44 · R1); la persona sigue sola. */
+                return confirmarFirma(png);
               }}
             />
           )}

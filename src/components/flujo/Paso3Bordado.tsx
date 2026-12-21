@@ -187,14 +187,10 @@ export function Paso3Bordado({
    * empieza sin posiciones. Si ya llevaba logotipos puestos, se pregunta:
    * reiniciar o conservar (nada se borra en silencio). */
   const [porCambiar, setPorCambiar] = useState<Partida | null>(null);
-  /* SIN PRENDAS NO HAY ESTUDIO (2026-12-04): si en «Revisar y confirmar» se
-   * eliminó la última prenda del pedido, se regresa a elegir prendas en vez de
-   * dejar la pantalla en blanco. */
+  /* SIN PRENDAS NO HAY ESTUDIO (2026-12-04): si se eliminó la última prenda
+   * del pedido, no se deja la pantalla en blanco. C44 (2026-12-21): ya no se
+   * regresa sola; queda el estado vacío con «Volver al catálogo». */
   const sinPrendas = partidas.length === 0;
-  useEffect(() => {
-    if (sinPrendas) onAtras();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- sólo al quedarse sin prendas
-  }, [sinPrendas]);
   function reiniciarAsignacion(p: Partida) {
     /* Un logotipo que también vive en otra prenda sigue en el banco: aquí sólo
      * se suelta. El que sólo vive aquí se estaciona «sin posición» para que no
@@ -467,6 +463,23 @@ export function Paso3Bordado({
     ? partida.renglones.some((r) => Object.values(r.elecciones).some((e) => e?.sinPosicion))
     : false;
 
+  if (sinPrendas)
+    return (
+      <section
+        data-testid="estudio-sin-prendas"
+        className="mx-auto flex max-w-xl flex-col items-center gap-4 px-4 py-10 text-center"
+      >
+        <p className="text-lg font-semibold text-foreground">Ya no quedan prendas en el pedido.</p>
+        <button
+          type="button"
+          data-testid="volver-al-catalogo"
+          className="tela-boton-hilo min-h-11"
+          onClick={() => volverComoElNavegador(onAtras)}
+        >
+          Volver al catálogo
+        </button>
+      </section>
+    );
   if (!partida) return null;
   const tallasVivas = partida.renglones.filter((r) => r.cantidad > 0);
 
