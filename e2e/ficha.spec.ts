@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar, escribirCorreo } from "./entrar";
+import { entrar, escribirCorreo, cerrarAltaDeMostrador } from "./entrar";
 
 /* LA FICHA VIVA · que el pedido diga lo que le falta MIENTRAS se captura.
  *
@@ -69,8 +69,9 @@ test("el pedido dice qué le falta desde el primer momento, no al cerrar", async
   await altaAbierta(page);
   await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE DE PRUEBA");
   await page.getByPlaceholder("833 123 4567").fill("8331234567");
+  await page.getByPlaceholder("833 123 4567").press("Enter");
   await escribirCorreo(page);
-  await page.getByRole("button", { name: /venta de mostrador/i }).click();
+  await cerrarAltaDeMostrador(page);
 
   // Se está armando, no cerrando: el catálogo es lo que está abierto.
   await expect(page.getByRole("heading", { name: /qué (prendas )?lleva/i })).toBeVisible();
@@ -97,10 +98,11 @@ test("lo que falta se va llenando renglón por renglón, conforme se captura", a
   /* WhatsApp: el décimo dígito lo asienta y descubre la siguiente pregunta
    * (correo, obligatorio desde el 2026-11-06). */
   await page.getByPlaceholder("833 123 4567").fill("8331234567");
+  await page.getByPlaceholder("833 123 4567").press("Enter");
   await escribirCorreo(page);
 
   /* Comprobante: contestado, el cliente queda cerrado y se abre el catálogo. */
-  await page.getByRole("button", { name: /venta de mostrador/i }).click();
+  await cerrarAltaDeMostrador(page);
   await expect(page.getByRole("heading", { name: /qué (prendas )?lleva/i })).toBeVisible();
   await expect(
     hilo(page).getByRole("button", { name: /^Cliente: CLIENTE DE PRUEBA/ }),
@@ -128,8 +130,9 @@ test("una clave que el ERP rechazaría no deja cerrar el alta", async ({ page })
    * reglas que el ERP aplica al insertar. */
   await page.getByPlaceholder(/nombre, empresa/i).fill("??");
   await page.getByPlaceholder("833 123 4567").fill("8331234567");
+  await page.getByPlaceholder("833 123 4567").press("Enter");
   await escribirCorreo(page);
-  await page.getByRole("button", { name: /venta de mostrador/i }).click();
+  await cerrarAltaDeMostrador(page);
 
   const clave = page.getByLabel("Clave del cliente");
   await expect(clave).toBeVisible();

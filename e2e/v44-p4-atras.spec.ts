@@ -148,7 +148,7 @@ test("catálogo, hoja, carrito: las capas se cierran primero", async ({ page }) 
     await regresar(page, forma);
     await fila("catálogo", forma, "alta:factura", () => dondeEstoy(page), page);
     expect.soft(await partidas(page)).toBe(1);
-    await page.getByRole("button", { name: /venta de mostrador/i }).click();
+    await cerrarAltaDeMostrador(page);
     await expect(buscador(page)).toBeVisible();
   }
 
