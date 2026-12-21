@@ -482,7 +482,6 @@ console.log("\nLo que no cabe se ajusta solo en todo el pedido (Diego, 2026-11-2
   );
 }
 
-
 /* ── 2026-12-21 · sucursal, comentarios 2 y 9 ──────────────────────────────── */
 {
   console.log("\nSin «Ver en talla»: el tope de las tarjetas es el de la talla más restrictiva");
@@ -561,13 +560,16 @@ console.log("\nLo que no cabe se ajusta solo en todo el pedido (Diego, 2026-11-2
   );
   const ninguna = lineaDeTallasQueCaben(rev(20, 5, ["3XL"]), ["3XL"]);
   comprobar("ninguna cabe", /^No cabe en 3XL \(máx\. 9 cm/.test(ninguna ?? ""), String(ninguna));
-  comprobar("una sola talla, singular", lineaDeTallasQueCaben(rev(5, 3, ["CH"]), ["CH"]) === "Cabe en talla CH");
+  comprobar(
+    "una sola talla, singular",
+    lineaDeTallasQueCaben(rev(5, 3, ["CH"]), ["CH"]) === "Cabe en talla CH",
+  );
   comprobar(
     "tallas ajenas a la partida no aparecen (no se inventa rango)",
-    lineaDeTallasQueCaben(
-      { tallasQueExceden: ["5XL"], tallasSinMedida: [], primera: null },
-      ["CH", "M"],
-    ) === "Cabe en tallas CH–M",
+    lineaDeTallasQueCaben({ tallasQueExceden: ["5XL"], tallasSinMedida: [], primera: null }, [
+      "CH",
+      "M",
+    ]) === "Cabe en tallas CH–M",
   );
   comprobar("sin tallas → null", lineaDeTallasQueCaben(rev(5, 3, []), []) === null);
 
