@@ -117,3 +117,6 @@ GERMAN.env
 
 # Credenciales del servidor: nunca al repo (solo viajan en el paquete del Escritorio)
 instalador-iis/config/*.env
+
+# Recortador de fondos (IS-Net general-use, 178.6 MB): lo baja scripts/fotos-sin-fondo.mjs
+modelos/isnet/

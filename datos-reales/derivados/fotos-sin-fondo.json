@@ -1,0 +1,1259 @@
+{
+  "generado": "2026-12-21",
+  "modelo": "IS-Net general-use fp32 (DIS, Apache-2.0), onnxruntime-node CPU",
+  "sha256Modelo": "60920e99c45464f2ba57bee2ad08c919a52bbf852739e96947fbb4358c0d964a",
+  "hilos": 2,
+  "nota": "Pasar el control NO aprueba: el catÃ¡logo sÃ³lo usa lo que estÃ¡ en fotos-sin-fondo-aprobadas.json.",
+  "resumen": {
+    "procesadas": 40,
+    "pasan": 40,
+    "revisar": 0,
+    "msPorImagen": 3778.4,
+    "msInferencia": 2931.3,
+    "kbOriginalMedio": 20.4,
+    "kbSinFondoMedio": 43,
+    "segundos": 151
+  },
+  "imagenes": [
+    {
+      "modelo": "BAISTCBA6840U",
+      "original": {
+        "frente": "/prendas/BAISTCBA6840U-frente.webp",
+        "mini": "/prendas/BAISTCBA6840U-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BAISTCBA6840U-frente.webp",
+        "mini": "/prendas/sin-fondo/BAISTCBA6840U-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 14.6,
+      "kbSinFondo": 34.8,
+      "msInferencia": 2937,
+      "msTotal": 3761,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.0683,
+        "haloSaltoL": 5.89,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0013,
+        "corte_derecha": 0,
+        "corte_arriba": 0.002,
+        "corte_abajo": -0.001,
+        "deltaE2000": 0.47,
+        "areaPx": 581884
+      }
+    },
+    {
+      "modelo": "BAISTCBA6830U",
+      "original": {
+        "frente": "/prendas/BAISTCBA6830U-frente.webp",
+        "mini": "/prendas/BAISTCBA6830U-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BAISTCBA6830U-frente.webp",
+        "mini": "/prendas/sin-fondo/BAISTCBA6830U-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 20.2,
+      "kbSinFondo": 38.7,
+      "msInferencia": 2937,
+      "msTotal": 3883,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.0803,
+        "haloSaltoL": -3.14,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0013,
+        "corte_derecha": 0,
+        "corte_arriba": 0.001,
+        "corte_abajo": 0,
+        "deltaE2000": 0.681,
+        "areaPx": 589352
+      }
+    },
+    {
+      "modelo": "BAISTCBA3021U",
+      "original": {
+        "frente": "/prendas/BAISTCBA3021U-frente.webp",
+        "mini": "/prendas/BAISTCBA3021U-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BAISTCBA3021U-frente.webp",
+        "mini": "/prendas/sin-fondo/BAISTCBA3021U-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 10.3,
+      "kbSinFondo": 27.9,
+      "msInferencia": 2700,
+      "msTotal": 3418,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.0714,
+        "haloSaltoL": 8.99,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0013,
+        "corte_derecha": -0.0013,
+        "corte_arriba": 0.0021,
+        "corte_abajo": 0,
+        "deltaE2000": 0.389,
+        "areaPx": 519838
+      }
+    },
+    {
+      "modelo": "BAISTC0A3810U",
+      "original": {
+        "frente": "/prendas/BAISTC0A3810U-frente.webp",
+        "mini": "/prendas/BAISTC0A3810U-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BAISTC0A3810U-frente.webp",
+        "mini": "/prendas/sin-fondo/BAISTC0A3810U-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 13.7,
+      "kbSinFondo": 32.6,
+      "msInferencia": 2873,
+      "msTotal": 3862,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.0878,
+        "haloSaltoL": 9.76,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0013,
+        "corte_derecha": -0.0013,
+        "corte_arriba": 0.001,
+        "corte_abajo": 0,
+        "deltaE2000": 0.683,
+        "areaPx": 584172
+      }
+    },
+    {
+      "modelo": "BACSCC0D03R6D",
+      "original": {
+        "frente": "/prendas/BACSCC0D03R6D-frente.webp",
+        "mini": "/prendas/BACSCC0D03R6D-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BACSCC0D03R6D-frente.webp",
+        "mini": "/prendas/sin-fondo/BACSCC0D03R6D-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 17.9,
+      "kbSinFondo": 37.4,
+      "msInferencia": 2718,
+      "msTotal": 3442,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.0723,
+        "haloSaltoL": -2.96,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0026,
+        "corte_derecha": 0,
+        "corte_arriba": 0.001,
+        "corte_abajo": 0,
+        "deltaE2000": 0.466,
+        "areaPx": 487618
+      }
+    },
+    {
+      "modelo": "BACSCC0D03R7D",
+      "original": {
+        "frente": "/prendas/BACSCC0D03R7D-frente.webp",
+        "mini": "/prendas/BACSCC0D03R7D-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BACSCC0D03R7D-frente.webp",
+        "mini": "/prendas/sin-fondo/BACSCC0D03R7D-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 18.2,
+      "kbSinFondo": 36.9,
+      "msInferencia": 2860,
+      "msTotal": 3581,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.0823,
+        "haloSaltoL": 1.8,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0026,
+        "corte_derecha": 0,
+        "corte_arriba": 0.001,
+        "corte_abajo": -0.001,
+        "deltaE2000": 0.555,
+        "areaPx": 485023
+      }
+    },
+    {
+      "modelo": "BACSCC0D0304D",
+      "original": {
+        "frente": "/prendas/BACSCC0D0304D-frente.webp",
+        "mini": "/prendas/BACSCC0D0304D-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BACSCC0D0304D-frente.webp",
+        "mini": "/prendas/sin-fondo/BACSCC0D0304D-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 13.1,
+      "kbSinFondo": 31.3,
+      "msInferencia": 2957,
+      "msTotal": 3770,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.0742,
+        "haloSaltoL": -3.75,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0026,
+        "corte_derecha": 0,
+        "corte_arriba": 0.001,
+        "corte_abajo": 0,
+        "deltaE2000": 0.603,
+        "areaPx": 482462
+      }
+    },
+    {
+      "modelo": "BAHSMCCC4202D",
+      "original": {
+        "frente": "/prendas/BAHSMCCC4202D-frente.webp",
+        "mini": "/prendas/BAHSMCCC4202D-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BAHSMCCC4202D-frente.webp",
+        "mini": "/prendas/sin-fondo/BAHSMCCC4202D-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 11.3,
+      "kbSinFondo": 31.5,
+      "msInferencia": 2859,
+      "msTotal": 3641,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.0802,
+        "haloSaltoL": -1.43,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0013,
+        "corte_derecha": -0.0013,
+        "corte_arriba": 0.0011,
+        "corte_abajo": -0.0011,
+        "deltaE2000": 0.584,
+        "areaPx": 439000
+      }
+    },
+    {
+      "modelo": "BAHSCCFC4202C",
+      "original": {
+        "frente": "/prendas/BAHSCCFC4202C-frente.webp",
+        "mini": "/prendas/BAHSCCFC4202C-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BAHSCCFC4202C-frente.webp",
+        "mini": "/prendas/sin-fondo/BAHSCCFC4202C-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 9.6,
+      "kbSinFondo": 22.5,
+      "msInferencia": 2825,
+      "msTotal": 3725,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.084,
+        "haloSaltoL": -1.63,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0013,
+        "corte_derecha": 0,
+        "corte_arriba": 0.0011,
+        "corte_abajo": -0.0011,
+        "deltaE2000": 0.501,
+        "areaPx": 451015
+      }
+    },
+    {
+      "modelo": "BAISMC0C4210U",
+      "original": {
+        "frente": "/prendas/BAISMC0C4210U-frente.webp",
+        "mini": "/prendas/BAISMC0C4210U-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BAISMC0C4210U-frente.webp",
+        "mini": "/prendas/sin-fondo/BAISMC0C4210U-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 9.5,
+      "kbSinFondo": 20.2,
+      "msInferencia": 2840,
+      "msTotal": 3498,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.0491,
+        "haloSaltoL": 5.32,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0013,
+        "corte_derecha": -0.0013,
+        "corte_arriba": 0.0012,
+        "corte_abajo": 0,
+        "deltaE2000": 0.669,
+        "areaPx": 398812
+      }
+    },
+    {
+      "modelo": "BAISMC0C4211U",
+      "original": {
+        "frente": "/prendas/BAISMC0C4211U-frente.webp",
+        "mini": "/prendas/BAISMC0C4211U-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BAISMC0C4211U-frente.webp",
+        "mini": "/prendas/sin-fondo/BAISMC0C4211U-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 12.9,
+      "kbSinFondo": 29.7,
+      "msInferencia": 2752,
+      "msTotal": 3463,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.0661,
+        "haloSaltoL": 5.67,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0026,
+        "corte_derecha": -0.0013,
+        "corte_arriba": 0.0011,
+        "corte_abajo": 0,
+        "deltaE2000": 0.434,
+        "areaPx": 431369
+      }
+    },
+    {
+      "modelo": "BAISMC0C4202U",
+      "original": {
+        "frente": "/prendas/BAISMC0C4202U-frente.webp",
+        "mini": "/prendas/BAISMC0C4202U-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BAISMC0C4202U-frente.webp",
+        "mini": "/prendas/sin-fondo/BAISMC0C4202U-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 10,
+      "kbSinFondo": 25.5,
+      "msInferencia": 2834,
+      "msTotal": 3682,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.0801,
+        "haloSaltoL": -1.87,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0013,
+        "corte_derecha": 0,
+        "corte_arriba": 0.0012,
+        "corte_abajo": 0.0012,
+        "deltaE2000": 0.579,
+        "areaPx": 407729
+      }
+    },
+    {
+      "modelo": "BAISMC0C4240U",
+      "original": {
+        "frente": "/prendas/BAISMC0C4240U-frente.webp",
+        "mini": "/prendas/BAISMC0C4240U-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BAISMC0C4240U-frente.webp",
+        "mini": "/prendas/sin-fondo/BAISMC0C4240U-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 11.2,
+      "kbSinFondo": 25.4,
+      "msInferencia": 2850,
+      "msTotal": 3528,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.0773,
+        "haloSaltoL": 7.85,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0013,
+        "corte_derecha": -0.0013,
+        "corte_arriba": 0.0011,
+        "corte_abajo": 0,
+        "deltaE2000": 0.613,
+        "areaPx": 415594
+      }
+    },
+    {
+      "modelo": "BAISMCMD0811U",
+      "original": {
+        "frente": "/prendas/BAISMCMD0811U-frente.webp",
+        "mini": "/prendas/BAISMCMD0811U-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BAISMCMD0811U-frente.webp",
+        "mini": "/prendas/sin-fondo/BAISMCMD0811U-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 15.2,
+      "kbSinFondo": 28.7,
+      "msInferencia": 2726,
+      "msTotal": 3529,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.0553,
+        "haloSaltoL": 1.81,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0013,
+        "corte_derecha": 0,
+        "corte_arriba": 0.0024,
+        "corte_abajo": 0,
+        "deltaE2000": 0.404,
+        "areaPx": 377658
+      }
+    },
+    {
+      "modelo": "BAISMCMD0802U",
+      "original": {
+        "frente": "/prendas/BAISMCMD0802U-frente.webp",
+        "mini": "/prendas/BAISMCMD0802U-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BAISMCMD0802U-frente.webp",
+        "mini": "/prendas/sin-fondo/BAISMCMD0802U-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 8.8,
+      "kbSinFondo": 22.7,
+      "msInferencia": 2765,
+      "msTotal": 3430,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.0871,
+        "haloSaltoL": -1.66,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0026,
+        "corte_derecha": 0,
+        "corte_arriba": 0,
+        "corte_abajo": 0,
+        "deltaE2000": 0.514,
+        "areaPx": 387814
+      }
+    },
+    {
+      "modelo": "BAISMCMD0810U",
+      "original": {
+        "frente": "/prendas/BAISMCMD0810U-frente.webp",
+        "mini": "/prendas/BAISMCMD0810U-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BAISMCMD0810U-frente.webp",
+        "mini": "/prendas/sin-fondo/BAISMCMD0810U-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 9.4,
+      "kbSinFondo": 21.8,
+      "msInferencia": 2878,
+      "msTotal": 3572,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.0592,
+        "haloSaltoL": 8.34,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0026,
+        "corte_derecha": 0,
+        "corte_arriba": 0.0025,
+        "corte_abajo": 0,
+        "deltaE2000": 0.608,
+        "areaPx": 381597
+      }
+    },
+    {
+      "modelo": "BAHSECCD0602D",
+      "original": {
+        "frente": "/prendas/BAHSECCD0602D-frente.webp",
+        "mini": "/prendas/BAHSECCD0602D-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BAHSECCD0602D-frente.webp",
+        "mini": "/prendas/sin-fondo/BAHSECCD0602D-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 11.5,
+      "kbSinFondo": 30.1,
+      "msInferencia": 2830,
+      "msTotal": 3678,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.0848,
+        "haloSaltoL": -1.13,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0013,
+        "corte_derecha": 0,
+        "corte_arriba": 0.001,
+        "corte_abajo": -0.001,
+        "deltaE2000": 0.588,
+        "areaPx": 458453
+      }
+    },
+    {
+      "modelo": "BAISML0A2002U",
+      "original": {
+        "frente": "/prendas/BAISML0A2002U-frente.webp",
+        "mini": "/prendas/BAISML0A2002U-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BAISML0A2002U-frente.webp",
+        "mini": "/prendas/sin-fondo/BAISML0A2002U-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 12.9,
+      "kbSinFondo": 35.3,
+      "msInferencia": 2711,
+      "msTotal": 3654,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.1134,
+        "haloSaltoL": -2.17,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0013,
+        "corte_derecha": -0.0013,
+        "corte_arriba": 0.0017,
+        "corte_abajo": 0,
+        "deltaE2000": 0.429,
+        "areaPx": 684166
+      }
+    },
+    {
+      "modelo": "BAISML0A3811U",
+      "original": {
+        "frente": "/prendas/BAISML0A3811U-frente.webp",
+        "mini": "/prendas/BAISML0A3811U-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BAISML0A3811U-frente.webp",
+        "mini": "/prendas/sin-fondo/BAISML0A3811U-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 16.9,
+      "kbSinFondo": 39.2,
+      "msInferencia": 3062,
+      "msTotal": 3883,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.0929,
+        "haloSaltoL": 7.65,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0013,
+        "corte_derecha": -0.0013,
+        "corte_arriba": 0.0009,
+        "corte_abajo": -0.0009,
+        "deltaE2000": 0.4,
+        "areaPx": 628694
+      }
+    },
+    {
+      "modelo": "BAHSLD0I6502C",
+      "original": {
+        "frente": "/prendas/BAHSLD0I6502C-frente.webp",
+        "mini": "/prendas/BAHSLD0I6502C-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BAHSLD0I6502C-frente.webp",
+        "mini": "/prendas/sin-fondo/BAHSLD0I6502C-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 13.3,
+      "kbSinFondo": 34.6,
+      "msInferencia": 2845,
+      "msTotal": 3709,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.1292,
+        "haloSaltoL": -1.99,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0013,
+        "corte_derecha": -0.0013,
+        "corte_arriba": 0.001,
+        "corte_abajo": -0.001,
+        "deltaE2000": 0.561,
+        "areaPx": 581880
+      }
+    },
+    {
+      "modelo": "BAHSDD0I6502D",
+      "original": {
+        "frente": "/prendas/BAHSDD0I6502D-frente.webp",
+        "mini": "/prendas/BAHSDD0I6502D-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BAHSDD0I6502D-frente.webp",
+        "mini": "/prendas/sin-fondo/BAHSDD0I6502D-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 14.6,
+      "kbSinFondo": 35.5,
+      "msInferencia": 2843,
+      "msTotal": 3758,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.0979,
+        "haloSaltoL": -1.26,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0013,
+        "corte_derecha": 0,
+        "corte_arriba": 0.001,
+        "corte_abajo": 0,
+        "deltaE2000": 0.581,
+        "areaPx": 597762
+      }
+    },
+    {
+      "modelo": "BLCSMC0A2203D",
+      "original": {
+        "frente": "/prendas/BLCSMC0A2203D-frente.webp",
+        "mini": "/prendas/BLCSMC0A2203D-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BLCSMC0A2203D-frente.webp",
+        "mini": "/prendas/sin-fondo/BLCSMC0A2203D-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 10.2,
+      "kbSinFondo": 31,
+      "msInferencia": 2782,
+      "msTotal": 3570,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.1776,
+        "haloSaltoL": 2.02,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0013,
+        "corte_derecha": -0.0013,
+        "corte_arriba": 0.0022,
+        "corte_abajo": -0.0011,
+        "deltaE2000": 0.506,
+        "areaPx": 426367
+      }
+    },
+    {
+      "modelo": "BLCSMC0A2979D",
+      "original": {
+        "frente": "/prendas/BLCSMC0A2979D-frente.webp",
+        "mini": "/prendas/BLCSMC0A2979D-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BLCSMC0A2979D-frente.webp",
+        "mini": "/prendas/sin-fondo/BLCSMC0A2979D-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 34.5,
+      "kbSinFondo": 50,
+      "msInferencia": 2951,
+      "msTotal": 3739,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.052,
+        "haloSaltoL": 0.31,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0013,
+        "corte_derecha": 0,
+        "corte_arriba": 0,
+        "corte_abajo": 0,
+        "deltaE2000": 0.826,
+        "areaPx": 430740
+      }
+    },
+    {
+      "modelo": "BLCSML0A2238D",
+      "original": {
+        "frente": "/prendas/BLCSML0A2238D-frente.webp",
+        "mini": "/prendas/BLCSML0A2238D-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BLCSML0A2238D-frente.webp",
+        "mini": "/prendas/sin-fondo/BLCSML0A2238D-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 14.7,
+      "kbSinFondo": 47.8,
+      "msInferencia": 2906,
+      "msTotal": 3764,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.1477,
+        "haloSaltoL": 0.54,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0013,
+        "corte_derecha": -0.0013,
+        "corte_arriba": 0.001,
+        "corte_abajo": 0,
+        "deltaE2000": 0.615,
+        "areaPx": 531678
+      }
+    },
+    {
+      "modelo": "BLCSML0A2203D",
+      "original": {
+        "frente": "/prendas/BLCSML0A2203D-frente.webp",
+        "mini": "/prendas/BLCSML0A2203D-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BLCSML0A2203D-frente.webp",
+        "mini": "/prendas/sin-fondo/BLCSML0A2203D-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 10.3,
+      "kbSinFondo": 48.2,
+      "msInferencia": 2833,
+      "msTotal": 3790,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.5304,
+        "haloSaltoL": 0.79,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": -0.0123,
+        "corte_derecha": -0.0014,
+        "corte_arriba": 0.0021,
+        "corte_abajo": -0.0701,
+        "deltaE2000": 0.153,
+        "areaPx": 573754
+      }
+    },
+    {
+      "modelo": "BLCSML0A2284D",
+      "original": {
+        "frente": "/prendas/BLCSML0A2284D-frente.webp",
+        "mini": "/prendas/BLCSML0A2284D-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BLCSML0A2284D-frente.webp",
+        "mini": "/prendas/sin-fondo/BLCSML0A2284D-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 9.6,
+      "kbSinFondo": 46.5,
+      "msInferencia": 2923,
+      "msTotal": 3752,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.4906,
+        "haloSaltoL": -0.81,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0,
+        "corte_derecha": -0.0027,
+        "corte_arriba": 0.001,
+        "corte_abajo": 0,
+        "deltaE2000": 0.138,
+        "areaPx": 553383
+      }
+    },
+    {
+      "modelo": "BLCSML0A2245D",
+      "original": {
+        "frente": "/prendas/BLCSML0A2245D-frente.webp",
+        "mini": "/prendas/BLCSML0A2245D-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BLCSML0A2245D-frente.webp",
+        "mini": "/prendas/sin-fondo/BLCSML0A2245D-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 20.4,
+      "kbSinFondo": 44.6,
+      "msInferencia": 2907,
+      "msTotal": 3765,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.129,
+        "haloSaltoL": 7.53,
+        "huecoMayorPx": 471,
+        "huecos": 0,
+        "corte_izquierda": 0.0026,
+        "corte_derecha": 0,
+        "corte_arriba": 0.001,
+        "corte_abajo": 0,
+        "deltaE2000": 0.343,
+        "areaPx": 607893
+      }
+    },
+    {
+      "modelo": "BLCSML0B55H5D",
+      "original": {
+        "frente": "/prendas/BLCSML0B55H5D-frente.webp",
+        "mini": "/prendas/BLCSML0B55H5D-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BLCSML0B55H5D-frente.webp",
+        "mini": "/prendas/sin-fondo/BLCSML0B55H5D-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 21.4,
+      "kbSinFondo": 43.6,
+      "msInferencia": 2914,
+      "msTotal": 3706,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.0782,
+        "haloSaltoL": 4.69,
+        "huecoMayorPx": 7,
+        "huecos": 0,
+        "corte_izquierda": 0.0026,
+        "corte_derecha": 0,
+        "corte_arriba": 0.0011,
+        "corte_abajo": 0,
+        "deltaE2000": 0.423,
+        "areaPx": 555909
+      }
+    },
+    {
+      "modelo": "BLCSMLPB55H5D",
+      "original": {
+        "frente": "/prendas/BLCSMLPB55H5D-frente.webp",
+        "mini": "/prendas/BLCSMLPB55H5D-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BLCSMLPB55H5D-frente.webp",
+        "mini": "/prendas/sin-fondo/BLCSMLPB55H5D-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 26.3,
+      "kbSinFondo": 47.7,
+      "msInferencia": 3067,
+      "msTotal": 3921,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.0806,
+        "haloSaltoL": 3.07,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0026,
+        "corte_derecha": 0,
+        "corte_arriba": 0.001,
+        "corte_abajo": 0,
+        "deltaE2000": 0.455,
+        "areaPx": 592712
+      }
+    },
+    {
+      "modelo": "BLCSMLPB55H7D",
+      "original": {
+        "frente": "/prendas/BLCSMLPB55H7D-frente.webp",
+        "mini": "/prendas/BLCSMLPB55H7D-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BLCSMLPB55H7D-frente.webp",
+        "mini": "/prendas/sin-fondo/BLCSMLPB55H7D-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 20.3,
+      "kbSinFondo": 45.7,
+      "msInferencia": 2918,
+      "msTotal": 3833,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.0642,
+        "haloSaltoL": 5.45,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0025,
+        "corte_derecha": 0,
+        "corte_arriba": 0.001,
+        "corte_abajo": 0,
+        "deltaE2000": 0.533,
+        "areaPx": 551022
+      }
+    },
+    {
+      "modelo": "BLCSMLPB55H8D",
+      "original": {
+        "frente": "/prendas/BLCSMLPB55H8D-frente.webp",
+        "mini": "/prendas/BLCSMLPB55H8D-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BLCSMLPB55H8D-frente.webp",
+        "mini": "/prendas/sin-fondo/BLCSMLPB55H8D-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 9.8,
+      "kbSinFondo": 35.9,
+      "msInferencia": 2975,
+      "msTotal": 3940,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.4057,
+        "haloSaltoL": -0.26,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0013,
+        "corte_derecha": -0.0013,
+        "corte_arriba": 0.001,
+        "corte_abajo": -0.001,
+        "deltaE2000": 0.115,
+        "areaPx": 602153
+      }
+    },
+    {
+      "modelo": "BLCSML0B55H6D",
+      "original": {
+        "frente": "/prendas/BLCSML0B55H6D-frente.webp",
+        "mini": "/prendas/BLCSML0B55H6D-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BLCSML0B55H6D-frente.webp",
+        "mini": "/prendas/sin-fondo/BLCSML0B55H6D-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 22.5,
+      "kbSinFondo": 48,
+      "msInferencia": 3122,
+      "msTotal": 4008,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.0904,
+        "haloSaltoL": 6.56,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0013,
+        "corte_derecha": -0.0013,
+        "corte_arriba": 0.001,
+        "corte_abajo": 0,
+        "deltaE2000": 0.469,
+        "areaPx": 555237
+      }
+    },
+    {
+      "modelo": "BLCSML0B55H7D",
+      "original": {
+        "frente": "/prendas/BLCSML0B55H7D-frente.webp",
+        "mini": "/prendas/BLCSML0B55H7D-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BLCSML0B55H7D-frente.webp",
+        "mini": "/prendas/sin-fondo/BLCSML0B55H7D-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 16.7,
+      "kbSinFondo": 40.5,
+      "msInferencia": 3021,
+      "msTotal": 3868,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.0673,
+        "haloSaltoL": 7.53,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0026,
+        "corte_derecha": -0.0013,
+        "corte_arriba": 0.0011,
+        "corte_abajo": 0,
+        "deltaE2000": 0.518,
+        "areaPx": 492181
+      }
+    },
+    {
+      "modelo": "BLCSML0B5510D",
+      "original": {
+        "frente": "/prendas/BLCSML0B5510D-frente.webp",
+        "mini": "/prendas/BLCSML0B5510D-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BLCSML0B5510D-frente.webp",
+        "mini": "/prendas/sin-fondo/BLCSML0B5510D-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 16.3,
+      "kbSinFondo": 38.4,
+      "msInferencia": 2924,
+      "msTotal": 3820,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.0794,
+        "haloSaltoL": 8.42,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0026,
+        "corte_derecha": 0,
+        "corte_arriba": 0.001,
+        "corte_abajo": 0,
+        "deltaE2000": 0.731,
+        "areaPx": 560712
+      }
+    },
+    {
+      "modelo": "BLCSML0B5501D",
+      "original": {
+        "frente": "/prendas/BLCSML0B5501D-frente.webp",
+        "mini": "/prendas/BLCSML0B5501D-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BLCSML0B5501D-frente.webp",
+        "mini": "/prendas/sin-fondo/BLCSML0B5501D-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 13.5,
+      "kbSinFondo": 35.4,
+      "msInferencia": 3223,
+      "msTotal": 4010,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.0738,
+        "haloSaltoL": 9.13,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0028,
+        "corte_derecha": 0,
+        "corte_arriba": 0.001,
+        "corte_abajo": 0,
+        "deltaE2000": 0.685,
+        "areaPx": 543758
+      }
+    },
+    {
+      "modelo": "BLCSML0B5545D",
+      "original": {
+        "frente": "/prendas/BLCSML0B5545D-frente.webp",
+        "mini": "/prendas/BLCSML0B5545D-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BLCSML0B5545D-frente.webp",
+        "mini": "/prendas/sin-fondo/BLCSML0B5545D-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 21.7,
+      "kbSinFondo": 44.1,
+      "msInferencia": 3312,
+      "msTotal": 4424,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.0797,
+        "haloSaltoL": 2.77,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0027,
+        "corte_derecha": 0,
+        "corte_arriba": 0.001,
+        "corte_abajo": 0,
+        "deltaE2000": 0.359,
+        "areaPx": 563988
+      }
+    },
+    {
+      "modelo": "BLCSML0A2138D",
+      "original": {
+        "frente": "/prendas/BLCSML0A2138D-frente.webp",
+        "mini": "/prendas/BLCSML0A2138D-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BLCSML0A2138D-frente.webp",
+        "mini": "/prendas/sin-fondo/BLCSML0A2138D-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 18.6,
+      "kbSinFondo": 46,
+      "msInferencia": 3297,
+      "msTotal": 4160,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.0838,
+        "haloSaltoL": 0.65,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0013,
+        "corte_derecha": 0,
+        "corte_arriba": 0.001,
+        "corte_abajo": 0,
+        "deltaE2000": 0.509,
+        "areaPx": 610707
+      }
+    },
+    {
+      "modelo": "BLCSML0A2003D",
+      "original": {
+        "frente": "/prendas/BLCSML0A2003D-frente.webp",
+        "mini": "/prendas/BLCSML0A2003D-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BLCSML0A2003D-frente.webp",
+        "mini": "/prendas/sin-fondo/BLCSML0A2003D-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 14.9,
+      "kbSinFondo": 46.6,
+      "msInferencia": 3197,
+      "msTotal": 4182,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.1398,
+        "haloSaltoL": -0.51,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0013,
+        "corte_derecha": 0,
+        "corte_arriba": 0.001,
+        "corte_abajo": -0.001,
+        "deltaE2000": 0.639,
+        "areaPx": 532646
+      }
+    },
+    {
+      "modelo": "BLCSML0A2414D",
+      "original": {
+        "frente": "/prendas/BLCSML0A2414D-frente.webp",
+        "mini": "/prendas/BLCSML0A2414D-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BLCSML0A2414D-frente.webp",
+        "mini": "/prendas/sin-fondo/BLCSML0A2414D-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 100.2,
+      "kbSinFondo": 119.1,
+      "msInferencia": 3031,
+      "msTotal": 4018,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.0783,
+        "haloSaltoL": 5.87,
+        "huecoMayorPx": 0,
+        "huecos": 0,
+        "corte_izquierda": 0.0014,
+        "corte_derecha": 0,
+        "corte_arriba": 0.001,
+        "corte_abajo": 0,
+        "deltaE2000": 1.185,
+        "areaPx": 516314
+      }
+    },
+    {
+      "modelo": "BLCSML0K1089D",
+      "original": {
+        "frente": "/prendas/BLCSML0K1089D-frente.webp",
+        "mini": "/prendas/BLCSML0K1089D-mini.webp"
+      },
+      "sinFondo": {
+        "frente": "/prendas/sin-fondo/BLCSML0K1089D-frente.webp",
+        "mini": "/prendas/sin-fondo/BLCSML0K1089D-mini.webp"
+      },
+      "ancho": 800,
+      "alto": 1200,
+      "kbOriginal": 140.3,
+      "kbSinFondo": 217.8,
+      "msInferencia": 3348,
+      "msTotal": 4398,
+      "resultado": "pasa",
+      "motivos": [],
+      "medidas": {
+        "haloFraccion": 0.0999,
+        "haloSaltoL": 0.3,
+        "huecoMayorPx": 11,
+        "huecos": 0,
+        "corte_izquierda": 0.0013,
+        "corte_derecha": -0.0013,
+        "corte_arriba": 0.001,
+        "corte_abajo": 0,
+        "deltaE2000": 1.768,
+        "areaPx": 612481
+      }
+    }
+  ]
+}
