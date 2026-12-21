@@ -1,3 +1,4 @@
+import { ACCEPT_DE_ARCHIVO } from "@/lib/formato-para-el-erp";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -67,13 +68,14 @@ const TECNICA_POR_OMISION = TECNICAS_CON_DIGITALIZACION[0] ?? "Bordado";
 
 type Vista = { que: "lista" } | { que: "ajustar"; llave: string } | { que: "qr"; llave: string | null } | { que: "cliente" };
 
-const aDataUrl = (f: File): Promise<string> =>
-  new Promise((bien, mal) => {
-    const l = new FileReader();
-    l.onload = () => bien(String(l.result));
-    l.onerror = () => mal(l.error);
-    l.readAsDataURL(f);
-  });
+/* LA MISMA PUERTA QUE TODAS LAS DEMÁS (`reglas-entrada-de-imagen`): HEIC del
+ * iPhone, PDF, SVG, TIFF y el tope de tamaño se resuelven en
+ * `normalizarImagen`, cargada con import() como en las otras pantallas. Nunca
+ * un FileReader suelto: el archivo crudo no entra al pedido. */
+const aDataUrl = async (f: File): Promise<string> => {
+  const { normalizarImagen } = await import("@/lib/entrada-de-imagen");
+  return (await normalizarImagen(f, f.name)).dataUrl;
+};
 
 /** La imagen que se enseña y de la que sale el JPG: el arte ya trabajado en el
  *  estudio si lo hay; si no, la imagen como llegó. */
@@ -579,7 +581,7 @@ function Renglon({
               <input
                 ref={subir}
                 type="file"
-                accept="image/*"
+                accept={ACCEPT_DE_ARCHIVO}
                 multiple
                 hidden
                 data-testid="solicitud-archivo"
