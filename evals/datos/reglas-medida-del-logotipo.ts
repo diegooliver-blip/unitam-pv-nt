@@ -156,7 +156,8 @@ console.log("\nLa medida del ERP no es un cambio de tamaño ni se encoge sola (R
     !v.cabe &&
       /talla XS/.test(v.que ?? "") &&
       /5\.5 cm/.test(v.que ?? "") &&
-      /4\.5×8/.test(v.que ?? ""),
+      /* C45 (2026-12-21): Ancho × Largo siempre, en ese orden. */
+      /8(\.0)? × 4\.5 cm/.test(v.que ?? ""),
     v.que ?? "",
   );
   const soloSinMedida = veredictoDelBastidor(

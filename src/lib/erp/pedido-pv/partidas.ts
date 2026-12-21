@@ -479,8 +479,35 @@ export function seccionPartidas(
   );
   const sufijoDeCombinacion = (rc: { partidaOrdinal: number; renglonOrdinal: number }) =>
     conCombinacion.has(rc.partidaOrdinal) ? `|c:${combinacionesDe(rc)}` : "";
-  const llavePartida = (rc: (typeof registro.calculado.renglones)[number]) =>
+  const llaveBase = (rc: (typeof registro.calculado.renglones)[number]) =>
     `${rc.modelo}|${r2(rc.precioUnitario)}|${listaDelErp(rc.lista)}${subpartida(rc)}${sufijoDeCombinacion(rc)}`;
+  /* EL MISMO MODELO EN DOS PARTIDAS DEL CARRITO CON OTROS BORDADOS (2026-12-21,
+   * C47): mismo modelo, precio y lista caían en el mismo `num_part`, y el kit
+   * del NT es de la partida: los logotipos de las dos quedaban en TODAS sus
+   * piezas (y desde C47 el bridge lo rechaza: «trae dos»). Cuando una llave
+   * junta renglones con bordados distintos, cada juego de bordados lleva su
+   * propio `num_part`. Si todos llevan los mismos —el caso de siempre— la
+   * llave no cambia: un pedido sin esto sale byte a byte igual. */
+  const huellaDeBordados = (rc: { partidaOrdinal: number; renglonOrdinal: number }) =>
+    JSON.stringify(
+      (renDe(rc)?.bordados ?? [])
+        .map((b) => {
+          const { generado: _g, ...resto } = b as unknown as Record<string, unknown>;
+          return JSON.stringify(resto);
+        })
+        .sort(),
+    );
+  const huellasPorLlave = new Map<string, Set<string>>();
+  for (const rc of registro.calculado.renglones) {
+    const k = llaveBase(rc);
+    const s = huellasPorLlave.get(k) ?? new Set<string>();
+    s.add(huellaDeBordados(rc));
+    huellasPorLlave.set(k, s);
+  }
+  const llavePartida = (rc: (typeof registro.calculado.renglones)[number]) => {
+    const k = llaveBase(rc);
+    return (huellasPorLlave.get(k)?.size ?? 0) > 1 ? `${k}|b:${huellaDeBordados(rc)}` : k;
+  };
 
   /* ── pvpedmod: un renglón por talla ─────────────────────────────────── */
   const pvpedmod: RenglonPvpedmod[] = [];

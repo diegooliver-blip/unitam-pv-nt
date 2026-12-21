@@ -35,16 +35,31 @@ function correr(archivo) {
   });
 }
 
+/* Las que miden tiempo (metas en ms) corren SOLAS al final: con la máquina
+ * cargada por las demás fallarían por unos ms sin que nada esté mal. */
+const MIDEN_TIEMPO = new Set([
+  "reglas-bordado-realista.ts",
+  "reglas-buscador-universal.ts",
+  "reglas-busqueda-semantica.ts",
+  "reglas-combinaciones-de-hilo-en-pantalla.ts",
+  "reglas-motor-bordado-hd.ts",
+  "reglas-personalizar-piezas.ts",
+  "reglas-probador-mapas.ts",
+  "reglas-svg-seguro.ts",
+]);
 const resultados = new Array(archivos.length);
+const enParalelo = archivos.map((_, i) => i).filter((i) => !MIDEN_TIEMPO.has(archivos[i]));
+const solas = archivos.map((_, i) => i).filter((i) => MIDEN_TIEMPO.has(archivos[i]));
 let siguiente = 0;
 await Promise.all(
-  Array.from({ length: Math.min(PARALELO, archivos.length) }, async () => {
-    while (siguiente < archivos.length) {
-      const i = siguiente++;
+  Array.from({ length: Math.min(PARALELO, enParalelo.length) }, async () => {
+    while (siguiente < enParalelo.length) {
+      const i = enParalelo[siguiente++];
       resultados[i] = await correr(archivos[i]);
     }
   }),
 );
+for (const i of solas) resultados[i] = await correr(archivos[i]);
 
 let fallas = 0;
 let total = 0;
