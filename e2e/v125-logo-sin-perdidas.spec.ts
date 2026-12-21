@@ -18,7 +18,7 @@ import { pngDeLogo } from "./logo-de-prueba";
  * ESCRITA SIN CORRER el 2026-12-21 (había una regresión en curso): la primera
  * corrida puede pedir ajustar selectores del catálogo, la entrada del archivo
  * o lo que tarda la estación del logotipo. */
-const SKU = process.env["V125_SKU"] ?? "CACSML0A2238C34";
+const SKU = process.env["V125_SKU"] ?? "CACSML0A2238C";
 const ENTRADA = '[data-testid="de-donde-sale"] input[type="file"]';
 const BORRADOR = "unitam:borrador";
 
@@ -181,8 +181,13 @@ test("salir con cambios sin guardar pregunta; con todo guardado, no", async ({ p
   await page.getByTestId("alarma-salir-seguir").click();
   await expect(hoja).toHaveCount(0);
   await expect(page.getByTestId("recorte-aplicar")).toBeVisible();
-  /* Sin nada a medias ya no pregunta. */
+  /* Sin nada a medias pregunta la de siempre («¿Seguro que quieres salir del
+   * estudio?», definido por Diego el 23-oct): sin «Guardar» ni «Descartar». */
   await page.getByTestId("recorte-cancelar").click();
   await page.goBack();
+  await expect(hoja).toBeVisible();
+  await expect(hoja).toContainText("¿Seguro que quieres salir del estudio?");
+  await expect(page.getByTestId("alarma-salir-guardar")).toHaveCount(0);
+  await page.getByTestId("alarma-salir-seguir").click();
   await expect(hoja).toHaveCount(0);
 });

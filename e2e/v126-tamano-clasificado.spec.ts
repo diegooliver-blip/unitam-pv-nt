@@ -5,7 +5,7 @@ import {
   clienteNuevo,
   marcarDesdeElCarrito,
   tocarPunto,
-  botonUsarLogotipo,
+  aceptarLogotipo,
   logotipoListo,
   cruzarLosHilos,
 } from "./entrar";
@@ -42,7 +42,8 @@ test("tamaño clasificado solo: sin «Ver en talla», clase con su clave y líne
     buffer: readFileSync("public/logo-unitam.png"),
   });
   await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
-  await botonUsarLogotipo(page).click();
+  /* C22: tras [Usar] sale «Tu logo»; `aceptarLogotipo` lo cruza. */
+  await aceptarLogotipo(page);
   await cruzarLosHilos(page);
 
   await page.getByTestId("logotipo-para-asignar").first().click();
