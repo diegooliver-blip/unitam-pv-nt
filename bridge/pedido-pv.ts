@@ -1,4 +1,5 @@
 import { aLlavesDelSp, refDelResultado } from "@/lib/erp/pedido-pv/llaves-del-sp";
+import { MENSAJE_DIGITALIZACION_SOLA } from "@/lib/digitalizacion-suelta";
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { dirname, join } from "node:path";
@@ -72,7 +73,7 @@ export const TOPES_DE_LISTAS = {
   hilos: 15,
 } as const;
 
-const LogotipoZ = z.object({
+export const LogotipoZ = z.object({
   ref_logo: txt(10),
   descripcion: txt(60),
   ancho: z.union([z.string(), num]).nullable().optional(),
@@ -130,7 +131,7 @@ const PartidaZ = z
     message: "cant_tienda + cant_almpt debe ser la cantidad del renglón",
   });
 
-const PedlogoZ = z.object({
+export const PedlogoZ = z.object({
   clave: txt(15),
   cantidad: z.number().int().positive().max(CANTIDAD_MAXIMA),
   cve_lp: txt(15),
@@ -326,7 +327,18 @@ export function validarForma(
   };
 }
 
-export function validarSucursal(j: JsonPedidoPv): SalidaPedidoPv | null {
+/** Lo que `autorizar` lee de un envío: lo comparten el pedido y la solicitud
+ *  de logotipo sin pedido (`bridge/solicitud-logotipo.ts`). */
+export type ParaAutorizar = Pick<JsonPedidoPv, "general" | "logotipos" | "Pedlogos">;
+
+/** C41 (comentario 12 de sucursal, 2026-12-21): una digitalización sola NO es
+ *  un pedido; nace como solicitud de logotipo (`POST /erp/solicitud-logotipo`). */
+export { MENSAJE_DIGITALIZACION_SOLA };
+export const esSoloDigitalizacion = (j: Pick<JsonPedidoPv, "PedidoPartidas">): boolean =>
+  j.PedidoPartidas.length > 0 &&
+  j.PedidoPartidas.every((p) => articuloDePartida(p).startsWith("DIGIT"));
+
+export function validarSucursal(j: Pick<JsonPedidoPv, "general">): SalidaPedidoPv | null {
   const suc = j.general.cve_sucursal.trim().toUpperCase();
   return suc === SUCURSAL_DE_ENVIO
     ? null
@@ -1045,6 +1057,9 @@ export interface EnvioPedidoPv {
    *  Sólo lecturas: no llama `acceso.ejecutar`, no da de alta al cliente, no
    *  sube imágenes, no anota en pedidos-pv.jsonl y no toca la idempotencia. */
   revisar(crudo: unknown): Promise<SalidaRevisionPv>;
+  /** Quién levanta y en qué sucursal: la MISMA compuerta del pedido, para la
+   *  solicitud de logotipo sin pedido. null = pasa. Sólo lecturas. */
+  autorizar(j: ParaAutorizar, sesion?: string): Promise<SalidaPedidoPv | null>;
 }
 
 /** El cuerpo de la revisión: el JSON del pedido, sin llave ni imágenes (lo
@@ -1164,7 +1179,7 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
    *      manda (v4.8). Mientras no, sólo se acepta PRUEBAS —que es donde el
    *      procedimiento lo dejaría de todos modos— y no se le exige a nadie
    *      tener PRUEBAS asignada: es el destino transitorio de todos. */
-  async function autorizar(j: JsonPedidoPv, sesion?: string): Promise<SalidaPedidoPv | null> {
+  async function autorizar(j: ParaAutorizar, sesion?: string): Promise<SalidaPedidoPv | null> {
     if (!op.sesiones) return validarSucursal(j);
     const alto = (v: string) => v.trim().toUpperCase();
     const suc = alto(j.general.cve_sucursal);
@@ -1245,6 +1260,10 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
   ): Promise<SalidaPedidoPv | null> {
     const suc = await autorizar(j, sesion);
     if (suc) return suc;
+
+    /* C41: espejo de `contrato.ts` y `cierre.ts`. Con prendas, la digitalización
+     * sigue viajando como servicio del pedido. */
+    if (esSoloDigitalizacion(j)) return falla(422, "validacion", MENSAJE_DIGITALIZACION_SOLA);
 
     /* NUNCA UN PEDIDO COLGADO DE UNA CLAVE QUE NO EXISTE (comentario 14,
      * 2026-12-21): `Usp_InsPedidoPv` no valida al cliente. Sin alta, la clave
@@ -1698,6 +1717,7 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
       if (dudosos.has(c.idempotencia)) return enUno(() => resolverDudoso(c));
       return enUno(() => enviar(c));
     },
+    autorizar,
     async revisar(crudo) {
       const p = CuerpoRevisionPvZ.safeParse(crudo);
       if (!p.success)

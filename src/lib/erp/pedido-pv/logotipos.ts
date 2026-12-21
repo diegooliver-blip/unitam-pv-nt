@@ -337,6 +337,19 @@ function logotipo(
   };
 }
 
+/** UN logotipo del alta, con el MISMO armador que `logotipos[]` del pedido:
+ *  lo usa la solicitud de logotipo sin pedido (`solicitud-sin-pedido.ts`). */
+export function logotipoDeAlta(
+  alta: EntradaDelAlta,
+  i = 0,
+): { logotipo: LogotipoPv; pendientes: Pendiente[] } {
+  const pendientes: Pendiente[] = [];
+  const logo = logotipo(alta, i, (campo, motivo, tipo = "plataforma") =>
+    pendientes.push({ campo: `logotipos[${i}].${campo}`, motivo, tipo }),
+  );
+  return { logotipo: logo, pendientes };
+}
+
 export function seccionLogotipos(entrada: EntradaPedidoPv): Seccion<SeccionLogotipos> {
   const pendientes: Pendiente[] = [];
   const cte = entrada.registro.solicitud.cliente;

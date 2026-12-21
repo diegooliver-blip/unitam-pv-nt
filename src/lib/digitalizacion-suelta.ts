@@ -24,6 +24,12 @@ import type { Lista } from "@/lib/precios";
  *
  * Los montos NO viajan en la suelta: el servidor los calcula. */
 
+/** C41 (comentario 12 de sucursal, 2026-12-21): una digitalización sola no es
+ *  un pedido; nace como solicitud de logotipo (`solicitud-sin-pedido.ts`). El
+ *  mismo texto en contrato, cierre y bridge. */
+export const MENSAJE_DIGITALIZACION_SOLA =
+  "Una digitalización sola se manda como solicitud de logotipo, no como pedido";
+
 export const OBSERVACION_PENDIENTE_DE_LOGO = "PENDIENTE DE SUBIR LOGOTIPO";
 
 export type ModoDigitalizacionSuelta = "logo" | "pendiente";

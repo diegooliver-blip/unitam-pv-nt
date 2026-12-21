@@ -1,4 +1,8 @@
-import { faltasDeSuelta, type DigitalizacionSuelta } from "@/lib/digitalizacion-suelta";
+import {
+  faltasDeSuelta,
+  MENSAJE_DIGITALIZACION_SOLA,
+  type DigitalizacionSuelta,
+} from "@/lib/digitalizacion-suelta";
 import { detallesEnClaro, seArreglaReintentando } from "@/lib/erp/pedido-pv/buzon";
 import type { Encabezado, Entrega, Partida, Totales } from "@/lib/calculo";
 import { partidasConBordado, serviciosDe } from "@/lib/calculo";
@@ -546,6 +550,8 @@ export function bloqueosConPaso(c: ContextoDeLevantar): BloqueoConPaso[] {
 
   const sueltas = c.sueltas ?? [];
   if (c.partidas.length === 0 && sueltas.length === 0) falta("pedido", "El pedido está vacío.");
+  /* C41 (comentario 12 de sucursal, 2026-12-21): espejo de `contrato.ts`. */
+  if (c.partidas.length === 0 && sueltas.length > 0) falta("pedido", MENSAJE_DIGITALIZACION_SOLA);
   for (const su of sueltas) for (const q of faltasDeSuelta(su)) falta("pedido", q);
 
   /* Un pedido con bordado necesita firma; uno sin bordado no tiene diseño que
