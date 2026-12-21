@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MoreHorizontal, Search, X } from "lucide-react";
+import { paraComparar } from "@/lib/buscador/normalizar";
 import {
   nombreCorto,
   type PosicionRankeada,
@@ -124,7 +125,7 @@ export function HojaDeMasPosiciones({
     return () => window.removeEventListener("keydown", esc);
   }, [onCerrar]);
   const enResto = useMemo(() => new Set(ranking.resto.map((p) => p.clave)), [ranking]);
-  const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const norm = paraComparar;
   const filtro = norm(q.trim());
   const pasa = (p: PosicionRankeada) =>
     !filtro ||

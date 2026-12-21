@@ -1,9 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
+import { ElegirDeLista } from "@/components/ElegirDeLista";
 import type { Eleccion } from "@/lib/calculo";
 import { telasDelTipo } from "@/lib/erp/telas-de-muestra";
 import {
+  camposDeTela,
   descripcionSugerida,
   LARGO_DESCRIPCION_LOGO,
+  llaveDeTela,
   nombreDeTelaDeMuestra,
   sugerirTelaDeMuestra,
 } from "@/lib/erp/sugerir-tela-de-muestra";
@@ -48,27 +51,17 @@ export function DatosDelAltaNt({
     [tipoLogo, prenda.sku, prenda.color],
   );
   const elegida = eleccion.arte?.telaMuestra ?? null;
-  const [busca, setBusca] = useState("");
   const valor = elegida
     ? `${elegida.cve_tipotela}|${elegida.art}`
     : sugerencia
       ? `${sugerencia.tela.clave}|${sugerencia.tela.art}`
       : "";
-  const filtradas = useMemo(() => {
-    const q = busca.trim().toUpperCase();
-    const l = q
-      ? telas.filter((t) =>
-          `${nombreDeTelaDeMuestra(t)} ${t.descripcion} ${t.clave} ${t.art}`
-            .toUpperCase()
-            .includes(q),
-        )
-      : telas;
-    return l.slice(0, 200);
-  }, [busca, telas]);
-  const opciones = useMemo(() => {
-    const extra = telas.find((t) => `${t.clave}|${t.art}` === valor);
-    return extra && !filtradas.includes(extra) ? [extra, ...filtradas] : filtradas;
-  }, [filtradas, telas, valor]);
+  /* La elegida (o la sugerida) va primero; las demás, en el orden del ERP. */
+  const actual = useMemo(() => telas.find((t) => llaveDeTela(t) === valor) ?? null, [telas, valor]);
+  const opciones = useMemo(
+    () => (actual ? [actual, ...telas.filter((t) => t !== actual)] : telas),
+    [actual, telas],
+  );
 
   const elegir = (v: string) => {
     if (!eleccion.arte || !v) return;
@@ -114,27 +107,36 @@ export function DatosDelAltaNt({
               <span className="font-normal text-muted-foreground">· elige una</span>
             )}
           </p>
-          <input
-            data-testid="buscar-tela-de-muestra"
-            value={busca}
-            onChange={(ev) => setBusca(ev.target.value)}
-            placeholder={`Buscar entre ${telas.length} telas`}
-            className="mt-1 min-h-11 w-full rounded-xl border border-border bg-card px-3 text-[13px] text-foreground"
-          />
-          <div className="mt-1 flex gap-2">
-            <select
-              data-testid="tela-de-muestra"
-              value={valor}
-              onChange={(ev) => elegir(ev.target.value)}
-              className="min-h-11 min-w-0 flex-1 rounded-xl border border-border bg-card px-2 text-[13px] text-foreground"
-            >
-              {!valor && <option value="">Elige la tela de muestra</option>}
-              {opciones.map((t) => (
-                <option key={`${t.clave}|${t.art}`} value={`${t.clave}|${t.art}`}>
-                  {nombreDeTelaDeMuestra(t)} · {t.descripcion} ({t.art})
-                </option>
-              ))}
-            </select>
+          <div className="mt-1 flex flex-wrap gap-2">
+            {/* Plegada enseña la tela elegida; al tocarla sale el buscador único
+             * con el campo enfocado (2026-12-21). */}
+            <ElegirDeLista
+              etiquetaDelCampo="Tela de muestra"
+              testidDelBoton="tela-de-muestra"
+              testidDelPanel="selector-de-tela"
+              valor={
+                actual ? (
+                  <>
+                    <span className="min-w-0 flex-1 truncate font-semibold">
+                      {nombreDeTelaDeMuestra(actual)}
+                    </span>
+                    <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
+                      {actual.art}
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-muted-foreground">Elige la tela de muestra</span>
+                )
+              }
+              items={opciones}
+              campos={camposDeTela}
+              llave={llaveDeTela}
+              elegida={elegida ? valor : null}
+              onElegir={(t) => elegir(llaveDeTela(t))}
+              etiqueta="Buscar tela de muestra"
+              placeholder={`Buscar entre ${telas.length} telas`}
+              testids={{ campo: "buscar-tela-de-muestra", opcion: "opcion-de-tela" }}
+            />
             {porConfirmar && (
               <button
                 type="button"

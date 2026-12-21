@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, CopyCheck, Layers, Pencil, Search, TriangleAlert } from "lucide-react";
+import { Check, CopyCheck, Layers, Pencil, TriangleAlert } from "lucide-react";
 import type { Eleccion, Partida } from "@/lib/calculo";
 import { agenteDeLaSesion } from "@/lib/erp/identidad";
 import {
@@ -13,14 +13,19 @@ import {
 } from "@/lib/erp/confirmacion-de-telas";
 import { usePedido } from "@/lib/pedido-erp";
 import { tecnicaDelCompilador } from "@/lib/tecnica-del-compilador";
-import { EstadoVacio } from "@/components/estados/EstadoVacio";
+import { BuscadorDeLista } from "@/components/BuscadorDeLista";
 import { esLogoNuevo, llaveDelLogoNuevo, type LogoNuevoDelPedido } from "@/lib/erp/plan-json";
 import {
   telasPermitidas,
   validarTelaDeMuestra,
   type TelaDeMuestra,
 } from "@/lib/erp/telas-de-muestra";
-import { nombreDeTelaDeMuestra, sugerirTelaDeMuestra } from "@/lib/erp/sugerir-tela-de-muestra";
+import {
+  camposDeTela,
+  llaveDeTela,
+  nombreDeTelaDeMuestra,
+  sugerirTelaDeMuestra,
+} from "@/lib/erp/sugerir-tela-de-muestra";
 
 /* TELAS DE MUESTRA, AL FINAL DEL RESUMEN (Diego, 2026-10-13: «resúmelo, ponle un
  * formato más bonito, un botón azul para confirmar la tela de cada una o usar la
@@ -114,7 +119,6 @@ export function TarjetaDeTela({
   const { partidasDelArte: partidas } = usePedido();
   const guardar = useGuardarTela();
   const [cambiando, setCambiando] = useState(false);
-  const [busca, setBusca] = useState("");
   const { eleccion: e, llave } = logo;
   const idTipoLogo = tecnicaDelCompilador(e.tipo);
   const donde = prendasDelLogo(partidas, llave);
@@ -125,17 +129,6 @@ export function TarjetaDeTela({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [idTipoLogo, base.modelo, e.mapaHilos],
   );
-  const filtradas = useMemo(() => {
-    const q = busca.trim().toUpperCase();
-    const l = q
-      ? permitidas.filter((t) =>
-          `${nombreDeTelaDeMuestra(t)} ${t.descripcion} ${t.clave} ${t.art}`
-            .toUpperCase()
-            .includes(q),
-        )
-      : permitidas;
-    return l.slice(0, 80);
-  }, [busca, permitidas]);
   const src = e.logoNombre.startsWith("data:") ? e.logoNombre : "";
   const propuesta = telaDeLaTarjeta(estado);
   const nombre =
@@ -244,69 +237,23 @@ export function TarjetaDeTela({
           className="mt-3 rounded-xl border border-border bg-secondary p-2"
           data-testid="selector-de-tela"
         >
-          <label className="relative block">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden
-            />
-            <input
-              data-testid="buscar-tela-de-muestra"
-              value={busca}
-              onChange={(ev) => setBusca(ev.target.value)}
-              placeholder={`Buscar entre ${permitidas.length} telas: gabardina, oxford, artículo…`}
-              aria-label="Buscar tela de muestra"
-              className="min-h-11 w-full rounded-xl border border-border bg-card pr-3 pl-9 text-[13px] text-foreground"
-            />
-          </label>
-          {filtradas.length === 0 ? (
-            <EstadoVacio
-              compacto
-              titulo="Ninguna tela con eso"
-              detalle="Prueba con otra palabra o con el artículo de la prenda."
-            />
-          ) : (
-            <ul
-              className="mt-2 max-h-72 space-y-1 overflow-y-auto"
-              role="listbox"
-              aria-label="Telas de muestra"
-            >
-              {filtradas.map((t) => {
-                const activa = mismaTela(propuesta, { cve_tipotela: t.clave, art: t.art });
-                return (
-                  <li key={`${t.clave}|${t.art}`}>
-                    <button
-                      type="button"
-                      role="option"
-                      aria-selected={activa}
-                      data-testid="opcion-de-tela"
-                      onClick={() => {
-                        guardar(llave, { cve_tipotela: t.clave, art: t.art });
-                        setCambiando(false);
-                        setBusca("");
-                      }}
-                      className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-[13px] ${
-                        activa
-                          ? "bg-azure-soft font-semibold text-foreground ring-1 ring-azure"
-                          : "bg-card text-foreground hover:bg-azure-soft"
-                      }`}
-                    >
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold">
-                          {nombreDeTelaDeMuestra(t)}
-                        </span>
-                        <span className="block truncate text-[11px] text-muted-foreground">
-                          {t.descripcion}
-                        </span>
-                      </span>
-                      <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
-                        {t.art}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+          {/* El buscador único (2026-12-21): el campo sale ya enfocado al tocar
+           * «Cambiar tela»; busca sin acentos, por palabras sueltas, por
+           * artículo y con un error de dedo. */}
+          <BuscadorDeLista
+            items={permitidas}
+            campos={camposDeTela}
+            llave={llaveDeTela}
+            elegida={propuesta ? `${propuesta.cve_tipotela}|${propuesta.art}` : null}
+            onElegir={(t) => {
+              guardar(llave, { cve_tipotela: t.clave, art: t.art });
+              setCambiando(false);
+            }}
+            autoFocus
+            etiqueta="Buscar tela de muestra"
+            placeholder={`Buscar entre ${permitidas.length} telas: gabardina, oxford, artículo…`}
+            testids={{ campo: "buscar-tela-de-muestra", opcion: "opcion-de-tela" }}
+          />
         </div>
       )}
     </li>

@@ -843,7 +843,12 @@ export async function letraYColorDelTexto(page: Page): Promise<void> {
     /* Desde el 2026-11-23 el hilo son pastillas de color (radiogroup). */
     const c = color.first();
     if ((await c.evaluate((x) => x.tagName)) === "SELECT") await c.selectOption({ index: 1 });
-    else await c.getByRole("radio").first().click();
+    else if ((await c.getAttribute("aria-haspopup")) === "listbox") {
+      /* Desde el 2026-12-21 la lista por renglón de `TextoBordado.tsx` es el
+       * buscador único: se abre y se toca el primer hilo. */
+      await c.click();
+      await page.getByTestId("opcion-de-hilo").first().click();
+    } else await c.getByRole("radio").first().click();
   }
 }
 

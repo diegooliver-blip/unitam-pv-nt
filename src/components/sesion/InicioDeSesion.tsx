@@ -1,3 +1,4 @@
+import { ElegirDeLista } from "@/components/ElegirDeLista";
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowRight, Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { MarcaUnitam } from "@/components/MarcaUnitam";
@@ -57,6 +58,16 @@ function leerUltimoUsuario(): string {
     return "";
   }
 }
+
+/** Desde cuántas sucursales se busca en vez de recorrer la lista. */
+const SUCURSALES_PARA_BUSCAR = 8;
+const rotuloDeSucursal = (s: SucursalDeSesion | undefined): string =>
+  !s ? "" : s.nombre && s.nombre !== s.clave ? `${s.clave} · ${s.nombre}` : s.clave;
+const camposDeSucursal = (s: SucursalDeSesion) => ({
+  nombre: s.nombre && s.nombre !== s.clave ? s.nombre : s.clave,
+  clave: s.clave,
+});
+const llaveDeSucursal = (s: SucursalDeSesion) => s.clave;
 
 export function InicioDeSesion({ revelado = true }: { revelado?: boolean }) {
   const [usuario, setUsuario] = useState("");
@@ -264,26 +275,54 @@ export function InicioDeSesion({ revelado = true }: { revelado?: boolean }) {
             </span>
           </label>
 
-          <label className="acceso__campo">
+          {/* Con más de 8 sucursales, el buscador único (C4, 2026-12-21); con
+           * menos, la lista de siempre. */}
+          <div className="acceso__campo">
             <span className="acceso__etiqueta">Sucursal</span>
-            <select
-              name="sucursal"
-              className="tela-campo acceso__select"
-              value={sucursal}
-              disabled={!sucursales}
-              onChange={(ev) => {
-                setSucursal(ev.target.value);
-                eligioAMano.current = true;
-                setError(null);
-              }}
-            >
-              {!sucursales && <option value="">Se pone sola con tu usuario</option>}
-              {sucursales?.map((s) => (
-                <option key={s.clave} value={s.clave}>
-                  {s.nombre && s.nombre !== s.clave ? `${s.clave} · ${s.nombre}` : s.clave}
-                </option>
-              ))}
-            </select>
+            {sucursales && sucursales.length > SUCURSALES_PARA_BUSCAR ? (
+              <ElegirDeLista
+                etiquetaDelCampo="Sucursal"
+                testidDelBoton="elegir-sucursal"
+                valor={
+                  <span className="min-w-0 truncate">
+                    {rotuloDeSucursal(sucursales.find((s) => s.clave === sucursal)) ||
+                      "Elige tu sucursal"}
+                  </span>
+                }
+                items={sucursales}
+                campos={camposDeSucursal}
+                llave={llaveDeSucursal}
+                elegida={sucursal || null}
+                onElegir={(s) => {
+                  setSucursal(s.clave);
+                  eligioAMano.current = true;
+                  setError(null);
+                }}
+                etiqueta="Buscar sucursal"
+                placeholder={`Buscar entre tus ${sucursales.length} sucursales`}
+                testids={{ opcion: "opcion-de-sucursal" }}
+              />
+            ) : (
+              <select
+                name="sucursal"
+                aria-label="Sucursal"
+                className="tela-campo acceso__select"
+                value={sucursal}
+                disabled={!sucursales}
+                onChange={(ev) => {
+                  setSucursal(ev.target.value);
+                  eligioAMano.current = true;
+                  setError(null);
+                }}
+              >
+                {!sucursales && <option value="">Se pone sola con tu usuario</option>}
+                {sucursales?.map((s) => (
+                  <option key={s.clave} value={s.clave}>
+                    {s.nombre && s.nombre !== s.clave ? `${s.clave} · ${s.nombre}` : s.clave}
+                  </option>
+                ))}
+              </select>
+            )}
             <span className="acceso__nota">
               {sucursales
                 ? sucursales.length === 1
@@ -291,7 +330,7 @@ export function InicioDeSesion({ revelado = true }: { revelado?: boolean }) {
                   : `Puedes cambiarla por otra de tus ${sucursales.length} sucursales.`
                 : "Aparece al escribir tu usuario y contraseña."}
             </span>
-          </label>
+          </div>
 
           <div aria-live="polite" className="acceso__aviso">
             {error && <Aviso tono="error">{error}</Aviso>}
