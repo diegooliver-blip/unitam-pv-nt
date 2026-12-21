@@ -44,9 +44,9 @@ import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { PosicionSinLogotipo } from "./paso3/PosicionSinLogotipo";
 import { logotipoParaAsignar, posicionesVacias, type PosicionVacia } from "@/lib/posiciones-vacias";
 import { bancoDelPedido, huellaDeLogotipo } from "@/lib/banco-de-logotipos";
-import type { Partida } from "@/lib/calculo";
+import { empezoBordado, type Partida } from "@/lib/calculo";
 import { PersonalizarPorGrupos } from "./paso3/PersonalizarPorGrupos";
-import { claveDeEdicion } from "@/lib/personalizacion/grupos-de-piezas";
+import { claveDeEdicion, renglonesPorGrupo } from "@/lib/personalizacion/grupos-de-piezas";
 import { PrendaDelEstudio } from "./paso3/PrendaDelEstudio";
 import {
   empezarPersonalizacionPropia,
@@ -417,7 +417,16 @@ export function Paso3Bordado({
    * logotipos del catálogo no hay camino de logo nuevo que enseñar. */
   const recortando = useSyncExternalStore(oirRecorteAbierto, hayRecorteAbierto, () => false);
   const bordadosDeLaPrenda = partida ? bordadosDe(partida) : [];
-  const artesDelCliente = bordadosDeLaPrenda.filter((e) => !!e.arteDelCliente);
+  /* El logotipo nuevo vive SIN posición mientras pasa por Subir · Tu logo ·
+   * Hilos (`sinPosicion`), y `bordadosDe` sólo cuenta los ya colocados: con
+   * él la barra lo daba por no subido y apagaba todos los pasos. La barra
+   * mira lo EMPEZADO, tenga o no posición (`empezoBordado`). */
+  const empezadosDeLaPrenda = partida
+    ? renglonesPorGrupo(partida.renglones).flatMap((r) =>
+        Object.values(r.elecciones).filter(empezoBordado),
+      )
+    : [];
+  const artesDelCliente = empezadosDeLaPrenda.filter((e) => !!e.arteDelCliente);
   const hayArteDelCliente = artesDelCliente.length > 0;
   const barraDelLogo =
     vista === "editor" && (hayArteDelCliente || !bordadosDeLaPrenda.some((e) => !!e.logo));
