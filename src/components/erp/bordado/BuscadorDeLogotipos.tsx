@@ -39,8 +39,7 @@ const hayImagenesDelNt = urlImagenDelNt("LN1") !== null;
 const norm = (s: string) => s.trim().toUpperCase();
 
 type Renglon =
-  | { origen: "erp"; f: LogotipoEnSucursal }
-  | { origen: "indice"; f: LogotipoDelIndice };
+  { origen: "erp"; f: LogotipoEnSucursal } | { origen: "indice"; f: LogotipoDelIndice };
 
 const claveDe = (r: Renglon) => (r.origen === "erp" ? r.f.cveLogo : r.f.clave);
 const campos = (r: Renglon): CamposDeBusqueda => ({
@@ -127,9 +126,10 @@ export function BuscadorDeLogotipos({
       }
       if (signal.aborted) return [];
       if (vivos) {
-        const renglones = logotiposALaVista(vivos, amplio, sucursal).map(
-          (f): Renglon => ({ origen: "erp", f }),
-        );
+        const renglones = logotiposALaVista(vivos, amplio, sucursal).map((f): Renglon => ({
+          origen: "erp",
+          f,
+        }));
         setUltimo({ termino, renglones, conErp: true });
         return renglones;
       }
@@ -139,7 +139,9 @@ export function BuscadorDeLogotipos({
       let renglones: Renglon[] = [];
       if (q.trim().length >= 2 && (todas || !otraSucursal)) {
         const propio = hayNombreParaBuscar(cliente) ? cliente.slice(0, 200) : undefined;
-        const r = await buscarLogotipos({ data: { q: q.slice(0, 80), cliente: propio, limite: 30 } });
+        const r = await buscarLogotipos({
+          data: { q: q.slice(0, 80), cliente: propio, limite: 30 },
+        });
         renglones = r.filas.map((f): Renglon => ({ origen: "indice", f }));
       }
       if (signal.aborted) return [];
@@ -192,7 +194,9 @@ export function BuscadorDeLogotipos({
             </span>
             {/* El dueño sólo se enseña cuando es el cliente que se atiende. */}
             {r.f.delCliente && cliente && (
-              <span className="line-clamp-1 block text-[11px] text-muted-foreground">{cliente}</span>
+              <span className="line-clamp-1 block text-[11px] text-muted-foreground">
+                {cliente}
+              </span>
             )}
           </span>
         </span>
@@ -243,7 +247,10 @@ export function BuscadorDeLogotipos({
   };
 
   const sinPropios =
-    !todas && !sucursalVista && ultimo !== null && ultimo.renglones.length === 0 &&
+    !todas &&
+    !sucursalVista &&
+    ultimo !== null &&
+    ultimo.renglones.length === 0 &&
     (ultimo.conErp || (otraSucursal && ultimo.termino.length >= 2));
 
   return (
@@ -315,7 +322,9 @@ export function BuscadorDeLogotipos({
         /* Apagado (o viendo una sucursal) se enseñan sus digitalizaciones aun
          * sin escribir; en «todas» hacen falta dos letras. */
         minimoDeLetras={todas && !sucursalVista ? 2 : 0}
-        salida={onSubirNuevo ? { etiqueta: "Subir logotipo nuevo", onClick: onSubirNuevo } : undefined}
+        salida={
+          onSubirNuevo ? { etiqueta: "Subir logotipo nuevo", onClick: onSubirNuevo } : undefined
+        }
         testids={{
           raiz: "buscador-unico-de-logotipos",
           campo: "buscar-logotipo",

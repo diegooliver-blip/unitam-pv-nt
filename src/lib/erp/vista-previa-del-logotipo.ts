@@ -59,7 +59,9 @@ export type HiloALaVista = {
 const limpio = (v: string | null | undefined) => (v ?? "").trim();
 
 /** Los hilos del ERP con el nombre y el color del catálogo cuando existen. */
-export function hilosALaVista(hilos: readonly HiloDelLogotipo[] | null | undefined): HiloALaVista[] {
+export function hilosALaVista(
+  hilos: readonly HiloDelLogotipo[] | null | undefined,
+): HiloALaVista[] {
   const vistos = new Set<string>();
   const out: HiloALaVista[] = [];
   for (const h of [...(hilos ?? [])].sort((a, b) => a.num - b.num)) {

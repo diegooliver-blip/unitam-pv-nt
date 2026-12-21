@@ -255,7 +255,9 @@ export function palabrasDeBusqueda(termino: string): string[] {
 
 const nombreDelPatron = (i: number) => (i === 0 ? "patron" : `patron${i + 1}`);
 const dondeDe = (n: number) =>
-  Array.from({ length: Math.max(1, n) }, (_, i) => DONDE_TERMINO.split("@patron").join(`@${nombreDelPatron(i)}`)).join(" AND ");
+  Array.from({ length: Math.max(1, n) }, (_, i) =>
+    DONDE_TERMINO.split("@patron").join(`@${nombreDelPatron(i)}`),
+  ).join(" AND ");
 const sqlDeBusqueda = (alcance: "todas" | "sucursal", n: number) =>
   (alcance === "sucursal" ? SQL_BUSCAR_LOGOS_SUCURSAL : SQL_BUSCAR_LOGOS_TODAS)
     .split(DONDE_TERMINO)

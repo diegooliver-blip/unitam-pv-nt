@@ -1,14 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ButtonHTMLAttributes } from "react";
 import type { LucideIcon } from "lucide-react";
-import {
-  BadgeCheck,
-  ChevronDown,
-  ImageOff,
-  Library,
-  Loader2,
-  QrCode,
-  Upload,
-} from "lucide-react";
+import { BadgeCheck, ChevronDown, ImageOff, Library, Loader2, QrCode, Upload } from "lucide-react";
 import { guardarReciente, leerRecientes } from "@/lib/bordado";
 import { hayNombreParaBuscar, nombreDeLogo, urlArteLogo } from "@/lib/logos-norte-url";
 import { logotiposDelCliente, type LogotipoDelIndice } from "@/server/logotipos/catalogo";
@@ -19,10 +11,7 @@ import "./portal/logotipo-tela.css";
 import "@/components/flujo/paso3/logotipo-guiado.css";
 import { usePedido } from "@/lib/pedido-erp";
 import { useNivelAtras } from "@/lib/atras";
-import {
-  useLogotiposDelCliente,
-  useUsoDeLogotiposDelCliente,
-} from "@/lib/erp/bridge-cliente";
+import { useLogotiposDelCliente, useUsoDeLogotiposDelCliente } from "@/lib/erp/bridge-cliente";
 import { ordenarPorUltimoUso, textoDeUso, ultimoALaVista } from "@/lib/erp/historial-de-logotipos";
 import type { EleccionDelOriginal, Recodificar } from "@/lib/erp/recodificacion";
 import type { LogoEnVistaPrevia } from "@/lib/erp/vista-previa-del-logotipo";
@@ -346,7 +335,9 @@ export function DeDondeSale({
                   >
                     <button
                       type="button"
-                      onClick={() => setPrevia({ lista: [{ clave: f.clave, nombre: f.descripcion }], indice: 0 })}
+                      onClick={() =>
+                        setPrevia({ lista: [{ clave: f.clave, nombre: f.descripcion }], indice: 0 })
+                      }
                       title={`${f.clave} · ${f.descripcion}`}
                       className="tarjeta-invita press w-full overflow-hidden rounded-2xl border-2 border-border bg-card p-1.5 text-left active:border-azure"
                     >
@@ -417,10 +408,12 @@ export function DeDondeSale({
                       data-testid="logotipo-usado"
                       data-clave={l.clave}
                       tabIndex={verUsados ? 0 : -1}
-                      onClick={() => setPrevia({
+                      onClick={() =>
+                        setPrevia({
                           lista: usados.map((u) => ({ clave: u.clave, nombre: u.descripcion })),
                           indice: Math.max(0, usados.indexOf(l)),
-                        })}
+                        })
+                      }
                       className="press flex min-h-10 w-full flex-wrap items-baseline gap-x-2 rounded-lg border border-border bg-card px-3 py-1.5 text-left text-xs active:border-azure"
                     >
                       <span className="font-mono font-bold tabular-nums text-primary">

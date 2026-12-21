@@ -324,7 +324,11 @@ export function VistaPreviaDelLogotipo({
                     data-testid="ver-sobre-la-prenda"
                     onClick={() => setSobrePrenda((v) => !v)}
                   >
-                    <span className="vpl-muestra" style={{ background: colorDePrenda }} aria-hidden />
+                    <span
+                      className="vpl-muestra"
+                      style={{ background: colorDePrenda }}
+                      aria-hidden
+                    />
                     {sobrePrenda ? "Ver sobre fondo neutro" : "Ver sobre el color de la prenda"}
                   </button>
                 )}
