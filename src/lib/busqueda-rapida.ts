@@ -1,3 +1,4 @@
+import { paraComparar } from "./buscador/normalizar";
 /* Captura rápida en el buscador · dos atajos del ERP.
  *
  * 1. CANTIDAD POR MULTIPLICADOR. En el ERP se teclea `3*PLCSCTPD0310C` en el
@@ -50,14 +51,8 @@ export function avisoMultiplicador(cantidad: number | null): string {
   return `${cantidad} ${cantidad === 1 ? "pieza lista" : "piezas listas"} para asignar: toca la talla.`;
 }
 
-/** Texto listo para comparar: minúsculas y sin acentos. «bambu» encuentra
- *  «BAMBÚ» y «puno» encuentra «PUÑO» (en mostrador se teclea sin acento). */
-export function paraComparar(s: string): string {
-  return s
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase();
-}
+/* El normalizador es uno solo y vive en el motor del buscador universal. */
+export { paraComparar };
 
 /** Largo del modelo en el ERP; el SKU completo de la etiqueta trae 2 más de
  *  talla (`PLCSCTPD0310C` + `0M` = `PLCSCTPD0310C0M`, IV00108). */

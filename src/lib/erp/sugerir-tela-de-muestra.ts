@@ -1,3 +1,4 @@
+import type { CamposDeBusqueda } from "@/lib/buscador/motor";
 import telaPorSku from "@/../datos-reales/derivados/erp-tela-por-sku.json";
 import { clasificacionDePrenda } from "@/lib/clasificacion-de-prenda";
 import { telasDelTipo, telasPermitidas, type TelaDeMuestra } from "@/lib/erp/telas-de-muestra";
@@ -60,6 +61,16 @@ export function nombreDeTelaDeMuestra(t: TelaDeMuestra): string {
   const n = NOMBRE_DE_CLAVE.get(t.clave);
   return n ? n.replace(/^TELA\s+/i, "") : t.descripcion;
 }
+
+/** Por dónde se encuentra una tela en el buscador: su nombre de mostrador, su
+ *  artículo (clave) y, además, la descripción del ERP y la clave del tipo. */
+export const camposDeTela = (t: TelaDeMuestra): CamposDeBusqueda => ({
+  nombre: nombreDeTelaDeMuestra(t),
+  clave: t.art,
+  extras: [t.descripcion, t.clave],
+});
+export const llaveDeTela = (t: Pick<TelaDeMuestra, "clave" | "art">): string =>
+  `${t.clave}|${t.art}`;
 
 export type Sugerencia = {
   tela: TelaDeMuestra;
