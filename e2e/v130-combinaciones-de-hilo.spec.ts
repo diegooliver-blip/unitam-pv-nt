@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { alCarrito, elegirCamino, entrar } from "./entrar";
+import { hojaConLogotipo } from "./hoja-con-logotipo";
 
 /* v130 · COMBINACIONES DE HILO (comentario 8 de la retroalimentación de
  * sucursal, 2026-12-21): el mismo logotipo con otro juego de hilos en algunas
@@ -10,18 +10,19 @@ import { alCarrito, elegirCamino, entrar } from "./entrar";
  * ESCRITA SIN CORRER el 2026-12-21: la primera corrida puede pedir ajustar el
  * camino hasta la hoja del pedido (cliente, logotipo con hilos identificados
  * en el paso 3 y «Editar esta prenda») y los SKU de las dos tallas. */
-const SKU_1 = process.env["V130_SKU_1"] ?? "BAISTCBA6830U40";
-const SKU_2 = process.env["V130_SKU_2"] ?? "BAISTCBA6830U44";
+/* Un solo modelo (una partida) con dos tallas: 60 en la primera y 40 en TALLA_2. */
+const MODELO = process.env["V130_MODELO"] ?? "BAISTCBA6830U";
 const TALLA_2 = process.env["V130_TALLA_2"] ?? "44";
 const HILO = process.env["V130_HILO"] ?? "1002";
 
 test("dos combinaciones repartidas por talla, tabla y Deshacer", async ({ page }) => {
-  await entrar(page);
-  await elegirCamino(page, "nuevo");
-  await alCarrito(page, SKU_1, 60);
-  await alCarrito(page, SKU_2, 40);
-  /* Hasta «Editar esta prenda» con un logotipo y sus hilos: el camino exacto
-   * lo fija la primera corrida. */
+  test.slow();
+  await hojaConLogotipo(page, MODELO, [
+    [null, 60],
+    [TALLA_2, 40],
+  ]);
+  /* «Editar esta prenda» de la hoja: ahí viven las combinaciones. */
+  await page.getByTestId("cierre-prenda-editar").first().locator("summary").click();
   const panel = page.getByTestId("combinaciones-de-hilo").first();
   await expect(panel).toBeVisible({ timeout: 30_000 });
 

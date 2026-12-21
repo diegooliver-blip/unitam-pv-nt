@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { alCarrito, elegirCamino, entrar } from "./entrar";
+import { alCarrito, clienteNuevo } from "./entrar";
 
 /* v129 · PERSONALIZAR PIEZA (comentario 17 de la retroalimentación de
  * sucursal, 2026-12-21): 10 piezas de una camisa de manga larga, corte de
@@ -7,13 +7,17 @@ import { alCarrito, elegirCamino, entrar } from "./entrar";
  *   SOLO=v129-personalizar REPRO_URL=http://localhost:8094 npx playwright test -c e2e/v100.config.ts
  * ESCRITA SIN CORRER el 2026-12-21: la primera corrida puede pedir ajustar el
  * camino hasta la hoja del pedido (cliente y paso 3) y el SKU de la camisa. */
-const SKU = process.env["V129_SKU"] ?? "BAISTCBA6840U34";
+/* `alCarrito` busca por MODELO (sin talla) y pone las piezas en la primera
+ * talla. Camisa de manga larga para que se ofrezca el corte. */
+const SKU = process.env["V129_SKU"] ?? "CACSML0A2203C";
 
 test("corte de manga en 3 de 10 piezas, con Deshacer", async ({ page }) => {
-  await entrar(page);
-  await elegirCamino(page, "nuevo");
+  await clienteNuevo(page, "CLIENTE V129");
   await alCarrito(page, SKU, 10);
-  /* Hasta la hoja del pedido: el camino exacto lo fija la primera corrida. */
+  /* Carrito → «Pagar ahora» → la hoja del pedido (el camino de v58). */
+  await page.getByTestId("ver-pedido-y-continuar").click();
+  await page.getByTestId("panel-del-pedido").getByRole("button", { name: "Pagar ahora" }).click();
+  await expect(page.getByTestId("hoja-del-pedido")).toBeVisible({ timeout: 30_000 });
   const boton = page.getByTestId("hoja-personalizar-pieza").first();
   await expect(boton).toBeVisible({ timeout: 30_000 });
   const caja = await boton.boundingBox();

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { hojaConLogotipo } from "./hoja-con-logotipo";
 
 /* v136 · QUITAR UN BORDADO DESDE EL RESUMEN (comentario 20, 2026-12-21).
  * Escrita SIN correr. Parte de un pedido con una prenda de varias piezas y
@@ -6,8 +7,9 @@ import { expect, test } from "@playwright/test";
  * Pendiente en dispositivo: ajustar la preparación al arnés vigente. */
 
 test("quitar un bordado: confirmación de una línea, solo de algunas y Deshacer", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.getByTestId("hoja-del-pedido")).toBeVisible();
+  test.slow();
+  /* Una prenda de 3 piezas con su logotipo (helper del grupo D). */
+  await hojaConLogotipo(page, "CACSML0A2203C", [[null, 3]]);
   const total = await page.getByTestId("hoja-total").innerText();
   await page.getByTestId("cierre-prenda-editar").first().locator("summary").click();
 

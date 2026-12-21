@@ -236,5 +236,7 @@ test("con movimiento reducido el panel entra sin desplazarse y sigue centrado", 
   expect(Math.abs(caja.x + caja.width / 2 - 512)).toBeLessThanOrEqual(2);
   expect(Math.abs(caja.y + caja.height / 2 - 384)).toBeLessThanOrEqual(2);
   const dura = await hoja.evaluate((h) => getComputedStyle(h).animationDuration);
-  expect(parseFloat(dura), "sin recorrido con movimiento reducido").toBe(0);
+  /* El reset global de movimiento reducido (styles.css:353) deja 0.001 ms,
+   * no 0: lo que importa es que no haya recorrido perceptible (< 1 ms). */
+  expect(parseFloat(dura), "sin recorrido con movimiento reducido").toBeLessThan(0.001);
 });
