@@ -95,6 +95,8 @@ import {
 } from "./camino-automatico";
 import { useMedidaDelArte } from "./useMedidaDelArte";
 import { ArregloDelLogotipo, type ArregloGuardado } from "./ArregloDelLogotipo";
+import { TuLogo } from "./TuLogo";
+import { loQueGuardaTuLogo, type LoDeTuLogo } from "@/lib/tu-logo";
 import { EditarLogotipo } from "./EditarLogotipo";
 import {
   generadasConElArte,
@@ -145,6 +147,7 @@ export function Logo({
   onReemplazoAtendido,
   onAgregarOtro,
   onAgregarTexto,
+  colorDePrenda = null,
 }: {
   /** «Agregar otro logotipo» dentro del arreglo y de «¿Así está bien?»: el
    *  «+» de abajo quedaba bajo la barra fija de «Atrás» en la tablet y el
@@ -153,6 +156,9 @@ export function Logo({
   /** «+ Texto» junto a «Agregar otro logotipo» en la tarjeta (v51, Diego
    *  2026-12-02): con el logotipo listo todavía se puede agregar un texto. */
   onAgregarTexto?: (() => void) | undefined;
+  /** Color CSS de la prenda de la partida, si se conoce: «Tu logo» ofrece
+   *  «Verlo sobre la prenda» sólo con él (C22). */
+  colorDePrenda?: string | null;
   /** «Reemplazar archivo» desde «Logotipos de este pedido» o el panel del
    *  tamaño (MEJORAS-2026-10-14 §2): cada número nuevo quita este arte con
    *  `quitarElArte` —con su aviso si ya se generó— y se vuelve a preguntar de
@@ -474,6 +480,26 @@ export function Logo({
     soltar();
     onAlTamano?.();
   };
+  /* «TU LOGO» GUARDA (C22): el nombre en `descripcion` y, si se escribió, la
+   * medida marcada `medidaEscrita` en una sola escritura. «Continuar» abre los
+   * hilos encadenados (como hacía [Usar]); «Guardar cambios» se queda (C44). */
+  const guardarTuLogo = (lo: LoDeTuLogo, continuar: boolean) => {
+    const g = loQueGuardaTuLogo(lo, { anchoCm: anchoDelArte, altoCm: altoDelArte });
+    if (
+      g.arte &&
+      el.generado &&
+      !window.confirm(
+        "Este bordado ya se generó. Si cambias la medida habrá que generarlo y firmarlo otra vez. ¿Cambiarla?",
+      )
+    )
+      return;
+    escribirArte(g.arte ?? {}, { descripcion: g.descripcion });
+    if (!continuar) return;
+    setTuLogo(false);
+    hilosDesdeArreglo.current = false;
+    hilosEncadenados.current = true;
+    setSeccionHilos(true);
+  };
   /* «APLICAR RECORTE» (Diego, 2026-11-30: «solo permíteles RECORTAR la
    * imagen, y que REALMENTE se guarde la imagen con el recorte»). Se recorta
    * SIEMPRE la imagen de antes del primer recorte (`sinRecortar`, el respaldo
@@ -699,10 +725,19 @@ export function Logo({
    * (`src/lib/editar-logotipo.ts`). El menú del logo en el Estudio de bordado
    * abre este panel directo (`pedirEditar`). */
   const [editando, setEditando] = useState(delLugar === "editar");
+  /* «TU LOGO» (comentario 22): entre la tarjeta del recorte automático y los
+   * hilos. Una recarga en esta pantalla vuelve a ella (lugar «tu-logo»). */
+  const [tuLogo, setTuLogo] = useState(delLugar === "tu-logo");
   /* El lugar se anota al abrir y se borra al cerrar (sólo quien lo anotó). */
   const anoteElLugar = useRef(false);
   useEffect(() => {
-    const abierto = seccionHilos ? "hilos" : editando ? "editar" : undefined;
+    const abierto = seccionHilos
+      ? "hilos"
+      : editando
+        ? "editar"
+        : tuLogo
+          ? "tu-logo"
+          : undefined;
     if (abierto && lugarElegido) {
       anoteElLugar.current = true;
       anotarLugarDelCamino({ logoAbierto: abierto, logoEn: lugarElegido });
@@ -710,7 +745,7 @@ export function Logo({
       anoteElLugar.current = false;
       anotarLugarDelCamino({ logoAbierto: undefined, logoEn: undefined });
     }
-  }, [seccionHilos, editando, lugarElegido]);
+  }, [seccionHilos, editando, tuLogo, lugarElegido]);
   /* La barra de pasos del logotipo nuevo pide «Hilos» o «Subir»/«Recortar»
    * (`pasos-del-logo.ts`): lo atiende el logotipo que trae arte del cliente. */
   const conArteDelCliente = !!el.logo && !!el.arteDelCliente;
@@ -718,13 +753,22 @@ export function Logo({
     () =>
       alPedirPaso((paso) => {
         if (!conArteDelCliente) return false;
+        if (paso === "tu-logo") {
+          setSeccionHilos(false);
+          setTuLogo(true);
+          return true;
+        }
         if (paso === "hilos") {
+          setTuLogo(false);
           hilosDesdeArreglo.current = true;
           hilosEncadenados.current = false;
           setSeccionHilos(true);
           return true;
         }
-        if (paso === "subir" || paso === "recortar") setSeccionHilos(false);
+        if (paso === "subir") {
+          setSeccionHilos(false);
+          setTuLogo(false);
+        }
         return false;
       }),
     [conArteDelCliente],
@@ -1575,11 +1619,12 @@ export function Logo({
                  * los hilos de este logotipo, que siguen reteniendo; su
                  * «Siguiente» o su «Elegir después» son los que sueltan. El
                  * lote ([Usar todos]) no se detiene aquí. */
+                /* «TU LOGO» (comentario 22, 2026-12-21): [Usar] abre antes
+                 * «Tu logo» (nombre, medida, afinar el recorte); su
+                 * «Continuar» es el que abre los hilos. */
                 marca41("usar");
                 setRecepcion(false);
-                hilosDesdeArreglo.current = false;
-                hilosEncadenados.current = true;
-                setSeccionHilos(true);
+                setTuLogo(true);
               }}
               onCorregir={() => {
                 activarLote(false);
@@ -1961,6 +2006,27 @@ export function Logo({
         <div>
           {dialogoQuitar}
           {panelEditar}
+        </div>
+      );
+    if (enArreglo && tuLogo)
+      return (
+        <div>
+          {dialogoQuitar}
+          <TuLogo
+            imagen={alNt.png ?? src}
+            recorte={{
+              src: el.arte?.sinRecortar ?? el.arte?.fondoBase ?? src,
+              caja: el.arte?.sinRecortar ? (el.arte.recorteDelUsuario ?? null) : null,
+            }}
+            onRecortar={guardarRecorte}
+            nombreInicial={el.descripcion ?? ""}
+            anchoCm={anchoDelArte}
+            altoCm={altoDelArte}
+            tipo={el.tipo}
+            colorDePrenda={colorDePrenda}
+            guardando={guardandoArreglo}
+            onGuardar={guardarTuLogo}
+          />
         </div>
       );
     if (enArreglo && tarjetaDeRegreso)

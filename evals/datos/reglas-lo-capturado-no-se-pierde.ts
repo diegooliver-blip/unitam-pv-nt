@@ -268,8 +268,8 @@ const pasos = await import("@/lib/pasos-del-logo");
 const nada = { arte: false, recorte: false, hilos: false, colocado: false, generado: false };
 const b0 = pasos.estadoDeLosPasos("subir", nada);
 comprobar(
-  "la barra es Subir · Recortar · Hilos · Bordado · Listo",
-  b0.map((x) => x.rotulo).join(" · ") === "Subir · Recortar · Hilos · Bordado · Listo",
+  "la barra es Subir · Tu logo · Hilos · Bordado · Listo",
+  b0.map((x) => x.rotulo).join(" · ") === "Subir · Tu logo · Hilos · Bordado · Listo",
 );
 comprobar(
   "sin arte sólo «Subir» se toca, y es el actual",
@@ -294,15 +294,15 @@ const en = { subpaso: "logotipo", vista: "editor", enHilos: false, recortando: f
 comprobar(
   "el paso actual sale de la pantalla: recorte > hilos > estudio > arte",
   pasos.pasoActualDelLogo({ ...en, hayArte: false }) === "subir" &&
-    pasos.pasoActualDelLogo(en) === "recortar" &&
+    pasos.pasoActualDelLogo(en) === "tu-logo" &&
     pasos.pasoActualDelLogo({ ...en, enHilos: true }) === "hilos" &&
-    pasos.pasoActualDelLogo({ ...en, enHilos: true, recortando: true }) === "recortar" &&
+    pasos.pasoActualDelLogo({ ...en, enHilos: true, recortando: true }) === "tu-logo" &&
     pasos.pasoActualDelLogo({ ...en, subpaso: "tamano" }) === "bordado" &&
     pasos.pasoActualDelLogo({ ...en, vista: "modelado" }) === "listo",
 );
 comprobar(
   "«Continuar» va al siguiente y en «Listo» no hay siguiente",
-  pasos.siguientePaso("subir") === "recortar" &&
+  pasos.siguientePaso("subir") === "tu-logo" &&
     pasos.siguientePaso("bordado") === "listo" &&
     pasos.siguientePaso("listo") === null,
 );
@@ -323,15 +323,15 @@ const atendidos: string[] = [];
 const quitarOyente = pasos.alPedirPaso((p) => (atendidos.push(p), p === "hilos"));
 pasos.pedirPaso("hilos", 1000);
 quitarOyente();
-pasos.pedirPaso("recortar", 1000);
+pasos.pedirPaso("tu-logo", 1000);
 const tarde: string[] = [];
 pasos.alPedirPaso((p) => (tarde.push(p), true), 1500)();
 pasos.alPedirPaso((p) => (tarde.push(p), true), 1600)();
-pasos.pedirPaso("recortar", 1000);
+pasos.pedirPaso("tu-logo", 1000);
 pasos.alPedirPaso((p) => (tarde.push(p), true), 9000)();
 comprobar(
   "el paso pedido sin quien lo atienda espera al estudio que se monta, una vez y pronto",
-  atendidos.join() === "hilos" && tarde.join() === "recortar",
+  atendidos.join() === "hilos" && tarde.join() === "tu-logo",
 );
 pasos.marcarRecorteAbierto(true);
 const abierto = pasos.hayRecorteAbierto();

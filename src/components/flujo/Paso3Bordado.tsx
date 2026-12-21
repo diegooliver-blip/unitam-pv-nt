@@ -426,6 +426,7 @@ export function Paso3Bordado({
     {
       arte: hayArteDelCliente,
       recorte: artesDelCliente.some((e) => !!e.arte?.recorteDelUsuario),
+      nombre: artesDelCliente.some((e) => !!e.descripcion?.trim()),
       hilos: artesDelCliente.some((e) => !!e.mapaHilos),
       colocado: artesDelCliente.some((e) => !e.sinPosicion),
       generado: hayArteDelCliente && !!partida && todoGenerado(partida),
@@ -433,7 +434,7 @@ export function Paso3Bordado({
   );
   function irAlPasoDelLogo(paso: PasoDelLogo) {
     if (!partida) return;
-    if (paso === "subir" || paso === "recortar" || paso === "hilos") {
+    if (paso === "subir" || paso === "tu-logo" || paso === "hilos") {
       /* Viven en «Logotipo»: si el estudio va más adelante, se abre ahí y el
        * estudio que atiende el paso lo recibe al montarse. */
       if (subpaso !== "logotipo") {
