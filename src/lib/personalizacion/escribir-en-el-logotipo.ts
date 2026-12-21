@@ -58,7 +58,12 @@ export function conParcheEnElLogotipo(
  * o prendas es UNA sola alta, o sea UNA clave en el NT con UNA imagen y UN
  * juego de hilos. Vive aquí, sin dependencias, para que la pantalla la use sin
  * arrastrar el plan. */
-export const llaveDelLogoNuevo = (e: Eleccion) => `${e.logoNombre}::${e.tamano}::${e.tipo}`;
+/* COMBINACIONES DE HILO (comentario 8, 2026-12-21): cada combinación con id es
+ * SU PROPIA clave en el NT (un alta con sus hilos y su imagen recoloreada), así
+ * que entra en la identidad. La BASE no tiene id y conserva la llave de siempre:
+ * un pedido sin combinaciones no cambia en nada. */
+export const llaveDelLogoNuevo = (e: Eleccion) =>
+  `${e.logoNombre}::${e.tamano}::${e.tipo}${e.combinacionId ? `::${e.combinacionId}` : ""}`;
 
 export const esLogoNuevo = (e: Eleccion) => Boolean(e.arteDelCliente) && e.modo === "imagen";
 
@@ -78,7 +83,8 @@ export const parcheDeMapa =
     e.mapaHilos === mapa ? null : { mapaHilos: mapa };
 
 /** EL HILO ELEGIDO EN EL ESTUDIO VALE PARA ESE LOGOTIPO EN TODO EL PEDIDO
- *  (Diego, 2026-12-09). Antes el estudio lo guardaba sólo en la prenda (y el
+ *  (Diego, 2026-12-09); desde el 2026-12-21, en todas las piezas de la MISMA
+ *  combinación de hilos (`llaveDelLogoNuevo` ya la incluye). Antes el estudio lo guardaba sólo en la prenda (y el
  *  grupo de piezas) abierta, y el alta toma el mapa del PRIMER uso que lo
  *  traiga: con el mismo logotipo en una prenda anterior, al NT viajaban los
  *  hilos de antes. Lo fija `evals/datos/reglas-imagen-al-nt.ts` (sección 6). */

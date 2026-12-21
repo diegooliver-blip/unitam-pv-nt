@@ -1,4 +1,7 @@
-import type { CombinacionesDelPedido } from "@/lib/personalizacion/combinaciones-de-hilo";
+import {
+  mismaCombinacion,
+  type CombinacionesDelPedido,
+} from "@/lib/personalizacion/combinaciones-de-hilo";
 import {
   ID_DEL_ARTE_DE_SUELTA,
   partidasDelArteDeSueltas,
@@ -148,6 +151,7 @@ import { notificar } from "@/lib/notificaciones";
 import {
   conTodosLosJuegos,
   fueraDelGrupoEnEdicion,
+  llaveDelLogo,
   reviveConCopia,
 } from "@/lib/personalizacion/grupos-de-piezas";
 import { conParcheEnElLogotipo } from "@/lib/personalizacion/escribir-en-el-logotipo";
@@ -834,8 +838,25 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
                * catálogo (la referencia del cobro por cambio de técnica). */
               /* 2026-10-23 · cambiar tamaño o hilos de un logotipo existente
                * lo vuelve una nueva recodificación (y deshacerlo, la quita). */
+              /* COMBINACIONES DE HILO (comentario 8, 2026-12-21): una talla
+               * que lleva OTRA combinación del mismo logotipo conserva su
+               * combinación y sus hilos; el resto del cambio sí le llega. Sin
+               * combinaciones esto nunca se cumple. */
+              const suya = r.elecciones[posicion];
+              const conserva =
+                suya !== undefined &&
+                suya !== previa &&
+                llaveDelLogo(suya) === llaveDelLogo(previa) &&
+                !mismaCombinacion(suya, previa);
+              const puesta: Eleccion = { ...previa, ...parche };
+              if (conserva) {
+                delete puesta.combinacionId;
+                delete puesta.mapaHilos;
+                if (suya.combinacionId) puesta.combinacionId = suya.combinacionId;
+                if (suya.mapaHilos) puesta.mapaHilos = suya.mapaHilos;
+              }
               const siguiente: Eleccion = conRecodificacionPorCambio(
-                conOrigenDeLaClave(previa, { ...previa, ...parche }),
+                conOrigenDeLaClave(previa, puesta),
                 tecnicaDeDigitalizacion((parche.tipo ?? previa.tipo) || "").sku === "LG013A",
               );
               if (cambioLoQueSeVio(r.elecciones[posicion], siguiente, posicion))
@@ -855,7 +876,9 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
                 ...escrito,
                 grupos: r.grupos.map((g) => {
                   const x = g.elecciones[posicion];
+                  /* …y de la MISMA combinación (comentario 8, 2026-12-21). */
                   if (!x || x.arteDelCliente || x.logo !== siguiente.logo) return g;
+                  if (!mismaCombinacion(x, siguiente)) return g;
                   const conMapa = conRecodificacionPorCambio(
                     { ...x, mapaHilos: mapa },
                     tecnicaDeDigitalizacion(x.tipo || "").sku === "LG013A",

@@ -134,6 +134,11 @@ function partidaSolicitada(p: Partida): PartidaSolicitada {
             tamano: e.tamano,
             tipo: e.tipo,
             ...(e.origenDeLaClave ? { origenDeLaClave: { ...e.origenDeLaClave } } : {}),
+            /* Combinación de hilos (comentario 8): con ella el renglón del kit
+             * se liga al alta de SU combinación. Sin combinación no viaja. */
+            ...(e.combinacionId && e.modo === "imagen"
+              ? { combinacionId: e.combinacionId.slice(0, 8) }
+              : {}),
             /* La medida real: el servidor clasifica el escalón cobrado con ella
              * (regla del NT, `escalonCobrado`; Diego, 2026-11-04). */
             ...(e.arte?.anchoCm != null &&

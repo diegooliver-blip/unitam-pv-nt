@@ -236,7 +236,8 @@ export async function leerDecisionesGuardadas(): Promise<number> {
   if (!db) return 0;
   return new Promise((resolver) => {
     try {
-      const pet = db.transaction(ALMACEN_DECISIONES, "readonly")
+      const pet = db
+        .transaction(ALMACEN_DECISIONES, "readonly")
         .objectStore(ALMACEN_DECISIONES)
         .get(LLAVE_DECISIONES);
       pet.onsuccess = () => resolver(restaurarDecisiones(pet.result));
@@ -461,7 +462,12 @@ export function logotiposDelPedido(partidas: readonly Partida[]): LogotipoDelPed
       if (renglon.cantidad <= 0) continue;
       for (const [posicion, eleccion] of Object.entries(renglon.elecciones)) {
         if (eleccion.modo !== "imagen" || !eleccion.logo) continue;
-        const llave = `${claveDeArte(eleccion)}::${eleccion.tamano}::${eleccion.tipo}`;
+        /* Comentario 8 (2026-12-21): cada combinación de hilos de un logotipo
+         * NUEVO es su propia alta (su imagen y sus hilos), como en
+         * `llaveDelLogoNuevo`. La base no tiene id: la llave de siempre. */
+        const combinacion =
+          eleccion.arteDelCliente && eleccion.combinacionId ? `::${eleccion.combinacionId}` : "";
+        const llave = `${claveDeArte(eleccion)}::${eleccion.tamano}::${eleccion.tipo}${combinacion}`;
         const ya = porLlave.get(llave);
         if (ya) {
           ya.usos.push({ partida, renglon, posicion, eleccion });

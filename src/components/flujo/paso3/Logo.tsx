@@ -66,6 +66,11 @@ import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
 import type { ArteVectorial, DecisionDeFondo } from "@/lib/arte-vectorial";
 import type { ArteAjustado } from "@/lib/calculo";
 import { esElMismoLogoNuevo, parcheDeMapa } from "@/lib/personalizacion/escribir-en-el-logotipo";
+import { CombinacionesDeHilo } from "@/components/hilos/CombinacionesDeHilo";
+import {
+  conMapaDeCombinacion,
+  llaveDelLogotipo,
+} from "@/lib/personalizacion/combinaciones-de-hilo";
 import type { EleccionDelOriginal, Recodificar } from "@/lib/erp/recodificacion";
 import { edicionDelLogo } from "@/lib/erp/recodificacion-por-cambio";
 import type { ArteHD } from "@/lib/logo-hd";
@@ -266,8 +271,15 @@ export function Logo({
 }) {
   /* La sucursal decide la tasa de IVA, y la tasa decide lo que se le dice al
    * cliente que cuesta la digitalización. 16 % nacional, 8 % en frontera. */
-  const { encabezado, partidas, quitarArteDelPedido, sustituirArteEnElPedido, parcharLogotipo } =
-    usePedido();
+  const {
+    encabezado,
+    partidas,
+    quitarArteDelPedido,
+    sustituirArteEnElPedido,
+    parcharLogotipo,
+    combinaciones,
+    setCombinaciones,
+  } = usePedido();
   const sucursalDelPedido = encabezado.sucursal;
   /* La lista del pedido, no una constante: el estudio cotizaba siempre en
    * MENUDEO y enseñaba el monto sin decir de cuál de las cuatro listas reales
@@ -2166,7 +2178,19 @@ export function Logo({
                * vale en todas sus prendas, tallas y grupos de piezas. */
               onMapa={(m) => {
                 setMapaLeido(m);
+                /* …de la MISMA combinación de hilos (comentario 8, 2026-12-21:
+                 * `esElMismoLogoNuevo` ya la distingue); si es una con nombre,
+                 * también queda en la tabla del pedido. */
                 parcharLogotipo(esElMismoLogoNuevo(el), parcheDeMapa(m));
+                if (el.combinacionId)
+                  setCombinaciones(
+                    conMapaDeCombinacion(
+                      { partidas: [], combinaciones },
+                      llaveDelLogotipo(el),
+                      el.combinacionId,
+                      m,
+                    ).combinaciones,
+                  );
               }}
               /* El resumen de la ficha dice «N colores · ancho × alto cm». */
               medidaCm={
@@ -2204,6 +2228,18 @@ export function Logo({
                 else setRecepcion(true);
               }}
             />
+            {/* COMBINACIONES DE HILO (comentario 8): con los hilos ya
+             * identificados, el mismo logotipo puede ir con otros hilos en
+             * algunas piezas. La misma pieza de «Editar esta prenda». */}
+            {el.mapaHilos && (
+              <div className="mt-3">
+                <CombinacionesDeHilo
+                  logo={llaveDelLogotipo(el)}
+                  referencia={el}
+                  bloqueo={edicionDelLogo(el).hilos ? null : edicionDelLogo(el).motivo}
+                />
+              </div>
+            )}
           </div>
         )}
       </div>

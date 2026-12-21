@@ -26,6 +26,11 @@ import type { JsonPedidoPv, TipoDePendiente } from "@/lib/erp/pedido-pv/tipos";
 import { bordadosDeRenglon, type Eleccion, type Encabezado, type Partida } from "@/lib/calculo";
 import { renglonesPorGrupo } from "@/lib/personalizacion/grupos-de-piezas";
 import { esLogoNuevo, llaveDelLogoNuevo } from "@/lib/personalizacion/escribir-en-el-logotipo";
+import {
+  combinacionDe,
+  llaveDelLogotipo,
+  type CombinacionesDelPedido,
+} from "@/lib/personalizacion/combinaciones-de-hilo";
 import type { TipoLogotipo } from "@/lib/logo-compilador";
 import { arteAlNtDe } from "@/lib/imagen-al-nt";
 import { arteParaElNt } from "@/lib/erp/aro-del-pedido";
@@ -189,6 +194,22 @@ export function logosNuevosDelPedido(partidas: readonly Partida[]): LogoNuevoDel
   return out;
 }
 
+/** La descripción del alta con el NOMBRE de su combinación de hilos al final
+ *  («LOGO ACME · Marino»), dentro de los 60 de `pvcatlogotipos.descripcion`.
+ *  Sin combinación (la base) o sin descripción capturada, la de siempre. */
+export function descripcionConCombinacion(
+  e: Eleccion,
+  combinaciones: CombinacionesDelPedido = {},
+): string {
+  const d = (e.descripcion ?? "").trim();
+  if (!d || !e.combinacionId) return d;
+  const nombre = (
+    combinacionDe(combinaciones, llaveDelLogotipo(e), e.combinacionId)?.nombre ?? e.combinacionId
+  ).trim();
+  const cola = ` · ${nombre}`.slice(0, 30);
+  return `${d.slice(0, 60 - cola.length).trimEnd()}${cola}`;
+}
+
 export function altasDeLasPartidas(
   enc: Encabezado,
   partidas: readonly Partida[],
@@ -198,6 +219,9 @@ export function altasDeLasPartidas(
    *  PLANEADOS. Una suelta con el mismo arte/tamaño/técnica que una prenda no
    *  abre otra alta. */
   sueltas: readonly DigitalizacionSuelta[] = [],
+  /** Comentario 8 (2026-12-21): la tabla de combinaciones de hilo, para que
+   *  el nombre de cada una entre en la descripción de SU alta. */
+  combinaciones: CombinacionesDelPedido = {},
 ): AltaDelPlan[] {
   const out: AltaDelPlan[] = [];
   const nuevos = logosNuevosDelPedido(partidas);
@@ -249,7 +273,7 @@ export function altasDeLasPartidas(
       motivoSinImagen: `El JPG de 350 px se arma en el cierre al mandar (canvas), desde «${
         alNt.imagen === "bordar" ? "Así se va a bordar" : "Así lo dejamos"
       }».${alNt.motivo ? ` ${alNt.motivo}` : ""}`,
-      descripcion: (e.descripcion ?? "").trim(),
+      descripcion: descripcionConCombinacion(e, combinaciones),
       celular: enc.telefono,
       correo: enc.correo,
       modeloDeLaPrenda: p.modelo,

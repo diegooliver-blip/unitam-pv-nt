@@ -73,7 +73,13 @@ export function conMapaEnLaPartida(
   posicion: string,
   logo: string,
   mapa: MapaDeHilos,
+  /** Comentario 8 (2026-12-21): la elección que se edita. Sólo se escriben
+   *  las piezas de SU combinación de hilos; sin ella, las de la BASE. Las de
+   *  otra combinación conservan los suyos. Con una sola combinación (ninguna
+   *  pieza trae `combinacionId`) es lo mismo de siempre. */
+  referencia?: Pick<Eleccion, "combinacionId">,
 ): Partida {
+  const combinacion = referencia?.combinacionId ?? "";
   return {
     ...p,
     /* El mapa es del LOGOTIPO: queda en todas sus apariciones de la partida,
@@ -82,6 +88,7 @@ export function conMapaEnLaPartida(
       conTodosLosJuegos(r, (juego) => {
         const e = juego[posicion];
         if (!e || e.logo !== logo) return juego;
+        if ((e.combinacionId ?? "") !== combinacion) return juego;
         return { ...juego, [posicion]: { ...e, mapaHilos: mapa } };
       }),
     ),

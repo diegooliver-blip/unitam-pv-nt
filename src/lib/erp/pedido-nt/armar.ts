@@ -83,9 +83,14 @@ export function llaveDeLogo(b: {
    *  del servidor en `medidaCm`. Con ella el tamaño de la llave es el COBRADO. */
   arte?: { anchoCm?: number | null; altoCm?: number | null } | null | undefined;
   medidaCm?: { anchoCm: number; altoCm: number } | null | undefined;
+  /** Combinación de hilos (comentario 8, 2026-12-21). Sólo cuenta en un
+   *  logotipo NUEVO: cada combinación es su propia alta (`ref_logo` propio).
+   *  Uno con clave viaja con su clave y su recodificación por cambio. */
+  combinacionId?: string | undefined;
 }): string {
   const referencia = b.arteDelCliente || !b.logo ? b.logoNombre : b.logo;
-  return `${referencia}::${tamanoDeLaLlave(b)}::${b.tipo}`;
+  const combinacion = b.arteDelCliente && b.combinacionId ? `::${b.combinacionId}` : "";
+  return `${referencia}::${tamanoDeLaLlave(b)}::${b.tipo}${combinacion}`;
 }
 
 /** El tamaño de la llave = el escalón COBRADO (`escalonCobrado`, regla del NT

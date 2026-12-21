@@ -125,8 +125,16 @@ const CONSULTANDO_EXISTENCIAS = "consultando la existencia de tienda y ALM PT en
 /** El plan y si la existencia sigue en camino: el envío automático la espera
  *  unos segundos antes de salir (`EnvioAlPuntoDeVenta`). */
 export function usePlanYExistencias(cveEntrega?: string | null) {
-  const { encabezado, partidas, opciones, entrega, observaciones, pagos, digitalizaciones } =
-    usePedido();
+  const {
+    encabezado,
+    partidas,
+    opciones,
+    entrega,
+    observaciones,
+    pagos,
+    digitalizaciones,
+    combinaciones,
+  } = usePedido();
   /* cant_tienda / cant_almpt: la existencia de tienda y ALM PT la lee el SERVIDOR
    * del ERP; mientras no llega (o si el ERP no responde) queda pendiente, nunca
    * un 0 supuesto. */
@@ -198,7 +206,13 @@ export function usePlanYExistencias(cveEntrega?: string | null) {
           digitalizaciones,
           totalMostrado: 0,
         },
-        altas: altasDeLasPartidas(encabezado, partidas, tecnicaDelCompilador, digitalizaciones),
+        altas: altasDeLasPartidas(
+          encabezado,
+          partidas,
+          tecnicaDelCompilador,
+          digitalizaciones,
+          combinaciones,
+        ),
         existencias,
         precios,
         ...(cveEntrega !== undefined ? { cveEntrega } : {}),
