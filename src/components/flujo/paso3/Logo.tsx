@@ -445,7 +445,8 @@ export function Logo({
           recorteDelUsuario: undefined,
         });
       if (cambiaMedida)
-        Object.assign(parche, { anchoCm: a.anchoCm, altoCm: a.altoCm, medidaFijada: true });
+        /* Lo escrito en el arreglo es medida ESCRITA (C46): nada la baja en silencio. */
+        Object.assign(parche, { anchoCm: a.anchoCm, altoCm: a.altoCm, medidaFijada: true, medidaEscrita: true });
       try {
         const { ajustarLogotipo } = await import("@/lib/logo-imagen");
         const r = await ajustarLogotipo(base, {
