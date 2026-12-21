@@ -64,6 +64,7 @@ async function abrirAviso(page: Page) {
          * se toca el que lleva la etiqueta «otra sucursal». */
         page.locator('[data-testid="de-donde-sale"] ul button').filter({ has: estatico }).first();
   await primero.click();
+  await page.getByTestId("utilizar-este-logotipo").click(); /* vista previa (2026-12-21) */
   const aviso = page.getByTestId("aviso-recodificacion");
   await expect(aviso).toBeVisible({ timeout: 15_000 });
   /* Que termine de leer el contorno (con o sin NT). */

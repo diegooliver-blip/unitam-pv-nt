@@ -59,6 +59,7 @@ test("logotipo de otra sucursal: aviso, cancelar, aceptar y cargo en el carrito"
 
   /* Cancelar no elige nada. */
   await primero.click();
+  await page.getByTestId("utilizar-este-logotipo").click(); /* vista previa (2026-12-21) */
   const aviso = page.getByTestId("aviso-recodificacion");
   await expect(aviso).toBeVisible({ timeout: 15_000 });
   await expect(aviso).toContainText(`sucursal ${dueña}`);
@@ -80,6 +81,7 @@ test("logotipo de otra sucursal: aviso, cancelar, aceptar y cargo en el carrito"
     .filter({ hasText: clave })
     .first()
     .click();
+  await page.getByTestId("utilizar-este-logotipo").click(); /* vista previa (2026-12-21) */
   await page.getByTestId("recod-usar").click();
   await expect(aviso).toHaveCount(0);
 

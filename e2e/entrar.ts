@@ -881,7 +881,22 @@ export async function cruzarElMarcado(page: Page): Promise<void> {
  *  (`AvisoDeRecodificacion.tsx`). Se espera corto: si no sale (misma sucursal,
  *  o el logotipo no vino del índice), se sigue. Mientras el ERP se consulta se
  *  ve «Revisando…»; eso se espera antes de decidir. */
+/** VISTA PREVIA DEL LOGOTIPO (2026-12-21): tocar un logotipo del buscador abre
+ *  su vista previa; elegirlo es «Utilizar este logotipo». Si la vista no se
+ *  abrió (no se tocó un logotipo del catálogo), no hace nada. */
+export async function utilizarEsteLogotipo(page: Page, espera = 4000): Promise<void> {
+  const utilizar = page.getByTestId("utilizar-este-logotipo");
+  try {
+    await utilizar.waitFor({ state: "visible", timeout: espera });
+  } catch {
+    return;
+  }
+  await utilizar.click();
+  await expect(page.getByTestId("vista-previa-del-logotipo")).toHaveCount(0);
+}
+
 export async function aceptarRecodificacionSiAparece(page: Page, espera = 5000): Promise<void> {
+  await utilizarEsteLogotipo(page);
   await page
     .getByTestId("recod-revisando")
     .waitFor({ state: "hidden", timeout: 15_000 })

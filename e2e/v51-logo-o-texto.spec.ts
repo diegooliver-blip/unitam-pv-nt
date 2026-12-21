@@ -67,6 +67,7 @@ async function imssDelIndice(page: Page) {
   const renglon = vivo.or(estatico).first();
   await expect(renglon).toBeVisible({ timeout: 30_000 });
   await renglon.click();
+  await page.getByTestId("utilizar-este-logotipo").click(); /* vista previa (2026-12-21) */
   await expect(page.getByTestId("aviso-recodificacion")).toBeVisible({ timeout: 15_000 });
   await page.getByTestId("recod-usar").click();
   await expect(page.getByTestId("aviso-recodificacion")).toHaveCount(0);

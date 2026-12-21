@@ -39,6 +39,7 @@ test("logo de otra sucursal sin posición: Tamaño y ajustes abre y Generar avan
       ? vivo.first()
       : page.locator('[data-testid="de-donde-sale"] ul button').first();
   await primero.click();
+  await page.getByTestId("utilizar-este-logotipo").click(); /* vista previa (2026-12-21) */
   await page.getByTestId("recod-usar").click();
 
   /* Sin tocar ninguna posición: la pestaña ya no se apaga. */
