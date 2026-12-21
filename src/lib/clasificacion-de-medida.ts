@@ -37,6 +37,10 @@ const r = (idTamano: IdTamano, texto: string): RangoDeTamano => ({
   texto,
 });
 
+/* Cortes del bordado sobre el LADO MAYOR: ≤13 Chico (4), ≤20 Mediano (3), >20
+ * Grande (2) · `CalculaTamanoLogotipo`, `ManualMedidasEditor.cs:1828-1899`
+ * (`conocimiento/logotipo/03-dimensiones-y-clave.md` §2.1-2.2 y §3). Son
+ * tamaños de LOGOTIPO; «CH, M, 0L, XL» son tallas de prenda. */
 const BORDADO: readonly RangoDeTamano[] = [
   r(4, "hasta 13 cm"),
   r(3, "de 13.1 a 20 cm"),

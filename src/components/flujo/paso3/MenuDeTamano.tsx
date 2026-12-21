@@ -98,6 +98,8 @@ import {
   veredictoDelBastidor,
   veredictosPorActualizar,
   veredictoVigente,
+  lineaDeTallasQueCaben,
+  topeMasChicoCm,
 } from "@/lib/medida-libre";
 import { ARTE_SIN_CONTORNO } from "./camino-automatico";
 import { SOLO_COLOR_NO_MEDIDAS } from "@/lib/erp/logotipos-por-sucursal";
@@ -208,6 +210,14 @@ export function MenuDeTamano({
    * al dejar de escribir (pausa) o al salir del campo, y la mini ventana dice
    * por qué. Mientras tanto, el rojo de siempre. */
   const [propuesta, setPropuesta] = useState<(PropuestaDeLogo & { id: string }) | null>(null);
+  /* LA LÍNEA DE TALLAS DE LO ESCRITO (sucursal, 2026-12-21 · comentario 9): se
+   * calcula con lo que se ESCRIBIÓ, antes del ajuste automático, y se queda
+   * mientras el campo tiene foco, para que se alcance a leer en qué talla no
+   * cabía. Al salir del campo vuelve a decir la de la medida que quedó. */
+  const [lineaEscrita, setLineaEscrita] = useState<{ id: string; texto: string | null } | null>(
+    null,
+  );
+  const [conFoco, setConFoco] = useState(false);
   const pendienteAjuste = useRef<{ t: ReturnType<typeof setTimeout>; aplicar: () => void } | null>(
     null,
   );
@@ -309,11 +319,20 @@ export function MenuDeTamano({
         : el?.arte?.anchoCm && el.arte.altoCm && !el.arte.medidaSugerida
           ? el.arte.anchoCm / el.arte.altoCm
           : null;
+  /* EL TOPE NO DEPENDE DE LA TALLA QUE SE VE (sucursal, 2026-12-21 · comentario
+   * 2): con varias tallas manda la MÁS RESTRICTIVA de la fila (`topeMasChicoCm`),
+   * la misma que ya decide `maximoEnElAro`, `revisarMedidaLibre` y el veredicto.
+   * Nunca sube el tope de la posición: sólo lo baja. */
+  const topeFila = fila ? topeMasChicoCm(fila.tallas, (t) => medidaDeFila(fila, t)) : null;
+  const posTope: PosicionPrevia | null =
+    pos && topeFila != null && pos.maxCm != null && topeFila < pos.maxCm
+      ? { ...pos, maxCm: topeFila }
+      : pos;
   /* Las tarjetas Chico/Mediano/Grande (mismos cm que se enseñan). */
   const tarjetas: TarjetasDeTamano = {
-    chico: cmDeTamano(pos, "chico"),
-    mediano: cmDeTamano(pos, "mediano"),
-    grande: cmDeTamano(pos, "grande"),
+    chico: cmDeTamano(posTope, "chico"),
+    mediano: cmDeTamano(posTope, "mediano"),
+    grande: cmDeTamano(posTope, "grande"),
   };
   /* Tres medidas (Diego, 2026-11-25 noche): con medida del ERP la tarjeta de
    * Chico siempre existe; Mediano y Grande sólo si la posición pasa de 13 / 20. */
@@ -344,7 +363,7 @@ export function MenuDeTamano({
    * la medida (`cmDeTamano` da null), así que se marca el escalón que se cobra
    * (`escalonCobrado`) y tocar otro lo explica en vez de cambiar sólo la etiqueta. */
   const medidaManda =
-    !!el && !enSugerida && cmDeTamano(pos, el.tamano) == null && medidaDelAjuste(el) != null;
+    !!el && !enSugerida && cmDeTamano(posTope, el.tamano) == null && medidaDelAjuste(el) != null;
   const [medidaMandaEn, setMedidaMandaEn] = useState<string | null>(null);
   useEffect(() => {
     if (!fila || !el || !llaveSug || sugeridaHecha.current === llaveSug) return;
@@ -649,7 +668,7 @@ export function MenuDeTamano({
               <div className="menu-tam__cabeza">
                 <span className="menu-tam__etiqueta">Tamaño</span>
                 <span className="menu-tam__medida" data-testid="medida-del-tamano">
-                  {medidaEnTextoDelTamano(el, pos)}
+                  {medidaEnTextoDelTamano(el, posTope)}
                 </span>
               </div>
               {/* B14 · RECODIFICACIÓN DE OTRA SUCURSAL: el ERP sólo deja cambiar el
@@ -681,33 +700,11 @@ export function MenuDeTamano({
                   {avisoDeNuevaRecodificacion(el.recodificar)}
                 </p>
               )}
-              {/* «VER EN TALLA» (Diego, 2026-10-15): ya no es un recuadro aparte.
-               * La talla decide el tope de la posición; con una fila de varias
-               * tallas se elige cuál se ve en la prenda. No cambia ninguna elección. */}
-              {fila.skus.length > 1 && (
-                <div
-                  className="menu-tam__tallas"
-                  role="radiogroup"
-                  aria-label="Talla que se ve"
-                  data-testid="talla-que-se-ve"
-                >
-                  <span className="menu-tam__num">Ver en talla</span>
-                  {fila.skus.map((sku, i) => (
-                    <button
-                      key={sku}
-                      type="button"
-                      role="radio"
-                      aria-checked={seleccion?.sku === sku}
-                      className="menu-tam__talla"
-                      onClick={() =>
-                        onSeleccion({ partidaId: fila.partidaId, clave: fila.clave, sku })
-                      }
-                    >
-                      {fila.tallas[i]}
-                    </button>
-                  ))}
-                </div>
-              )}
+              {/* «VER EN TALLA» SE QUITÓ (sucursal, 2026-12-21 · comentario 2). El tope
+               * que enseñan las tarjetas ya no sale de la talla que se ve sino de
+               * la más restrictiva de la fila (`posTope`); la talla de la vista
+               * previa es la de referencia de la partida (`Editor.tsx`), y el grupo
+               * de otra talla se abre en «Personalizar por grupos». */}
               {pedidoTam &&
                 pedidoTam.filaId === fila.id &&
                 RANGO_TAMANO[el.tamano] < RANGO_TAMANO[pedidoTam.pedido] && (
@@ -735,13 +732,22 @@ export function MenuDeTamano({
                 const pp = precioPorPieza(el.tipo, cobra, lista);
                 const tope = conTarjetas ? mayorTamanoDeTarjetas(tarjetas) : null;
                 const topeCm = tope ? tarjetas[tope] : null;
+                /* LA CLAVE TAL CUAL (sucursal, 2026-12-21 · comentario 9): la del
+                 * renglón de precio del catálogo (`claveLogotipo`, la misma que
+                 * viaja al NT en `cvetamano`). Sin clave en el catálogo no se
+                 * inventa: «clave pendiente». */
+                const cve = claveLogotipo(el.tipo, cobra);
                 return (
                   <p
                     className="menu-tam__clase"
                     data-testid="tamano-de-la-posicion"
                     data-tamano={cobra}
+                    data-clave={cve || undefined}
                   >
                     <b>{NOMBRE_TAMANO[cobra]}</b>
+                    <span className="menu-tam__num" data-testid="clave-del-tamano">
+                      {cve ? ` · ${cve}` : " · clave pendiente"}
+                    </span>
                     <span>{topeCm != null ? ` · hasta ${topeCm} cm` : ""}</span>
                     <span className="menu-tam__num menu-tam__monto"> {pp.texto}</span>
                   </p>
@@ -800,6 +806,16 @@ export function MenuDeTamano({
                  * sugerida; si dice otra cosa, se avisa abajo. */
                 const claseTxt = rev && alto != null && ancho != null ? rev.tamano : null;
                 const tarjetaDistinta = claseTxt != null && claseTxt !== el.tamano;
+                /* La clasificación sale sola con el nombre del ERP y su clave tal
+                 * cual («Chico · LG001A»; comentario 9, 2026-12-21). */
+                const claveTxt = claseTxt ? claveLogotipo(el.tipo, claseTxt) : "";
+                /* UNA línea pasiva: en qué tallas de la fila cabe y en cuál no. */
+                const lineaTallas =
+                  conFoco && lineaEscrita && lineaEscrita.id === fila.id
+                    ? lineaEscrita.texto
+                    : rev
+                      ? lineaDeTallasQueCaben(rev, fila.tallas)
+                      : null;
                 /* PROPORCIÓN FIJA Y AJUSTE AL ARO (Diego, 2026-11-06): escribir un
                  * lado recalcula el otro con la proporción del arte y la medida se
                  * acota al aro de la posición en todas las tallas (`ajustarAlAro`).
@@ -829,6 +845,20 @@ export function MenuDeTamano({
                      * (vuelta 3, 24-nov; sustituye «se queda escrito en rojo»). La
                      * rueda sigue acotada al aro (`medidaConRueda`). */
                     setAjusteAviso(null);
+                    setLineaEscrita({
+                      id: fila.id,
+                      texto: lineaDeTallasQueCaben(
+                        revisarMedidaLibre(
+                          pedido.anchoCm,
+                          pedido.altoCm,
+                          el.tipo,
+                          fila.tallas,
+                          medidaDe,
+                          formaDeLaEleccion(el),
+                        ),
+                        fila.tallas,
+                      ),
+                    });
                     aplicarMedida(pedido);
                     de = firmaDe(pedido.anchoCm, pedido.altoCm);
                     /* Vuelta 3 (24-nov): sólo si el ERP NO lo acepta, se propone
@@ -868,7 +898,14 @@ export function MenuDeTamano({
                     data-arte-src={(el && arteDeEleccion(el)) || undefined}
                     data-tope-cm={conTarjetas ? (tarjetas[el.tamano] ?? undefined) : undefined}
                   >
-                    <div className="menu-tam__libre-campos">
+                    <div
+                      className="menu-tam__libre-campos"
+                      onFocus={() => setConFoco(true)}
+                      onBlur={() => {
+                        setConFoco(false);
+                        setLineaEscrita(null);
+                      }}
+                    >
                       {(["alto", "ancho"] as const).map((campo) => (
                         <label key={campo} className="menu-tam__libre-campo">
                           <span className="menu-tam__num">
@@ -912,18 +949,27 @@ export function MenuDeTamano({
                         className="menu-tam__num menu-tam__libre-clase"
                         data-testid="medida-libre-clase"
                         data-cabe={fuera ? "no" : undefined}
+                        data-clave={!fuera && claveTxt ? claveTxt : undefined}
                       >
                         {/* Coherente con el bloqueo (Diego, 2026-11-24, orden 11): una
                          * medida que no cabe no «entra» en ningún tamaño. */}
                         {fuera
                           ? "No cabe en esta posición"
                           : claseTxt
-                            ? `Entra en ${NOMBRE_TAMANO[claseTxt]}`
+                            ? `Entra en ${NOMBRE_TAMANO[claseTxt]} · ${claveTxt || "clave pendiente"}`
                             : rev?.aviso
                               ? rev.aviso
                               : "Escribe alto y ancho"}
                       </span>
                     </div>
+                    {lineaTallas && (
+                      <p
+                        className="menu-tam__num menu-tam__libre-tallas"
+                        data-testid="tallas-que-caben"
+                      >
+                        {lineaTallas}
+                      </p>
+                    )}
                     {tarjetaDistinta && !fuera && alto != null && ancho != null && (
                       <p
                         className="menu-tam__aviso"

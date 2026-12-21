@@ -636,3 +636,77 @@ export function ajustesAlBastidor(
 export function avisoAjustadoAlAro(posicion: string, tope: MaximoEnElAro): string {
   return `Ajustado al aro de ${posicion.toLowerCase()} talla ${tope.talla}: máx ${tope.maximo} (${tope.anchoCm} × ${tope.altoCm} cm con la proporción del logotipo).`;
 }
+
+/* ── 2026-12-21 · SIN «VER EN TALLA» Y CON LA LÍNEA DE TALLAS (sucursal) ─────
+ * Comentarios 2 y 9 de la retroalimentación de sucursal: la fila «Ver en talla»
+ * se quitó del menú de tamaño y lo que decidía por dentro (el tope que enseñan
+ * las tarjetas) ya no depende de la talla que se ve: manda la talla MÁS
+ * RESTRICTIVA de la fila, igual que en `maximoEnElAro`. No hay regla nueva del
+ * ERP: la medida por talla es la de `ValidaMedidaPosicionTalla`
+ * (`ManualMedidasEditor.cs:2797-2869`). */
+
+/** El máximo (lado mayor, cm) MÁS CHICO de la posición entre las tallas dadas:
+ *  el diámetro si lo hay; si no, el ancho (la misma lectura de `ladoMayorCm`,
+ *  `erp/posiciones-del-erp.ts`). Talla sin medida no acota; null si ninguna la
+ *  trae (no se inventa tope). */
+export function topeMasChicoCm(
+  tallas: readonly string[],
+  medidaEnTalla: (talla: string) => MedidaDeTalla | null,
+): number | null {
+  let menor: number | null = null;
+  for (const t of tallas) {
+    const m = medidaEnTalla(t);
+    const cm = m ? (m.diametro ?? m.ancho ?? null) : null;
+    if (cm != null && cm > 0 && (menor == null || cm < menor)) menor = cm;
+  }
+  return menor;
+}
+
+/** «CH–XL», «CH, L–XL»: las tallas dadas en el orden de la corrida, juntando
+ *  en rango las que son vecinas en ella. */
+function enRangos(corrida: readonly string[], cuales: ReadonlySet<string>): string {
+  const tramos: string[][] = [];
+  let abierto: string[] | null = null;
+  for (const t of corrida) {
+    if (cuales.has(t)) {
+      if (abierto) abierto.push(t);
+      else tramos.push((abierto = [t]));
+    } else abierto = null;
+  }
+  return tramos.map((x) => (x.length === 1 ? x[0]! : `${x[0]}–${x[x.length - 1]}`)).join(", ");
+}
+
+/** UNA línea pasiva bajo la clasificación: «Cabe en tallas CH–XL · no cabe en
+ *  3XL (máx. 9 cm de diámetro)». Sólo con las tallas DE LA PARTIDA que se le
+ *  pasan (en el orden de su corrida): no se inventa un rango. La talla sin
+ *  medida del ERP se dice aparte, no se cuenta como que cabe ni como que no.
+ *  El máximo es el de la primera talla que no cabe (`rev.primera`). null si no
+ *  hay tallas. */
+export function lineaDeTallasQueCaben(
+  rev: Pick<RevisionMedidaLibre, "tallasQueExceden" | "tallasSinMedida" | "primera">,
+  tallasDeLaPartida: readonly string[],
+): string | null {
+  const n = (t: string) => t.trim().toUpperCase();
+  const corrida = [...new Set(tallasDeLaPartida.map(n).filter(Boolean))];
+  if (corrida.length === 0) return null;
+  const exceden = new Set(rev.tallasQueExceden.map(n).filter((t) => corrida.includes(t)));
+  const sinMedida = new Set(
+    rev.tallasSinMedida.map(n).filter((t) => corrida.includes(t) && !exceden.has(t)),
+  );
+  const caben = new Set(corrida.filter((t) => !exceden.has(t) && !sinMedida.has(t)));
+  const partes: string[] = [];
+  if (caben.size > 0)
+    partes.push(`Cabe en talla${caben.size === 1 ? "" : "s"} ${enRangos(corrida, caben)}`);
+  if (exceden.size > 0) {
+    const p = rev.primera;
+    const varias = exceden.size > 1;
+    const max = p ? ` (máx. ${p.maximo}${varias ? ` en ${n(p.talla)}` : ""})` : "";
+    const frase = `${caben.size > 0 ? "no cabe" : "No cabe"} en ${enRangos(corrida, exceden)}${max}`;
+    partes.push(frase);
+  }
+  if (sinMedida.size > 0)
+    partes.push(
+      `${partes.length > 0 ? "sin" : "Sin"} medida del ERP en ${enRangos(corrida, sinMedida)}`,
+    );
+  return partes.join(" · ");
+}

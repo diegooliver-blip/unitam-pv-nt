@@ -5265,8 +5265,9 @@ export function Editor({
           {/* EL RECUADRO «ESTE BORDADO VA EN LAS N TALLAS» SE FUE (Diego,
            * 2026-10-15). El bordado sigue yendo en todas las tallas de la
            * partida (`setEleccion`). La talla sí importa para la medida (tope
-           * de la posición por talla, `topeDeLaPosicion`): «Ver en talla» vive
-           * dentro del menú de tamaño de 4.3 (`MenuDeTamano.tsx`), no aquí. */}
+           * de la posición por talla, `topeDeLaPosicion`): «Ver en talla» vivió
+           * en el menú de tamaño hasta el 2026-12-21 (sucursal, comentario 2);
+           * hoy manda la talla más restrictiva (`topeMasChicoCm`). */}
 
           {/* LA TIRA DE PASTILLAS SE FUE, y el acordeón ocupa su lugar.
            *
@@ -5950,7 +5951,7 @@ export function Editor({
                * la fila abajo. Sincronizado con la prenda: tocar un logotipo en
                * la prenda enfoca su posición (`enfocar`) y el menú selecciona su
                * fila; elegir una fila cambia talla y posición enfocadas, y la
-               * prenda la resalta. «Ver en talla» vive dentro del inspector.
+               * prenda la resalta. «Ver en talla» se quitó el 2026-12-21.
                * Lógica en `lib/menu-de-tamano.ts`; pantalla en `MenuDeTamano.tsx`. */}
               {paso === 4 && (
                 <section
