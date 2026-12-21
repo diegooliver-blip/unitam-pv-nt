@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import base from "../playwright.config";
 /* La suite de siempre en otro puerto (PUERTO, por omisión 4174), para que
  * dos copias de trabajo corran pruebas a la vez sin reusar el servidor de la
@@ -18,7 +19,11 @@ export default {
         ...servidor,
         command: `npm run build && npx vite preview --port ${puerto}`,
         port: puerto,
-        reuseExistingServer: false,
+        /* El webServer corre por omisión en la carpeta de esta config (e2e/),
+         * donde `vite preview` no encuentra el build: se corre en la raíz. */
+        cwd: fileURLToPath(new URL("..", import.meta.url)),
+        /* REUSAR=1 usa un `vite preview` ya levantado en ese puerto. */
+        reuseExistingServer: process.env["REUSAR"] === "1",
       }
     : undefined,
   use: { ...base.use, baseURL: `http://localhost:${puerto}` },
