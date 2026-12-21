@@ -40,7 +40,7 @@ const llave = llaveDelLogoNuevo(logo);
 comprobar("sin cerrar: abierta", estadoDeSolicitud(pedido(logo), llave) === "abierta");
 comprobar("bloquea levantar", solicitudesSinCerrar(pedido(logo), [llave]).length === 1);
 const r = resumenDeSolicitud(pedido(logo), llave)!;
-comprobar("resumen con medida", r.medida.startsWith("8 × 6"));
+comprobar("resumen con medida", r.medida.startsWith("8.0 × 6"));
 comprobar("resumen con imagen", r.imagen.startsWith("data:"));
 const cerrada = { ...logo, solicitudCerrada: huellaDeSolicitud(r) };
 comprobar("cerrada", estadoDeSolicitud(pedido(cerrada), llave) === "cerrada");

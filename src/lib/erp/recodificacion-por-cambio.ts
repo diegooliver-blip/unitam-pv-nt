@@ -29,6 +29,7 @@
 import type { Eleccion } from "@/lib/calculo";
 import type { Recodificar } from "@/lib/erp/recodificacion";
 import { sucursalDelEnvio } from "@/lib/erp/identidad";
+import { medidaEnTexto as medidaCm } from "@/lib/medida-del-logotipo-cm";
 
 const norm = (s: string | null | undefined) => (s ?? "").trim().toUpperCase();
 
@@ -50,11 +51,11 @@ export const esDeOtraSucursal = (recodificar: Recodificar | null | undefined): b
 export const esDeCompra = (recodificar: Recodificar | null | undefined): boolean =>
   Boolean(recodificar && !recodificar.porCambio && recodificar.deCompra);
 
-const cm = (n: number) => String(Math.round(n * 10) / 10);
-/** «A × H cm» de la medida guardada, o null si no se conoce. */
+/** «Ancho × Largo cm» de la medida guardada, o null si no se conoce (C45:
+ *  sale de `medida-del-logotipo-cm`). */
 export const medidaEnTexto = (arte: Eleccion["arte"] | null | undefined): string | null =>
   arte?.anchoCm != null && arte.altoCm != null && arte.anchoCm > 0 && arte.altoCm > 0
-    ? `${cm(arte.anchoCm)} × ${cm(arte.altoCm)} cm`
+    ? medidaCm({ ancho: arte.anchoCm, largo: arte.altoCm })
     : null;
 
 /** Texto del bloqueo de «Comprar otra vez» (A3). */

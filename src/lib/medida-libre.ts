@@ -32,6 +32,7 @@
  * (medida o tallas distintas a las revisadas) se cae al catálogo local.
  * DEPURAR: `evals/datos/reglas-medida-libre.ts`. */
 import { formaDelArte } from "@/lib/erp/aro-de-trabajo";
+import { cmEnTexto, diametroEnTexto, medidaEnTexto } from "@/lib/medida-del-logotipo-cm";
 import { clasificarMedida } from "@/lib/clasificacion-de-medida";
 import { tipoLogotipoDeTecnica } from "@/lib/escalon-cobrado";
 import {
@@ -69,10 +70,12 @@ export function leerCm(texto: string): number | null {
 export function maximoEnTexto(m: MedidaDeTalla): string {
   const c = (m.cDiametro ?? "").trim().toUpperCase();
   const v = (m.vDiametro ?? "").trim().toUpperCase();
-  if (c === "S" && v === "" && m.diametro != null) return `${m.diametro} cm de diámetro`;
-  if (m.ancho != null && m.alto != null) return `${m.ancho} × ${m.alto} cm (ancho × alto)`;
-  if (m.ancho != null) return `${m.ancho} cm de ancho`;
-  if (m.alto != null) return `${m.alto} cm de alto`;
+  /* C45 (2026-12-21): sale de `medida-del-logotipo-cm`; ancho × largo. */
+  if (c === "S" && v === "" && m.diametro != null) return diametroEnTexto(m.diametro);
+  if (m.ancho != null && m.alto != null)
+    return `${medidaEnTexto({ ancho: m.ancho, largo: m.alto })} (ancho × largo)`;
+  if (m.ancho != null) return `${cmEnTexto(m.ancho)} cm de ancho`;
+  if (m.alto != null) return `${cmEnTexto(m.alto)} cm de largo`;
   return "sin medida";
 }
 
@@ -134,7 +137,7 @@ export function leyendaFueraDelBastidor(
     r.tallasQueExceden.length > 1
       ? ` Tampoco cabe en talla ${r.tallasQueExceden.slice(1).join(", ")}.`
       : "";
-  return `No se puede poner ${altoCm}×${anchoCm} cm en este bastidor: el máximo en ${posicion.toLowerCase()} talla ${r.primera?.talla ?? r.tallasQueExceden[0]} es ${r.primera?.maximo ?? "menor"}.${otras}`;
+  return `No se puede poner ${medidaEnTexto({ ancho: anchoCm, largo: altoCm })} en este bastidor: el máximo en ${posicion.toLowerCase()} talla ${r.primera?.talla ?? r.tallasQueExceden[0]} es ${r.primera?.maximo ?? "menor"}.${otras}`;
 }
 
 /** La medida escrita de una elección, si la hay (ver cabecera). */
@@ -626,7 +629,7 @@ export function ajustesAlBastidor(
       tamano: revisarMedidaLibre(despues.anchoCm, despues.altoCm, e.tipo, tallas, deTalla, forma)
         .tamano,
       bastidor: veredictoDelBastidor(despues, e.tipo, tallas, deTalla, "local", nombre, forma),
-      aviso: `Ajusté el logotipo de ${nombre.toLowerCase()} de ${m.anchoCm} × ${m.altoCm} a ${despues.anchoCm} × ${despues.altoCm} cm (ancho × alto): en talla ${tope.talla} el máximo del bastidor es ${tope.maximo}.`,
+      aviso: `Ajusté el logotipo de ${nombre.toLowerCase()} de ${medidaEnTexto({ ancho: m.anchoCm, largo: m.altoCm })} a ${medidaEnTexto({ ancho: despues.anchoCm, largo: despues.altoCm })} (ancho × largo): en talla ${tope.talla} el máximo del bastidor es ${tope.maximo}.`,
     });
   }
   return out;
@@ -634,7 +637,7 @@ export function ajustesAlBastidor(
 
 /** El aviso discreto cuando se ajustó al aro. */
 export function avisoAjustadoAlAro(posicion: string, tope: MaximoEnElAro): string {
-  return `Ajustado al aro de ${posicion.toLowerCase()} talla ${tope.talla}: máx ${tope.maximo} (${tope.anchoCm} × ${tope.altoCm} cm con la proporción del logotipo).`;
+  return `Ajustado al aro de ${posicion.toLowerCase()} talla ${tope.talla}: máx ${tope.maximo} (${medidaEnTexto({ ancho: tope.anchoCm, largo: tope.altoCm })} con la proporción del logotipo).`;
 }
 
 /* ── 2026-12-21 · SIN «VER EN TALLA» Y CON LA LÍNEA DE TALLAS (sucursal) ─────

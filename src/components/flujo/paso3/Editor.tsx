@@ -76,6 +76,7 @@ import {
   revisarMedidaLibre,
   veredictoDelBastidor,
 } from "@/lib/medida-libre";
+import { avisoDeMedidaEscritaFuera, esMedidaEscrita } from "@/lib/medida-del-logotipo-cm";
 import { conLaMedidaDelErp, edicionDelLogo } from "@/lib/erp/recodificacion-por-cambio";
 import { tecnicasQueLaPartidaNoAcepta } from "@/lib/erp/familia";
 import { useLogotiposDelCliente } from "@/lib/erp/bridge-cliente";
@@ -2126,6 +2127,19 @@ export function Editor({
           })()
         : null;
       const aj = delCierre ? { ...delCierre.despues, aviso: delCierre.aviso } : ajVivo;
+      /* C46 (sucursal, 2026-12-21): la medida que ESCRIBIÓ la persona no la baja
+       * esta red. Si la copia del catálogo o el aro dicen que no cabe (aunque el
+       * menú, con el ERP vivo, la diera por buena), se marca FUERA DE LÍMITE con
+       * aviso visible en el estudio y en el cierre; la medida queda intacta. */
+      if (aj && esMedidaEscrita(e.arte)) {
+        setEleccion(partida.id, renglon.sku, p.clave, {
+          medidaFueraDeLimite: avisoDeMedidaEscritaFuera(
+            { ancho: logo.anchoCm, largo: logo.altoCm },
+            { ancho: aj.anchoCm, largo: aj.altoCm },
+          ),
+        });
+        continue;
+      }
       if (!aj) {
         if (e.arte && aroDeTrabajo != null && e.arte.aro !== aroDeTrabajo)
           setEleccion(partida.id, renglon.sku, p.clave, { arte: alAro(e.arte) });

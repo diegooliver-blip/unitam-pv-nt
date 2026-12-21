@@ -1,5 +1,6 @@
 import { anchoPreviaPct, cmQueSePinta as cmDeTamano, encuadreEnVista } from "@/lib/bordado";
 import { type Eleccion } from "@/lib/pedido-erp";
+import { medidaEnTexto as medidaCm } from "@/lib/medida-del-logotipo-cm";
 import { PCT_POR_CM_FRENTE } from "@/lib/mapa-de-posiciones";
 import { urlArteLogo, nombreDeLogo } from "@/lib/logos-norte-url";
 import { arteAlNtDe } from "@/lib/imagen-al-nt";
@@ -43,7 +44,7 @@ export function queLlevaDe(e: Eleccion): string {
 export function medidaEnTexto(pos: PosicionPrevia, e: Eleccion): string {
   const a = e.arte;
   if (a?.anchoCm != null && a.altoCm != null && (a.posicionAjuste || a.medidaFijada)) {
-    return `${a.anchoCm.toFixed(1)} × ${a.altoCm.toFixed(1)} cm`;
+    return medidaCm({ ancho: a.anchoCm, largo: a.altoCm });
   }
   const cm = cmDeTamano(pos, e.tamano);
   return cm != null ? `${cm} cm` : "sin medida";

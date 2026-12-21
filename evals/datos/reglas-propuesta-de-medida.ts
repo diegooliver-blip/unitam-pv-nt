@@ -77,7 +77,7 @@ comprobar(
 comprobar(
   "razón en lenguaje claro",
   ancho?.razon ===
-    "En pecho izquierdo, talla CH, el ERP permite hasta 13 cm de diámetro; lo dejamos en 11.6 × 5.8 cm (ancho × alto) para conservar la proporción del logotipo.",
+    "En pecho izquierdo, talla CH, el ERP permite hasta 13.0 cm de diámetro; se puede ajustar a 11.6 × 5.8 cm (ancho × largo) para conservar la proporción del logotipo.",
   ancho?.razon,
 );
 comprobar("guarda lo pedido", ancho?.pedido.anchoCm === 20 && ancho.pedido.altoCm === 10);
@@ -131,7 +131,7 @@ comprobar(
 );
 comprobar(
   "razón con el máximo de rectángulo",
-  Boolean(r?.razon.includes("10 × 4 cm (ancho × alto)")),
+  Boolean(r?.razon.includes("10.0 × 4.0 cm (ancho × largo)")),
   r?.razon,
 );
 const porTalla = (t: string): MedidaDeTalla => ({

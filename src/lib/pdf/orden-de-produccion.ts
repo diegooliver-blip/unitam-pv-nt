@@ -23,6 +23,7 @@ import {
 } from "@/lib/personalizacion/combinaciones-de-hilo";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { claveLogotipo, cmDeTamano, renglonEfectivo } from "@/lib/bordado";
+import { medidaEnTexto as medidaCm } from "@/lib/medida-del-logotipo-cm";
 import { escalonCobrado } from "@/lib/escalon-cobrado";
 import type { Eleccion } from "@/lib/calculo";
 import { cuentaComoBordado } from "@/lib/calculo";
@@ -74,7 +75,7 @@ function tamanoDe(clave: string, modelo: string, e: Eleccion): Renglon {
     const clave = claveCobrada ? ` · clave ${claveCobrada}` : claveErp;
     return {
       etiqueta: "Tamaño",
-      valor: `${cobrado} · ${a.anchoCm.toFixed(1)} × ${a.altoCm.toFixed(1)} cm${clave}`,
+      valor: `${cobrado} · ${medidaCm({ ancho: a.anchoCm, largo: a.altoCm })} (ancho × largo)${clave}`,
     };
   }
   const cm = cmDeTamano(posicionDeClave(clave, modelo), e.tamano);

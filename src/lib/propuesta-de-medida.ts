@@ -24,6 +24,7 @@
  * DEPURAR: `evals/datos/reglas-propuesta-de-medida.ts`. */
 import { ajustarAlAro, maximoEnTexto, type Forma } from "@/lib/medida-libre";
 import type { MedidaDeTalla } from "@/lib/erp/medida-de-la-posicion";
+import { medidaEnTexto as medidaCm } from "@/lib/medida-del-logotipo-cm";
 import { FUENTES_PARA_PRENDA, fuenteDeTexto, type FuenteDeTexto } from "@/lib/texto-bordado";
 import { anchoDelErpCm } from "@/lib/erp/textos-bordados";
 import { renglonEfectivo, type TextoBordado } from "@/lib/bordado";
@@ -73,7 +74,9 @@ export function proponerMedidaDeLogo(a: {
     maximo,
     razon:
       `En ${a.donde.toLowerCase()}, talla ${aj.tope.talla}, el ERP permite hasta ${maximo}; ` +
-      `lo dejamos en ${fmt(propuesta.anchoCm)} × ${fmt(propuesta.altoCm)} cm (ancho × alto) ` +
+      /* C46 (2026-12-21): es una PROPUESTA; la medida escrita no se toca hasta
+       * que la persona escoja. C45: ancho × largo. */
+      `se puede ajustar a ${medidaCm({ ancho: propuesta.anchoCm, largo: propuesta.altoCm })} (ancho × largo) ` +
       `para conservar la proporción del logotipo.`,
   };
 }

@@ -110,7 +110,7 @@ comprobar(
   "compra anterior: motivo dice compra, clave y medida",
   /PB-10626/.test(edC.motivo ?? "") &&
     /LN123/.test(edC.motivo ?? "") &&
-    /9 × 6\.5 cm/.test(edC.motivo ?? ""),
+    /9\.0 × 6\.5 cm/.test(edC.motivo ?? ""),
 );
 comprobar(
   "compra anterior sin medida: pendiente, no inventada",

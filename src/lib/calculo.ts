@@ -103,6 +103,11 @@ export type ArteAjustado = {
   /** La medida la puso el menú 4.3 como SUGERIDA (Diego, 2026-10-16), no una
    *  persona: al cambiar de tamaño se recalcula. Escribir a mano la apaga. */
   medidaSugerida?: boolean;
+  /** C46 (sucursal, 2026-12-21): la persona ESCRIBIÓ esta medida en Ancho ×
+   *  Largo. Nada la reemplaza en silencio (ni el ajuste al aro, ni la red del
+   *  estudio, ni el bastidor, ni la ficha): si no cabe se marca fuera de límite
+   *  y se ofrecen opciones. `medida-del-logotipo-cm.ts`. */
+  medidaEscrita?: boolean;
   /** La medida REGISTRADA del logotipo existente en el ERP (bitácora REV-6,
    *  2026-12-04; `erp/medida-del-logotipo.ts`). Mientras `anchoCm`/`altoCm`
    *  sigan siendo ésta, no hubo cambio de tamaño ni se ajusta sola. */

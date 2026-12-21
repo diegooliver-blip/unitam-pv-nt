@@ -15,6 +15,7 @@
  * Puro. Eval: evals/datos/reglas-solicitud-de-logotipo.ts. */
 
 import { bordadosDeRenglon, type Eleccion, type Partida } from "@/lib/calculo";
+import { medidaEnTexto as medidaCm } from "@/lib/medida-del-logotipo-cm";
 import { esLogoNuevo, llaveDelLogoNuevo } from "@/lib/erp/plan-json";
 import { posicionDeClave } from "@/lib/mapa-de-posiciones";
 import { partidasPorGrupos } from "@/lib/personalizacion/grupos-de-piezas";
@@ -62,7 +63,7 @@ export function resumenDeSolicitud(
   const a = primera.arte;
   const medida =
     a?.anchoCm != null && a?.altoCm != null
-      ? `${a.anchoCm} × ${a.altoCm} cm (ancho × alto)`
+      ? `${medidaCm({ ancho: a.anchoCm, largo: a.altoCm })} (ancho × largo)`
       : `Tamaño ${primera.tamano}, sin medida en cm`;
   const obs = [primera.descripcion?.trim() ?? "", ...notas].filter(Boolean).join(" · ");
   return {

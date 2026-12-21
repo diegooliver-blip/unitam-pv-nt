@@ -75,15 +75,15 @@ comprobar(
 const ex = revisarMedidaLibre(13.1, 8, "Bordado", ["CH"], enPolo("0803A0"));
 comprobar("13.1 × 8 en aro 13: NO cabe", !ex.cabe && ex.tallasQueExceden[0] === "CH");
 comprobar(
-  "dice el máximo: 13 cm de diámetro",
-  ex.primera?.maximo === "13 cm de diámetro",
+  "dice el máximo: 13.0 cm de diámetro",
+  ex.primera?.maximo === "13.0 cm de diámetro",
   ex.primera?.maximo,
 );
 const ley = leyendaFueraDelBastidor("Pecho izquierdo", 13.1, 8, ex);
 comprobar(
   "leyenda con las palabras de Diego",
   ley.startsWith(
-    "No se puede poner 8×13.1 cm en este bastidor: el máximo en pecho izquierdo talla CH es 13 cm de diámetro",
+    "No se puede poner 13.1 × 8.0 cm en este bastidor: el máximo en pecho izquierdo talla CH es 13.0 cm de diámetro",
   ),
   ley,
 );
@@ -265,7 +265,7 @@ comprobar(
   const aviso = avisoFueraDeLimite(v);
   comprobar(
     "el aviso que viaja con la elección (medidaFueraDeLimite)",
-    !!aviso && aviso.startsWith("No se puede poner 8×14 cm") && aviso.endsWith(AVISO_NO_CONTINUA),
+    !!aviso && aviso.startsWith("No se puede poner 14.0 × 8.0 cm") && aviso.endsWith(AVISO_NO_CONTINUA),
     aviso,
   );
   comprobar(
@@ -347,7 +347,7 @@ const queB = medidasFueraDelBastidor([pB])[0]?.que ?? "";
 comprobar(
   "la leyenda del cierre es la del menú (máximo vivo, 11 cm)",
   queB === pB.renglones[0]!.elecciones["0803A0"]!.bastidor?.que &&
-    queB.includes("11 cm de diámetro"),
+    queB.includes("11.0 cm de diámetro"),
   queB,
 );
 // Medida cambiada después del veredicto: el viejo ya no vale.
@@ -392,7 +392,7 @@ console.log("\nAjuste automático al aro (Diego, 2026-11-06): proporción fija, 
   const aviso = tope ? avisoAjustadoAlAro("Pecho izquierdo", tope) : "";
   comprobar(
     "aviso discreto con posición, talla y máximo",
-    aviso.startsWith("Ajustado al aro de pecho izquierdo talla CH: máx 13 cm de diámetro"),
+    aviso.startsWith("Ajustado al aro de pecho izquierdo talla CH: máx 13.0 cm de diámetro"),
     aviso,
   );
   /* La talla más restrictiva manda (aros vivos distintos por talla). */
@@ -539,7 +539,7 @@ console.log("\nLo que no cabe se ajusta solo en todo el pedido (Diego, 2026-11-2
   const una = lineaDeTallasQueCaben(rev(10, 4, corrida), corrida);
   comprobar(
     "una no cabe: lo dice con su máximo",
-    una === "Cabe en tallas CH–XL · no cabe en 3XL (máx. 9 cm de diámetro)",
+    una === "Cabe en tallas CH–XL · no cabe en 3XL (máx. 9.0 cm de diámetro)",
     String(una),
   );
   const salteado = lineaDeTallasQueCaben(
@@ -559,7 +559,7 @@ console.log("\nLo que no cabe se ajusta solo en todo el pedido (Diego, 2026-11-2
     String(sin),
   );
   const ninguna = lineaDeTallasQueCaben(rev(20, 5, ["3XL"]), ["3XL"]);
-  comprobar("ninguna cabe", /^No cabe en 3XL \(máx\. 9 cm/.test(ninguna ?? ""), String(ninguna));
+  comprobar("ninguna cabe", /^No cabe en 3XL \(máx\. 9\.0 cm/.test(ninguna ?? ""), String(ninguna));
   comprobar(
     "una sola talla, singular",
     lineaDeTallasQueCaben(rev(5, 3, ["CH"]), ["CH"]) === "Cabe en talla CH",

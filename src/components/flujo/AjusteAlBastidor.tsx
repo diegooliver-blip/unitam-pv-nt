@@ -3,6 +3,7 @@ import { edicionDelLogo } from "@/lib/erp/recodificacion-por-cambio";
 import { ajustesAlBastidor, avisoFueraDeLimite } from "@/lib/medida-libre";
 import { ajustesAlAroDelPedido, parcheDelAjusteAlAro } from "@/lib/ajuste-al-aro-del-pedido";
 import { notificar } from "@/lib/notificaciones";
+import { avisoDeMedidaEscritaFuera, esMedidaEscrita } from "@/lib/medida-del-logotipo-cm";
 import { usePedido } from "@/lib/pedido-erp";
 
 /* LO QUE NO CABE EN EL BASTIDOR SE AJUSTA SOLO, EN TODO EL PEDIDO (Diego,
@@ -21,6 +22,11 @@ export function AjusteAlBastidor() {
       const e = partidas.find((p) => p.id === a.partida)?.renglones.find((r) => r.sku === a.sku)
         ?.elecciones[a.clave];
       if (!e?.arte) continue;
+      /* C46 (2026-12-21): la medida ESCRITA no se baja; se marca fuera de límite. */
+      if (esMedidaEscrita(e.arte)) {
+        if (!e.medidaFueraDeLimite) setEleccion(a.partida, a.sku, a.clave, { bastidor: a.bastidor, medidaFueraDeLimite: avisoDeMedidaEscritaFuera({ ancho: e.arte.anchoCm!, largo: e.arte.altoCm! }, { ancho: a.despues.anchoCm, largo: a.despues.altoCm }) });
+        continue;
+      }
       setEleccion(a.partida, a.sku, a.clave, {
         arte: { ...e.arte, ...a.despues, medidaFijada: true, medidaSugerida: false },
         bastidor: a.bastidor,
@@ -49,6 +55,10 @@ export function AjusteAlBastidor() {
       const e = partidas.find((p) => p.id === a.partida)?.renglones.find((r) => r.sku === a.sku)
         ?.elecciones[a.clave];
       if (!e?.arte) continue;
+      if (esMedidaEscrita(e.arte)) {
+        if (!e.medidaFueraDeLimite) setEleccion(a.partida, a.sku, a.clave, { medidaFueraDeLimite: avisoDeMedidaEscritaFuera({ ancho: e.arte.anchoCm!, largo: e.arte.altoCm! }, { ancho: a.despues.anchoCm, largo: a.despues.altoCm }) });
+        continue;
+      }
       const n = parcheDelAjusteAlAro(e, a);
       setEleccion(a.partida, a.sku, a.clave, {
         arte: n.arte!,
