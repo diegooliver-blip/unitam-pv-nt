@@ -1,3 +1,4 @@
+import { anotarLugarDelCamino, tomarDelLugar } from "@/lib/lugar-del-camino";
 import { resaltarControl } from "@/lib/alarmas/ir";
 import { esRecargaDeLaPlataforma } from "@/lib/recarga-por-chunk";
 import { QueSigue } from "@/components/alertas/QueSigue";
@@ -128,6 +129,12 @@ export function Paso3Bordado({
         const id = prendaDeLaIntencion();
         return id && partidas.some((p) => p.id === id) ? id : null;
       })() ??
+      /* Tras una RECARGA (C38, 2026-12-21): la prenda que se estaba
+       * personalizando, si sigue en el pedido (`lugar-del-camino.ts`). */
+      (() => {
+        const id = tomarDelLugar("partidaId");
+        return id && partidas.some((p) => p.id === id) ? id : null;
+      })() ??
       (partidaInicial && partidas.some((p) => p.id === partidaInicial) ? partidaInicial : null) ??
       partidas.find(llevaBordado)?.id ??
       partidas[0]?.id ??
@@ -145,6 +152,10 @@ export function Paso3Bordado({
   /* En qué sub-paso del estudio va: GENERAR solo sale en «Tamaño en la prenda». */
   const [subpaso, setSubpaso] = useState<SubpasoDelEstudio>("logotipo");
   const { reportar: reportarArte, arteEnCurso, enHilos } = useArteEnCursoDelPaso();
+  /* El lugar dentro del camino se anota para que una recarga retome aquí. */
+  useEffect(() => {
+    if (activa) anotarLugarDelCamino({ partidaId: activa, subpaso: enHilos ? "hilos" : subpaso });
+  }, [activa, subpaso, enHilos]);
   const partida = partidas.find((p) => p.id === activa) ?? partidas[0];
   /* LA PRENDA QUE SE PREVISUALIZA (Diego, 2026-10-28): la tira ofrece TODAS
    * las prendas del carrito, no sólo las que ya llevan bordado, y la talla de

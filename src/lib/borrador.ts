@@ -93,6 +93,14 @@ export type Borrador = {
   /** v50 · Imágenes de logotipo que no se pudieron recuperar del disco: su
    *  data URL vuelve vacía y la pantalla pide volver a subirlas. */
   imagenesPerdidas?: number | undefined;
+  /** 2026-12-21 (C38) · Lo que un estudio tiene A MEDIAS (un recorte sin
+   *  aplicar, una medida escrita sin guardar), por clave del estudio. Sólo
+   *  valores chicos y serializables. Opcional: no sube la versión. */
+  estudios?: Record<string, unknown> | undefined;
+  /** 2026-12-21 · Combinaciones de hilo por logotipo
+   *  (`personalizacion/combinaciones-de-hilo.ts`). Opcional: no sube la versión. */
+  combinaciones?:
+    import("@/lib/personalizacion/combinaciones-de-hilo").CombinacionesDelPedido | undefined;
 };
 
 /** Lo que va al disco: el borrador con cada data URL cambiada por su
@@ -192,8 +200,8 @@ export function partidasADisco(
   sueltas: readonly DigitalizacionSuelta[] = [],
   /** El pedido LEVANTADO conserva la vista con puntada de los logotipos que
    *  eligieron «Así se va a bordar»: es la imagen que se firmó y la que debe
-   *  viajar al NT si se reenvía tras una recarga. El borrador no la guarda
-   *  (retomarlo pide firmar otra vez). */
+   *  viajar al NT si se reenvía tras una recarga. Desde el 2026-12-21 el
+   *  borrador también la guarda (la firma no: retomarlo pide firmar otra vez). */
   conservarPuntada = false,
 ): {
   partidas: Partida[];
@@ -230,11 +238,60 @@ export function partidasDeDisco(partidas: unknown, artes: unknown): Partida[] {
   ) as Partida[];
 }
 
-/** Guarda el borrador. El JSON chico se escribe en localStorage AL INSTANTE
- *  (síncrono: sobrevive a un `pagehide`); las imágenes van a IndexedDB y la
- *  promesa resuelve cuando quedaron escritas (`recarga-por-chunk` la espera
- *  antes de recargar). */
-export function guardarBorrador(b: Omit<Borrador, "v" | "en">): Promise<void> {
+/** Cómo quedó un guardado (C38 «lo capturado no se pierde», 2026-12-21):
+ *   · "guardado"      todo en el disco.
+ *   · "sin-foto"      no cupo: se guardó sin la foto original del cliente ni el
+ *                     respaldo del recorte (`sinRecibidaDelCliente`), que es el
+ *                     reintento que `calculo.ts` promete.
+ *   · "sin-imagenes"  el pedido sí, las imágenes no (al retomar se piden).
+ *   · "fallo"         nada se pudo escribir; el borrador viejo se borró. */
+export type ResultadoDeGuardado = "guardado" | "sin-foto" | "sin-imagenes" | "fallo";
+
+/** El borrador como va a localStorage y la tabla de imágenes por id de
+ *  contenido (`null` si no lleva ninguna). */
+function armarDisco(
+  b: Omit<Borrador, "v" | "en">,
+  fuente: readonly Partida[],
+): { disco: BorradorEnDisco; porId: Record<string, string> | null } {
+  /* La vista con puntada de «Así se va a bordar» SÍ va (2026-12-21): es lo
+   * que el NT recibe cuando `imagenAlNt === "bordar"`, y sin ella una recarga
+   * mandaba otra imagen. La firma sigue sin guardarse. */
+  const { partidas, digitalizaciones, artes } = partidasADisco(
+    fuente,
+    b.digitalizaciones ?? [],
+    true,
+  );
+  const { digitalizaciones: _d, imagenesPerdidas: _p, ...sinSueltas } = b as Borrador;
+  void _d;
+  void _p;
+  let disco: BorradorEnDisco = {
+    ...sinSueltas,
+    partidas,
+    ...(digitalizaciones ? { digitalizaciones } : {}),
+    v: VERSION,
+    en: Date.now(),
+  };
+  if (!artes) return { disco, porId: null };
+  /* Ids de contenido: el mismo PNG es la misma llave en IndexedDB entre
+   * guardados, y la poda sabe qué sobra. */
+  const nuevo: Record<string, string> = {};
+  const porId: Record<string, string> = {};
+  for (const [a, v] of Object.entries(artes)) {
+    const h = idCacheado(v);
+    nuevo[a] = h;
+    porId[h] = v;
+  }
+  disco = renombrarReferencias(disco, nuevo) as BorradorEnDisco;
+  disco.fuera = Object.keys(porId);
+  return { disco, porId };
+}
+
+/** Guarda el borrador y DICE cómo quedó. El JSON chico se escribe en
+ *  localStorage AL INSTANTE (síncrono: sobrevive a un `pagehide`); las imágenes
+ *  van a IndexedDB y la promesa resuelve cuando quedaron escritas. */
+export function guardarBorradorConResultado(
+  b: Omit<Borrador, "v" | "en">,
+): Promise<ResultadoDeGuardado> {
   try {
     // Un pedido sin cliente ni partidas no es un borrador: es una pantalla
     // recién abierta, y guardarla solo dejaría basura en la tablet.
@@ -244,49 +301,42 @@ export function guardarBorrador(b: Omit<Borrador, "v" | "en">): Promise<void> {
       (b.digitalizaciones?.length ?? 0) === 0
     ) {
       olvidarBorrador();
-      return Promise.resolve();
+      return Promise.resolve("guardado");
     }
-    const { partidas, digitalizaciones, artes } = partidasADisco(
-      b.partidas,
-      b.digitalizaciones ?? [],
-    );
-    const { digitalizaciones: _d, imagenesPerdidas: _p, ...sinSueltas } = b as Borrador;
-    void _d;
-    void _p;
-    let disco: BorradorEnDisco = {
-      ...sinSueltas,
-      partidas,
-      ...(digitalizaciones ? { digitalizaciones } : {}),
-      v: VERSION,
-      en: Date.now(),
-    };
-    let imagenes: Promise<void> = Promise.resolve();
-    if (artes) {
-      /* Ids de contenido: el mismo PNG es la misma llave en IndexedDB entre
-       * guardados, y la poda sabe qué sobra. */
-      const nuevo: Record<string, string> = {};
-      const porId: Record<string, string> = {};
-      for (const [a, v] of Object.entries(artes)) {
-        const h = idCacheado(v);
-        nuevo[a] = h;
-        porId[h] = v;
-      }
-      disco = renombrarReferencias(disco, nuevo) as BorradorEnDisco;
-      disco.fuera = Object.keys(porId);
-      const conTabla: BorradorEnDisco = { ...disco, artes: porId };
-      imagenes = guardarArtes(porId).catch(() => {
-        /* Sin IndexedDB: la tabla en localStorage, si cabe. Si no cabe, el
-         * JSON se queda sin imágenes y al retomar se avisa que hay que volver
-         * a subirlas. El pedido no se pierde. */
-        try {
-          localStorage.setItem(LLAVE, JSON.stringify(conTabla));
-        } catch {
-          console.warn("[borrador] las imágenes no caben en el disco; el pedido sí se guardó.");
-        }
-      });
-    }
+    const { disco, porId } = armarDisco(b, b.partidas);
     localStorage.setItem(LLAVE, JSON.stringify(disco));
-    return imagenes;
+    if (!porId) return Promise.resolve("guardado");
+    /* Sin IndexedDB: la tabla en localStorage, si cabe. Si no cabe, el JSON se
+     * queda sin imágenes y al retomar se avisa que hay que volver a subirlas.
+     * El pedido no se pierde. */
+    const enLocalStorage = (): ResultadoDeGuardado => {
+      try {
+        localStorage.setItem(LLAVE, JSON.stringify({ ...disco, artes: porId }));
+        return "guardado";
+      } catch {
+        console.warn("[borrador] las imágenes no caben en el disco; el pedido sí se guardó.");
+        return "sin-imagenes";
+      }
+    };
+    return guardarArtes(porId).then(
+      () => "guardado" as const,
+      () => {
+        /* EL REINTENTO SIN LA FOTO: la original del cliente y el respaldo del
+         * recorte son lo más pesado y lo único prescindible. */
+        const ligero = armarDisco(b, sinRecibidaDelCliente(b.partidas));
+        const n = Object.keys(ligero.porId ?? {}).length;
+        if (n >= Object.keys(porId).length) return enLocalStorage();
+        return guardarArtes(ligero.porId ?? {}).then(() => {
+          try {
+            localStorage.setItem(LLAVE, JSON.stringify(ligero.disco));
+            console.warn("[borrador] se guardó sin la foto original del cliente.");
+            return "sin-foto" as const;
+          } catch {
+            return enLocalStorage();
+          }
+        }, enLocalStorage);
+      },
+    );
   } catch {
     /* Sin almacenamiento (modo privado, cuota llena aun sin imágenes) el
      * pedido sigue vivo en memoria: se pierde la red de seguridad, no la
@@ -295,8 +345,13 @@ export function guardarBorrador(b: Omit<Borrador, "v" | "en">): Promise<void> {
      * Se borra, y se dice en la consola. */
     console.error("[borrador] no se pudo guardar el borrador en el disco.");
     olvidarBorrador();
-    return Promise.resolve();
+    return Promise.resolve("fallo");
   }
+}
+
+/** Lo de siempre: guarda y resuelve al terminar (`recarga-por-chunk` la espera). */
+export function guardarBorrador(b: Omit<Borrador, "v" | "en">): Promise<void> {
+  return guardarBorradorConResultado(b).then(() => undefined);
 }
 
 /** Las partidas sin la foto original del cliente (`arte.recibidaDelCliente`)

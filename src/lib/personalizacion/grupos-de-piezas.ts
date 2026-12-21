@@ -1,4 +1,4 @@
-import type { Eleccion, Partida, RenglonTalla } from "@/lib/calculo";
+import type { Eleccion, Manga, Partida, RenglonTalla } from "@/lib/calculo";
 
 /* GRUPOS DE PIEZAS (orden de Diego, 2026-12-09) · puro.
  *
@@ -43,7 +43,40 @@ export type GrupoDePiezas = {
   id: string;
   cantidad: number;
   elecciones: Record<string, Eleccion>;
+  /** 2026-12-21 · CONTRATO POR PIEZA (comentarios 8 y 17): la manga y el
+   *  recorte PROPIOS de este grupo. Ausentes = los de la talla. Un grupo cuya
+   *  manga efectiva difiere de la de la talla no se fusiona con los demás y
+   *  viaja como otra partida del NT (`firmaDeGrupo`, `variantesDeManga`). */
+  manga?: Manga;
+  recorte?: boolean;
 };
+
+/** La manga y el recorte EFECTIVOS de un grupo: los suyos o los de la talla. */
+export const mangaDeGrupo = (
+  r: Pick<RenglonTalla, "manga" | "recorte">,
+  g: Pick<GrupoDePiezas, "manga" | "recorte">,
+): { manga: Manga; recorte: boolean } => ({
+  manga: g.manga ?? r.manga,
+  recorte: g.recorte ?? r.recorte,
+});
+
+/** Lo que la manga propia le AGREGA a la huella de un grupo: "" si va con la
+ *  de la talla (un pedido sin overrides conserva sus firmas byte a byte). */
+export const varianteDeManga = (
+  r: Pick<RenglonTalla, "manga" | "recorte">,
+  g: Pick<GrupoDePiezas, "manga" | "recorte">,
+): string => {
+  const e = mangaDeGrupo(r, g);
+  return e.manga === r.manga && e.recorte === r.recorte
+    ? ""
+    : `|manga:${e.manga}|recorte:${e.recorte ? 1 : 0}`;
+};
+
+/** La huella de un GRUPO: la de su juego más su manga propia, si la tiene. */
+export const firmaDeGrupo = (
+  r: Pick<RenglonTalla, "manga" | "recorte">,
+  g: Pick<GrupoDePiezas, "manga" | "recorte" | "elecciones">,
+): string => firmaDeElecciones(g.elecciones) + varianteDeManga(r, g);
 
 export const ID_GRUPO_BASE = "g1";
 
@@ -198,13 +231,13 @@ export function reajustar(r: RenglonTalla): Reajuste {
     sku: r.sku,
     talla: r.talla,
     activo,
-    firma: firmaDeElecciones(g.elecciones),
+    firma: firmaDeGrupo(r, g),
   });
   const guardados = (r.grupos ?? []).filter((g) => g.id !== activoId && entero(g.cantidad) >= 1);
   if (total === 0) return { grupos: [], sinLugar: guardados };
   let apartados = guardados.map((g) => ({ ...g, cantidad: entero(g.cantidad) }));
   const sinLugar: GrupoDePiezas[] = [];
-  const sinPers = (g: GrupoDePiezas) => firmaDeElecciones(g.elecciones) === "";
+  const sinPers = (g: GrupoDePiezas) => firmaDeGrupo(r, g) === "";
   /* Más grupos que piezas: salen sin personalizar primero, luego el más reciente. */
   while (apartados.length + 1 > total) {
     const fuera =
@@ -226,7 +259,16 @@ export function reajustar(r: RenglonTalla): Reajuste {
   }
   const delActivo = total - apartados.reduce((a, g) => a + g.cantidad, 0);
   const grupos = [
-    visto({ id: activoId, cantidad: delActivo, elecciones: r.elecciones }, true),
+    visto(
+      {
+        id: activoId,
+        cantidad: delActivo,
+        elecciones: r.elecciones,
+        ...(r.mangaDelActivo !== undefined ? { manga: r.mangaDelActivo } : {}),
+        ...(r.recorteDelActivo !== undefined ? { recorte: r.recorteDelActivo } : {}),
+      },
+      true,
+    ),
     ...apartados.map((g) => visto(g, false)),
   ].sort((a, b) => numDe(a.id) - numDe(b.id));
   return { grupos, sinLugar };
@@ -240,6 +282,20 @@ export const gruposDe = (r: RenglonTalla): GrupoVisto[] => reajustar(r).grupos;
 /** El renglón con sus grupos ya reajustados a la cantidad de hoy. */
 function asentar(r: RenglonTalla, grupos: readonly GrupoDePiezas[], activoId: string) {
   const activo = grupos.find((g) => g.id === activoId) ?? grupos[0]!;
+  /* La manga propia sólo se guarda si DIFIERE de la de la talla. */
+  const propia = (g: GrupoDePiezas) => {
+    const e = mangaDeGrupo(r, g);
+    return {
+      ...(e.manga !== r.manga ? { manga: e.manga } : {}),
+      ...(e.recorte !== r.recorte ? { recorte: e.recorte } : {}),
+    };
+  };
+  const limpio = (g: GrupoDePiezas): GrupoDePiezas => ({
+    id: g.id,
+    cantidad: g.cantidad,
+    elecciones: g.elecciones,
+    ...propia(g),
+  });
   /* NADA SE BORRA (auditoría 2026-12-09): los grupos que hoy no caben
    * (`sinLugar`) se quedan guardados tal cual. Antes cualquier operación de
    * grupos los tiraba. No cuentan piezas ni viajan mientras no quepan: eso lo
@@ -247,19 +303,63 @@ function asentar(r: RenglonTalla, grupos: readonly GrupoDePiezas[], activoId: st
   const enLaCuenta = new Set(grupos.map((g) => g.id));
   const sinLugar = reajustar(r).sinLugar.filter((g) => !enLaCuenta.has(g.id));
   const apartados = [
-    ...grupos
-      .filter((g) => g.id !== activo.id)
-      .map(({ id, cantidad, elecciones }) => ({ id, cantidad, elecciones })),
-    ...sinLugar.map(({ id, cantidad, elecciones }) => ({ id, cantidad, elecciones })),
+    ...grupos.filter((g) => g.id !== activo.id).map(limpio),
+    ...sinLugar.map(limpio),
   ];
-  const { grupos: _g, grupoActivo: _a, ...resto } = r;
-  if (apartados.length === 0) return { ...resto, elecciones: activo.elecciones } as RenglonTalla;
+  const { grupos: _g, grupoActivo: _a, mangaDelActivo: _m, recorteDelActivo: _c, ...resto } = r;
+  const delActivo = propia(activo);
+  /* Un solo grupo por toda la talla: su manga propia ES la de la talla. */
+  if (apartados.length === 0)
+    return { ...resto, elecciones: activo.elecciones, ...delActivo } as RenglonTalla;
   return {
     ...resto,
     elecciones: activo.elecciones,
     grupos: apartados,
     grupoActivo: activo.id,
+    ...(delActivo.manga !== undefined ? { mangaDelActivo: delActivo.manga } : {}),
+    ...(delActivo.recorte !== undefined ? { recorteDelActivo: delActivo.recorte } : {}),
   } as RenglonTalla;
+}
+
+/** El renglón con ESTOS grupos (cada uno con sus piezas, su juego y su manga)
+ *  y este activo: la puerta para los módulos del contrato por pieza
+ *  (`combinaciones-de-hilo.ts`, `mover-piezas.ts`). No valida la suma: quien
+ *  llama entrega grupos cuya suma es `r.cantidad`. */
+export const renglonConGrupos = asentar;
+
+/** El id del siguiente grupo de la talla. */
+export const siguienteIdDeGrupo = (r: RenglonTalla): string => siguienteId(r);
+
+/** PONER (o quitar) la manga propia de un grupo. `null` = la de la talla. Si
+ *  queda igual a la de la talla no se guarda nada. */
+export function cambiarMangaDeGrupo(
+  r: RenglonTalla,
+  id: string,
+  cambio: { manga?: Manga | null; recorte?: boolean | null },
+): RenglonTalla {
+  const grupos = gruposDe(r);
+  if (!grupos.some((g) => g.id === id)) return r;
+  /* Sin grupos apartados el «grupo» es la talla entera: se escribe en ella. */
+  if (grupos.length === 1) {
+    const manga = cambio.manga ?? r.manga;
+    const recorte = cambio.recorte ?? r.recorte;
+    return manga === r.manga && recorte === r.recorte ? r : { ...r, manga, recorte };
+  }
+  return asentar(
+    r,
+    grupos.map((g) => {
+      if (g.id !== id) return g;
+      const { manga: m, recorte: c, ...resto } = g;
+      const manga = cambio.manga === undefined ? m : (cambio.manga ?? undefined);
+      const recorte = cambio.recorte === undefined ? c : (cambio.recorte ?? undefined);
+      return {
+        ...resto,
+        ...(manga !== undefined ? { manga } : {}),
+        ...(recorte !== undefined ? { recorte } : {}),
+      };
+    }),
+    idDelActivo(r),
+  );
 }
 
 const siguienteId = (r: RenglonTalla): string =>
@@ -276,9 +376,13 @@ export const separables = (r: RenglonTalla): number =>
 export function separarPiezas(r: RenglonTalla, n: number, copiar = false): RenglonTalla {
   if (!Number.isInteger(n) || n < 1 || n > separables(r)) return r;
   const grupos = gruposDe(r);
+  const origen = grupos.find((g) => g.activo);
   const nuevo: GrupoDePiezas = {
     id: siguienteId(r),
     cantidad: n,
+    /* Con `copiar`, la manga propia del grupo del que sale va con el juego. */
+    ...(copiar && origen?.manga !== undefined ? { manga: origen.manga } : {}),
+    ...(copiar && origen?.recorte !== undefined ? { recorte: origen.recorte } : {}),
     elecciones: copiar
       ? Object.fromEntries(
           Object.entries(r.elecciones).map(([k, e]) => [k, { ...e, generado: false }]),
@@ -412,14 +516,22 @@ export function renglonesPorGrupo(renglones: readonly RenglonTalla[]): RenglonTa
   if (!renglones.some(tieneGrupos)) return renglones as RenglonTalla[];
   return renglones.flatMap((r) => {
     if (!tieneGrupos(r) || entero(r.cantidad) === 0) return [r];
-    const { grupos: _g, grupoActivo: _a, ...base } = r;
+    const { grupos: _g, grupoActivo: _a, mangaDelActivo: _m, recorteDelActivo: _c, ...base } = r;
     const juntos: GrupoVisto[] = [];
     for (const g of gruposDe(r)) {
       const ya = juntos.find((x) => x.firma === g.firma);
       if (ya) ya.cantidad += g.cantidad;
       else juntos.push({ ...g });
     }
-    return juntos.map((g) => ({ ...base, cantidad: g.cantidad, elecciones: g.elecciones }));
+    /* La manga del GRUPO viaja en su renglón (el cálculo cobra el corte por
+     * las piezas de ese grupo). Sin manga propia, el renglón de siempre. */
+    return juntos.map((g) => ({
+      ...base,
+      cantidad: g.cantidad,
+      elecciones: g.elecciones,
+      ...(g.manga !== undefined ? { manga: g.manga } : {}),
+      ...(g.recorte !== undefined ? { recorte: g.recorte } : {}),
+    }));
   });
 }
 
@@ -534,7 +646,14 @@ export const yaNoCabeOtroGrupo = (p: Pick<Partida, "renglones">): boolean =>
  *  `num_part` lleva UNA personalización y ninguna talla se repite dentro. */
 export function sufijosDeSubpartida<
   R extends { partidaOrdinal: number; renglonOrdinal: number; sku: string },
->(renglones: readonly R[], bordadosDe: (r: R) => readonly unknown[]): (r: R) => string {
+>(
+  renglones: readonly R[],
+  bordadosDe: (r: R) => readonly unknown[],
+  /** 2026-12-21 · Lo que distingue a un renglón ADEMÁS de sus bordados (la
+   *  manga propia de su grupo: `variantesDeManga`). "" o ausente = la huella
+   *  de siempre, byte a byte. */
+  varianteDe?: (r: R) => string,
+): (r: R) => string {
   const veces = new Map<string, number>();
   for (const r of renglones) {
     const k = `${r.partidaOrdinal}|${r.sku}`;
@@ -556,7 +675,7 @@ export function sufijosDeSubpartida<
             return JSON.stringify(resto);
           })
           .sort(),
-      ),
+      ) + (varianteDe?.(r) ?? ""),
     );
     /* Dos renglones iguales de la misma SKU (no deberían llegar: se fusionan al
      * salir) no comparten partida: la talla no se repite dentro de un num_part. */
@@ -566,6 +685,23 @@ export function sufijosDeSubpartida<
     sufijo.set(`${r.partidaOrdinal}|${r.renglonOrdinal}`, s);
   }
   return (r) => sufijo.get(`${r.partidaOrdinal}|${r.renglonOrdinal}`) ?? "";
+}
+
+/** La variante por MANGA de cada renglón ya abierto por grupos, para
+ *  `sufijosDeSubpartida`: "" salvo cuando la misma SKU de la misma partida
+ *  viaja con mangas o recortes distintos (entonces `|manga:…|recorte:…`). Así
+ *  dos grupos que sólo difieren en la manga no comparten `num_part`, y todo
+ *  pedido sin manga por grupo conserva sus sufijos. */
+export function variantesDeManga<
+  R extends { partidaOrdinal: number; sku: string; manga: string; recorte: boolean },
+>(renglones: readonly R[]): (r: R) => string {
+  const vistas = new Map<string, Set<string>>();
+  const v = (r: R) => `|manga:${r.manga}|recorte:${r.recorte ? 1 : 0}`;
+  for (const r of renglones) {
+    const k = `${r.partidaOrdinal}|${r.sku}`;
+    vistas.set(k, (vistas.get(k) ?? new Set()).add(v(r)));
+  }
+  return (r) => ((vistas.get(`${r.partidaOrdinal}|${r.sku}`)?.size ?? 0) > 1 ? v(r) : "");
 }
 
 /* ── El resumen ────────────────────────────────────────────────────────── */
@@ -585,7 +721,7 @@ export function letrasDeLogos(p: Pick<Partida, "renglones">): Map<string, string
   return letras;
 }
 
-const llaveDelLogo = (e: Eleccion): string =>
+export const llaveDelLogo = (e: Eleccion): string =>
   e.arteDelCliente ? `arte:${huellaCorta(e.logoNombre)}` : e.logo || e.logoNombre;
 
 /** «con logotipo A», «con logotipo A y B», «con texto», «con logotipo A y texto», «sin bordado». */
