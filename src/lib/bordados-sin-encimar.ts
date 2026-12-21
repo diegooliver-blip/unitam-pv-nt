@@ -189,6 +189,17 @@ export function encimadosEnPartidas(partidas: readonly Partida[]): EncimadoEnPar
   return out;
 }
 
+/** Los encimados que hay en `despues` y no había en `antes`: lo que una entrada
+ *  (copiar, aplicar a todas, personalizar pieza, Comprar otra vez) acaba de crear. */
+export function encimadosQueNacen(
+  antes: readonly Partida[],
+  despues: readonly Partida[],
+): EncimadoEnPartida[] {
+  const llave = (e: EncimadoEnPartida) => `${e.partida}|${e.a}|${e.b}`;
+  const habia = new Set(encimadosEnPartidas(antes).map(llave));
+  return encimadosEnPartidas(despues).filter((e) => !habia.has(llave(e)));
+}
+
 const QUE = { logo: "el logotipo", texto: "el texto" } as const;
 
 /** Lo que dice el estudio y el cierre: cuál con cuál, y las salidas. */
