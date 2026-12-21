@@ -45,6 +45,12 @@ async function recargar(page: Page) {
   await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible({ timeout: 30_000 });
 }
 
+/** C22: «Recortar» vive dentro de «Tu logo»: se toca el paso y luego su recorte. */
+async function abrirRecorte(page: Page) {
+  await page.getByTestId("paso-del-logo-tu-logo").click();
+  await page.getByTestId("tu-logo-recortar").click();
+}
+
 async function alEstudioConLogo(page: Page) {
   await entrar(page);
   await clienteNuevo(page, "CLIENTE DIECISEIS");
@@ -79,15 +85,15 @@ test("la barra de pasos acompaña el logotipo nuevo de punta a punta", async ({ 
   const barra = page.getByTestId("pasos-del-logo");
   await expect(barra).toBeVisible();
   await expect(page.getByTestId("paso-del-logo-subir")).toHaveAttribute("data-estado", "hecho");
-  for (const p of ["subir", "recortar", "hilos", "bordado", "listo"]) {
+  for (const p of ["subir", "tu-logo", "hilos", "bordado", "listo"]) {
     const caja = await page.getByTestId(`paso-del-logo-${p}`).boundingBox();
     expect(caja!.height, `«${p}» mide al menos 44 px`).toBeGreaterThanOrEqual(44);
     expect(caja!.width).toBeGreaterThanOrEqual(44);
   }
   /* Cada paso se toca y la barra dice dónde quedó. */
-  await page.getByTestId("paso-del-logo-recortar").click();
+  await abrirRecorte(page);
   await expect(page.getByTestId("recorte-aplicar")).toBeVisible();
-  expect(await pasoActual(page)).toBe("recortar");
+  expect(await pasoActual(page)).toBe("tu-logo");
   await page.getByTestId("paso-del-logo-hilos").click();
   await expect(page.getByTestId("seccion-de-hilos-paso3")).toBeVisible();
   expect(await pasoActual(page)).toBe("hilos");
@@ -104,7 +110,7 @@ test("la barra de pasos acompaña el logotipo nuevo de punta a punta", async ({ 
 test("recargar a la mitad del recorte, los hilos y el bordado retoma ahí", async ({ page }) => {
   await alEstudioConLogo(page);
   /* RECORTE: se mueve un asa (queda un rectángulo sin aplicar) y se recarga. */
-  await page.getByTestId("paso-del-logo-recortar").click();
+  await abrirRecorte(page);
   const medida = page.getByTestId("recorte-medida");
   await expect(medida).not.toHaveText("…");
   const antes = await medida.textContent();
@@ -121,7 +127,7 @@ test("recargar a la mitad del recorte, los hilos y el bordado retoma ahí", asyn
   await recargar(page);
   await expect(page.getByTestId("recorte-aplicar")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("recorte-medida")).toHaveText(aMedias!);
-  expect(await pasoActual(page)).toBe("recortar");
+  expect(await pasoActual(page)).toBe("tu-logo");
   await page.getByTestId("recorte-cancelar").click();
 
   /* HILOS. */
@@ -148,7 +154,7 @@ test("ir y venir entre estudios 10 veces deja el borrador idéntico", async ({ p
   await guardado(page);
   const h0 = await huella(page);
   for (let i = 0; i < 10; i++) {
-    await page.getByTestId("paso-del-logo-recortar").click();
+    await abrirRecorte(page);
     await expect(page.getByTestId("recorte-aplicar")).toBeVisible();
     await page.getByTestId("paso-del-logo-bordado").click();
     await expect.poll(() => pasoActual(page)).toBe("bordado");
@@ -163,7 +169,7 @@ test("ir y venir entre estudios 10 veces deja el borrador idéntico", async ({ p
 test("salir con cambios sin guardar pregunta; con todo guardado, no", async ({ page }) => {
   await alEstudioConLogo(page);
   /* Se deja un recorte sin aplicar. */
-  await page.getByTestId("paso-del-logo-recortar").click();
+  await abrirRecorte(page);
   const medida = page.getByTestId("recorte-medida");
   await expect(medida).not.toHaveText("…");
   const asa = page.locator(".recorte__asa").first();
