@@ -1,7 +1,7 @@
-# V12 · retroalimentación de sucursal del 21-dic-2026 · paquete de entrega
+# V12 · retroalimentación de sucursal del 21-dic-2026 (comentarios 1–26) · paquete de entrega
 
 Rama `v12/retro-sucursal-21dic`, construida encima de lo que corre en el servidor de UNITAM.
-Lo decidido por Diego está en `docs/DEFINIDO-POR-DIEGO.md`, sección «2026-12-21 · V12».
+Lo decidido por Diego está en `docs/DEFINIDO-POR-DIEGO.md`, secciones «2026-12-21 · V12» y «tanda 2».
 
 ## Línea base
 
@@ -42,6 +42,15 @@ Lo decidido por Diego está en `docs/DEFINIDO-POR-DIEGO.md`, sección «2026-12-
 | 15 | Espalda del pescador corregida (128 puntos, sólo pescador) | `calibracion/espalda-pescador.ts`, generado de calibración | `reglas-pescador-espalda` | largo real por talla (Diseño) |
 | 16 | Barra de pasos del logo, «Guardar cambios», retomar al recargar | `PasosDelLogo.tsx`, `GuardarCambios.tsx`, `lugar-del-camino.ts`, `borrador.ts` | `reglas-lo-capturado-no-se-pierde`, e2e v125 | 3 logos seguidos con una colaboradora |
 | 17 | «Personalizar pieza»: manga, color, talla, modelo, bordado por grupo de piezas | `personalizacion/PersonalizarPieza.tsx`, `personalizar-piezas.ts` | `reglas-personalizar-piezas` (JSON idéntico sin cambios), e2e v129 | campo de manga por partida (Sistemas) |
+| 18 | Una posición, un bordado: nada se encima; validado en pantalla, servidor y bridge; mismo modelo con otros bordados en otra partida del NT | `lib/bordados-sin-encimar.ts`, `contrato.ts`, `bridge/pedido-pv.ts`, `pedido-pv/partidas.ts` | `reglas-una-posicion-un-bordado`, `reglas-fast-y-observaciones`, e2e v135 | — |
+| 19 | Sólo «Continuar» avanza (lote, alta, arreglo) | `lib/solo-continuar.ts` | `reglas-solo-continuar-avanza`, e2e v133 | I-6: «Al carrito» cierra la ficha |
+| 20 | Quitar un bordado desde el resumen, también en grupos separados | `lib/quitar-un-bordado.ts` | `reglas-quitar-un-bordado`, e2e v136 | — |
+| 21 | Ancho × Largo siempre; la medida escrita no se baja en silencio | `lib/medida-del-logotipo-cm.ts`, `medida-libre.ts` | `reglas-ancho-por-largo`, `reglas-medida-del-logotipo`, e2e v134 | recorrido grabado en PRUEBAS |
+| 22 | Paso «Tu logo»: nombre, Ancho × Largo con candado, clase y clave | `paso3/TuLogo.tsx`, `CamposDeMedida.tsx`, `lib/tu-logo.ts` | `reglas-tu-logo`, e2e v138 | color de la prenda en «Verlo sobre la prenda»; nombre del paso |
+| 23 | Estudio de hilos fácil y animado | `portal/hilos/estudio.ts`, `SelectorDeHilo.tsx` | `reglas-estudio-de-hilos`, e2e v137 | alerta de tono de la tela |
+| 24 | El teléfono del cliente nuevo no salta al nombre | alta del cliente (C44) | e2e v133 | — |
+| 25 | Prendas sin fondo en el carrusel | `scripts/fotos-sin-fondo.ts` (IS-Net local) | revisión automática 40/40 | aprobación de Diego en la galería |
+| 26 | «Quitar posición» no cambia de pestaña | `paso3/Editor.tsx` | `reglas-lo-capturado-no-se-pierde` | — |
 
 ## Qué viaja en el paquete
 

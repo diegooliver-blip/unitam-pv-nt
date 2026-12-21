@@ -3941,3 +3941,34 @@ que Diego las confirme (pregunta enviada el 21-dic).
   bordado) sin entidad «pieza»: lo cambiado se separa en su línea y se junta solo al igualarse. Corte de manga por
   grupo, sin costo. Al NT cada grupo viaja en su `num_part` y el renglón «MANGA CORTA» dice partida, piezas y talla
   mientras el NT no tenga campo por partida.
+
+## 2026-12-21 · V12 · tanda 2 de sucursal (comentarios 18–26)
+
+Segunda tanda dictada por Diego el mismo día. Lo que contradiga lo de la tanda 1 lo SUSTITUYE («gana esta tanda»).
+Reglas nuevas: **C44** sólo «Continuar» avanza; **C45** Ancho × Largo siempre; **C46** la medida escrita se queda;
+**C47** una posición, un bordado (nada se encima, en pantalla y en servidor).
+
+- **16 (cambia por la tanda) · «Guardar» y «Continuar» son botones distintos.** «Guardar cambios» se queda en el
+  paso; sólo «Continuar» avanza. La barra queda Subir · Tu logo · Hilos · Bordado · Listo (sustituye «Continuar
+  guarda antes de avanzar» y la barra con «Recortar» de la tanda 1). La barra cuenta el logotipo nuevo desde que se
+  sube, aunque todavía no tenga posición.
+- **18 · Una posición, un bordado.** Dos logotipos no se enciman: el estudio, RENO y «Comprar otra vez» ya no
+  sobrescriben en silencio, y el servidor y el bridge rechazan un pedido con dos bordados en la misma posición de la
+  misma partida. El mismo modelo en dos partidas del carrito con bordados distintos viaja en `num_part` distintos
+  (antes compartían partida y el kit del NT ponía los dos logotipos en todas las piezas).
+- **19 · Sólo «Continuar» avanza.** Nada avanza solo: ni el lote de logotipos ni el alta. Excepción vigente por
+  omisión (pendiente de confirmar, I-6): «Al carrito» sigue cerrando la ficha.
+- **20 · Quitar un bordado desde el resumen**, también de los grupos de piezas separados.
+- **21 · Ancho × Largo siempre**, en ese orden y con un decimal, en todo el camino (estudio, menú, resumen, PDF). La
+  medida escrita no se baja en silencio: si no cabe se avisa con opciones (sustituye que el estudio y el ajuste al
+  bastidor la bajaran solos).
+- **22 · Paso «Tu logo».** Tras el recorte automático: el logotipo en grande, «Recortar» sobre el original, «Nombre
+  del logotipo» obligatorio, Ancho × Largo con candado de proporción y la clase con su clave. «Guardar cambios» se
+  queda, «Continuar» abre los hilos; sin nombre no avanza y dice qué falta. El cierre ya no vuelve a pedir el nombre.
+  Nombre del paso «Tu logo» tal como lo dictó Diego (excepción en la regla de vocabulario; pendiente de confirmar).
+- **23 · Estudio de hilos fácil y animado**, un solo dueño con el 8.
+- **24 · Cliente nuevo: el teléfono no salta solo al nombre** (C44).
+- **25 · Prendas sin fondo en el carrusel.** Se autoriza el recorte automático de fondo SÓLO con las reglas de la
+  tanda (sustituye la prohibición del v25 en ese punto): modelo IS-Net (Apache-2.0) local, revisión automática y
+  ninguna foto entra al carrusel sin aprobación de Diego en la galería de revisión.
+- **26 · «Quitar posición» no cambia de pestaña.**
