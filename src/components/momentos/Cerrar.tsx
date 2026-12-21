@@ -1,4 +1,8 @@
+import { useState } from "react";
 import { Paso4Cerrar } from "@/components/flujo/Paso4Cerrar";
+import { ANombreDeQuien } from "@/components/flujo/ANombreDeQuien";
+import { usePedido } from "@/lib/pedido-erp";
+import { faltaDelClienteNuevo } from "@/lib/cliente-nuevo-al-final";
 import { useNivelDelCarrito } from "@/components/flujo/navegacion";
 
 /* MOMENTO 2 · CERRAR.
@@ -25,6 +29,21 @@ export function Cerrar({
 }) {
   /* Con la hoja del carrito abierta, atrás la cierra y no sale del cierre. */
   useNivelDelCarrito();
+  /* CLIENTE NUEVO: «¿A NOMBRE DE QUIÉN?» ANTES DEL RESUMEN (comentario 14,
+   * 2026-12-21). El cliente nuevo ya no da sus datos al inicio; aquí se piden
+   * en una sola pantalla. Un borrador viejo que ya los traía completos entra
+   * derecho al resumen, como siempre. Con folio se ve el comprobante. */
+  const { encabezado, entrega, folio } = usePedido();
+  const faltaAlta = faltaDelClienteNuevo(encabezado, entrega.codigoPostal ?? "");
+  const [confirmado, setConfirmado] = useState(
+    () => encabezado.registrado || faltaAlta.length === 0,
+  );
+  if (!folio && !encabezado.registrado && (!confirmado || faltaAlta.length > 0))
+    return (
+      <div className="mx-auto w-full max-w-[1180px] min-w-0 min-[1600px]:max-w-[1720px]">
+        <ANombreDeQuien onListo={() => setConfirmado(true)} onAtras={onAtras} />
+      </div>
+    );
   return (
     <div className="mx-auto w-full max-w-[1180px] min-w-0 min-[1600px]:max-w-[1720px]">
       <Paso4Cerrar

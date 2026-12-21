@@ -92,3 +92,32 @@ export function motivoClave(estado: EstadoClave, clave: string): string {
   if (estado === "repetida") return `Ya existe un cliente con la clave ${clave.toUpperCase()}.`;
   return "";
 }
+
+/* ── LA CLAVE DEL CLIENTE NUEVO LA RESUELVE EL ERP (comentario 14, 2026-12-21) ──
+ * La tablet ya no decide la clave contra el índice estático (1 604 de 4 329
+ * claves): propone una BASE desde el nombre y el bridge, que sí ve el ERP,
+ * le busca sufijo libre al dar de alta (`bridge/alta-cliente.ts`). Antes una
+ * clave «libre» en la tablet chocaba en el ERP DESPUÉS de cobrar y firmar. */
+
+/** La base de la clave para un nombre; nunca vacía con un nombre capturado. */
+export function claveBaseDelNombre(nombre: string): string {
+  if (!nombre.trim()) return "";
+  return sugerirClave(nombre, []) || "CLIENTE";
+}
+
+/** La primera clave libre a partir de la base: la base, o base-2, base-3…
+ *  recortando la base para no pasar de 15. null = base inválida o sin hueco. */
+export async function resolverClaveLibre(
+  base: string,
+  existe: (clave: string) => Promise<boolean>,
+): Promise<string | null> {
+  const b = norm(base);
+  if (!claveValida(b)) return null;
+  if (!(await existe(b))) return b;
+  for (let i = 2; i < 1000; i += 1) {
+    const suf = String(i);
+    const cand = `${b.slice(0, MAX_CLAVE - suf.length - 1)}-${suf}`;
+    if (!(await existe(cand))) return cand;
+  }
+  return null;
+}

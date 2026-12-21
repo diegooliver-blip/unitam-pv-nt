@@ -316,6 +316,13 @@ export async function altaRapida(
 ): Promise<void> {
   await elegirCamino(page, "nuevo");
   const campoNombre = page.getByPlaceholder(/nombre, empresa/i);
+  /* Desde el 2026-12-21 (comentario 14) el cliente nuevo arranca directo al
+   * catálogo y sus datos se piden al final. Las pruebas de siempre siguen
+   * capturándolo AL INICIO, que sigue valiendo: la flecha «Atrás» desde el
+   * catálogo abre el alta. El camino nuevo lo prueba v123. */
+  await expect(buscador(page)).toBeVisible({ timeout: 25_000 });
+  await page.getByRole("button", { name: "Atrás", exact: true }).first().click();
+  await expect(campoNombre).toBeVisible();
   await campoNombre.fill(nombre);
   await campoNombre.press("Enter");
   const tel = page.getByPlaceholder("833 123 4567");

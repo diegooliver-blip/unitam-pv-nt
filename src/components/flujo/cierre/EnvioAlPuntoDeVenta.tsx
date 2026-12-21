@@ -38,6 +38,7 @@ import {
 } from "@/lib/pedido-levantado";
 import { useSesion } from "@/lib/sesion";
 import { usePedido } from "@/lib/pedido-erp";
+import { MOTIVO_SIN_ALTA_DEL_CLIENTE } from "@/lib/cliente-nuevo-al-final";
 import { firmaDeLaSesion, sucursalDelEnvio } from "@/lib/erp/identidad";
 import {
   ESPERA_LARGA_MS,
@@ -332,13 +333,19 @@ export function EnvioAlPuntoDeVenta({
   /* SIN CANDADO POR PENDIENTES (Diego, 2026-10-26: «quita todo bloqueo del
    * levantamiento del pedido y mándalo igual que ayer, directo el JSON»). Los
    * pendientes se siguen listando, pero ya no detienen el envío. */
+  /* SALVO ÉSTE (comentario 14, 2026-12-21): un cliente NO registrado sin su
+   * alta nunca se manda; el SP no valida al cliente y el pedido quedaría
+   * colgado de una clave inexistente o ajena. */
+  const sinAlta = plan.envio.clienteSinAlta;
   const bloqueo: string | null = !llave
     ? "El pedido no tiene llave del servidor."
-    : deOtraCuenta
-      ? deOtraCuenta
-      : preparandoJpg
-        ? "Preparando la imagen de los logotipos…"
-        : null;
+    : sinAlta
+      ? MOTIVO_SIN_ALTA_DEL_CLIENTE
+      : deOtraCuenta
+        ? deOtraCuenta
+        : preparandoJpg
+          ? "Preparando la imagen de los logotipos…"
+          : null;
 
   /* POR EL BUZÓN: encolar y preguntar hasta que el bridge conteste. */
   const porElBuzon = useCallback(

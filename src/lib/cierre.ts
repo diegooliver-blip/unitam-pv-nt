@@ -41,6 +41,7 @@ import type { EvidenciaArmada } from "@/lib/evidencia-preview";
 import { problemasDeLaPartida } from "@/lib/edicion-pedido";
 import { estadoDeConfirmacion } from "@/lib/erp/confirmacion-de-telas";
 import { listasDeBordadoDelEncabezado, listasDelEncabezado } from "@/lib/erp/listas-del-cliente";
+import { faltaDelClienteNuevo, motivoClienteNuevoIncompleto } from "@/lib/cliente-nuevo-al-final";
 
 /** Los topes de la solicitud que el servidor exige (`server/pedidos/contrato.ts`:
  *  `partidas … max(40)`, `observaciones` 2000). `reglas-cierre.ts` los ata. */
@@ -534,6 +535,14 @@ export function bloqueosConPaso(c: ContextoDeLevantar): BloqueoConPaso[] {
 
   /* UscVentaMostrador.cs:699 · sin agente el ERP rechaza el pedido. */
   if (!c.encabezado.agente.trim()) falta("cliente", MOTIVO_SIN_AGENTE);
+
+  /* CLIENTE NUEVO SIN LOS DATOS DEL ALTA: NO SE LEVANTA (comentario 14 de
+   * sucursal, 2026-12-21). El cliente nuevo ya no da sus datos al inicio; se
+   * piden en «¿A nombre de quién?» antes del resumen. Sin nombre y WhatsApp o
+   * correo (y lo fiscal, si factura) `spu_GuardaCliente` no lo da de alta, y
+   * el pedido saldría colgado de una clave que no existe o que es de otro. */
+  const faltaAlta = faltaDelClienteNuevo(c.encabezado, c.entrega.codigoPostal ?? "");
+  if (faltaAlta.length > 0) falta("cliente", motivoClienteNuevoIncompleto(faltaAlta));
 
   const sueltas = c.sueltas ?? [];
   if (c.partidas.length === 0 && sueltas.length === 0) falta("pedido", "El pedido está vacío.");

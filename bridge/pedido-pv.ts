@@ -19,6 +19,7 @@ import {
   type Recodificado,
 } from "./logotipos-imagen";
 import { darDeAltaAntesDelPedido, type AccesoAltaCliente } from "./alta-cliente";
+import { conClaveDelCliente, MOTIVO_SIN_ALTA_DEL_CLIENTE } from "@/lib/cliente-nuevo-al-final";
 import { MARCA_SUCURSAL_REAL, usuarioDeSesionFirmada } from "./sesion";
 
 /* EL PEDIDO, AL PUNTO DE VENTA · `POST /erp/pedido-pv` (Diego, 2026-10-13:
@@ -1051,6 +1052,8 @@ export interface EnvioPedidoPv {
 export const CuerpoRevisionPvZ = z.object({
   json: JsonPedidoPvZ,
   sesion: z.string().max(600).optional(),
+  /** Si viene, el pedido es de un cliente NUEVO (comentario 14, 2026-12-21). */
+  clienteNuevo: z.unknown().optional(),
 });
 
 export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
@@ -1236,18 +1239,34 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
   async function revisarSinEscribir(
     j: JsonPedidoPv,
     sesion?: string,
+    /* ¿Trae el alta de un cliente nuevo? null = quien pregunta no lo dijo
+     * (una tablet anterior en la revisión sin escritura): no se juzga. */
+    conAlta: boolean | null = null,
   ): Promise<SalidaPedidoPv | null> {
     const suc = await autorizar(j, sesion);
     if (suc) return suc;
 
+    /* NUNCA UN PEDIDO COLGADO DE UNA CLAVE QUE NO EXISTE (comentario 14,
+     * 2026-12-21): `Usp_InsPedidoPv` no valida al cliente. Sin alta, la clave
+     * del pedido tiene que existir ya en el ERP. */
+    if (conAlta === false && op.alta?.acceso) {
+      const clave = j.general.cve_cte.trim();
+      if (!clave || !(await op.alta.acceso.claveExiste(clave)))
+        return falla(422, "cliente", MOTIVO_SIN_ALTA_DEL_CLIENTE);
+    }
+
     if (op.acceso.clasificacion) {
       const fuera = listasNoPermitidas(
         j,
-        await op.acceso.clasificacion(
-          j.general.cve_cte,
-          j.general.cve_sucursal,
-          Number(j.pedidoEnc.subtotal) || 0,
-        ),
+        /* Cliente nuevo: su clave es una base que el alta puede cambiar y que
+         * hoy puede ser de OTRO cliente; nace sin prioridad (MENUDEO). */
+        conAlta === true
+          ? { prioridad: null, distribuidorAutorizado: false }
+          : await op.acceso.clasificacion(
+              j.general.cve_cte,
+              j.general.cve_sucursal,
+              Number(j.pedidoEnc.subtotal) || 0,
+            ),
       );
       if (fuera.length)
         return falla(
@@ -1334,8 +1353,8 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
   }
 
   async function enviar(c: CuerpoPedidoPv): Promise<SalidaPedidoPv> {
-    const j = c.json;
-    const rechazo = await revisarSinEscribir(j, c.sesion);
+    let j = c.json;
+    const rechazo = await revisarSinEscribir(j, c.sesion, c.clienteNuevo !== undefined);
     if (rechazo) return rechazo;
     /* La sucursal del pedido, ya autorizada: de aquí salen sus imágenes. */
     const sucursalDelPedido = j.general.cve_sucursal.trim().toUpperCase();
@@ -1365,6 +1384,8 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
           `El cliente nuevo ${a.clave} pasó todas las revisiones, pero su alta en el NT está en ensayo (la primera alta real la autoriza Diego: ERP_ALTA_CLIENTE_REAL=1). No se mandó el pedido.`,
         );
       cliente = { clave: a.clave, alta: a.modo };
+      /* El pedido cuelga de la clave que el ERP dejó libre, no de la base. */
+      j = conClaveDelCliente(j, j.general.cve_cte, a.clave);
     }
 
     const refs = new Set(j.logotipos.map((l) => l.ref_logo));
@@ -1686,7 +1707,11 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
           "El pedido no tiene la forma que espera el punto de venta.",
           p.error.issues.slice(0, 12).map((i) => `${i.path.join(".")}: ${i.message}`),
         ) as SalidaRevisionPv;
-      const rechazo = await revisarSinEscribir(p.data.json, p.data.sesion);
+      const rechazo = await revisarSinEscribir(
+        p.data.json,
+        p.data.sesion,
+        p.data.clienteNuevo !== undefined ? true : null,
+      );
       if (rechazo) return rechazo as SalidaRevisionPv;
       return { status: 200, cuerpo: { ok: true, revisado: true } };
     },
