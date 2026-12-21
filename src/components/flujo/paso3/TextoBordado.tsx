@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { ElegirDeLista } from "@/components/ElegirDeLista";
 import { anchoParaTextoCm, textoCabe } from "@/lib/restricciones-logotipo";
 import { Maximize2, Search, X } from "lucide-react";
 import { formatoMXN, type Lista } from "@/lib/precios";
@@ -36,6 +37,15 @@ import {
 const NOMBRE_DEL_RENGLON = ["Nombre", "Departamento", "Texto 3"] as const;
 /* Sólo los hilos que se pueden mandar al NT: los que tienen cve_color en pvcatcolor. */
 const HILOS_CON_CLAVE_DEL_ERP = HILOS_DISPONIBLES.filter((h) => cveColorDelErp(h.clave) != null);
+
+/* Por dónde se encuentran en el buscador único (C4, 2026-12-21): sólo lo que
+ * se lee en el renglón, clave y nombre, como el SP del ERP. */
+type HiloDeLaLista = (typeof HILOS_CON_CLAVE_DEL_ERP)[number];
+type LetraDeLaLista = (typeof LETRAS_PARA_TEXTO)[number];
+const camposDeHilo = (h: HiloDeLaLista) => ({ nombre: h.nombre, clave: h.clave });
+const llaveDeHilo = (h: HiloDeLaLista) => h.clave;
+const camposDeLetra = (l: LetraDeLaLista) => ({ nombre: l.nombre, clave: l.cve });
+const llaveDeLetra = (l: LetraDeLaLista) => l.cve;
 
 /* LA HERRAMIENTA DE TEXTO · el bordado que no es un logotipo.
  *
@@ -191,6 +201,9 @@ export function Texto({
               };
               onCambiar({ ...t, porRenglon: lista });
             };
+            const letraElegida = LETRAS_PARA_TEXTO.find((l) => l.cve === ef.tipoLetra) ?? null;
+            const hiloElegido =
+              HILOS_CON_CLAVE_DEL_ERP.find((h) => h.clave === propio?.hiloClave) ?? null;
             return (
               <div key={i} className="rounded-xl border border-border bg-card px-2.5 py-2">
                 <p className="flex items-baseline justify-between gap-2 text-[11px]">
@@ -208,35 +221,60 @@ export function Texto({
                     {tope != null ? `${rev.largo}/${tope}` : rev.largo}
                   </span>
                 </p>
-                <div className="mt-1.5 flex gap-1.5">
-                  <select
-                    value={ef.tipoLetra ?? ""}
-                    onChange={(e) => cambiarRenglon({ tipoLetra: e.target.value || null })}
-                    aria-label={`Tipo de letra del renglón ${i + 1}`}
-                    className="h-11 min-w-0 flex-1 rounded-xl border border-input bg-card px-2 text-xs outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
-                  >
-                    <option value="">Tipo de letra…</option>
-                    {LETRAS_PARA_TEXTO.map((l) => (
-                      <option key={l.cve} value={l.cve}>
-                        {l.cve} · {l.nombre}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    value={propio?.hiloClave ?? ""}
-                    onChange={(e) => cambiarRenglon({ hiloClave: e.target.value || null })}
-                    aria-label={`Color del renglón ${i + 1}`}
-                    className="h-11 min-w-0 flex-1 rounded-xl border border-input bg-card px-2 text-xs outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
-                  >
-                    <option value="">
-                      {t.hiloClave ? `Igual que el hilo (${t.hiloClave})` : "Color…"}
-                    </option>
-                    {HILOS_CON_CLAVE_DEL_ERP.map((h) => (
-                      <option key={h.clave} value={h.clave}>
-                        {h.clave} · {h.nombre}
-                      </option>
-                    ))}
-                  </select>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  <ElegirDeLista
+                    etiquetaDelCampo={`Tipo de letra del renglón ${i + 1}`}
+                    valor={
+                      letraElegida ? (
+                        <span className="min-w-0 truncate">
+                          {letraElegida.cve} · {letraElegida.nombre}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">Tipo de letra…</span>
+                      )
+                    }
+                    items={LETRAS_PARA_TEXTO}
+                    campos={camposDeLetra}
+                    llave={llaveDeLetra}
+                    elegida={ef.tipoLetra ?? null}
+                    onElegir={(l) => cambiarRenglon({ tipoLetra: l.cve })}
+                    quitar={{
+                      etiqueta: "Sin tipo de letra",
+                      onClick: () => cambiarRenglon({ tipoLetra: null }),
+                    }}
+                    etiqueta={`Buscar tipo de letra del renglón ${i + 1}`}
+                    placeholder="Buscar letra: cursiva, 14…"
+                    testids={{ opcion: "opcion-de-letra" }}
+                  />
+                  {/* Hilos: SIN error de dedo, como el SP del ERP («rojo» no trae
+                   * NARANJA). */}
+                  <ElegirDeLista
+                    etiquetaDelCampo={`Color del renglón ${i + 1}`}
+                    valor={
+                      hiloElegido ? (
+                        <span className="min-w-0 truncate">
+                          {hiloElegido.clave} · {hiloElegido.nombre}
+                        </span>
+                      ) : (
+                        <span className="min-w-0 truncate text-muted-foreground">
+                          {t.hiloClave ? `Igual que el hilo (${t.hiloClave})` : "Color…"}
+                        </span>
+                      )
+                    }
+                    items={HILOS_CON_CLAVE_DEL_ERP}
+                    campos={camposDeHilo}
+                    llave={llaveDeHilo}
+                    elegida={propio?.hiloClave ?? null}
+                    onElegir={(h) => cambiarRenglon({ hiloClave: h.clave })}
+                    quitar={{
+                      etiqueta: t.hiloClave ? `Igual que el hilo (${t.hiloClave})` : "Sin color",
+                      onClick: () => cambiarRenglon({ hiloClave: null }),
+                    }}
+                    tolerancia={false}
+                    etiqueta={`Buscar color del renglón ${i + 1}`}
+                    placeholder="Buscar hilo: rojo, 1018…"
+                    testids={{ opcion: "opcion-de-hilo" }}
+                  />
                 </div>
                 {[...rev.bloqueos, ...rev.avisos].length > 0 && (
                   <ul className="mt-1.5 space-y-0.5">
