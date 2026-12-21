@@ -68,7 +68,8 @@ async function alNt(partidas: Partida[], combinaciones?: Record<string, never[]>
       : (altasDeLasPartidas as (...a: unknown[]) => ReturnType<typeof altasDeLasPartidas>)(ENC, partidas, () => 1, [], combinaciones)
   ).map((a) => a.entrada);
   const existencias = Object.fromEntries(["40", "44", "46"].map((t) => [`${MODELO}${t}`, { tienda: 0, almacen: 500 }]));
-  return { json: armarPedidoPv({ registro, altas } as never, { existencias }).json, altas };
+  const armado = armarPedidoPv({ registro, altas } as never, { existencias });
+  return { json: armado.json, altas, pendientes: armado.pendientes.map((x) => `${x.campo}: ${x.motivo}`) };
 }
 
 /* El mapa de hilos del logotipo: un área con un hilo real del catálogo. */
@@ -122,7 +123,7 @@ console.log(`  huellas: ${JSON.stringify(huellas)}`);
 if (process.env.SOLO_LINEA_BASE) process.exit(0);
 /* Medidas con este mismo archivo sobre la rama v12/retro-sucursal-21dic (los
  * escritores de ANTES del comentario 8), el 2026-12-21. */
-const LINEA_BASE = process.env.LINEA_BASE_C8 ?? "__LINEA_BASE__";
+const LINEA_BASE = process.env.LINEA_BASE_C8 ?? '{"nuevo":"82cd14ae12d20a3a7b68836f3b7e031937412243789375f1bad9b555bc57fbc1","altasDelNuevo":"8a3b84dcfc6e8846d508cadc336fea07e2341167419a554480d290aeaa60c5b0","catalogo":"12b4e67fb0752fdf5a748a825923761d135e9ea964ed6c2ad4d32ab9262e6bf9","sinMapa":"6e09097d07e6e826a0c2b1e6eab22cbd75d5dcfb641ad39e30fd13d5f0d9601f"}';
 comprobar("pedido sin combinaciones: JSON y altas idénticos a la línea base", LINEA_BASE === JSON.stringify(huellas), LINEA_BASE);
 
 const C = await import("@/lib/personalizacion/combinaciones-de-hilo");
@@ -188,12 +189,8 @@ comprobar("cada alta lleva SUS hilos", hilosDe(0) === hiloBase.clave && hilosDe(
 const texto = JSON.stringify(jDos.json);
 const usos = logos.map((l) => texto.split(`"ref_logo":"${l.ref_logo}"`).length - 1);
 comprobar("cada grupo de piezas referencia el alta de su combinación", usos.every((n) => n >= 2), usos.join(" / "));
-const pendientesDeRef = (armarPedidoPvPendientes(jDos) as string[]).filter((x) => /ref_logo/.test(x));
-comprobar("ningún ref_logo queda sin ligar", pendientesDeRef.length === 0, pendientesDeRef.join(" | "));
-function armarPedidoPvPendientes(j: { json: unknown }): string[] {
-  const p = (j as unknown as { pendientes?: { campo: string }[] }).pendientes ?? [];
-  return p.map((x) => x.campo);
-}
+const pendientesDeRef = jDos.pendientes.filter((x) => /ref_logo/.test(x));
+comprobar("ningún ref_logo queda sin ligar ni repetido", pendientesDeRef.length === 0, pendientesDeRef.join(" | "));
 
 /* Los escritores, relajados a «misma combinación». */
 const eMarino = mitad.partidas[0]!.renglones[1]!.elecciones[POS]!;
@@ -236,6 +233,11 @@ comprobar("logotipo con clave: sólo la talla con la combinación queda como rec
 comprobar("sin combinaciones, el remate no toca nada (las MISMAS partidas)", T.conRecodificacionesDelLogo(catalogoSin, LOGO_CAT) === catalogoSin);
 const jCat = await alNt(catRec, cc.tabla);
 const kit = JSON.stringify(jCat.json);
+const partes = (j: { json: { Pedlogos: { num_part: string; recodificar: number; logo: string | null; ref_logo: string | null; cantidad: number }[] } }) =>
+  j.json.Pedlogos.map((k) => `${k.num_part}:${k.ref_logo ?? k.logo}×${k.cantidad}${k.recodificar ? "R" : ""}`).join(" ");
+console.log(`  kit nuevo: ${partes(jDos as never)} · kit con clave: ${partes(jCat as never)}`);
+const kitDos = (jDos.json as never as { Pedlogos: { num_part: string; ref_logo: string }[] }).Pedlogos;
+comprobar("cada num_part lleva UNA sola combinación del logotipo", new Set(kitDos.map((k) => k.num_part)).size === kitDos.length, partes(jDos as never));
 comprobar("al NT: la combinación de un logotipo con clave viaja con recodificar = 1; la base, con su clave tal cual", /"recodificar":1/.test(kit) && /"recodificar":0/.test(kit) && (jCat.json.logotipos as unknown[]).length === 0);
 
 /* Aviso de cobro (P8-R6). */

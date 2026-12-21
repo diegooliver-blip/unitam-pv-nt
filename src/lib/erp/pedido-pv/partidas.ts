@@ -463,8 +463,24 @@ export function seccionPartidas(
       return i >= 0 ? varianteDe(conManga[i]!) : "";
     },
   );
+  /* COMBINACIONES DE HILO (comentario 8, 2026-12-21): dos TALLAS de la misma
+   * partida con combinaciones distintas del mismo logotipo tampoco comparten
+   * `num_part` (el kit del NT es de la partida, sin talla: juntas, las dos
+   * claves de logotipo quedarían en todas sus piezas). "" cuando la partida
+   * no lleva ninguna combinación con id: un pedido de antes no cambia. */
+  const combinacionesDe = (rc: { partidaOrdinal: number; renglonOrdinal: number }) =>
+    (renDe(rc)?.bordados ?? [])
+      .filter((b) => b.combinacionId)
+      .map((b) => `${b.posicion}=${b.combinacionId}`)
+      .sort()
+      .join(",");
+  const conCombinacion = new Set(
+    registro.calculado.renglones.filter((rc) => combinacionesDe(rc)).map((rc) => rc.partidaOrdinal),
+  );
+  const sufijoDeCombinacion = (rc: { partidaOrdinal: number; renglonOrdinal: number }) =>
+    conCombinacion.has(rc.partidaOrdinal) ? `|c:${combinacionesDe(rc)}` : "";
   const llavePartida = (rc: (typeof registro.calculado.renglones)[number]) =>
-    `${rc.modelo}|${r2(rc.precioUnitario)}|${listaDelErp(rc.lista)}${subpartida(rc)}`;
+    `${rc.modelo}|${r2(rc.precioUnitario)}|${listaDelErp(rc.lista)}${subpartida(rc)}${sufijoDeCombinacion(rc)}`;
 
   /* ── pvpedmod: un renglón por talla ─────────────────────────────────── */
   const pvpedmod: RenglonPvpedmod[] = [];
