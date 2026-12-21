@@ -1,3 +1,4 @@
+import { claveBaseDelNombre } from "@/lib/clave-cliente";
 import { altaDelClienteNuevo, type ClienteDeLaSolicitud } from "@/lib/erp/pedido-pv/alta-cliente";
 
 /* CLIENTE NUEVO: EL NOMBRE AL FINAL (comentario 14 de sucursal, 2026-12-21).
@@ -21,15 +22,22 @@ type ClienteDelEncabezado = {
 };
 
 export function clienteDeLaSolicitud(e: ClienteDelEncabezado): ClienteDeLaSolicitud {
+  /* Un encabezado viejo (borrador de la V11) puede no traer algún campo: se
+   * lee como vacío, nunca truena. La clave de un cliente nuevo es la BASE que
+   * sale de su nombre —la misma que escribe «¿A nombre de quién?»—; el sufijo
+   * libre lo pone el bridge contra el ERP, así que su falta no es un dato que
+   * la colaboradora tenga que capturar. */
+  const nombre = e.cliente ?? "";
+  const clave = (e.clienteClave ?? "").trim() || (e.registrado ? "" : claveBaseDelNombre(nombre));
   return {
-    nombre: e.cliente,
-    clave: e.clienteClave,
+    nombre,
+    clave,
     registrado: e.registrado,
-    rfc: e.rfc,
-    regimenFiscal: e.regimenFiscal,
-    usoCfdi: e.usoCfdi,
-    correo: e.correo,
-    telefono: e.telefono,
+    rfc: e.rfc ?? "",
+    regimenFiscal: e.regimenFiscal ?? "",
+    usoCfdi: e.usoCfdi ?? "",
+    correo: e.correo ?? "",
+    telefono: e.telefono ?? "",
   };
 }
 
