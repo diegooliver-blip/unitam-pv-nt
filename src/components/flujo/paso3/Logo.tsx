@@ -401,6 +401,8 @@ export function Logo({
     a: ArregloGuardado,
     /** «Editar logotipo»: ya se preguntó una vez en su panel; no se repite. */
     edicion: Edicion | null = null,
+    /** C44 (2026-12-21): sólo «Continuar» del arreglo sale al estudio. */
+    salir = false,
   ) => {
     const anterior = el.logoNombre;
     const previa = el.arte?.fondoBase ?? (anterior.startsWith("data:") ? anterior : "");
@@ -468,6 +470,7 @@ export function Logo({
     } finally {
       setGuardandoArreglo(false);
     }
+    if (!salir) return;
     soltar();
     onAlTamano?.();
   };
@@ -1479,21 +1482,19 @@ export function Logo({
       onAlTamano?.();
     }
   };
-  /* EL LOTE SIGUE SOLO: la tarjeta de un logotipo que vino de la cola con
-   * [Usar todos] ya tocado se usa sin volver a preguntar, salvo el marcado con
-   * [Corregir], que se detiene en su tarjeta. Si no salió (otra foto), el lote
-   * se detiene ahí. */
+  /* EL LOTE YA NO SIGUE SOLO (C44, Diego 2026-12-21; sustituye el avance
+   * solo del 1-dic y del 4-dic): [Usar todos] sigue aplicando el mismo
+   * tratamiento a cada logotipo sin preguntar uno por uno, pero la tarjeta
+   * lista SE QUEDA con «Continuar con el siguiente» / «Continuar al estudio»
+   * (`textoUsar`). El marcado con [Corregir] se detiene en su tarjeta; si no
+   * salió (otra foto), el lote se detiene ahí. */
   useEffect(() => {
     if (!loteActivo() || !auto?.alResultado) return;
     if (!tarjetaLista) {
       if (auto.resultado?.estado === "volver-a-tomar" || auto.propuesta) activarLote(false);
       return;
     }
-    if (seRevisa(auto.foto)) {
-      marcarParaRevisar(auto.foto, false);
-      return;
-    }
-    seguirElLote();
+    if (seRevisa(auto.foto)) marcarParaRevisar(auto.foto, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- sólo cuando la tarjeta queda lista
   }, [tarjetaLista, auto?.alResultado]);
   /** La vista del camino automático: la estación y, al terminar, el resultado. */
@@ -1529,7 +1530,12 @@ export function Logo({
                 nombre: x.nombre,
                 revisar: seRevisa(x.dataUrl),
               }))}
-              onUsarTodos={seguirElLote}
+              onUsarTodos={() => {
+                /* C44: [Usar todos] fija el tratamiento para todos y se queda;
+                 * la tarjeta pasa con «Continuar con el siguiente». */
+                activarLote(true);
+                setEnCola((n) => n + 1);
+              }}
               onCorregirPrimero={() => setRecepcion(false)}
               onCorregirEnEspera={(d) => {
                 marcarParaRevisar(d, !seRevisa(d));
@@ -1554,6 +1560,13 @@ export function Logo({
                   : null
               }
               enCola={cuantasEnLaCola()}
+              textoUsar={
+                loteActivo()
+                  ? cuantasEnLaCola() > 0 && onAgregarOtro
+                    ? "Continuar con el siguiente"
+                    : "Continuar al estudio"
+                  : undefined
+              }
               onUsar={() => {
                 if (loteActivo()) return seguirElLote();
                 /* LOS HILOS, EN EL MISMO PROCESO (Diego, 2026-12-14: «después
@@ -2019,7 +2032,7 @@ export function Logo({
             altoCm={altoDelArte}
             mapa={mapaLeido}
             guardando={guardandoArreglo}
-            onGuardar={(a) => void guardarArreglo(a)}
+            onGuardar={(a, salir) => void guardarArreglo(a, null, salir)}
             recorte={{
               src: el.arte?.sinRecortar ?? el.arte?.fondoBase ?? src,
               caja: el.arte?.sinRecortar ? (el.arte.recorteDelUsuario ?? null) : null,
