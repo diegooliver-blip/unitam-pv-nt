@@ -8,6 +8,7 @@ import {
   ScanLine,
 } from "lucide-react";
 import { fotoDe } from "@/lib/fotos";
+import { fotoSinFondoDe } from "@/lib/fotos-sin-fondo";
 import { rangoPrenda, type Lista, type Prenda } from "@/lib/catalogo-oficial";
 import { formatoMXN } from "@/lib/precios";
 import { chipsDeRestriccion } from "@/lib/erp/restricciones-catalogo";
@@ -456,7 +457,11 @@ export function CarruselDePrendas({
             const centro = k === 0;
             const agotada = estaAgotada(pieza);
             const m = pieza.t === "prenda" ? pieza.prenda : null;
-            const foto = m ? fotoDe(m.foto) : null;
+            const original = m ? fotoDe(m.foto) : null;
+            /* C25: la versión sin fondo SÓLO si Diego la aprobó; se carga en
+             * lugar de la original, nunca las dos. */
+            const sinFondo = original ? fotoSinFondoDe(m?.foto) : null;
+            const foto = sinFondo ?? original;
             return (
               <button
                 key={abs}
@@ -494,7 +499,11 @@ export function CarruselDePrendas({
                     else sombras.current.delete(abs);
                   }}
                 />
-                <span className="carrusel__lamina" data-agotada={agotada ? "" : undefined}>
+                <span
+                  className="carrusel__lamina"
+                  data-agotada={agotada ? "" : undefined}
+                  data-sin-fondo={sinFondo ? "" : undefined}
+                >
                   {pieza.t === "digi" ? (
                     <span className="carrusel__servicio">
                       <ScanLine strokeWidth={1.1} aria-hidden />
