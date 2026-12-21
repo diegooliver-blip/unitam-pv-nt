@@ -203,7 +203,11 @@ console.log("— 5. Las pantallas lo cumplen —");
     "src/components/erp/bordado/DeDondeSale.tsx",
     "src/components/flujo/cierre/LogotiposPorPrenda.tsx",
   ]) {
-    const t = lee(p);
+    /* 2026-12-21 · el buscador de `DeDondeSale` salió a `BuscadorDeLogotipos`:
+     * el interruptor vive ahí; la dueña sigue viajando desde `DeDondeSale`. */
+    const t = p.endsWith("DeDondeSale.tsx")
+      ? lee(p) + lee("src/components/erp/bordado/BuscadorDeLogotipos.tsx")
+      : lee(p);
     comprobar(
       `${p.split("/").pop()}: interruptor apagado por omisión, sin guardarse, pide al bridge por alcance y avisa si no hay`,
       /useState\(TODAS_LAS_SUCURSALES_POR_OMISION\)/.test(t) &&

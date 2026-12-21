@@ -62,8 +62,7 @@ export const NOMBRES_DE_SERVER_FN = {
   hojaDelPedido: ["hojaDelPedido"],
   tamanoLogo: ["tamanoLogo"],
   fichaRecodificacion: ["fichaRecodificacion"],
-  /* 2026-12-21 · sólo en modo directo: por el servidor no hay ruta y no se enseñan hilos. */
-  hilosDeLogotipo: [],
+  hilosDeLogotipo: ["hilosDeLogotipo"],
   logotiposEnSucursales: ["buscarLogotiposEnSucursales"],
   digitalizacionesPorSucursal: ["digitalizacionesPorSucursal"],
 } as const satisfies Record<string, readonly string[]>;

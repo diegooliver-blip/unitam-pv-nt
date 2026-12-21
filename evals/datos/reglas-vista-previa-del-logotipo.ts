@@ -195,7 +195,7 @@ async function main() {
   regla("tocar un renglón abre la vista previa, no elige", /onElegir=\{abrir\}/.test(buscador) && !/onElegir=\{[^}]*onUtilizar/.test(buscador));
   regla("el buscador es el único (modo servidor) y conserva el testid del renglón", buscador.includes("<BuscadorDeLista<Renglon>") && buscador.includes("consultar={consultar}") && buscador.includes('data-testid="logotipo-en-vivo"'));
   regla("el interruptor de sucursal nace con la constante de siempre", buscador.includes("useState(TODAS_LAS_SUCURSALES_POR_OMISION)"));
-  regla("la salida de 0 resultados es «Subir logo nuevo»", buscador.includes('"Subir logo nuevo"'));
+  regla("la salida de 0 resultados es «Subir logotipo nuevo»", buscador.includes('"Subir logotipo nuevo"'));
   regla("«Utilizar» llama al mismo elegirDelCatalogo (sigue el aviso de recodificación)", deDonde.includes("onUtilizar={elegirDelCatalogo}") && deDonde.includes("<AvisoDeRecodificacion"));
   regla("en DeDondeSale ya ningún toque de lista elige directo", !/onClick=\{\(\) => elegirDelCatalogo/.test(deDonde));
   regla("sin pedido el botón dice «Editar / Recodificar» y sólo avisa", ETIQUETA_SIN_PEDIDO === "Editar / Recodificar" && boton.includes("AVISO_SIN_PEDIDO") && /pendiente de que Sistemas instale/.test(AVISO_SIN_PEDIDO) && !/fetch\(|bridge\./.test(boton));

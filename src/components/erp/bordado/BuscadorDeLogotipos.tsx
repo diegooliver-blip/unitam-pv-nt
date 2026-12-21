@@ -71,7 +71,7 @@ export interface PropsDelBuscadorDeLogotipos {
   etiquetaDeAccion?: string | undefined;
   /** Lo que hace el botón de la vista previa. */
   onUtilizar: (clave: string, nombre: string, dueña: string | null) => void;
-  /** Salida con 0 resultados («Subir logo nuevo»). Sin ella no se ofrece. */
+  /** Salida con 0 resultados («Subir logotipo nuevo»). Sin ella no se ofrece. */
   onSubirNuevo?: (() => void) | undefined;
   /** Color CSS de la prenda del pedido, para verlo sobre ella. */
   colorDePrenda?: string | null | undefined;
@@ -315,7 +315,7 @@ export function BuscadorDeLogotipos({
         /* Apagado (o viendo una sucursal) se enseñan sus digitalizaciones aun
          * sin escribir; en «todas» hacen falta dos letras. */
         minimoDeLetras={todas && !sucursalVista ? 2 : 0}
-        salida={onSubirNuevo ? { etiqueta: "Subir logo nuevo", onClick: onSubirNuevo } : undefined}
+        salida={onSubirNuevo ? { etiqueta: "Subir logotipo nuevo", onClick: onSubirNuevo } : undefined}
         testids={{
           raiz: "buscador-unico-de-logotipos",
           campo: "buscar-logotipo",
