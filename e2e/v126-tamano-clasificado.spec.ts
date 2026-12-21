@@ -72,12 +72,13 @@ test("tamaño clasificado solo: sin «Ver en talla», clase con su clave y líne
   await expect(linea).toHaveText(/^Cabe en tallas? /);
 
   /* 4 · Una medida que no cabe: la línea lo dice (con el máximo) mientras el
-   * campo tiene foco, aunque la pausa ya la haya ajustado al aro. */
+   * campo tiene foco. C46: la medida escrita NO se ajusta sola; sale el aviso
+   * con opciones y la persona escoge «Ajustar a…». */
   await ancho.fill("30");
   await expect(linea).toHaveText(/no cabe en .+\(máx\. .+cm/i);
-  await expect(page.getByTestId("medida-ajustada")).toBeVisible({ timeout: 10_000 });
-  await expect(linea).toHaveText(/no cabe en .+\(máx\. .+cm/i);
-  /* Al salir del campo dice la de la medida que quedó (ya cabe). */
+  await expect(page.getByTestId("medida-no-cabe-opciones")).toBeVisible({ timeout: 10_000 });
+  await expect(ancho).toHaveValue("30");
+  await page.getByTestId("medida-opcion-ajustar").click();
   await ancho.blur();
   await expect(linea).toHaveText(/^Cabe en tallas? /);
   await expect(clase).toHaveText(/Entra en Chico · LG001A/);

@@ -78,5 +78,82 @@ caso("rótulo Largo", menu.includes("ROTULO_LARGO"));
 caso("candado ≥44 px", menu.includes('data-testid="candado-proporcion"'));
 caso("sin reescritura tras la pausa", !/aplicar:\s*\(\)\s*=>\s*\{\s*aplicarMedida\(prop\.propuesta\)/.test(menu));
 
+/* IDA Y VUELTA POR LAS FUNCIONES REALES (vuelta 2, 21-dic): estado → ficha →
+ * PDF de producción → alta al NT, 5 veces, con 10.5 × 4.0 y 12.0 × 2.0. */
+const { PEDIDO_DE_EJEMPLO } = await import("../../src/lib/pdf/ejemplo");
+const { armarOrdenDeProduccion, textoDeLaOrden } = await import(
+  "../../src/lib/pdf/orden-de-produccion"
+);
+const { fichasDelPedido } = await import("../../src/components/flujo/ficha-del-pedido");
+const { logotipoDeAlta } = await import("../../src/lib/erp/pedido-pv/logotipos");
+type P = (typeof PEDIDO_DE_EJEMPLO)["partidas"];
+const conMedida = (partidas: P, ancho: number, largo: number): P =>
+  JSON.parse(JSON.stringify(partidas), (k, v) =>
+    k === "elecciones" && v && typeof v === "object"
+      ? Object.fromEntries(
+          Object.entries(v as Record<string, Record<string, unknown>>).map(([c, e]) => [
+            c,
+            e && e.modo === "imagen"
+              ? {
+                  ...e,
+                  arte: {
+                    ...((e.arte as object) ?? {}),
+                    anchoCm: ancho,
+                    altoCm: largo,
+                    medidaFijada: true,
+                    medidaEscrita: true,
+                    posicionAjuste: c,
+                  },
+                }
+              : e,
+          ]),
+        )
+      : v,
+  );
+for (const [w, h, txt] of [
+  [10.5, 4.0, "10.5 × 4.0 cm"],
+  [12.0, 2.0, "12.0 × 2.0 cm"],
+] as const) {
+  let partidas = conMedida(PEDIDO_DE_EJEMPLO.partidas, w, h);
+  for (let i = 0; i < 5; i++) {
+    /* estado guardado (serializa como el borrador) */
+    partidas = JSON.parse(JSON.stringify(partidas));
+    const orden = textoDeLaOrden(armarOrdenDeProduccion({ ...PEDIDO_DE_EJEMPLO, partidas }));
+    caso(`PDF ${txt} vuelta ${i}`, orden.includes(txt) && !orden.includes(`${h.toFixed(1)} × ${w.toFixed(1)}`));
+    const fichas = fichasDelPedido(partidas as never);
+    const medidas = fichas.flatMap((f) =>
+      (f as { posiciones?: { medidaFinal: { ancho: number; alto: number } | null }[] }).posiciones ?? [],
+    ).map((p) => p.medidaFinal).filter(Boolean) as { ancho: number; alto: number }[];
+    caso(
+      `ficha ${txt} vuelta ${i} (${medidas.length} posiciones)`,
+      /* El modelo del ejemplo (PL-DRY) no trae posiciones en el catálogo: la
+       * ficha deja la medida vacía (no inventa). Lo que sí imprima, es la guardada. */
+      medidas.every((m) => m.ancho === w && m.alto === h),
+    );
+    const guardada = (partidas[0]!.renglones[0]!.elecciones as Record<string, { arte?: { anchoCm: number; altoCm: number } }>)["Frente izquierdo"]?.arte;
+    caso(`estado ${txt} vuelta ${i}`, guardada?.anchoCm === w && guardada?.altoCm === h);
+    const { logotipo } = logotipoDeAlta({
+      descripcion: "PRUEBA",
+      cliente: { clave: "C-1", esMostrador: false },
+      sucursal: "X",
+      usuario: "X",
+      tecnica: "Bordado",
+      tipo: 1 as never,
+      anchoCm: guardada?.anchoCm ?? null,
+      altoCm: guardada?.altoCm ?? null,
+      aro: null,
+      vertices: [],
+      segmentos: [],
+      hilos: [],
+      hilosDeCatalogoDemo: false,
+      imagen: null,
+    });
+    caso(
+      `alta NT ${txt} vuelta ${i}`,
+      logotipo.ancho === w.toFixed(1) && logotipo.alto === h.toFixed(1),
+    );
+  }
+}
+
 console.log(`reglas-ancho-por-largo: ${ok} bien, ${mal} mal`);
 if (mal) process.exit(1);

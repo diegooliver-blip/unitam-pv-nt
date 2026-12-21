@@ -335,26 +335,29 @@ test("escribir ancho y alto dice solo en qué tamaño entra el logotipo", async 
    * ventana «Pediste → Quedó». */
   await ancho.fill("16");
   await expect(page.getByTestId("generar-bordado")).toBeEnabled();
-  /* Y tras la pausa (0.9 s), sin tocar nada más, se ajusta y lo explica. */
-  const ajuste = page.getByTestId("medida-ajustada");
+  /* C46 (2026-12-21): tras la pausa NO se ajusta solo: sale el aviso con
+   * opciones y la medida escrita se queda en el campo. */
+  const ajuste = page.getByTestId("medida-no-cabe-opciones");
   await expect(ajuste).toBeVisible();
-  await expect(page.getByTestId("medida-ajustada-pidio")).toContainText("16 ×");
-  await expect(error).toHaveCount(0);
+  await expect(ajuste).toContainText("16.0 ×");
+  expect(await cm(ancho)).toBe(16);
+  await cajas.screenshot({ path: info.outputPath("cajas-ajustada.png") });
+  /* «Ajustar a…» sí la baja, porque la persona lo escogió. */
+  await page.getByTestId("medida-opcion-ajustar").click();
+  await expect(ajuste).toHaveCount(0);
   await expect.poll(() => cm(ancho)).toBeLessThanOrEqual(13);
   expect(await cm(ancho)).toBeGreaterThan(10);
-  await cajas.screenshot({ path: info.outputPath("cajas-ajustada.png") });
-  await page.getByTestId("medida-ajustada-aceptar").click();
-  await expect(ajuste).toHaveCount(0);
-  /* Con Enter, sin esperar la pausa, igual: se ajusta Y sale la mini ventana.
-   * Antes el Enter subía a la pantalla y la ventana se perdía (3 de 3). */
+  /* Con Enter, sin esperar la pausa, igual sale el aviso; «Dejarla» no la toca. */
   for (let k = 0; k < 3; k++) {
     await ancho.fill("16");
     await ancho.press("Enter");
     await expect(ajuste).toBeVisible();
-    await expect(page.getByTestId("medida-ajustada-pidio")).toContainText("16 ×");
-    await page.getByTestId("medida-ajustada-aceptar").click();
+    await page.getByTestId("medida-opcion-dejar").click();
     await expect(ajuste).toHaveCount(0);
+    expect(await cm(ancho)).toBe(16);
   }
+  await ancho.fill("8");
+  await ancho.press("Enter");
   /* Dentro del máximo: 8 cm es Chico, la proporción se respeta y no hay aviso. */
   await ancho.fill("8");
   await expect.poll(async () => 8 / (await cm(alto))).toBeCloseTo(3, 0);
