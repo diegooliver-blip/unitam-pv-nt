@@ -9,6 +9,13 @@ import { tecnicaDelCompilador } from "@/lib/tecnica-del-compilador";
  * vive en el catálogo y el carrito, que se abren sin bordado; el estudio sólo
  * se baja al subir un logotipo suelto. */
 const Logo = lazy(() => import("./paso3/Logo").then((m) => ({ default: m.Logo })));
+/* La ventana de solicitudes usa `LogoSinPrenda` de este archivo: se baja aparte
+ * y así no hay ciclo al cargar. */
+const VentanaDeSolicitudes = lazy(() =>
+  import("@/components/solicitudes/VentanaDeSolicitudes").then((m) => ({
+    default: m.VentanaDeSolicitudes,
+  })),
+);
 import { ELECCION_INICIAL, type Eleccion } from "@/lib/calculo";
 import type { TamanoBordado } from "@/lib/bordado";
 import { cargosDeDigitalizacion, TECNICAS_CON_DIGITALIZACION } from "@/lib/digitalizacion";
@@ -287,7 +294,7 @@ type Paso = "pregunta" | "logo" | "planeado";
  *  del estudio de hilos y la recodificación de la base de UNITAM—, pero SIN PRENDA: sin SKU, sin
  *  talla y sin lugar al cual mudarse. Lo que escribe cae en la `eleccion` de la
  *  suelta, con el mismo `arte` que tendría en una prenda (Diego, 2026-11-05). */
-function LogoSinPrenda({
+export function LogoSinPrenda({
   el,
   lugar,
   parchar,
@@ -636,6 +643,75 @@ export function HojaDigitalizacion({
           </div>
         </div>
       )}
+    </section>
+  );
+}
+
+/* ── La tarjeta del catálogo abre esto (comentarios 12 y 7, 2026-12-21) ──── */
+
+/** Una digitalización sola es una SOLICITUD de logotipo, no un pedido. Sin
+ *  prendas en el carrito va directo a la ventana de solicitudes; con prendas se
+ *  pregunta una sola vez si va sola (solicitud) o con las prendas de este pedido
+ *  (el servicio dentro del pedido, como siempre). */
+export function DigitalizacionDesdeElCatalogo({
+  onCerrar,
+  onListo,
+}: {
+  onCerrar: () => void;
+  onListo: () => void;
+}) {
+  const { partidas } = usePedido();
+  const [camino, setCamino] = useState<"pregunta" | "solicitud" | "pedido">(
+    partidas.length === 0 ? "solicitud" : "pregunta",
+  );
+  if (camino === "solicitud")
+    return (
+      <Suspense fallback={null}>
+        <VentanaDeSolicitudes abierta onCerrar={onCerrar} origen="catalogo" />
+      </Suspense>
+    );
+  if (camino === "pedido") return <HojaDigitalizacion onCerrar={onCerrar} onListo={onListo} />;
+  return (
+    <section
+      className="prendas-hoja mx-auto flex w-full max-w-5xl flex-col gap-4 rounded-[28px] p-5"
+      data-testid="digitalizacion-camino"
+      aria-label="Digitalización"
+    >
+      <header className="flex items-center gap-3">
+        <button type="button" onClick={onCerrar} className="tela-boton-hilo" data-variante="suave">
+          <ArrowLeft className="size-5" /> Atrás
+        </button>
+        <h2 className="prendas-hoja__titulo text-xl">DIGITALIZACIÓN</h2>
+      </header>
+      <h3 className="prendas-pregunta">
+        ¿Solo el logotipo (solicitud), o va con las prendas de este pedido?
+      </h3>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <button
+          type="button"
+          data-testid="digitalizacion-solo-logotipo"
+          className="tela-tarjeta press flex min-h-28 flex-col items-start gap-1 text-left"
+          onClick={() => setCamino("solicitud")}
+        >
+          <ScanLine className="size-6 text-[var(--tela-navy)]" aria-hidden />
+          <span className="text-[17px] font-bold text-foreground">Solo el logotipo</span>
+          <span className="text-[13px] text-muted-foreground">
+            Solicitud de logotipo: no entra al pedido y regresa el código del logotipo.
+          </span>
+        </button>
+        <button
+          type="button"
+          data-testid="digitalizacion-con-las-prendas"
+          className="tela-tarjeta press flex min-h-28 flex-col items-start gap-1 text-left"
+          onClick={() => setCamino("pedido")}
+        >
+          <Upload className="size-6 text-[var(--tela-navy)]" aria-hidden />
+          <span className="text-[17px] font-bold text-foreground">Va con las prendas</span>
+          <span className="text-[13px] text-muted-foreground">
+            La digitalización se cobra dentro de este pedido, junto con las prendas.
+          </span>
+        </button>
+      </div>
     </section>
   );
 }
