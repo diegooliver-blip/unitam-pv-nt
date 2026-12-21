@@ -197,7 +197,8 @@ export function duplicar(
   const bloque = a.slice(Math.max(0, desde), hasta + 1);
   if (bloque.length === 0) return b;
   const tope = veces > 0 ? Math.min(b.length, destino + bloque.length * veces) : b.length;
-  for (let i = Math.max(0, destino); i < tope; i += 1) b[i] = bloque[(i - destino) % bloque.length]!;
+  for (let i = Math.max(0, destino); i < tope; i += 1)
+    b[i] = bloque[(i - destino) % bloque.length]!;
   return b;
 }
 
@@ -223,7 +224,10 @@ export function aplicarTabla(
   asignadas: Asignadas,
 ): ResultadoDeLaTabla {
   /* talla → grupo → combinación destino → piezas */
-  const tramos = new Map<string, { partidaId: string; sku: string; g: string; id: string | null; k: number }>();
+  const tramos = new Map<
+    string,
+    { partidaId: string; sku: string; g: string; id: string | null; k: number }
+  >();
   filas.forEach((f, i) => {
     const destino = asignadas[i] ?? null;
     if (!f.lleva || destino === f.combinacionId) return;

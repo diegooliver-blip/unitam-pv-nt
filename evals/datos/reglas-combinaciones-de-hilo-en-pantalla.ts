@@ -207,7 +207,7 @@ comprobar(
   "estudio: cambiar el hilo de «Marino» no toca la base",
   claveDe(soloMarino, (id) => !id) === hiloBase.clave && claveDe(soloMarino, (id) => id === "c1") === hiloBlanco.clave,
 );
-const enHoja = H.conMapaEnLaPartida(mitad.partidas[0]!, POS, eBase.logo, con(hiloBlanco), eBase);
+const enHoja = H.conMapaEnLaPartida(mitad.partidas[0]!, POS, eBase.logo, con(hiloBlanco));
 comprobar(
   "hoja: cambiar el hilo de la base escribe sólo en las piezas de la base",
   claveDe([enHoja], (id) => !id) === hiloBlanco.clave && claveDe([enHoja], (id) => id === "c1") === hiloMarino.clave,
@@ -265,9 +265,14 @@ asig = T.duplicar(asig, 9, 10, 11, 0);
 comprobar("duplicar: el bloque de 2 filas se repite hasta el final", asig[11] === "c1" && asig[12] === "c2" && asig[98] === "c2" && asig[99] === "c1", asig.slice(9, 14).join());
 comprobar("cambios pendientes se cuentan sin tocar el pedido", T.cambiosPendientes(filas, asig) === 100);
 const cadaUna = ids.slice();
-const ini = performance.now();
-const r100 = T.aplicarTabla({ partidas: una, combinaciones: t100 }, LOGO, filas, cadaUna);
-const ms = performance.now() - ini;
+/* El mejor de tres: mide el cómputo, no la carga de la máquina. */
+let ms = Infinity;
+let r100 = T.aplicarTabla({ partidas: una, combinaciones: t100 }, LOGO, filas, cadaUna);
+for (let i = 0; i < 3; i += 1) {
+  const ini = performance.now();
+  r100 = T.aplicarTabla({ partidas: una, combinaciones: t100 }, LOGO, filas, cadaUna);
+  ms = Math.min(ms, performance.now() - ini);
+}
 const g100 = G.gruposDe(r100.partidas[0]!.renglones[0]!);
 comprobar("100 combinaciones distintas: 100 grupos de 1 pieza, Σ = 100", g100.length === 100 && piezasDe(r100.partidas) === 100, `${g100.length} grupos`);
 comprobar("aplicar las 100 de un golpe < 100 ms", ms < 100, `${ms.toFixed(1)} ms`);

@@ -22,6 +22,12 @@ import {
 import { arteConHilos, useArtesConHilos } from "@/lib/arte-con-hilos";
 import { nombreDeLogo, urlArteLogo } from "@/lib/logos-norte-url";
 import { usePedido } from "@/lib/pedido-erp";
+import { CombinacionesDeHilo } from "@/components/hilos/CombinacionesDeHilo";
+import {
+  conMapaDeCombinacion,
+  llaveDelLogotipo,
+} from "@/lib/personalizacion/combinaciones-de-hilo";
+import { conRecodificacionesDelLogo } from "@/lib/personalizacion/combinaciones-en-pantalla";
 import { sinBordadoEn } from "@/lib/bordado-para-todas";
 import { posicionParaCliente } from "@/lib/presentacion-de-cobro";
 import { tecnicaDelCompilador } from "@/lib/tecnica-del-compilador";
@@ -47,7 +53,15 @@ const conClave = (nombre: string | null | undefined, clave: string | null) => {
 
 export function HilosDeLaPrenda({ partida }: { partida: Partida }) {
   useArtesConHilos();
-  const { actualizarPartida, parcharLogotipo, firma, setFirma } = usePedido();
+  const {
+    actualizarPartida,
+    parcharLogotipo,
+    firma,
+    setFirma,
+    partidas,
+    combinaciones,
+    setCombinaciones,
+  } = usePedido();
   const bordados = bordadosConHilos(partida);
   const [porCambiar, setPorCambiar] = useState<{
     posicion: string;
@@ -72,6 +86,18 @@ export function HilosDeLaPrenda({ partida }: { partida: Partida }) {
      * se guardaba sólo en esta prenda: su previa se firmaba con el hilo nuevo
      * y al NT viajaban la imagen y los hilos del primer uso. Un logotipo del
      * catálogo sigue por prenda (definido 2026-10-21). */
+    /* COMBINACIONES DE HILO (comentario 8, 2026-12-21): el hilo se escribe en
+     * las piezas de la combinación que se está viendo. Si es una con nombre,
+     * cambia en la tabla del pedido y en todas las piezas que la llevan. */
+    if (e.combinacionId) {
+      const llave = llaveDelLogotipo(e);
+      const r = conMapaDeCombinacion({ partidas, combinaciones }, llave, e.combinacionId, mapa);
+      setCombinaciones(r.combinaciones);
+      conRecodificacionesDelLogo(r.partidas, llave).forEach((p, i) => {
+        if (p !== partidas[i]) actualizarPartida(p.id, { renglones: p.renglones });
+      });
+      return;
+    }
     if (esLogoNuevo(e)) return parcharLogotipo(esElMismoLogoNuevo(e), parcheDeMapa(mapa));
     return actualizarPartida(partida.id, {
       /* 2026-10-23 · cambiar hilos de un logotipo existente es una nueva
@@ -212,6 +238,19 @@ export function HilosDeLaPrenda({ partida }: { partida: Partida }) {
           );
         })}
       </table>
+      {/* COMBINACIONES DE HILO (comentario 8): la de cada grupo de piezas se
+       * ve aquí sin abrir nada (nombre, muestras y piezas) y se cambia aquí. */}
+      {[...new Map(bordados.map((b) => [llaveDelLogotipo(b.eleccion), b.eleccion])).entries()].map(
+        ([llave, e]) => (
+          <CombinacionesDeHilo
+            key={llave}
+            logo={llave}
+            referencia={e}
+            partidaId={partida.id}
+            bloqueo={edicionDelLogo(e).hilos ? null : edicionDelLogo(e).motivo}
+          />
+        ),
+      )}
       {porCambiar && (
         <ConfirmarAccion
           titulo={`¿Cambiar el hilo a ${porCambiar.texto}? Se pierde la firma`}

@@ -236,7 +236,8 @@ export async function leerDecisionesGuardadas(): Promise<number> {
   if (!db) return 0;
   return new Promise((resolver) => {
     try {
-      const pet = db.transaction(ALMACEN_DECISIONES, "readonly")
+      const pet = db
+        .transaction(ALMACEN_DECISIONES, "readonly")
         .objectStore(ALMACEN_DECISIONES)
         .get(LLAVE_DECISIONES);
       pet.onsuccess = () => resolver(restaurarDecisiones(pet.result));

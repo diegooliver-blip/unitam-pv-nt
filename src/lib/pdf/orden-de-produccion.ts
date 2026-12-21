@@ -105,10 +105,7 @@ function hilosDe(e: Eleccion): Renglon {
 
 /** COMBINACIÓN DE HILOS de estas piezas (comentario 8, 2026-12-21): su NOMBRE
  *  y sus hilos, junto a «Hilos». La base (sin id) no agrega renglón. */
-function combinacionDeHilos(
-  e: Eleccion,
-  tabla: CombinacionesDelPedido | undefined,
-): Renglon[] {
+function combinacionDeHilos(e: Eleccion, tabla: CombinacionesDelPedido | undefined): Renglon[] {
   if (e.modo !== "imagen" || !e.combinacionId) return [];
   const nombre =
     combinacionDe(tabla, llaveDelLogotipo(e), e.combinacionId)?.nombre ?? e.combinacionId;

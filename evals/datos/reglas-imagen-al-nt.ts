@@ -300,7 +300,12 @@ comprobar(
     /huellaDelArteAlNt\(e, mapa\)/.test(cierre),
 );
 
-/* 6 · EL HILO ELEGIDO VALE PARA ESE LOGOTIPO EN TODO EL PEDIDO (2026-12-09).
+/* 6 · EL HILO ELEGIDO VALE PARA TODAS LAS PIEZAS DE LA MISMA COMBINACIÓN de ese
+ * logotipo en todo el pedido (2026-12-09; relajado el 2026-12-21 por el
+ * comentario 8 de sucursal: antes era «para todo el pedido» a secas). Sin
+ * combinaciones de hilo —el caso de abajo— todas las piezas son de la BASE y
+ * la regla es la misma de siempre; con ellas, cada combinación es su propia
+ * clave del NT (`reglas-combinaciones-de-hilo-en-pantalla.ts`).
  * El mismo logotipo nuevo en dos prendas y en un grupo de piezas apartado; el
  * hilo se cambia en el estudio de la SEGUNDA prenda. Guardado sólo ahí (como
  * hacía el estudio), el alta toma el mapa del primer uso: viajan los hilos de
