@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
  * tanda 2 de sucursal, 2026-12-21). ESCRITO SIN CORRER: lo corre QA contra la
  * app levantada. Recorre lo que la regla promete en el estudio:
  *  1. Una posición ocupada se ve ocupada («Ya lleva: …») en el selector.
- *  2. Elegirla pide un segundo toque explícito («Reemplazar logo») y deja la
+ *  2. Elegirla pide un segundo toque explícito («Reemplazar logotipo») y deja la
  *     franja «Deshacer», que devuelve el logotipo anterior.
  *  3. Dos logotipos que se cruzan a tamaño real muestran el aviso con salidas
  *     «Reducir o mover» y «Otra posición»; nada avanza solo.
@@ -26,8 +26,8 @@ test.describe("v135 · una posición, un bordado", () => {
     const ocupada = page.getByText(/Ya lleva:/).first();
     await expect(ocupada).toBeVisible();
     await ocupada.click();
-    await expect(page.getByText(/«Reemplazar logo»: toca otra vez/)).toBeVisible();
-    await page.getByText(/«Reemplazar logo»: toca otra vez/).click();
+    await expect(page.getByText(/«Reemplazar logotipo»: toca otra vez/)).toBeVisible();
+    await page.getByText(/«Reemplazar logotipo»: toca otra vez/).click();
 
     const franja = page.getByTestId("deshacer-posicion");
     await expect(franja).toContainText("Se reemplazó el bordado");

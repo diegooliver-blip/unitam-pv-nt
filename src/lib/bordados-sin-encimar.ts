@@ -83,12 +83,12 @@ function mismoBordado(a: Eleccion, b: Eleccion): boolean {
 
 /** Lo que dice la pantalla cuando una entrada quiso escribir sobre una clave ocupada. */
 export function motivoClaveOcupada(c: ClaveOcupada): string {
-  return `La posición ${c.clave} ya tiene ${c.esta}: no se puso ${c.venia} encima. Para cambiarlo, «Reemplazar logo».`;
+  return `La posición ${c.clave} ya tiene ${c.esta}: no se puso ${c.venia} encima. Para cambiarlo, «Reemplazar logotipo».`;
 }
 
 export type Deshacer = { clave: string; anterior: Eleccion | undefined };
 
-/** «Reemplazar logo» explícito: pone `nueva` en `clave` y guarda la anterior
+/** «Reemplazar logotipo» explícito: pone `nueva` en `clave` y guarda la anterior
  *  para la franja «Deshacer». */
 export function reemplazarConDeshacer(
   elecciones: Readonly<Record<string, Eleccion>>,

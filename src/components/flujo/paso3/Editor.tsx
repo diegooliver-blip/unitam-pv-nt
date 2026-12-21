@@ -2046,13 +2046,15 @@ export function Editor({
   /* C47 · los encimados a tamaño real de esta talla (misma escena que la previa). */
   const encimadosAqui = useMemo(
     () =>
-      encimadosDelRenglon({
-        sku: renglon.sku,
-        talla: renglon.talla,
-        modelo: partida.modelo,
-        elecciones: renglon.elecciones,
-      }),
-    [renglon.sku, renglon.talla, partida.modelo, renglon.elecciones],
+      renglon
+        ? encimadosDelRenglon({
+            sku: renglon.sku,
+            talla: renglon.talla,
+            modelo: partida.modelo,
+            elecciones: renglon.elecciones,
+          })
+        : [],
+    [renglon?.sku, renglon?.talla, partida.modelo, renglon?.elecciones],
   );
   useEffect(() => {
     if (!deshacer) return;
@@ -5894,7 +5896,7 @@ export function Editor({
                                     ? f.bloqueo.chip
                                     : f.ocupada
                                       ? porReemplazar === f.p.clave
-                                        ? `«Reemplazar logo»: toca otra vez y ${f.logoNombre} sale (con Deshacer)`
+                                        ? `«Reemplazar logotipo»: toca otra vez y ${f.logoNombre} sale (con Deshacer)`
                                         : `Ya lleva: ${f.logoNombre}`
                                       : "Libre"}
                                 </span>
