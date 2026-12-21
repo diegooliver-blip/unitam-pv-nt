@@ -10,6 +10,7 @@ import {
   type Partida,
 } from "@/lib/calculo";
 import { bloqueosParaLevantar } from "@/lib/cierre";
+import { MENSAJE_DIGITALIZACION_SOLA } from "@/lib/digitalizacion-suelta";
 import {
   OBSERVACION_PENDIENTE_DE_LOGO,
   type DigitalizacionSuelta,
@@ -198,11 +199,12 @@ const bloqueantes = (r: ReturnType<typeof caso>) =>
 /* ── 1 · sólo pendiente ─────────────────────────────────────────────────── */
 {
   const r = caso([], [suelta("d1", "pendiente")]);
-  ok("1 · la solicitud sin prendas pasa el Zod", r.zod.success, r.zod.error?.message);
+  /* C41 (2026-12-21): la digitalización sola ya no es pedido, es solicitud de logotipo. */
+  ok("1 · la solicitud sin prendas YA NO pasa el Zod (C41)", !r.zod.success && (r.zod.error?.message ?? "").includes(MENSAJE_DIGITALIZACION_SOLA));
   ok("1 · cargos = 137.93 en tablet", r.t.cargos === PRECIO, String(r.t.cargos));
   ok("1 · el servidor cobra 137.93", r.calc.montos.cargos === PRECIO, String(r.calc.montos.cargos));
   ok("1 · total con IVA 160.00", r.calc.montos.total === 160, String(r.calc.montos.total));
-  ok("1 · el servidor no bloquea", r.calc.bloqueos.length === 0, r.calc.bloqueos.join(" | "));
+  ok("1 · el servidor bloquea sólo por C41", r.calc.bloqueos.join("|") === MENSAJE_DIGITALIZACION_SOLA, r.calc.bloqueos.join(" | "));
   ok("1 · una partida DIGITALIZACIO", r.digit.length === 1);
   ok("1 · cantidad 1", r.digit[0]?.cantidad === 1);
   ok("1 · preciou 137.93", r.digit[0]?.preciou === PRECIO, String(r.digit[0]?.preciou));
@@ -230,9 +232,9 @@ const bloqueantes = (r: ReturnType<typeof caso>) =>
 /* ── 2 · sólo logo ──────────────────────────────────────────────────────── */
 {
   const r = caso([], [suelta("d1", "logo")]);
-  ok("2 · Zod", r.zod.success, r.zod.error?.message);
+  ok("2 · Zod la rechaza por C41", !r.zod.success && (r.zod.error?.message ?? "").includes(MENSAJE_DIGITALIZACION_SOLA));
   ok("2 · el servidor cobra 137.93", r.calc.montos.cargos === PRECIO, String(r.calc.montos.cargos));
-  ok("2 · el servidor no bloquea", r.calc.bloqueos.length === 0, r.calc.bloqueos.join(" | "));
+  ok("2 · el servidor bloquea sólo por C41", r.calc.bloqueos.join("|") === MENSAJE_DIGITALIZACION_SOLA, r.calc.bloqueos.join(" | "));
   ok("2 · una partida DIGITALIZACIO ×1", r.digit.length === 1 && r.digit[0]?.cantidad === 1);
   ok("2 · un alta de logotipo", r.envio.json.logotipos.length === 1);
   ok("2 · un pvpeddigit", r.envio.json.PedidoDigit.length === 1);
@@ -328,10 +330,11 @@ const bloqueantes = (r: ReturnType<typeof caso>) =>
     usuarioId: null,
     ahora: new Date("2026-11-04T12:00:00Z"),
   });
+  /* C41 (2026-12-21): antes se levantaba; ahora el servidor lo rechaza. */
   ok(
-    "el servidor levanta el pedido de sólo digitalización",
-    res.ok === true,
-    res.ok ? "" : JSON.stringify(res).slice(0, 300),
+    "el servidor NO levanta el pedido de sólo digitalización (C41)",
+    res.ok === false && JSON.stringify(res).includes(MENSAJE_DIGITALIZACION_SOLA),
+    JSON.stringify(res).slice(0, 300),
   );
   if (res.ok) ok("con su total de 160.00", res.montos.total === 160, String(res.montos.total));
 }
@@ -406,7 +409,7 @@ const bloqueantes = (r: ReturnType<typeof caso>) =>
 {
   const NOTA = "RESPETAR EL AZUL DEL LOGOTIPO";
   const conLogo = caso([], [{ ...suelta("d1", "logo"), nota: NOTA }]);
-  ok("6 · Zod admite la nota", conLogo.zod.success, conLogo.zod.error?.message);
+  ok("6 · Zod admite la nota (su único rechazo es C41)", conLogo.zod.success || (conLogo.zod.error?.issues ?? []).every((i) => i.message === MENSAJE_DIGITALIZACION_SOLA), conLogo.zod.error?.message);
   const obs = conLogo.altas[0]?.entrada.observacion ?? "";
   ok("6 · con logo la nota abre la observación del alta (pvlogoobserv)", obs.startsWith(NOTA), obs);
   ok("6 · y lo planeado sigue ahí", obs.includes("Digitalización sin prenda"), obs);

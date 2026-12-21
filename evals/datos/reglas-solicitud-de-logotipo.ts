@@ -13,7 +13,7 @@ import {
   MOTIVO_SP_NO_INSTALADO,
   type SolicitudArmada,
   type Transporte,
-} from "@/lib/solicitud-de-logotipo";
+} from "@/lib/solicitud-sin-pedido";
 
 /* REGLAS DE LA SOLICITUD DE LOGOTIPO SIN PEDIDO (comentario 12, 2026-12-21).
  * Corre con `npx tsx evals/datos/reglas-solicitud-de-logotipo.ts`. Sin ERP. */

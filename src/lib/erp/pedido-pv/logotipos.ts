@@ -338,7 +338,7 @@ function logotipo(
 }
 
 /** UN logotipo del alta, con el MISMO armador que `logotipos[]` del pedido:
- *  lo usa la solicitud de logotipo sin pedido (`solicitud-de-logotipo.ts`). */
+ *  lo usa la solicitud de logotipo sin pedido (`solicitud-sin-pedido.ts`). */
 export function logotipoDeAlta(
   alta: EntradaDelAlta,
   i = 0,

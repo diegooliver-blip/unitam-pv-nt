@@ -363,7 +363,7 @@ export const SolicitudLevantarPedido = z
     path: ["partidas"],
   })
   /* C41 (comentario 12 de sucursal, 2026-12-21): una digitalización sola no es
-   * un pedido; nace como solicitud de logotipo (`solicitud-de-logotipo.ts`).
+   * un pedido; nace como solicitud de logotipo (`solicitud-sin-pedido.ts`).
    * Con prendas, la digitalización sigue viajando como servicio del pedido. */
   .refine((s) => !(s.partidas.length === 0 && (s.digitalizaciones?.length ?? 0) > 0), {
     message: MENSAJE_DIGITALIZACION_SOLA,
