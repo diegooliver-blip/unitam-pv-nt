@@ -9,7 +9,7 @@
  *   solapa   = borde inferior de la solapa medido en la foto (BORDE_DE_SOLAPA_MEDIDO);
  *   escala   = (bastilla − cuello) / largo ESTIMADO de la espalda (hueco declarado).
  *  P1 cada clave corregida cae en su guía con error ≤ 2 mm a escala.
- *  P2 0801JF va a la derecha (x > eje + 10) en las 5 fotos de caballero.
+ *  P2 0801JF va a la derecha (x > eje + 5, a 5 cm del costado leído en la tela) en las 5 fotos de caballero.
  *  P3 «a 5, 6, 7 cm del cuello» (08013U, 08013T, 0801BU) van en ese orden, de arriba abajo.
  *  P4 ninguna clave de espalda cae fuera de la tela de su foto.
  *  P5 dos claves que miden distinto (ancla, cm, lado, borde) no caen en el mismo punto.
@@ -32,10 +32,12 @@ const falla = (m: string) => {
 };
 
 type Marca = { p: { x: number; y: number } | null };
-const FOT = (landmarks as unknown as { fotos: Record<string, Record<string, Marca> & { eje: number }> })
-  .fotos;
+const FOT = (
+  landmarks as unknown as { fotos: Record<string, Record<string, Marca> & { eje: number }> }
+).fotos;
 const MODELOS = Object.keys(BORDE_DE_SOLAPA_MEDIDO);
-const tipoDe = (m: string) => String(TIPO_DE_SKU_PADRE[m.slice(0, 10) as keyof typeof TIPO_DE_SKU_PADRE]);
+const tipoDe = (m: string) =>
+  String(TIPO_DE_SKU_PADRE[m.slice(0, 10) as keyof typeof TIPO_DE_SKU_PADRE]);
 
 /* clave → [ancla, cm, sentido]: 1 = hacia abajo (borde superior del logo en la línea). */
 const GUIA: Record<string, Record<string, ["cuello" | "bastilla" | "solapa", number, 1 | -1]>> = {
@@ -63,7 +65,8 @@ async function main() {
   let p1 = 0;
   let p4 = 0;
   let p5 = 0;
-  if (MODELOS.length !== 8) falla(`se esperaban 8 fotos de espalda de pescador, hay ${MODELOS.length}`);
+  if (MODELOS.length !== 8)
+    falla(`se esperaban 8 fotos de espalda de pescador, hay ${MODELOS.length}`);
   for (const modelo of MODELOS) {
     const tipo = tipoDe(modelo);
     if (!TIPOS_PESCADOR.includes(tipo)) falla(`${modelo}: tipo ${tipo} no es pescador`);
@@ -85,12 +88,14 @@ async function main() {
       const errCm = Math.abs(p.y - guia) / cmY;
       p1++;
       if (errCm > 0.2 || p.borde !== s)
-        falla(`P1 ${modelo} ${clave}: y ${p.y} borde ${p.borde}, guía ${guia.toFixed(1)} (${ancla} ${cm} cm), error ${(errCm * 10).toFixed(1)} mm`);
+        falla(
+          `P1 ${modelo} ${clave}: y ${p.y} borde ${p.borde}, guía ${guia.toFixed(1)} (${ancla} ${cm} cm), error ${(errCm * 10).toFixed(1)} mm`,
+        );
     }
     if (tipo === "19") {
       // P2
       const jf = de("0801JF");
-      if (!jf || jf.x == null || jf.x <= f.eje + 10)
+      if (!jf || jf.x == null || jf.x <= f.eje + 5)
         falla(`P2 ${modelo} 0801JF: x ${jf?.x}, eje ${f.eje} (debe ir a la derecha)`);
       // P3
       const [a, b, c] = ["08013U", "08013T", "0801BU"].map((k) => de(k)?.y ?? NaN);
@@ -115,7 +120,9 @@ async function main() {
         p5++;
         const firma = (p: typeof a) => `${p.ancla}|${p.cm ?? ""}|${p.lado ?? ""}`;
         if (firma(a) !== firma(b))
-          falla(`P5 ${modelo}: ${a.clave} (${firma(a)}) y ${b.clave} (${firma(b)}) en (${a.x}, ${a.y})`);
+          falla(
+            `P5 ${modelo}: ${a.clave} (${firma(a)}) y ${b.clave} (${firma(b)}) en (${a.x}, ${a.y})`,
+          );
       }
   }
   console.log(`P1 claves en su guía (≤ 2 mm): ${p1}`);

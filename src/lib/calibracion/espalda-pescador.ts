@@ -32,10 +32,21 @@ export const BORDE_DE_SOLAPA_MEDIDO: Readonly<Record<string, number>> = {
  * (≈0.8 % de alto por cm) la camisa mediría ≈107 cm de largo y ≈59 cm de hombro a hombro; con
  * 80 cm de largo el hombro a hombro da ≈49 cm, que sí es una camisa. Pendiente con Diseño: el
  * largo real por talla. */
-export const LARGO_DE_ESPALDA_ESTIMADO_CM: Readonly<Record<string, number>> = { "19": 80, "82": 76 };
+export const LARGO_DE_ESPALDA_ESTIMADO_CM: Readonly<Record<string, number>> = {
+  "19": 80,
+  "82": 76,
+};
+
+/** Medio ancho del logotipo que se supone para una posición «a N cm del costado»: el centro
+ * va a N cm + esto del costado. SUPUESTO declarado (10 cm de ancho, lo usual en espalda baja). */
+export const MEDIO_LOGO_AL_COSTADO_CM = 5;
 
 /** % de alto de la caja por cm sobre la espalda de esta foto (cuello y bastilla leídos en ella). */
-export function pctDeAltoPorCmPescador(tipo: string, cuelloAbajoY: number, bastillaY: number): number {
+export function pctDeAltoPorCmPescador(
+  tipo: string,
+  cuelloAbajoY: number,
+  bastillaY: number,
+): number {
   return (bastillaY - cuelloAbajoY) / LARGO_DE_ESPALDA_ESTIMADO_CM[tipo]!;
 }
 

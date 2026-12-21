@@ -29,8 +29,10 @@ import { escalaDelTorso } from "../../src/lib/calibracion-de-dibujo";
 import { PCT_POR_CM_FRENTE } from "../../src/lib/mapa-de-posiciones";
 import { MEDIDAS_POR_FOTO } from "../../src/lib/calibracion-por-modelo.generado";
 import { FOTOS } from "../../src/lib/fotos";
+import { telaDe } from "./tela";
 import {
   BORDE_DE_SOLAPA_MEDIDO,
+  MEDIO_LOGO_AL_COSTADO_CM,
   TIPOS_PESCADOR,
   leerPosicionDeEspaldaPescador,
   pctDeAltoPorCmPescador,
@@ -585,17 +587,27 @@ const pescador: string[] = [];
     pescador.push(`${p.modelo} ${p.clave} (${p.x}, ${p.y})`);
     contar("pescador-espalda:releida");
   }
-  /* «Lado derecho … a 5 cm del costado» (0801JF): la x del «lado derecho» de la solapa del mismo
-   * modelo (08012V; 0801WZ el izquierdo), que es la distancia al eje que pinta el NT para el
-   * lado. En tres fotos el costado no se lee (la manga cae pegada) y quedaba en el eje. */
+  /* «Lado derecho … a 5 cm del costado y a 10 de la bastilla» (0801JF): el costado se lee en la
+   * TELA de la foto a la altura del logo (tela.ts, la misma silueta de la auditoría de choques) y
+   * el centro va a 5 cm del costado más medio logotipo (MEDIO_LOGO_AL_COSTADO_CM) hacia adentro.
+   * La x del «lado derecho» de la solapa (08012V) lo sacaba de la tela: abajo el torso es más
+   * angosto que el canesú. En tres fotos quedaba en el eje. */
   for (const [p, lado] of alCostado) {
-    const h = puntos.find(
-      (q) => q.modelo === p.modelo && deEstaVista(q) && q.ancla === "solapa" && q.lado === lado,
-    );
-    if (h && p.x !== h.x) {
-      p.x = h.x;
-      contar("pescador-espalda:al-costado");
-    }
+    const foto = FOT[`${p.modelo}-espalda`]!;
+    const tipo = String(TIPO_DE_SKU_PADRE[p.modelo.slice(0, 10)]);
+    const cmX =
+      pctDeAltoPorCmPescador(tipo, foto.cuelloAbajo!.p!.y, foto.bastillaCentro!.p!.y) / 0.75;
+    const tela = await telaDe(`${p.modelo}-espalda`);
+    const s = lado === "der" ? 1 : -1;
+    const yLogo = p.y! - 4;
+    let costado = foto.eje!;
+    while (costado > 0 && costado < 100 && tela.es(costado + s * 0.25, yLogo)) costado += s * 0.25;
+    /* Manga pegada al cuerpo (CACSPMLB5546C): la tela sigue hasta la manga y el costado no se
+     * lee; se usa el medio torso leído en su gemela de encuadre CACSPMLB5502C (27.75). */
+    if (Math.abs(costado - foto.eje!) > 30) costado = foto.eje! + s * 27.75;
+    p.x = Math.round((costado - s * (5 + MEDIO_LOGO_AL_COSTADO_CM) * cmX) * 10) / 10;
+    contar("pescador-espalda:al-costado");
+    console.log(`  0801JF ${p.modelo}: costado ${costado} → x ${p.x}`);
   }
 }
 
