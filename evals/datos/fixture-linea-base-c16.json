@@ -1,0 +1,1048 @@
+{
+ "nota": "Serializado por la línea base linea-base-servidor-21dic (antes de v12/c16). NO regenerar con código nuevo.",
+ "partidas": [
+  {
+   "id": "p1",
+   "grupo": "par1",
+   "modelo": "BAISTCBA6830U",
+   "descripcion": "PRENDA REAL",
+   "color": "",
+   "genero": "",
+   "material": "",
+   "mangaBase": "",
+   "lista": "MENUDEO",
+   "mc": false,
+   "express": false,
+   "costoCintas": 0,
+   "renglones": [
+    {
+     "sku": "BAISTCBA6830U-40",
+     "talla": "40",
+     "cantidad": 10,
+     "precio": 321.55,
+     "manga": "Original",
+     "recorte": false,
+     "elecciones": {
+      "PIF": {
+       "modo": "imagen",
+       "logo": "L001",
+       "logoNombre": "LOGO UNO",
+       "arteDelCliente": false,
+       "tamano": "chico",
+       "tipo": "Bordado dry action",
+       "texto": {
+        "texto": "",
+        "fuente": "Normal",
+        "colorHex": "#081D3E",
+        "altoLetraCm": 1.2,
+        "hiloClave": null,
+        "tipoLetra": null
+       },
+       "generado": false,
+       "mapaHilos": {
+        "1": "1801",
+        "2": "1005"
+       },
+       "nota": "centrado"
+      },
+      "ESP": {
+       "modo": "imagen",
+       "logo": "",
+       "logoNombre": "data:image/png;base64,iVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgo",
+       "arteDelCliente": true,
+       "tamano": "chico",
+       "tipo": "Bordado dry action",
+       "texto": {
+        "texto": "",
+        "fuente": "Normal",
+        "colorHex": "#081D3E",
+        "altoLetraCm": 1.2,
+        "hiloClave": null,
+        "tipoLetra": null
+       },
+       "generado": false,
+       "arte": {
+        "anchoCm": 8,
+        "altoCm": 4,
+        "imagenAlNt": "bordar",
+        "proceso": {
+         "recibida": "data:image/png;base64,iVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgo",
+         "recorte": "data:image/png;base64,iVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgo",
+         "conPuntada": "data:image/png;base64,PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0"
+        }
+       }
+      }
+     },
+     "grupos": [
+      {
+       "id": "g2",
+       "cantidad": 3,
+       "elecciones": {
+        "PIF": {
+         "modo": "imagen",
+         "logo": "L001",
+         "logoNombre": "LOGO UNO",
+         "arteDelCliente": false,
+         "tamano": "chico",
+         "tipo": "Bordado dry action",
+         "texto": {
+          "texto": "",
+          "fuente": "Normal",
+          "colorHex": "#081D3E",
+          "altoLetraCm": 1.2,
+          "hiloClave": null,
+          "tipoLetra": null
+         },
+         "generado": false,
+         "mapaHilos": {
+          "1": "1900"
+         }
+        }
+       }
+      },
+      {
+       "id": "g3",
+       "cantidad": 2,
+       "elecciones": {}
+      }
+     ],
+     "grupoActivo": "g1"
+    },
+    {
+     "sku": "BAISTCBA6830U-44",
+     "talla": "44",
+     "cantidad": 10,
+     "precio": 321.55,
+     "manga": "Original",
+     "recorte": false,
+     "elecciones": {
+      "PIF": {
+       "modo": "imagen",
+       "logo": "L001",
+       "logoNombre": "LOGO UNO",
+       "arteDelCliente": false,
+       "tamano": "chico",
+       "tipo": "Bordado dry action",
+       "texto": {
+        "texto": "",
+        "fuente": "Normal",
+        "colorHex": "#081D3E",
+        "altoLetraCm": 1.2,
+        "hiloClave": null,
+        "tipoLetra": null
+       },
+       "generado": false,
+       "mapaHilos": {
+        "1": "1801",
+        "2": "1005"
+       },
+       "nota": "centrado"
+      },
+      "ESP": {
+       "modo": "imagen",
+       "logo": "",
+       "logoNombre": "data:image/png;base64,iVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgo",
+       "arteDelCliente": true,
+       "tamano": "chico",
+       "tipo": "Bordado dry action",
+       "texto": {
+        "texto": "",
+        "fuente": "Normal",
+        "colorHex": "#081D3E",
+        "altoLetraCm": 1.2,
+        "hiloClave": null,
+        "tipoLetra": null
+       },
+       "generado": false,
+       "arte": {
+        "anchoCm": 8,
+        "altoCm": 4,
+        "imagenAlNt": "bordar",
+        "proceso": {
+         "recibida": "data:image/png;base64,iVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgo",
+         "recorte": "data:image/png;base64,iVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgo",
+         "conPuntada": "data:image/png;base64,PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0"
+        }
+       }
+      }
+     }
+    },
+    {
+     "sku": "BAISTCBA6830U-46",
+     "talla": "46",
+     "cantidad": 10,
+     "precio": 338.79,
+     "manga": "Original",
+     "recorte": false,
+     "elecciones": {
+      "PIF": {
+       "modo": "imagen",
+       "logo": "L001",
+       "logoNombre": "LOGO UNO",
+       "arteDelCliente": false,
+       "tamano": "chico",
+       "tipo": "Bordado dry action",
+       "texto": {
+        "texto": "",
+        "fuente": "Normal",
+        "colorHex": "#081D3E",
+        "altoLetraCm": 1.2,
+        "hiloClave": null,
+        "tipoLetra": null
+       },
+       "generado": false,
+       "mapaHilos": {
+        "1": "1801",
+        "2": "1005"
+       },
+       "nota": "centrado"
+      },
+      "ESP": {
+       "modo": "imagen",
+       "logo": "",
+       "logoNombre": "data:image/png;base64,iVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgo",
+       "arteDelCliente": true,
+       "tamano": "chico",
+       "tipo": "Bordado dry action",
+       "texto": {
+        "texto": "",
+        "fuente": "Normal",
+        "colorHex": "#081D3E",
+        "altoLetraCm": 1.2,
+        "hiloClave": null,
+        "tipoLetra": null
+       },
+       "generado": false,
+       "arte": {
+        "anchoCm": 8,
+        "altoCm": 4,
+        "imagenAlNt": "bordar",
+        "proceso": {
+         "recibida": "data:image/png;base64,iVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgo",
+         "recorte": "data:image/png;base64,iVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgo",
+         "conPuntada": "data:image/png;base64,PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "p2",
+   "grupo": "par1",
+   "modelo": "BAISTCBA6830U",
+   "descripcion": "PRENDA REAL",
+   "color": "",
+   "genero": "",
+   "material": "",
+   "mangaBase": "",
+   "lista": "MENUDEO",
+   "mc": false,
+   "express": false,
+   "costoCintas": 0,
+   "renglones": [
+    {
+     "sku": "BAISTCBA6830U-40",
+     "talla": "40",
+     "cantidad": 16,
+     "precio": 321.55,
+     "manga": "Original",
+     "recorte": false,
+     "elecciones": {
+      "0803Y1": {
+       "modo": "imagen",
+       "logo": "LG-PRUEBA",
+       "logoNombre": "LOGO DE PRUEBA",
+       "tamano": "chico",
+       "tipo": "Bordado dry action",
+       "texto": {
+        "texto": "",
+        "fuente": "Normal",
+        "colorHex": "#081D3E",
+        "altoLetraCm": 1.2,
+        "hiloClave": null,
+        "tipoLetra": null
+       },
+       "generado": true
+      }
+     }
+    },
+    {
+     "sku": "BAISTCBA6830U-44",
+     "talla": "44",
+     "cantidad": 3,
+     "precio": 321.55,
+     "manga": "Original",
+     "recorte": false,
+     "elecciones": {
+      "0803Y1": {
+       "modo": "imagen",
+       "logo": "LG-PRUEBA",
+       "logoNombre": "LOGO DE PRUEBA",
+       "tamano": "chico",
+       "tipo": "Bordado dry action",
+       "texto": {
+        "texto": "",
+        "fuente": "Normal",
+        "colorHex": "#081D3E",
+        "altoLetraCm": 1.2,
+        "hiloClave": null,
+        "tipoLetra": null
+       },
+       "generado": true
+      }
+     }
+    },
+    {
+     "sku": "BAISTCBA6830U-46",
+     "talla": "46",
+     "cantidad": 10,
+     "precio": 338.79,
+     "manga": "Original",
+     "recorte": false,
+     "elecciones": {
+      "0803Y1": {
+       "modo": "imagen",
+       "logo": "LG-PRUEBA",
+       "logoNombre": "LOGO DE PRUEBA",
+       "tamano": "chico",
+       "tipo": "Bordado dry action",
+       "texto": {
+        "texto": "",
+        "fuente": "Normal",
+        "colorHex": "#081D3E",
+        "altoLetraCm": 1.2,
+        "hiloClave": null,
+        "tipoLetra": null
+       },
+       "generado": true
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "borradorEnDisco": "{\"encabezado\":{\"cliente\":\"CLIENTE DE PRUEBA\"},\"opciones\":{\"incluirLogo\":true},\"partidas\":[{\"id\":\"p1\",\"grupo\":\"par1\",\"modelo\":\"BAISTCBA6830U\",\"descripcion\":\"PRENDA REAL\",\"color\":\"\",\"genero\":\"\",\"material\":\"\",\"mangaBase\":\"\",\"lista\":\"MENUDEO\",\"mc\":false,\"express\":false,\"costoCintas\":0,\"renglones\":[{\"sku\":\"BAISTCBA6830U-40\",\"talla\":\"40\",\"cantidad\":10,\"precio\":321.55,\"manga\":\"Original\",\"recorte\":false,\"elecciones\":{\"PIF\":{\"modo\":\"imagen\",\"logo\":\"L001\",\"logoNombre\":\"LOGO UNO\",\"arteDelCliente\":false,\"tamano\":\"chico\",\"tipo\":\"Bordado dry action\",\"texto\":{\"texto\":\"\",\"fuente\":\"Normal\",\"colorHex\":\"#081D3E\",\"altoLetraCm\":1.2,\"hiloClave\":null,\"tipoLetra\":null},\"generado\":false,\"mapaHilos\":{\"1\":\"1801\",\"2\":\"1005\"},\"nota\":\"centrado\"},\"ESP\":{\"modo\":\"imagen\",\"logo\":\"\",\"logoNombre\":{\"@arte\":\"h1jqn1fykiac-4a\"},\"arteDelCliente\":true,\"tamano\":\"chico\",\"tipo\":\"Bordado dry action\",\"texto\":{\"texto\":\"\",\"fuente\":\"Normal\",\"colorHex\":\"#081D3E\",\"altoLetraCm\":1.2,\"hiloClave\":null,\"tipoLetra\":null},\"generado\":false,\"arte\":{\"anchoCm\":8,\"altoCm\":4,\"imagenAlNt\":\"bordar\"}}},\"grupos\":[{\"id\":\"g2\",\"cantidad\":3,\"elecciones\":{\"PIF\":{\"modo\":\"imagen\",\"logo\":\"L001\",\"logoNombre\":\"LOGO UNO\",\"arteDelCliente\":false,\"tamano\":\"chico\",\"tipo\":\"Bordado dry action\",\"texto\":{\"texto\":\"\",\"fuente\":\"Normal\",\"colorHex\":\"#081D3E\",\"altoLetraCm\":1.2,\"hiloClave\":null,\"tipoLetra\":null},\"generado\":false,\"mapaHilos\":{\"1\":\"1900\"}}}},{\"id\":\"g3\",\"cantidad\":2,\"elecciones\":{}}],\"grupoActivo\":\"g1\"},{\"sku\":\"BAISTCBA6830U-44\",\"talla\":\"44\",\"cantidad\":10,\"precio\":321.55,\"manga\":\"Original\",\"recorte\":false,\"elecciones\":{\"PIF\":{\"modo\":\"imagen\",\"logo\":\"L001\",\"logoNombre\":\"LOGO UNO\",\"arteDelCliente\":false,\"tamano\":\"chico\",\"tipo\":\"Bordado dry action\",\"texto\":{\"texto\":\"\",\"fuente\":\"Normal\",\"colorHex\":\"#081D3E\",\"altoLetraCm\":1.2,\"hiloClave\":null,\"tipoLetra\":null},\"generado\":false,\"mapaHilos\":{\"1\":\"1801\",\"2\":\"1005\"},\"nota\":\"centrado\"},\"ESP\":{\"modo\":\"imagen\",\"logo\":\"\",\"logoNombre\":{\"@arte\":\"h1jqn1fykiac-4a\"},\"arteDelCliente\":true,\"tamano\":\"chico\",\"tipo\":\"Bordado dry action\",\"texto\":{\"texto\":\"\",\"fuente\":\"Normal\",\"colorHex\":\"#081D3E\",\"altoLetraCm\":1.2,\"hiloClave\":null,\"tipoLetra\":null},\"generado\":false,\"arte\":{\"anchoCm\":8,\"altoCm\":4,\"imagenAlNt\":\"bordar\"}}}},{\"sku\":\"BAISTCBA6830U-46\",\"talla\":\"46\",\"cantidad\":10,\"precio\":338.79,\"manga\":\"Original\",\"recorte\":false,\"elecciones\":{\"PIF\":{\"modo\":\"imagen\",\"logo\":\"L001\",\"logoNombre\":\"LOGO UNO\",\"arteDelCliente\":false,\"tamano\":\"chico\",\"tipo\":\"Bordado dry action\",\"texto\":{\"texto\":\"\",\"fuente\":\"Normal\",\"colorHex\":\"#081D3E\",\"altoLetraCm\":1.2,\"hiloClave\":null,\"tipoLetra\":null},\"generado\":false,\"mapaHilos\":{\"1\":\"1801\",\"2\":\"1005\"},\"nota\":\"centrado\"},\"ESP\":{\"modo\":\"imagen\",\"logo\":\"\",\"logoNombre\":{\"@arte\":\"h1jqn1fykiac-4a\"},\"arteDelCliente\":true,\"tamano\":\"chico\",\"tipo\":\"Bordado dry action\",\"texto\":{\"texto\":\"\",\"fuente\":\"Normal\",\"colorHex\":\"#081D3E\",\"altoLetraCm\":1.2,\"hiloClave\":null,\"tipoLetra\":null},\"generado\":false,\"arte\":{\"anchoCm\":8,\"altoCm\":4,\"imagenAlNt\":\"bordar\"}}}}]},{\"id\":\"p2\",\"grupo\":\"par1\",\"modelo\":\"BAISTCBA6830U\",\"descripcion\":\"PRENDA REAL\",\"color\":\"\",\"genero\":\"\",\"material\":\"\",\"mangaBase\":\"\",\"lista\":\"MENUDEO\",\"mc\":false,\"express\":false,\"costoCintas\":0,\"renglones\":[{\"sku\":\"BAISTCBA6830U-40\",\"talla\":\"40\",\"cantidad\":16,\"precio\":321.55,\"manga\":\"Original\",\"recorte\":false,\"elecciones\":{\"0803Y1\":{\"modo\":\"imagen\",\"logo\":\"LG-PRUEBA\",\"logoNombre\":\"LOGO DE PRUEBA\",\"tamano\":\"chico\",\"tipo\":\"Bordado dry action\",\"texto\":{\"texto\":\"\",\"fuente\":\"Normal\",\"colorHex\":\"#081D3E\",\"altoLetraCm\":1.2,\"hiloClave\":null,\"tipoLetra\":null},\"generado\":true}}},{\"sku\":\"BAISTCBA6830U-44\",\"talla\":\"44\",\"cantidad\":3,\"precio\":321.55,\"manga\":\"Original\",\"recorte\":false,\"elecciones\":{\"0803Y1\":{\"modo\":\"imagen\",\"logo\":\"LG-PRUEBA\",\"logoNombre\":\"LOGO DE PRUEBA\",\"tamano\":\"chico\",\"tipo\":\"Bordado dry action\",\"texto\":{\"texto\":\"\",\"fuente\":\"Normal\",\"colorHex\":\"#081D3E\",\"altoLetraCm\":1.2,\"hiloClave\":null,\"tipoLetra\":null},\"generado\":true}}},{\"sku\":\"BAISTCBA6830U-46\",\"talla\":\"46\",\"cantidad\":10,\"precio\":338.79,\"manga\":\"Original\",\"recorte\":false,\"elecciones\":{\"0803Y1\":{\"modo\":\"imagen\",\"logo\":\"LG-PRUEBA\",\"logoNombre\":\"LOGO DE PRUEBA\",\"tamano\":\"chico\",\"tipo\":\"Bordado dry action\",\"texto\":{\"texto\":\"\",\"fuente\":\"Normal\",\"colorHex\":\"#081D3E\",\"altoLetraCm\":1.2,\"hiloClave\":null,\"tipoLetra\":null},\"generado\":true}}}]}],\"entrega\":{\"tipo\":\"TIENDA\"},\"observaciones\":\"obs\",\"pagos\":[],\"v\":2,\"en\":1797869277806,\"fuera\":[\"h1jqn1fykiac-4a\"],\"artes\":{\"h1jqn1fykiac-4a\":\"data:image/png;base64,iVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgo\"}}",
+ "levantadoEnDisco": {
+  "partidas": [
+   {
+    "id": "p1",
+    "grupo": "par1",
+    "modelo": "BAISTCBA6830U",
+    "descripcion": "PRENDA REAL",
+    "color": "",
+    "genero": "",
+    "material": "",
+    "mangaBase": "",
+    "lista": "MENUDEO",
+    "mc": false,
+    "express": false,
+    "costoCintas": 0,
+    "renglones": [
+     {
+      "sku": "BAISTCBA6830U-40",
+      "talla": "40",
+      "cantidad": 10,
+      "precio": 321.55,
+      "manga": "Original",
+      "recorte": false,
+      "elecciones": {
+       "PIF": {
+        "modo": "imagen",
+        "logo": "L001",
+        "logoNombre": "LOGO UNO",
+        "arteDelCliente": false,
+        "tamano": "chico",
+        "tipo": "Bordado dry action",
+        "texto": {
+         "texto": "",
+         "fuente": "Normal",
+         "colorHex": "#081D3E",
+         "altoLetraCm": 1.2,
+         "hiloClave": null,
+         "tipoLetra": null
+        },
+        "generado": false,
+        "mapaHilos": {
+         "1": "1801",
+         "2": "1005"
+        },
+        "nota": "centrado"
+       },
+       "ESP": {
+        "modo": "imagen",
+        "logo": "",
+        "logoNombre": {
+         "@arte": "a0"
+        },
+        "arteDelCliente": true,
+        "tamano": "chico",
+        "tipo": "Bordado dry action",
+        "texto": {
+         "texto": "",
+         "fuente": "Normal",
+         "colorHex": "#081D3E",
+         "altoLetraCm": 1.2,
+         "hiloClave": null,
+         "tipoLetra": null
+        },
+        "generado": false,
+        "arte": {
+         "anchoCm": 8,
+         "altoCm": 4,
+         "imagenAlNt": "bordar",
+         "proceso": {
+          "recibida": {
+           "@arte": "a0"
+          },
+          "recorte": {
+           "@arte": "a0"
+          },
+          "conPuntada": {
+           "@arte": "a1"
+          }
+         }
+        }
+       }
+      },
+      "grupos": [
+       {
+        "id": "g2",
+        "cantidad": 3,
+        "elecciones": {
+         "PIF": {
+          "modo": "imagen",
+          "logo": "L001",
+          "logoNombre": "LOGO UNO",
+          "arteDelCliente": false,
+          "tamano": "chico",
+          "tipo": "Bordado dry action",
+          "texto": {
+           "texto": "",
+           "fuente": "Normal",
+           "colorHex": "#081D3E",
+           "altoLetraCm": 1.2,
+           "hiloClave": null,
+           "tipoLetra": null
+          },
+          "generado": false,
+          "mapaHilos": {
+           "1": "1900"
+          }
+         }
+        }
+       },
+       {
+        "id": "g3",
+        "cantidad": 2,
+        "elecciones": {}
+       }
+      ],
+      "grupoActivo": "g1"
+     },
+     {
+      "sku": "BAISTCBA6830U-44",
+      "talla": "44",
+      "cantidad": 10,
+      "precio": 321.55,
+      "manga": "Original",
+      "recorte": false,
+      "elecciones": {
+       "PIF": {
+        "modo": "imagen",
+        "logo": "L001",
+        "logoNombre": "LOGO UNO",
+        "arteDelCliente": false,
+        "tamano": "chico",
+        "tipo": "Bordado dry action",
+        "texto": {
+         "texto": "",
+         "fuente": "Normal",
+         "colorHex": "#081D3E",
+         "altoLetraCm": 1.2,
+         "hiloClave": null,
+         "tipoLetra": null
+        },
+        "generado": false,
+        "mapaHilos": {
+         "1": "1801",
+         "2": "1005"
+        },
+        "nota": "centrado"
+       },
+       "ESP": {
+        "modo": "imagen",
+        "logo": "",
+        "logoNombre": {
+         "@arte": "a0"
+        },
+        "arteDelCliente": true,
+        "tamano": "chico",
+        "tipo": "Bordado dry action",
+        "texto": {
+         "texto": "",
+         "fuente": "Normal",
+         "colorHex": "#081D3E",
+         "altoLetraCm": 1.2,
+         "hiloClave": null,
+         "tipoLetra": null
+        },
+        "generado": false,
+        "arte": {
+         "anchoCm": 8,
+         "altoCm": 4,
+         "imagenAlNt": "bordar",
+         "proceso": {
+          "recibida": {
+           "@arte": "a0"
+          },
+          "recorte": {
+           "@arte": "a0"
+          },
+          "conPuntada": {
+           "@arte": "a1"
+          }
+         }
+        }
+       }
+      }
+     },
+     {
+      "sku": "BAISTCBA6830U-46",
+      "talla": "46",
+      "cantidad": 10,
+      "precio": 338.79,
+      "manga": "Original",
+      "recorte": false,
+      "elecciones": {
+       "PIF": {
+        "modo": "imagen",
+        "logo": "L001",
+        "logoNombre": "LOGO UNO",
+        "arteDelCliente": false,
+        "tamano": "chico",
+        "tipo": "Bordado dry action",
+        "texto": {
+         "texto": "",
+         "fuente": "Normal",
+         "colorHex": "#081D3E",
+         "altoLetraCm": 1.2,
+         "hiloClave": null,
+         "tipoLetra": null
+        },
+        "generado": false,
+        "mapaHilos": {
+         "1": "1801",
+         "2": "1005"
+        },
+        "nota": "centrado"
+       },
+       "ESP": {
+        "modo": "imagen",
+        "logo": "",
+        "logoNombre": {
+         "@arte": "a0"
+        },
+        "arteDelCliente": true,
+        "tamano": "chico",
+        "tipo": "Bordado dry action",
+        "texto": {
+         "texto": "",
+         "fuente": "Normal",
+         "colorHex": "#081D3E",
+         "altoLetraCm": 1.2,
+         "hiloClave": null,
+         "tipoLetra": null
+        },
+        "generado": false,
+        "arte": {
+         "anchoCm": 8,
+         "altoCm": 4,
+         "imagenAlNt": "bordar",
+         "proceso": {
+          "recibida": {
+           "@arte": "a0"
+          },
+          "recorte": {
+           "@arte": "a0"
+          },
+          "conPuntada": {
+           "@arte": "a1"
+          }
+         }
+        }
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "p2",
+    "grupo": "par1",
+    "modelo": "BAISTCBA6830U",
+    "descripcion": "PRENDA REAL",
+    "color": "",
+    "genero": "",
+    "material": "",
+    "mangaBase": "",
+    "lista": "MENUDEO",
+    "mc": false,
+    "express": false,
+    "costoCintas": 0,
+    "renglones": [
+     {
+      "sku": "BAISTCBA6830U-40",
+      "talla": "40",
+      "cantidad": 16,
+      "precio": 321.55,
+      "manga": "Original",
+      "recorte": false,
+      "elecciones": {
+       "0803Y1": {
+        "modo": "imagen",
+        "logo": "LG-PRUEBA",
+        "logoNombre": "LOGO DE PRUEBA",
+        "tamano": "chico",
+        "tipo": "Bordado dry action",
+        "texto": {
+         "texto": "",
+         "fuente": "Normal",
+         "colorHex": "#081D3E",
+         "altoLetraCm": 1.2,
+         "hiloClave": null,
+         "tipoLetra": null
+        },
+        "generado": true
+       }
+      }
+     },
+     {
+      "sku": "BAISTCBA6830U-44",
+      "talla": "44",
+      "cantidad": 3,
+      "precio": 321.55,
+      "manga": "Original",
+      "recorte": false,
+      "elecciones": {
+       "0803Y1": {
+        "modo": "imagen",
+        "logo": "LG-PRUEBA",
+        "logoNombre": "LOGO DE PRUEBA",
+        "tamano": "chico",
+        "tipo": "Bordado dry action",
+        "texto": {
+         "texto": "",
+         "fuente": "Normal",
+         "colorHex": "#081D3E",
+         "altoLetraCm": 1.2,
+         "hiloClave": null,
+         "tipoLetra": null
+        },
+        "generado": true
+       }
+      }
+     },
+     {
+      "sku": "BAISTCBA6830U-46",
+      "talla": "46",
+      "cantidad": 10,
+      "precio": 338.79,
+      "manga": "Original",
+      "recorte": false,
+      "elecciones": {
+       "0803Y1": {
+        "modo": "imagen",
+        "logo": "LG-PRUEBA",
+        "logoNombre": "LOGO DE PRUEBA",
+        "tamano": "chico",
+        "tipo": "Bordado dry action",
+        "texto": {
+         "texto": "",
+         "fuente": "Normal",
+         "colorHex": "#081D3E",
+         "altoLetraCm": 1.2,
+         "hiloClave": null,
+         "tipoLetra": null
+        },
+        "generado": true
+       }
+      }
+     }
+    ]
+   }
+  ],
+  "artes": {
+   "a0": "data:image/png;base64,iVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgo",
+   "a1": "data:image/png;base64,PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0"
+  }
+ },
+ "firmas": [
+  [
+   [
+    [
+     "BAISTCBA6830U-40",
+     5,
+     "[[\"PIF\",\"imagen\",\"L001\",\"LOGO UNO\",\"chico\",\"Bordado dry action\",null,null,{\"1\":\"1801\",\"2\":\"1005\"},null,\"centrado\",null]]"
+    ],
+    [
+     "BAISTCBA6830U-40#g2",
+     3,
+     "[[\"PIF\",\"imagen\",\"L001\",\"LOGO UNO\",\"chico\",\"Bordado dry action\",null,null,{\"1\":\"1900\"},null,\"\",null]]"
+    ],
+    [
+     "BAISTCBA6830U-40#g3",
+     2,
+     ""
+    ]
+   ],
+   [
+    [
+     "BAISTCBA6830U-44",
+     10,
+     "[[\"PIF\",\"imagen\",\"L001\",\"LOGO UNO\",\"chico\",\"Bordado dry action\",null,null,{\"1\":\"1801\",\"2\":\"1005\"},null,\"centrado\",null]]"
+    ]
+   ],
+   [
+    [
+     "BAISTCBA6830U-46",
+     10,
+     "[[\"PIF\",\"imagen\",\"L001\",\"LOGO UNO\",\"chico\",\"Bordado dry action\",null,null,{\"1\":\"1801\",\"2\":\"1005\"},null,\"centrado\",null]]"
+    ]
+   ]
+  ],
+  [
+   [
+    [
+     "BAISTCBA6830U-40",
+     16,
+     "[[\"0803Y1\",\"imagen\",\"LG-PRUEBA\",\"LOGO DE PRUEBA\",\"chico\",\"Bordado dry action\",null,null,null,null,\"\",null]]"
+    ]
+   ],
+   [
+    [
+     "BAISTCBA6830U-44",
+     3,
+     "[[\"0803Y1\",\"imagen\",\"LG-PRUEBA\",\"LOGO DE PRUEBA\",\"chico\",\"Bordado dry action\",null,null,null,null,\"\",null]]"
+    ]
+   ],
+   [
+    [
+     "BAISTCBA6830U-46",
+     10,
+     "[[\"0803Y1\",\"imagen\",\"LG-PRUEBA\",\"LOGO DE PRUEBA\",\"chico\",\"Bordado dry action\",null,null,null,null,\"\",null]]"
+    ]
+   ]
+  ]
+ ],
+ "abiertos": [
+  [
+   {
+    "sku": "BAISTCBA6830U-40",
+    "talla": "40",
+    "cantidad": 5,
+    "precio": 321.55,
+    "manga": "Original",
+    "recorte": false,
+    "elecciones": {
+     "PIF": {
+      "modo": "imagen",
+      "logo": "L001",
+      "logoNombre": "LOGO UNO",
+      "arteDelCliente": false,
+      "tamano": "chico",
+      "tipo": "Bordado dry action",
+      "texto": {
+       "texto": "",
+       "fuente": "Normal",
+       "colorHex": "#081D3E",
+       "altoLetraCm": 1.2,
+       "hiloClave": null,
+       "tipoLetra": null
+      },
+      "generado": false,
+      "mapaHilos": {
+       "1": "1801",
+       "2": "1005"
+      },
+      "nota": "centrado"
+     },
+     "ESP": {
+      "modo": "imagen",
+      "logo": "",
+      "logoNombre": "data:image/png;base64,iVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgo",
+      "arteDelCliente": true,
+      "tamano": "chico",
+      "tipo": "Bordado dry action",
+      "texto": {
+       "texto": "",
+       "fuente": "Normal",
+       "colorHex": "#081D3E",
+       "altoLetraCm": 1.2,
+       "hiloClave": null,
+       "tipoLetra": null
+      },
+      "generado": false,
+      "arte": {
+       "anchoCm": 8,
+       "altoCm": 4,
+       "imagenAlNt": "bordar",
+       "proceso": {
+        "recibida": "data:image/png;base64,iVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgo",
+        "recorte": "data:image/png;base64,iVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgo",
+        "conPuntada": "data:image/png;base64,PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0"
+       }
+      }
+     }
+    }
+   },
+   {
+    "sku": "BAISTCBA6830U-40",
+    "talla": "40",
+    "cantidad": 3,
+    "precio": 321.55,
+    "manga": "Original",
+    "recorte": false,
+    "elecciones": {
+     "PIF": {
+      "modo": "imagen",
+      "logo": "L001",
+      "logoNombre": "LOGO UNO",
+      "arteDelCliente": false,
+      "tamano": "chico",
+      "tipo": "Bordado dry action",
+      "texto": {
+       "texto": "",
+       "fuente": "Normal",
+       "colorHex": "#081D3E",
+       "altoLetraCm": 1.2,
+       "hiloClave": null,
+       "tipoLetra": null
+      },
+      "generado": false,
+      "mapaHilos": {
+       "1": "1900"
+      }
+     }
+    }
+   },
+   {
+    "sku": "BAISTCBA6830U-40",
+    "talla": "40",
+    "cantidad": 2,
+    "precio": 321.55,
+    "manga": "Original",
+    "recorte": false,
+    "elecciones": {}
+   },
+   {
+    "sku": "BAISTCBA6830U-44",
+    "talla": "44",
+    "cantidad": 10,
+    "precio": 321.55,
+    "manga": "Original",
+    "recorte": false,
+    "elecciones": {
+     "PIF": {
+      "modo": "imagen",
+      "logo": "L001",
+      "logoNombre": "LOGO UNO",
+      "arteDelCliente": false,
+      "tamano": "chico",
+      "tipo": "Bordado dry action",
+      "texto": {
+       "texto": "",
+       "fuente": "Normal",
+       "colorHex": "#081D3E",
+       "altoLetraCm": 1.2,
+       "hiloClave": null,
+       "tipoLetra": null
+      },
+      "generado": false,
+      "mapaHilos": {
+       "1": "1801",
+       "2": "1005"
+      },
+      "nota": "centrado"
+     },
+     "ESP": {
+      "modo": "imagen",
+      "logo": "",
+      "logoNombre": "data:image/png;base64,iVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgo",
+      "arteDelCliente": true,
+      "tamano": "chico",
+      "tipo": "Bordado dry action",
+      "texto": {
+       "texto": "",
+       "fuente": "Normal",
+       "colorHex": "#081D3E",
+       "altoLetraCm": 1.2,
+       "hiloClave": null,
+       "tipoLetra": null
+      },
+      "generado": false,
+      "arte": {
+       "anchoCm": 8,
+       "altoCm": 4,
+       "imagenAlNt": "bordar",
+       "proceso": {
+        "recibida": "data:image/png;base64,iVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgo",
+        "recorte": "data:image/png;base64,iVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgo",
+        "conPuntada": "data:image/png;base64,PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0"
+       }
+      }
+     }
+    }
+   },
+   {
+    "sku": "BAISTCBA6830U-46",
+    "talla": "46",
+    "cantidad": 10,
+    "precio": 338.79,
+    "manga": "Original",
+    "recorte": false,
+    "elecciones": {
+     "PIF": {
+      "modo": "imagen",
+      "logo": "L001",
+      "logoNombre": "LOGO UNO",
+      "arteDelCliente": false,
+      "tamano": "chico",
+      "tipo": "Bordado dry action",
+      "texto": {
+       "texto": "",
+       "fuente": "Normal",
+       "colorHex": "#081D3E",
+       "altoLetraCm": 1.2,
+       "hiloClave": null,
+       "tipoLetra": null
+      },
+      "generado": false,
+      "mapaHilos": {
+       "1": "1801",
+       "2": "1005"
+      },
+      "nota": "centrado"
+     },
+     "ESP": {
+      "modo": "imagen",
+      "logo": "",
+      "logoNombre": "data:image/png;base64,iVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgo",
+      "arteDelCliente": true,
+      "tamano": "chico",
+      "tipo": "Bordado dry action",
+      "texto": {
+       "texto": "",
+       "fuente": "Normal",
+       "colorHex": "#081D3E",
+       "altoLetraCm": 1.2,
+       "hiloClave": null,
+       "tipoLetra": null
+      },
+      "generado": false,
+      "arte": {
+       "anchoCm": 8,
+       "altoCm": 4,
+       "imagenAlNt": "bordar",
+       "proceso": {
+        "recibida": "data:image/png;base64,iVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgo",
+        "recorte": "data:image/png;base64,iVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgoiVBORw0KGgo",
+        "conPuntada": "data:image/png;base64,PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0PUNTADA0"
+       }
+      }
+     }
+    }
+   }
+  ],
+  [
+   {
+    "sku": "BAISTCBA6830U-40",
+    "talla": "40",
+    "cantidad": 16,
+    "precio": 321.55,
+    "manga": "Original",
+    "recorte": false,
+    "elecciones": {
+     "0803Y1": {
+      "modo": "imagen",
+      "logo": "LG-PRUEBA",
+      "logoNombre": "LOGO DE PRUEBA",
+      "tamano": "chico",
+      "tipo": "Bordado dry action",
+      "texto": {
+       "texto": "",
+       "fuente": "Normal",
+       "colorHex": "#081D3E",
+       "altoLetraCm": 1.2,
+       "hiloClave": null,
+       "tipoLetra": null
+      },
+      "generado": true
+     }
+    }
+   },
+   {
+    "sku": "BAISTCBA6830U-44",
+    "talla": "44",
+    "cantidad": 3,
+    "precio": 321.55,
+    "manga": "Original",
+    "recorte": false,
+    "elecciones": {
+     "0803Y1": {
+      "modo": "imagen",
+      "logo": "LG-PRUEBA",
+      "logoNombre": "LOGO DE PRUEBA",
+      "tamano": "chico",
+      "tipo": "Bordado dry action",
+      "texto": {
+       "texto": "",
+       "fuente": "Normal",
+       "colorHex": "#081D3E",
+       "altoLetraCm": 1.2,
+       "hiloClave": null,
+       "tipoLetra": null
+      },
+      "generado": true
+     }
+    }
+   },
+   {
+    "sku": "BAISTCBA6830U-46",
+    "talla": "46",
+    "cantidad": 10,
+    "precio": 338.79,
+    "manga": "Original",
+    "recorte": false,
+    "elecciones": {
+     "0803Y1": {
+      "modo": "imagen",
+      "logo": "LG-PRUEBA",
+      "logoNombre": "LOGO DE PRUEBA",
+      "tamano": "chico",
+      "tipo": "Bordado dry action",
+      "texto": {
+       "texto": "",
+       "fuente": "Normal",
+       "colorHex": "#081D3E",
+       "altoLetraCm": 1.2,
+       "hiloClave": null,
+       "tipoLetra": null
+      },
+      "generado": true
+     }
+    }
+   }
+  ]
+ ],
+ "sufijos": [
+  "|g4026db53",
+  "|g2ad91da2",
+  "|g741638a5",
+  "|g4026db53",
+  "|g4026db53",
+  "",
+  "",
+  ""
+ ]
+}

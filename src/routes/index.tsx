@@ -1,3 +1,4 @@
+import { LLAVE_LUGAR, leerLugarDelCamino } from "@/lib/lugar-del-camino";
 import { TEXTOS } from "@/lib/textos";
 import { createFileRoute } from "@tanstack/react-router";
 import {
@@ -759,8 +760,6 @@ type LugarDelFlujo = {
   bloque: "cliente" | "prendas" | "bordado";
 };
 
-const LLAVE_LUGAR = "unitam:lugar";
-
 function leerLugar(): LugarDelFlujo | null {
   try {
     const crudo = window.sessionStorage.getItem(LLAVE_LUGAR);
@@ -780,7 +779,13 @@ function leerLugar(): LugarDelFlujo | null {
 function guardarLugar(l: LugarDelFlujo | null): void {
   try {
     if (!l || l.momento === null) window.sessionStorage.removeItem(LLAVE_LUGAR);
-    else window.sessionStorage.setItem(LLAVE_LUGAR, JSON.stringify(l));
+    else {
+      /* El lugar DENTRO del camino del logotipo (`lugar-del-camino.ts`) lo
+       * anotan los estudios en este mismo registro: se conserva mientras el
+       * bloque siga siendo el bordado; al salir de ahí, se suelta. */
+      const camino = l.bloque === "bordado" && l.momento === "armar" ? leerLugarDelCamino() : {};
+      window.sessionStorage.setItem(LLAVE_LUGAR, JSON.stringify({ ...camino, ...l }));
+    }
   } catch {
     /* Sin storage la recarga vuelve a ofrecer el borrador: lo de siempre. */
   }

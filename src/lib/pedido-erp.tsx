@@ -1,3 +1,4 @@
+import type { CombinacionesDelPedido } from "@/lib/personalizacion/combinaciones-de-hilo";
 import {
   ID_DEL_ARTE_DE_SUELTA,
   partidasDelArteDeSueltas,
@@ -61,6 +62,7 @@ import { conRecodificacionPorCambio } from "@/lib/erp/recodificacion-por-cambio"
 import {
   borradorVigente,
   guardarBorrador,
+  guardarBorradorConResultado,
   leerBorrador,
   leerBorradorCompleto,
   olvidarBorrador,
@@ -321,6 +323,20 @@ type Ctx = {
   respaldar: (que: string) => void;
   deshacer: () => void;
   respaldo: { partidas: Partida[]; que: string; en: number } | null;
+  /** C38 «lo capturado no se pierde» (2026-12-21) · cómo va el borrador en el
+   *  disco: "pendiente" = hay cambios esperando la pausa de 400 ms;
+   *  "guardando" = escribiendo (imágenes en IndexedDB); "fallo" = no cupo. */
+  estadoDeGuardado: EstadoDeGuardado;
+  /** Escribe YA lo pendiente y resuelve cuando las imágenes quedaron en disco. */
+  guardarAhora: () => Promise<void>;
+  /** Lo que un estudio tiene A MEDIAS (recorte sin aplicar, medida escrita sin
+   *  guardar), por clave. Va al borrador; `undefined` lo borra. Sólo valores
+   *  chicos y serializables (nunca una imagen). */
+  borradorDeEstudio: <T = unknown>(clave: string) => T | undefined;
+  setBorradorDeEstudio: (clave: string, valor: unknown) => void;
+  /** Combinaciones de hilo por logotipo (`combinaciones-de-hilo.ts`). */
+  combinaciones: CombinacionesDelPedido;
+  setCombinaciones: (c: CombinacionesDelPedido) => void;
   /** Pedido a medias que quedó guardado en esta tablet, si hay uno vigente. */
   borrador: Borrador | null;
   /** `false` si el borrador ya había caducado: no se retomó nada. */
@@ -420,6 +436,8 @@ const ENTREGA_INICIAL: Entrega = {
   fechaAceptada: false,
 };
 
+export type EstadoDeGuardado = "guardado" | "pendiente" | "guardando" | "fallo";
+
 /** Cuánto se espera sin cambios antes de guardar el borrador. */
 const ESPERA_DEL_BORRADOR_MS = 400;
 
@@ -463,6 +481,26 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   const [partidas, setPartidas] = useState<Partida[]>([]);
   const [digitalizaciones, setDigitalizaciones] = useState<DigitalizacionSuelta[]>([]);
   const [avisosConfirmados, setAvisosConfirmados] = useState<AvisoConfirmado[]>([]);
+  /* C38 · lo que los estudios tienen a medias, y las combinaciones de hilo. */
+  const [estudios, setEstudios] = useState<Record<string, unknown>>({});
+  const [combinaciones, setCombinaciones] = useState<CombinacionesDelPedido>({});
+  const [estadoDeGuardado, setEstadoDeGuardado] = useState<EstadoDeGuardado>("guardado");
+  const estudiosVivos = useRef(estudios);
+  estudiosVivos.current = estudios;
+  const borradorDeEstudio = useCallback(
+    <T,>(clave: string): T | undefined => estudiosVivos.current[clave] as T | undefined,
+    [],
+  );
+  const setBorradorDeEstudio = useCallback((clave: string, valor: unknown) => {
+    setEstudios((e) => {
+      if (valor === undefined) {
+        if (!(clave in e)) return e;
+        const { [clave]: _fuera, ...resto } = e;
+        return resto;
+      }
+      return JSON.stringify(e[clave]) === JSON.stringify(valor) ? e : { ...e, [clave]: valor };
+    });
+  }, []);
   const [entrega, setEnt] = useState<Entrega>(ENTREGA_INICIAL);
   const [observaciones, setObservaciones] = useState(OBSERVACIONES_DEFAULT);
   const [firma, setFirma] = useState<string | null>(null);
@@ -521,9 +559,15 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
    * regresa sin pasar por el asistente. Uno solo, a propósito: un historial
    * largo invita a deshacer a ciegas; lo que se necesita es poder desandar el
    * cambio que se acaba de oír. */
-  const [respaldo, setRespaldo] = useState<{ partidas: Partida[]; que: string; en: number } | null>(
-    null,
-  );
+  const [respaldo, setRespaldo] = useState<{
+    partidas: Partida[];
+    que: string;
+    en: number;
+    /* 2026-12-21 · la foto es del PEDIDO entero: «Deshacer» regresa también
+     * las digitalizaciones sueltas y las combinaciones de hilo. */
+    digitalizaciones?: DigitalizacionSuelta[];
+    combinaciones?: CombinacionesDelPedido;
+  } | null>(null);
 
   /* CAMBIAR LA LISTA VUELVE A COTIZAR LO YA CAPTURADO. El encabezado
    * (Paso1Cliente, BloqueCliente) cambia la lista con `setEncabezado({lista})`,
@@ -1124,14 +1168,28 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   const cancelarBorradorPendiente = useCallback(() => {
     if (relojDelBorrador.current) clearTimeout(relojDelBorrador.current);
     relojDelBorrador.current = null;
+    /* Lo pendiente que se cancela (folio, borrador ofrecido, reinicio) ya no
+     * se va a escribir: no hay «cambios sin guardar» que anunciar. */
+    if (borradorPendiente.current) setEstadoDeGuardado("guardado");
     borradorPendiente.current = null;
   }, []);
+  const turnoDeGuardado = useRef(0);
   /** La última escritura de imágenes en curso: la recarga por chunk la espera. */
   const imagenesEnCurso = useRef<Promise<void>>(Promise.resolve());
   const guardarBorradorPendiente = useCallback((): Promise<void> => {
     const b = borradorPendiente.current;
     cancelarBorradorPendiente();
-    if (b) imagenesEnCurso.current = guardarBorrador(b);
+    if (b) {
+      const turno = ++turnoDeGuardado.current;
+      setEstadoDeGuardado("guardando");
+      imagenesEnCurso.current = guardarBorradorConResultado(b).then((resultado) => {
+        /* Sólo el último guardado habla, y no encima de cambios más nuevos. */
+        if (turno !== turnoDeGuardado.current || borradorPendiente.current) return;
+        setEstadoDeGuardado(
+          resultado === "fallo" || resultado === "sin-imagenes" ? "fallo" : "guardado",
+        );
+      });
+    }
     return imagenesEnCurso.current;
   }, [cancelarBorradorPendiente]);
   useEffect(() => {
@@ -1180,7 +1238,10 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
       pagos,
       ...(digitalizaciones.length > 0 ? { digitalizaciones } : {}),
       ...(avisosConfirmados.length > 0 ? { avisosConfirmados } : {}),
+      ...(Object.keys(estudios).length > 0 ? { estudios } : {}),
+      ...(Object.keys(combinaciones).length > 0 ? { combinaciones } : {}),
     };
+    setEstadoDeGuardado("pendiente");
     if (relojDelBorrador.current) clearTimeout(relojDelBorrador.current);
     relojDelBorrador.current = setTimeout(
       () => void guardarBorradorPendiente(),
@@ -1193,6 +1254,8 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     partidas,
     digitalizaciones,
     avisosConfirmados,
+    estudios,
+    combinaciones,
     entrega,
     observaciones,
     pagos,
@@ -1441,6 +1504,8 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setOpciones(b.opciones);
     setPartidas(b.partidas);
     setDigitalizaciones(b.digitalizaciones ?? []);
+    setEstudios(b.estudios ?? {});
+    setCombinaciones(b.combinaciones ?? {});
     setAvisosConfirmados(b.avisosConfirmados ?? []);
     setEnt(b.entrega);
     setObservaciones(b.observaciones);
@@ -1489,8 +1554,9 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   }, [cancelarBorradorPendiente]);
 
   const respaldar = useCallback(
-    (que: string) => setRespaldo({ partidas, que, en: Date.now() }),
-    [partidas],
+    (que: string) =>
+      setRespaldo({ partidas, digitalizaciones, combinaciones, que, en: Date.now() }),
+    [partidas, digitalizaciones, combinaciones],
   );
 
   /* Deshacer regresa las partidas y tira la firma: si el pedido cambió, la
@@ -1498,6 +1564,8 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   const deshacer = useCallback(() => {
     if (!respaldo) return;
     setPartidas(respaldo.partidas);
+    if (respaldo.digitalizaciones) setDigitalizaciones(respaldo.digitalizaciones);
+    if (respaldo.combinaciones) setCombinaciones(respaldo.combinaciones);
     setFirma(null);
     setRespaldo(null);
   }, [respaldo]);
@@ -1540,6 +1608,8 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setPartidas([]);
     sustituciones.current.clear();
     setDigitalizaciones([]);
+    setEstudios({});
+    setCombinaciones({});
     setAvisosConfirmados([]);
     setRespaldo(null);
     setCopiaDeCompra(null);
@@ -1645,6 +1715,12 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     respaldar,
     deshacer,
     respaldo,
+    estadoDeGuardado,
+    guardarAhora: guardarBorradorPendiente,
+    borradorDeEstudio,
+    setBorradorDeEstudio,
+    combinaciones,
+    setCombinaciones,
     borrador,
     retomarBorrador,
     descartarBorrador,

@@ -1,3 +1,4 @@
+import { anotarLugarDelCamino, tomarLugarDelEstudio } from "@/lib/lugar-del-camino";
 import {
   Fragment,
   startTransition,
@@ -675,10 +676,23 @@ export function Editor({
    * prenda, `intencion-del-estudio.ts`): el estudio abre EN el logotipo ya
    * puesto de esta prenda y directo en su tamaño o en sus hilos. Se toma una
    * sola vez; sin logotipo puesto, el estudio abre como siempre. */
+  /* TRAS UNA RECARGA (C38, 2026-12-21) el estudio retoma donde iba: la
+   * posición, la sección y —si estaba en el tamaño o en los hilos de un
+   * logotipo puesto— el mismo camino de la intención del carrito. Se toma una
+   * sola vez y sólo si el dato sigue existiendo (`lugar-del-camino.ts`). */
+  const [delLugar] = useState(() => tomarLugarDelEstudio(partida.id));
   const [intencion] = useState(() => {
     const i = tomarIntencionDelEstudio(partida.id);
     const clave = i && renglon ? claveDelLogotipoPuesto(renglon.elecciones) : null;
-    return i && clave ? { que: i.que, clave } : null;
+    if (i && clave) return { que: i.que, clave };
+    const pos = delLugar.posicion;
+    const e = pos ? renglon?.elecciones[pos] : undefined;
+    return (delLugar.subpaso === "hilos" || delLugar.subpaso === "tamano") &&
+      pos &&
+      e?.logo &&
+      !e.sinPosicion
+      ? { que: delLugar.subpaso, clave: pos }
+      : null;
   });
   const [hilosPorAbrir, setHilosPorAbrir] = useState(intencion?.que === "hilos");
   /* La posición que trae la alarma (medida fuera del bastidor, texto incompleto). Se
@@ -692,6 +706,9 @@ export function Editor({
       intencion?.clave ??
       /* La alarma «medida fuera del bastidor» abre en ESA posición (2026-11-25). */
       claveDeLaAlarma ??
+      (delLugar.posicion && renglon?.elecciones[delLugar.posicion]
+        ? delLugar.posicion
+        : undefined) ??
       (renglon && posicionesMarcadas(renglon.elecciones, renglon.sku)[0]?.clave) ??
       /* La primera posición REAL del ERP (lado izquierdo si la prenda lo
        * tiene); la clave corta de siempre sólo si la prenda no tiene ninguna. */
@@ -1194,12 +1211,18 @@ export function Editor({
     const b = bancoDelPedido(partidasDelPedido);
     /* Tamaño o hilos pedidos desde el carrito: ambos viven en esta sección. */
     if (intencion) return "que";
+    /* La sección en que se recargó la página. */
+    if (delLugar.seccion === "que") return "que";
+    if (delLugar.seccion === "donde" && b.length > 0) return "donde";
     /* «Personalizar esta prenda» → LOGOTIPO (Diego, 2026-11-13): siempre 4.1. */
     if (tomarAbrirEnLogotipo(partida.id)) return "que";
     /* Llegó desde la tira de prendas del estudio (`abrirEnDonde`). */
     if (tomarAbrirEnDonde(partida.id) && b.length > 0) return "donde";
     return b.length > 0 && !b.some((x) => x.partidas.includes(partida.id)) ? "donde" : "que";
   });
+  useEffect(() => {
+    anotarLugarDelCamino({ posicion: enfocada, seccion });
+  }, [enfocada, seccion]);
   /* LA POSICIÓN DE TRABAJO DEL 4.1. `Logo` guarda el arte en una posición;
    * mientras nadie haya dicho dónde va, se usa la primera del ERP como
    * cajón y se marca aquí: en 4.2 el logotipo se ve «sin posición» hasta que

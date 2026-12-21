@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { usePedido } from "@/lib/pedido-erp";
+import { huellaCorta } from "@/lib/personalizacion/grupos-de-piezas";
 import {
   Check,
   Crop,
@@ -117,11 +119,30 @@ export function ArregloDelLogotipo({
 }) {
   /* El fondo ya no se cambia aquí: se ve y se guarda el que trae. */
   const fondo = fondoInicial;
-  const [ancho, setAncho] = useState(anchoCm != null ? String(anchoCm) : "");
-  const [alto, setAlto] = useState(altoCm != null ? String(altoCm) : "");
+  /* LA MEDIDA ESCRITA SIN GUARDAR NO SE PIERDE (C38, 2026-12-21): vive en el
+   * borrador del pedido, por arte, hasta que se guarda o se descarta con
+   * «Salir sin guardar». */
+  const { borradorDeEstudio, setBorradorDeEstudio } = usePedido();
+  const claveDeLaMedida = `medida:${huellaCorta(base)}`;
+  const [medidaAMedias] = useState(() => {
+    const m = borradorDeEstudio<{ ancho?: unknown; alto?: unknown }>(claveDeLaMedida);
+    return m && typeof m.ancho === "string" && typeof m.alto === "string"
+      ? { ancho: m.ancho, alto: m.alto }
+      : null;
+  });
+  const [ancho, setAncho] = useState(
+    medidaAMedias?.ancho ?? (anchoCm != null ? String(anchoCm) : ""),
+  );
+  const [alto, setAlto] = useState(medidaAMedias?.alto ?? (altoCm != null ? String(altoCm) : ""));
   /* La medida sigue a la del pedido cuando cambia por fuera (un recorte la
    * recalcula): sin esto, «Guardar cambios» se encendía solo. */
+  const medidaDelPedido = useRef({ anchoCm, altoCm });
   useEffect(() => {
+    /* Sólo cuando CAMBIA la del pedido: al abrir con una medida a medias
+     * manda la que se dejó escrita. */
+    if (medidaDelPedido.current.anchoCm === anchoCm && medidaDelPedido.current.altoCm === altoCm)
+      return;
+    medidaDelPedido.current = { anchoCm, altoCm };
     setAncho(anchoCm != null ? String(anchoCm) : "");
     setAlto(altoCm != null ? String(altoCm) : "");
   }, [anchoCm, altoCm]);
@@ -150,6 +171,11 @@ export function ArregloDelLogotipo({
   const proporcion = anchoCm && altoCm ? altoCm / anchoCm : null;
   const hayCambios =
     (anchoNuevo != null && anchoNuevo !== anchoCm) || (altoNuevo != null && altoNuevo !== altoCm);
+
+  useEffect(() => {
+    setBorradorDeEstudio(claveDeLaMedida, hayCambios ? { ancho, alto } : undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sólo al cambiar la medida escrita
+  }, [ancho, alto, hayCambios]);
 
   /* La medida guarda la proporción del arte: un logo no se estira. */
   const cambiarAncho = (s: string) => {
@@ -413,6 +439,7 @@ export function ArregloDelLogotipo({
           onCancelar={() => setPreguntar(null)}
           onConfirmar={() => {
             setPreguntar(null);
+            setBorradorDeEstudio(claveDeLaMedida, undefined);
             onSalir();
           }}
           testId="confirmar-salir-arreglo"

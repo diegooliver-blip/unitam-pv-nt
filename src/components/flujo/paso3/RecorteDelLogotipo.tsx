@@ -8,6 +8,8 @@ import {
   type Asa,
   type CajaPx,
 } from "@/lib/recorte-del-logotipo";
+import { usePedido } from "@/lib/pedido-erp";
+import { huellaCorta } from "@/lib/personalizacion/grupos-de-piezas";
 
 /* LA HERRAMIENTA DE RECORTE (Diego, 2026-11-30: «solo permíteles RECORTAR la
  * imagen»). Lo único que se le puede hacer al logotipo en la plataforma: un
@@ -41,8 +43,26 @@ export function RecorteDelLogotipo({
 }) {
   const [tam, setTam] = useState<{ w: number; h: number } | null>(null);
   const [inicial, setInicial] = useState<CajaPx | null>(cajaGuardada);
-  const [caja, setCaja] = useState<CajaPx | null>(cajaGuardada);
+  /* EL RECORTE SIN APLICAR NO SE PIERDE (C38, 2026-12-21): el rectángulo a
+   * medias vive en el borrador del pedido, por imagen; salir, volver o
+   * recargar lo encuentra donde se dejó. «Cancelar» y «Aplicar» lo sueltan. */
+  const { borradorDeEstudio, setBorradorDeEstudio } = usePedido();
+  const claveDelBorrador = `recorte:${huellaCorta(src)}`;
+  const [aMedias] = useState<CajaPx | null>(() => {
+    const c = borradorDeEstudio<CajaPx>(claveDelBorrador);
+    return c && typeof c === "object" ? c : null;
+  });
+  const [caja, setCaja] = useState<CajaPx | null>(aMedias ?? cajaGuardada);
   const [arrastrando, setArrastrando] = useState(false);
+  useEffect(() => {
+    if (arrastrando || !caja || !inicial) return;
+    setBorradorDeEstudio(
+      claveDelBorrador,
+      JSON.stringify(caja) === JSON.stringify(inicial) ? undefined : caja,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sólo al soltar o cambiar la caja
+  }, [caja, arrastrando, inicial]);
+  const soltarBorrador = () => setBorradorDeEstudio(claveDelBorrador, undefined);
   const marco = useRef<HTMLDivElement>(null);
   const arrastre = useRef<{ asa: Asa; x: number; y: number; inicio: CajaPx } | null>(null);
 
@@ -62,7 +82,7 @@ export function RecorteDelLogotipo({
           /* Sin lienzo: toda la imagen. */
         }
         setInicial(propuesta);
-        setCaja(propuesta);
+        if (!aMedias) setCaja(propuesta);
       })
       .catch(() => {});
     return () => {
@@ -168,7 +188,10 @@ export function RecorteDelLogotipo({
           className="arreglo__secundario"
           data-testid="recorte-cancelar"
           disabled={aplicando}
-          onClick={onCancelar}
+          onClick={() => {
+            soltarBorrador();
+            onCancelar();
+          }}
         >
           <X className="size-4" />
           Cancelar
@@ -188,7 +211,11 @@ export function RecorteDelLogotipo({
           className="arreglo__guardar recorte__aplicar"
           data-testid="recorte-aplicar"
           disabled={aplicando || !caja}
-          onClick={() => caja && onAplicar(caja)}
+          onClick={() => {
+            if (!caja) return;
+            soltarBorrador();
+            onAplicar(caja);
+          }}
         >
           <Check className="size-5" />
           {aplicando ? "Guardando…" : "Aplicar recorte"}

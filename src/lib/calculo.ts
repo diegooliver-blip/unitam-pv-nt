@@ -220,6 +220,11 @@ export type Eleccion = {
    * `nota`, son datos que acompañan al bordado: quitarlos no movería un peso. */
   fondo?: DecisionDeFondo | null;
   mapaHilos?: MapaDeHilos | null;
+  /** 2026-12-21 · La COMBINACIÓN DE HILOS (colorway) de la que sale
+   *  `mapaHilos` (`personalizacion/combinaciones-de-hilo.ts`). Ausente = la
+   *  combinación base del logotipo. `mapaHilos` sigue siendo lo que leen el
+   *  PDF y el alta: el id sólo dice de cuál se derivó. No entra en la firma. */
+  combinacionId?: string;
   /* EL NOMBRE CON QUE EL LOGOTIPO SE DA DE ALTA EN EL NT. Es el parámetro 1
    * del alta, `descripcion` varchar(60), requerido (`alta-nt/contrato.ts:67`).
    * Lo teclea quien atiende en el cierre (`ListoParaElNT`); NO HAY VALOR POR
@@ -277,6 +282,12 @@ export type RenglonTalla = {
    *  `elecciones` es el juego del grupo activo. Ausente = un grupo por todo. */
   grupos?: import("@/lib/personalizacion/grupos-de-piezas").GrupoDePiezas[];
   grupoActivo?: string;
+  /** 2026-12-21 · CONTRATO POR PIEZA: la manga y el recorte PROPIOS del grupo
+   *  activo cuando difieren de los de la talla (`manga`/`recorte` siguen
+   *  siendo los de la talla). Sólo existen con `grupos`; ausentes = los de la
+   *  talla. Los apartados llevan los suyos en `GrupoDePiezas`. */
+  mangaDelActivo?: Manga;
+  recorteDelActivo?: boolean;
   /* De dónde se surte esta talla y cuánto hay. Traducido de PedidoItemTalla del
    * ERP, que lleva CantidadAlmacen, CantidadTienda, CantidadTraspaso y
    * ExistenciaAlmacen. Opcional porque hoy no hay feed de inventario: sin él,
