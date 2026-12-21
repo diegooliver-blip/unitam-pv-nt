@@ -1102,3 +1102,23 @@
   font-size: 0.8125rem;
   line-height: 1.25;
 }
+
+/* Quitar un bordado (comentario 20, 2026-12-21): confirmación de una línea y
+ * contador por talla. Botones ≥44 px (`hoja-hilos__quitar`/`__cambiar`). */
+.hoja-quitar__confirmar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.hoja-quitar__talla {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.hoja-quitar__confirmar .hoja-hilos__cambiar {
+  min-height: 44px;
+  min-width: 44px;
+}

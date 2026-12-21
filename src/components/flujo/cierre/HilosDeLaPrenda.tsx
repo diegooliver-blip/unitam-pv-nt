@@ -28,7 +28,14 @@ import {
   llaveDelLogotipo,
 } from "@/lib/personalizacion/combinaciones-de-hilo";
 import { conRecodificacionesDelLogo } from "@/lib/personalizacion/combinaciones-en-pantalla";
-import { sinBordadoEn } from "@/lib/bordado-para-todas";
+import {
+  bordadosDeLaPrenda,
+  piezasConElBordado,
+  quitarDePiezas,
+  quitarDeTodas,
+  textoDeLoQuitado,
+  type BordadoDeLaPrenda,
+} from "@/lib/quitar-un-bordado";
 import { posicionParaCliente } from "@/lib/presentacion-de-cobro";
 import { tecnicaDelCompilador } from "@/lib/tecnica-del-compilador";
 
@@ -42,6 +49,240 @@ import { tecnicaDelCompilador } from "@/lib/tecnica-del-compilador";
  * `reglas-hilos.ts`, las mismas del estudio. */
 
 const A_LA_VISTA = 24;
+
+/* QUITAR UN BORDADO (comentario 20 de sucursal, 2026-12-21). Cada bordado de
+ * la prenda —logotipo o TEXTO en una posición— con su «Quitar» (≥44 px). Con
+ * varias piezas pregunta «¿de las N o solo de algunas?»; «Solo de algunas» es
+ * la selección por piezas del 17 (contador por talla, `personalizarPiezas`).
+ * Antes de escribir se respalda el pedido: la franja dice qué cambió y trae
+ * «Deshacer» (hash exacto). Con firma, la tira y lo dice. Quitar no cierra la
+ * sección ni avanza (C44). Lógica pura en `src/lib/quitar-un-bordado.ts`. */
+type AvisoDeQuitar = {
+  que: string;
+  tipo: "logo" | "texto";
+  contenido: string;
+  lugar: string;
+  piezas: number;
+  totalAntes: number;
+  habiaFirma: boolean;
+  quedoSinBordado: boolean;
+};
+
+export function QuitarBordados({ partida }: { partida: Partida }) {
+  const {
+    partidas,
+    actualizarPartida,
+    totales,
+    firma,
+    setFirma,
+    respaldo,
+    respaldar,
+    deshacer,
+  } = usePedido();
+  const lista = bordadosDeLaPrenda(partida);
+  const [abierto, setAbierto] = useState<{ llave: string; algunas: Record<string, number> | null } | null>(null);
+  const [aviso, setAviso] = useState<AvisoDeQuitar | null>(null);
+  const [motivo, setMotivo] = useState<string | null>(null);
+  const vigente = aviso && respaldo?.que === aviso.que ? aviso : null;
+  if (lista.length === 0 && !vigente)
+    return aviso?.quedoSinBordado ? (
+      <p className="hoja-hilos__vacio" role="status" data-testid="prenda-quedo-sin-bordado">
+        Esta prenda quedó sin bordado: se quitó su único bordado.
+      </p>
+    ) : null;
+
+  const aplicar = (b: BordadoDeLaPrenda, algunas: Record<string, number> | null) => {
+    const lugar = posicionParaCliente(b.posicion, partida.modelo) ?? b.posicion;
+    const que = `Quitar ${b.tipo === "texto" ? "el texto" : "el logotipo"} ${b.contenido} de ${lugar}`;
+    const totalAntes = totales.total;
+    let piezas = b.piezas;
+    let quedo: Partida | undefined;
+    if (algunas) {
+      const sel = Object.entries(algunas)
+        .filter(([, n]) => n > 0)
+        .map(([sku, cantidad]) => ({ sku, cantidad }));
+      const r = quitarDePiezas(partidas, partida.id, b, sel);
+      if (r.motivo || r.piezas === 0) return setMotivo(r.motivo ?? "Elige al menos una pieza.");
+      quedo = r.partidas.find((x) => x.id === partida.id);
+      if (!quedo) return;
+      respaldar(que);
+      /* Quitar no mueve piezas a otra prenda: sólo cambia ésta. */
+      actualizarPartida(partida.id, {
+        renglones: quedo.renglones,
+        ...(quedo.llevaBordado === false ? { llevaBordado: false } : {}),
+      });
+      piezas = r.piezas;
+    } else {
+      respaldar(que);
+      quedo = quitarDeTodas(partida, b);
+      actualizarPartida(partida.id, quedo);
+    }
+    /* Quitar un bordado cambia lo firmado: la firma se tira y la franja dice
+     * qué cambió para volver a firmar. */
+    if (firma) setFirma(null);
+    setMotivo(null);
+    setAbierto(null);
+    setAviso({
+      que,
+      tipo: b.tipo,
+      contenido: b.contenido,
+      lugar,
+      piezas,
+      totalAntes,
+      habiaFirma: firma !== null,
+      quedoSinBordado: !!quedo && bordadosDeLaPrenda(quedo).length === 0,
+    });
+  };
+
+  return (
+    <section className="hoja-hilos" data-testid="bordados-de-la-prenda">
+      {lista.length > 0 && (
+        <table className="hoja-tabla hoja-tabla--hilos">
+          <caption className="hoja-hilos__titulo">Bordados de esta prenda</caption>
+          <tbody>
+            {lista.map((b) => {
+              const lugar = posicionParaCliente(b.posicion, partida.modelo) ?? b.posicion;
+              const esto = abierto?.llave === b.llave ? abierto : null;
+              const porTalla = esto?.algunas ? piezasConElBordado(partida, b) : [];
+              const elegidas = esto?.algunas
+                ? Object.values(esto.algunas).reduce((a, n) => a + n, 0)
+                : 0;
+              const nombreQuitar = b.tipo === "texto" ? "Quitar texto" : "Quitar logotipo";
+              return (
+                <tr
+                  key={b.llave}
+                  data-testid="bordado-de-la-prenda"
+                  data-posicion={b.posicion}
+                  data-tipo={b.tipo}
+                >
+                  <td>
+                    <b>{lugar}</b> · {b.tipo === "texto" ? `Texto «${b.contenido}»` : b.contenido}
+                    <small> · {b.piezas} {b.piezas === 1 ? "pieza" : "piezas"}</small>
+                    {esto && (
+                      <div className="hoja-quitar__confirmar" role="group" data-testid="quitar-bordado-confirmar">
+                        {!esto.algunas ? (
+                          <>
+                            <span>
+                              ¿Quitar {b.tipo === "texto" ? "el texto" : "el logotipo"} de {lugar}
+                              {b.piezas > 1 ? `: de las ${b.piezas} piezas o solo de algunas?` : "?"}
+                            </span>
+                            <button
+                              type="button"
+                              className="press hoja-hilos__quitar"
+                              data-testid="quitar-bordado-de-todas"
+                              onClick={() => aplicar(b, null)}
+                            >
+                              {b.piezas > 1 ? `${nombreQuitar} de las ${b.piezas} piezas` : nombreQuitar}
+                            </button>
+                            {b.piezas > 1 && (
+                              <button
+                                type="button"
+                                className="press hoja-hilos__cambiar"
+                                data-testid="quitar-bordado-de-algunas"
+                                onClick={() => setAbierto({ llave: b.llave, algunas: {} })}
+                              >
+                                Solo de algunas
+                              </button>
+                            )}
+                          </>
+                        ) : (
+                          <>
+                            {porTalla.map((t) => {
+                              const n = esto.algunas?.[t.sku] ?? 0;
+                              const poner = (v: number) =>
+                                setAbierto({
+                                  llave: b.llave,
+                                  algunas: { ...esto.algunas, [t.sku]: Math.max(0, Math.min(t.cantidad, v)) },
+                                });
+                              return (
+                                <span key={t.sku} className="hoja-quitar__talla" data-testid="quitar-bordado-talla">
+                                  {t.talla}
+                                  <button type="button" className="press hoja-hilos__cambiar" aria-label={`Una pieza menos de ${t.talla}`} onClick={() => poner(n - 1)}>
+                                    −
+                                  </button>
+                                  <b className="tabular-nums" data-testid="quitar-bordado-n">{n}</b>
+                                  <button type="button" className="press hoja-hilos__cambiar" aria-label={`Una pieza más de ${t.talla}`} onClick={() => poner(n + 1)}>
+                                    +
+                                  </button>
+                                  <small>de {t.cantidad}</small>
+                                </span>
+                              );
+                            })}
+                            <button
+                              type="button"
+                              className="press hoja-hilos__quitar"
+                              data-testid="quitar-bordado-aplicar"
+                              disabled={elegidas === 0}
+                              onClick={() => aplicar(b, esto.algunas)}
+                            >
+                              Quitar de {elegidas} {elegidas === 1 ? "pieza" : "piezas"}
+                            </button>
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          className="press hoja-hilos__cambiar"
+                          onClick={() => {
+                            setAbierto(null);
+                            setMotivo(null);
+                          }}
+                        >
+                          Conservar
+                        </button>
+                        {motivo && <small role="alert">{motivo}</small>}
+                      </div>
+                    )}
+                  </td>
+                  <td>
+                    {!esto && (
+                      <button
+                        type="button"
+                        className="press hoja-hilos__quitar"
+                        aria-label={`Quitar ${b.tipo === "texto" ? "el texto" : "el logotipo"} de ${lugar}`}
+                        data-testid={b.tipo === "texto" ? "quitar-texto-de-la-prenda" : "quitar-logo-de-la-prenda"}
+                        onClick={() => setAbierto({ llave: b.llave, algunas: null })}
+                      >
+                        <Trash2 aria-hidden className="size-3.5" />
+                        Quitar
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+      {vigente && (
+        <div role="status" className="hoja-agregar__franja mov-entra" data-testid="quitar-bordado-franja">
+          <p data-testid="quitar-bordado-franja-texto">
+            {textoDeLoQuitado({ ...vigente, totalDespues: totales.total })}
+            {vigente.quedoSinBordado && (
+              <span data-testid="prenda-quedo-sin-bordado"> · Esta prenda quedó sin bordado.</span>
+            )}
+            {vigente.habiaFirma && (
+              <strong data-testid="quitar-bordado-firma">
+                {" "}
+                · Se quitó la firma: el cliente firmó otro bordado, hay que volver a firmar.
+              </strong>
+            )}
+          </p>
+          <button
+            type="button"
+            className="hoja-agregar__deshacer"
+            data-testid="quitar-bordado-deshacer"
+            onClick={() => {
+              deshacer();
+              setAviso(null);
+            }}
+          >
+            Deshacer
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
 
 const nombreDelHilo = (h: HiloDelCatalogo) => h.erp?.nombre ?? h.nombre;
 /** «ROJO 1147»: el nombre del ERP a veces ya trae la clave; no se repite. */
@@ -70,14 +311,7 @@ export function HilosDeLaPrenda({ partida }: { partida: Partida }) {
     texto: string;
     eleccion: Eleccion;
   } | null>(null);
-  const [porQuitar, setPorQuitar] = useState<{ posicion: string; nombre: string } | null>(null);
-  const [quedoSinBordado, setQuedoSinBordado] = useState(false);
-  if (bordados.length === 0)
-    return quedoSinBordado ? (
-      <p className="hoja-hilos__vacio" role="status" data-testid="prenda-quedo-sin-bordado">
-        Esta prenda quedó sin bordado: se quitó su único logotipo.
-      </p>
-    ) : null;
+  if (bordados.length === 0) return null;
 
   const guardar = (posicion: string, logo: string, mapa: MapaDeHilos, e: Eleccion) => {
     /* UN LOGOTIPO NUEVO ES UNA CLAVE EN EL NT, con UNA imagen y UN juego de
@@ -168,16 +402,7 @@ export function HilosDeLaPrenda({ partida }: { partida: Partida }) {
                   {nombre}
                 </span>
               </div>
-              <button
-                type="button"
-                className="press hoja-hilos__quitar"
-                aria-label={`Quitar el logotipo de ${lugar}`}
-                data-testid="quitar-logo-de-la-prenda"
-                onClick={() => setPorQuitar({ posicion: b.posicion, nombre: lugar })}
-              >
-                <Trash2 aria-hidden className="size-3.5" />
-                Quitar
-              </button>
+              {/* «Quitar» vive en «Bordados de esta prenda» (comentario 20). */}
             </td>
           );
           return (
@@ -261,27 +486,6 @@ export function HilosDeLaPrenda({ partida }: { partida: Partida }) {
           onConfirmar={() => {
             guardar(porCambiar.posicion, porCambiar.logo, porCambiar.mapa, porCambiar.eleccion);
             setPorCambiar(null);
-          }}
-        />
-      )}
-      {porQuitar && (
-        <ConfirmarAccion
-          titulo={`¿Quitar el logotipo de ${porQuitar.nombre}?`}
-          detalle={
-            bordados.length === 1
-              ? "Es el único logotipo de esta prenda: quedará sin bordado. Los cargos y el pedido al punto de venta se recalculan."
-              : "Sale de esta prenda en todas sus tallas. Los cargos y el pedido al punto de venta se recalculan."
-          }
-          seguro="Conservar"
-          destruir="Quitar logotipo"
-          onCancelar={() => setPorQuitar(null)}
-          onConfirmar={() => {
-            const ultimo = bordados.length === 1;
-            actualizarPartida(partida.id, sinBordadoEn(partida, porQuitar.posicion));
-            /* Quitar un bordado cambia lo firmado. */
-            if (firma) setFirma(null);
-            setQuedoSinBordado(ultimo);
-            setPorQuitar(null);
           }}
         />
       )}
