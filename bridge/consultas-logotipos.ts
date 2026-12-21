@@ -229,6 +229,71 @@ const estatusDe = (v: unknown): LogotipoEnSucursal["estatus"] => {
   return e === "Cancelado" || e === "Autorizado" ? e : "Solicitado";
 };
 
+/* ── BÚSQUEDA «COMO HABLA LA GENTE» (comentario 4 de sucursal, 2026-12-21) ──
+ * Varias palabras en cualquier orden = un AND de LIKE por palabra, cada una
+ * sobre clave o descripción. El texto del SQL se arma SÓLO con fragmentos fijos
+ * y el número de la palabra (`@patron`, `@patron2`…); lo escrito viaja siempre
+ * como parámetro. Tope: 5 palabras de 15 caracteres. Con una palabra el texto
+ * es idéntico al de siempre. Acentos: los decide la intercalación de la columna
+ * (no se cambia aquí). */
+export const MAX_PALABRAS_DE_BUSQUEDA = 5;
+export const MAX_LETRAS_POR_PALABRA = 15;
+
+/** Las palabras de lo escrito, en mayúsculas y sin repetir. Lanza 400 si trae
+ *  comodines, una palabra demasiado larga o más palabras que el tope. */
+export function palabrasDeBusqueda(termino: string): string[] {
+  const t = termino.trim().toUpperCase();
+  if (/[%_[\]]/.test(t)) throw new ErrorDeApi(400, "validacion", "Término de búsqueda inválido.");
+  const palabras = [...new Set(t.split(/\s+/).filter(Boolean))];
+  if (
+    palabras.length > MAX_PALABRAS_DE_BUSQUEDA ||
+    palabras.some((p) => p.length > MAX_LETRAS_POR_PALABRA)
+  )
+    throw new ErrorDeApi(400, "validacion", "Término de búsqueda inválido.");
+  return palabras;
+}
+
+const nombreDelPatron = (i: number) => (i === 0 ? "patron" : `patron${i + 1}`);
+const dondeDe = (n: number) =>
+  Array.from({ length: Math.max(1, n) }, (_, i) => DONDE_TERMINO.split("@patron").join(`@${nombreDelPatron(i)}`)).join(" AND ");
+const sqlDeBusqueda = (alcance: "todas" | "sucursal", n: number) =>
+  (alcance === "sucursal" ? SQL_BUSCAR_LOGOS_SUCURSAL : SQL_BUSCAR_LOGOS_TODAS)
+    .split(DONDE_TERMINO)
+    .join(dondeDe(n));
+
+/* Los diez textos posibles (2 alcances × 1..5 palabras) pasan la guarda al cargar. */
+for (const alcance of ["todas", "sucursal"] as const)
+  for (let n = 1; n <= MAX_PALABRAS_DE_BUSQUEDA; n++) {
+    const v = revisarSoloLectura(sqlDeBusqueda(alcance, n));
+    if (!v.ok) throw new Error(`Búsqueda ${alcance}×${n} no pasa la guarda: ${v.motivo}`);
+  }
+
+/** La consulta parametrizada de una búsqueda. Sin palabras = las más recientes. */
+export function consultaDeBusqueda(
+  termino: string,
+  sucursal: string,
+  alcance: "todas" | "sucursal" = "todas",
+): ConsultaSql {
+  const palabras = palabrasDeBusqueda(termino);
+  const s = sucursal.trim().toUpperCase();
+  if (!s || s.length > 15) throw new ErrorDeApi(400, "validacion", "Sucursal inválida.");
+  const patrones = palabras.length > 0 ? palabras : [""];
+  return {
+    nombre: alcance === "sucursal" ? "logotipos_de_sucursal" : "logotipos_buscar",
+    texto: sqlDeBusqueda(alcance, patrones.length),
+    parametros: [
+      ...patrones.map((p, i) => ({
+        nombre: nombreDelPatron(i),
+        tipo: "varchar" as const,
+        largo: 20,
+        valor: `%${p}%`,
+      })),
+      { nombre: "sucursal", tipo: "varchar" as const, largo: 15, valor: s },
+    ],
+    timeoutMs: 15_000,
+  };
+}
+
 /** `alcance` «todas» = rama general del SP (propias + ajenas); «sucursal» = sólo
  *  las digitalizaciones de `sucursal`. Término vacío = las más recientes. */
 export async function buscarLogotiposEnSucursales(
@@ -236,20 +301,7 @@ export async function buscarLogotiposEnSucursales(
   sucursal: string,
   alcance: "todas" | "sucursal" = "todas",
 ): Promise<LogotipoEnSucursal[]> {
-  const t = termino.trim().toUpperCase();
-  const s = sucursal.trim().toUpperCase();
-  if (t.length > 15 || /[%_[\]]/.test(t))
-    throw new ErrorDeApi(400, "validacion", "Término de búsqueda inválido.");
-  if (!s || s.length > 15) throw new ErrorDeApi(400, "validacion", "Sucursal inválida.");
-  const filas = await q({
-    nombre: alcance === "sucursal" ? "logotipos_de_sucursal" : "logotipos_buscar",
-    texto: alcance === "sucursal" ? SQL_BUSCAR_LOGOS_SUCURSAL : SQL_BUSCAR_LOGOS_TODAS,
-    parametros: [
-      { nombre: "patron", tipo: "varchar", largo: 20, valor: `%${t}%` },
-      { nombre: "sucursal", tipo: "varchar", largo: 15, valor: s },
-    ],
-    timeoutMs: 15_000,
-  });
+  const filas = await q(consultaDeBusqueda(termino, sucursal, alcance));
   return filas.map((f) => {
     const tipoLogo = txt(f["tipo_Logo"]);
     return {
@@ -287,7 +339,44 @@ export async function digitalizacionesPorSucursal(): Promise<DigitalizacionesDeS
   }));
 }
 
+/* ── HILOS DE UN LOGOTIPO QUE YA EXISTE (vista previa, 2026-12-21) ──────────
+ * `pvcatlogohil (cve_sucursal, cve_logo, cve_color, num)`: lista numerada, sin
+ * área del dibujo (R48.2, `Spu_SolLogInsertaHilos.sql`). `cve_color` es la clave
+ * interna de `pvcatcolor`, no la IRIS. Sólo lectura. */
+export const SQL_HILOS_DEL_LOGOTIPO = `SELECT TOP 40 h.num, h.cve_color, h.cve_sucursal
+FROM pvcatlogohil h WHERE h.cve_logo = @clave ORDER BY h.num`;
+{
+  const v = revisarSoloLectura(SQL_HILOS_DEL_LOGOTIPO);
+  if (!v.ok) throw new Error(`SQL_HILOS_DEL_LOGOTIPO no pasa la guarda: ${v.motivo}`);
+}
+
+export type HiloDelLogotipo = { num: number; cveColor: string; cveSucursal: string };
+
+export async function hilosDelLogotipo(clave: string): Promise<HiloDelLogotipo[]> {
+  const c = clave.trim().toUpperCase();
+  if (!CLAVE.test(c)) throw new ErrorDeApi(400, "validacion", "Clave de logotipo inválida.");
+  const filas = await q({
+    nombre: "logotipo_hilos",
+    texto: SQL_HILOS_DEL_LOGOTIPO,
+    parametros: [{ nombre: "clave", tipo: "varchar", largo: 15, valor: c }],
+    timeoutMs: 10_000,
+  });
+  return filas
+    .map((f) => ({
+      num: num(f["num"]),
+      cveColor: txt(f["cve_color"]),
+      cveSucursal: txt(f["cve_sucursal"]).toUpperCase(),
+    }))
+    .filter((x) => x.cveColor !== "");
+}
+
 export const rutas: Ruta[] = [
+  {
+    plantilla: "/logotipos/:clave/hilos",
+    scope: "logotipos:leer",
+    ttlMs: 60_000,
+    manejar: (ctx) => hilosDelLogotipo(ctx.params["clave"] ?? ""),
+  },
   {
     plantilla: "/logotipos/:clave/recodificacion",
     scope: "logotipos:leer",
@@ -339,6 +428,8 @@ export async function legadoDeLogotipos(
   else {
     const m = /^\/erp\/logotipos\/([^/]+)\/recodificacion$/.exec(ruta);
     if (m) datos = fichaDeRecodificacion(decodeURIComponent(m[1] ?? ""), suc);
+    const mh = /^\/erp\/logotipos\/([^/]+)\/hilos$/.exec(ruta);
+    if (mh) datos = hilosDelLogotipo(decodeURIComponent(mh[1] ?? ""));
   }
   if (!datos) return null;
   try {
