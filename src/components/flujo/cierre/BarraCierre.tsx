@@ -16,6 +16,8 @@ import { useCopiasYaVistas } from "./CopiasYaVistas";
 import { alarmaDeBloqueo } from "@/lib/alarmas/adaptadores";
 import { irAAlarma } from "@/lib/alarmas/ir";
 import { TarjetaDeAlarma } from "@/components/alertas/TarjetaDeAlarma";
+import { PantallaDeEnvio } from "@/components/flujo/cierre/PantallaDeEnvio";
+import { MENSAJE_ENVIANDO, navegadorAutomatizado } from "@/lib/pantalla-de-envio";
 
 /** Atrás, levantar el pedido y todo lo que dice por qué todavía no se puede. */
 export function BarraCierre({
@@ -50,6 +52,19 @@ export function BarraCierre({
   }, [errorAlLevantar, levantando]);
   return (
     <>
+      {/* DEL TOQUE AL FOLIO, UNA SOLA PANTALLA (sucursal, 21-dic-2026): la de
+       * envío entra desde aquí y el comprobante la continúa. En un navegador
+       * automatizado no sale (ahí tampoco sale solo el envío). */}
+      {levantando && !navegadorAutomatizado() && (
+        <PantallaDeEnvio
+          pantalla={{
+            estado: "enviando",
+            mensaje: MENSAJE_ENVIANDO,
+            largo: false,
+            puedeVerElPedido: false,
+          }}
+        />
+      )}
       <div className="mt-6 flex flex-wrap gap-3">
         <BotonAtras onClick={onAtras} />
         <button

@@ -76,6 +76,10 @@ export function ComprobanteLevantado({
     corregirPedidoLevantado();
     onCorregir?.();
   };
+  /* LA PANTALLA DE ENVÍO (21-dic-2026) lleva «Siguiente cliente» y «Corregir
+   * pedido» mientras está abierta: aquí no se repiten. Y el aviso del folio de
+   * prueba se calla mientras el pedido viaja (`lib/pantalla-de-envio.ts`). */
+  const [pinta, setPinta] = useState({ pantallaAbierta: false, avisoDeAlmacen: false });
   const [confirmarSalida, setConfirmarSalida] = useState(false);
   const saliendo = useEnCapaQueSale();
   const pedirSiguienteCliente = () => {
@@ -245,7 +249,7 @@ export function ComprobanteLevantado({
             {/* Con el folio PB del ERP el pedido YA quedó en el punto de venta: el
              * aviso de «folio de prueba» sólo vale mientras el ERP no contesta
              * (2026-11-27, confundía a las colaboradoras). */}
-            {levantado && !levantado.almacen.durable && !folioPv && (
+            {levantado && !levantado.almacen.durable && !folioPv && pinta.avisoDeAlmacen && (
               <p
                 role="status"
                 data-testid="almacen-no-durable"
@@ -275,6 +279,9 @@ export function ComprobanteLevantado({
             onFolio={setFolioPv}
             onFase={alCambiarFase}
             onEntrega={setFechaEntrega}
+            onPinta={setPinta}
+            onSiguienteCliente={onSiguienteCliente}
+            onCorregir={corregir}
           />
         </div>
 
@@ -282,7 +289,7 @@ export function ComprobanteLevantado({
          * 2026-10-28). Sólo queda «Siguiente cliente». */}
         <div className="comprobante-tela__acciones">
           <div className="entra-escena flex flex-wrap gap-2" style={{ ["--i" as string]: "3" }}>
-            {segunEnvio.corregir && (
+            {segunEnvio.corregir && !pinta.pantallaAbierta && (
               <button
                 type="button"
                 data-testid="corregir-pedido"
@@ -293,16 +300,18 @@ export function ComprobanteLevantado({
                 Corregir pedido
               </button>
             )}
-            <button
-              type="button"
-              data-testid="siguiente-cliente"
-              data-variante={segunEnvio.corregir ? "suave" : undefined}
-              onClick={pedirSiguienteCliente}
-              className="tela-boton-hilo w-full"
-            >
-              <Home className="size-5" />
-              Siguiente cliente
-            </button>
+            {!pinta.pantallaAbierta && (
+              <button
+                type="button"
+                data-testid="siguiente-cliente"
+                data-variante={segunEnvio.corregir ? "suave" : undefined}
+                onClick={pedirSiguienteCliente}
+                className="tela-boton-hilo w-full"
+              >
+                <Home className="size-5" />
+                Siguiente cliente
+              </button>
+            )}
           </div>
           {confirmarSalida && (
             <ConfirmarAccion

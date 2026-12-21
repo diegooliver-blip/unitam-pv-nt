@@ -467,7 +467,8 @@
 }
 
 /* El de bienvenida: navy a azul, con el saludo palabra por palabra. */
-.telon--bienvenida {
+.telon--bienvenida,
+.telon--envio {
   background: linear-gradient(
     125deg,
     var(--color-unitam-navy-ink) 0%,
@@ -475,11 +476,14 @@
     color-mix(in oklab, var(--color-unitam-navy) 40%, var(--color-unitam-azure)) 100%
   );
   color: var(--color-neutral-0);
+}
+.telon--bienvenida {
   animation:
     telon-baja 520ms var(--tela-ease) both,
     telon-sube 700ms var(--tela-ease) 1200ms forwards;
 }
-.telon--bienvenida .telon__luz {
+.telon--bienvenida .telon__luz,
+.telon--envio .telon__luz {
   background: radial-gradient(
     40% 40% at 70% 30%,
     color-mix(in oklab, var(--color-unitam-azure) 60%, transparent),

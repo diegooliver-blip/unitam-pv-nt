@@ -1,0 +1,204 @@
+/* LA PANTALLA DE ENVÍO · el telón del acceso al revés: fondo navy (el mismo de
+ * `.telon--bienvenida`, `styles-sesion.css`) y la marca en claro. La marca es
+ * el PNG real; se aclara con un filtro sobre el contenedor (blanco =
+ * --color-neutral-0), no con otro archivo. Aquí sólo se mueven transform y
+ * opacity. Colores y letras: packages/design-system/tokens.css. */
+
+.telon.telon--envio {
+  pointer-events: auto;
+  overflow-y: auto;
+  animation: envio-entra 260ms ease-out both;
+}
+.telon--envio .telon__centro {
+  padding-block: 24px;
+  text-align: center;
+}
+.telon--envio .telon__marca {
+  filter: brightness(0) invert(1);
+}
+.envio__marca {
+  width: 100%;
+}
+
+/* Las mismas entradas del telón, sin desenfoque. */
+.telon--envio .telon__pieza {
+  animation: envio-letra 760ms var(--tela-ease) calc(360ms + var(--i) * 85ms) both;
+}
+.telon--envio .telon__pieza--reno {
+  animation:
+    envio-reno 900ms var(--tela-ease) 80ms both,
+    envio-trote 1700ms ease-in-out 1100ms infinite;
+}
+
+/* El hilo corre mientras el pedido viaja: nunca se queda quieto. */
+.telon--envio .telon__hilo {
+  position: relative;
+  overflow: hidden;
+  background: none;
+  clip-path: none;
+  animation: none;
+}
+.telon--envio .telon__hilo::before {
+  content: "";
+  position: absolute;
+  inset: 0 -34px 0 0;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--color-neutral-0) 0 10px,
+    transparent 10px 17px
+  );
+  opacity: 0.75;
+  animation: envio-hilo 620ms linear infinite reverse;
+}
+
+/* Ya llegó (o ya se sabe que no): todo asienta. */
+.telon--envio:not([data-estado="enviando"]) .telon__pieza--reno {
+  animation: envio-reno 900ms var(--tela-ease) 80ms both;
+}
+.telon--envio:not([data-estado="enviando"]) .telon__hilo::before {
+  animation: none;
+}
+
+/* Viene de la pantalla de «Levantar»: sigue donde iba. */
+.telon--envio[data-continua="si"] {
+  animation: none;
+}
+.telon--envio[data-continua="si"] .telon__pieza {
+  animation: none;
+  opacity: 1;
+}
+.telon--envio[data-continua="si"][data-estado="enviando"] .telon__pieza--reno {
+  animation: envio-trote 1700ms ease-in-out infinite;
+}
+
+.envio__bloque {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  animation: envio-sube 420ms var(--tela-ease) both;
+}
+.envio__titulo {
+  font: 600 clamp(2rem, 4.6vw, 3.5rem) / 1.05 var(--tela-letra-pregunta);
+  letter-spacing: -0.03em;
+}
+.envio__titulo--chico {
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+}
+.envio__mensaje {
+  max-width: 34ch;
+  margin-inline: auto;
+  font: 500 clamp(1.125rem, 2.2vw, 1.5rem) / 1.3 var(--tela-letra-trabajo);
+  text-wrap: balance;
+  animation: envio-sube 420ms var(--tela-ease) both;
+}
+.envio__folio {
+  font-size: clamp(2.75rem, 8vw, 5.5rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.envio__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  min-height: 56px;
+}
+.envio__boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  padding-inline: 28px;
+  border-radius: 14px;
+  background: var(--color-neutral-0);
+  color: var(--color-unitam-navy);
+  font: 700 1.0625rem/1 var(--tela-letra-trabajo);
+  animation: envio-sube 420ms var(--tela-ease) 120ms both;
+}
+.envio__boton:active {
+  transform: scale(0.97);
+}
+.envio__boton:focus-visible {
+  outline: 3px solid var(--color-unitam-azure);
+  outline-offset: 3px;
+}
+.envio__boton--suave {
+  background: transparent;
+  color: var(--color-neutral-0);
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--color-neutral-0) 45%, transparent);
+}
+
+@keyframes envio-entra {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes envio-letra {
+  from {
+    opacity: 0;
+    transform: translateY(38%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes envio-reno {
+  from {
+    opacity: 0;
+    transform: translateX(-9%) scale(0.86) rotate(-6deg);
+  }
+  55% {
+    opacity: 1;
+    transform: translateX(1%) scale(1.04) rotate(1deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes envio-trote {
+  0%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-5%) rotate(-2deg);
+  }
+}
+@keyframes envio-hilo {
+  to {
+    transform: translateX(-17px);
+  }
+}
+@keyframes envio-sube {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .telon.telon--envio,
+  .telon--envio .telon__luz,
+  .telon--envio .telon__pieza,
+  .telon--envio .telon__pieza--reno,
+  .telon--envio .telon__hilo::before,
+  .envio__bloque,
+  .envio__mensaje,
+  .envio__boton {
+    animation: none !important;
+  }
+  .telon--envio .telon__pieza {
+    opacity: 1;
+  }
+  .envio__boton:active {
+    transform: none;
+  }
+}
