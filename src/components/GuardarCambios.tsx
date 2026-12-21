@@ -1,4 +1,4 @@
-import { usePedido } from "@/lib/pedido-erp";
+import { useEstadoDeGuardado, usePedido } from "@/lib/pedido-erp";
 
 /* «GUARDAR CAMBIOS» (comentario 16, C38 «lo capturado no se pierde»).
  *
@@ -15,11 +15,13 @@ const ROTULO = {
 } as const;
 
 export function GuardarCambios({ className = "" }: { className?: string }) {
-  const { estadoDeGuardado, guardarAhora } = usePedido();
+  const estadoDeGuardado = useEstadoDeGuardado();
+  const { guardarAhora } = usePedido();
   const ocupado = estadoDeGuardado === "guardando";
   return (
     <div
       className={`inline-flex items-center gap-3 ${className}`}
+      data-testid="guardar-cambios"
       data-guardar-cambios={estadoDeGuardado}
     >
       <button

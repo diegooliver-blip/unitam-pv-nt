@@ -15,6 +15,8 @@ import {
   X,
 } from "lucide-react";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
+import { GuardarCambios } from "@/components/GuardarCambios";
+import { alPedirPaso } from "@/lib/pasos-del-logo";
 import type { MapaDeHilos } from "@/lib/hilos-mapa";
 import type { CajaPx } from "@/lib/recorte-del-logotipo";
 import { RecorteDelLogotipo } from "./RecorteDelLogotipo";
@@ -122,7 +124,7 @@ export function ArregloDelLogotipo({
   /* LA MEDIDA ESCRITA SIN GUARDAR NO SE PIERDE (C38, 2026-12-21): vive en el
    * borrador del pedido, por arte, hasta que se guarda o se descarta con
    * «Salir sin guardar». */
-  const { borradorDeEstudio, setBorradorDeEstudio } = usePedido();
+  const { borradorDeEstudio, setBorradorDeEstudio, guardarAhora } = usePedido();
   const claveDeLaMedida = `medida:${huellaCorta(base)}`;
   const [medidaAMedias] = useState(() => {
     const m = borradorDeEstudio<{ ancho?: unknown; alto?: unknown }>(claveDeLaMedida);
@@ -148,7 +150,22 @@ export function ArregloDelLogotipo({
   }, [anchoCm, altoCm]);
   /* EL ARTE ES EL DEL PEDIDO: sin retoques locales, lo que se ve es `base`. */
   const arte = base;
-  const [recortando, setRecortando] = useState(false);
+  /* EL RECORTE A MEDIAS SE REABRE SOLO (C16, 2026-12-21): si hay un rectángulo
+   * sin aplicar de esta imagen en el borrador, se vuelve a donde se dejó. */
+  const claveDelRecorte = `recorte:${huellaCorta(recorte.src)}`;
+  const [recortando, setRecortando] = useState(
+    () => borradorDeEstudio(claveDelRecorte) !== undefined,
+  );
+  /* La barra de pasos pide «Recortar»: se abre aquí. Otro paso lo cierra (el
+   * rectángulo a medias se queda en el borrador). */
+  useEffect(
+    () =>
+      alPedirPaso((paso) => {
+        setRecortando(paso === "recortar");
+        return paso === "recortar";
+      }),
+    [],
+  );
   const [aplicando, setAplicando] = useState(false);
   const [errorRecorte, setErrorRecorte] = useState<string | null>(null);
   const aplicarRecorte = async (caja: CajaPx) => {
@@ -228,7 +245,11 @@ export function ArregloDelLogotipo({
               type="button"
               className="arreglo__salir"
               data-testid="arreglo-salir"
-              onClick={() => (hayCambios ? setPreguntar("salir") : onSalir())}
+              onClick={() =>
+                hayCambios || borradorDeEstudio(claveDelRecorte) !== undefined
+                  ? setPreguntar("salir")
+                  : onSalir()
+              }
             >
               <X className="size-4" />
               Salir sin cambios
@@ -428,20 +449,34 @@ export function ArregloDelLogotipo({
             )}
           </div>
         </div>
+        <GuardarCambios className="mt-3" />
       </aside>
 
       {preguntar === "salir" && (
         <ConfirmarAccion
-          titulo="¿Salir sin guardar? Se pierde la medida que escribiste."
-          detalle="La medida se queda como estaba. Un recorte aplicado ya está guardado."
-          seguro="Seguir arreglando"
-          destruir="Salir sin guardar"
+          titulo="Tienes cambios sin guardar"
+          detalle="«Guardar» conserva la medida que escribiste y deja el recorte a medias para retomarlo; «Descartar» los deja como estaban. Un recorte aplicado ya está guardado."
+          seguro="Seguir aquí"
+          destruir="Descartar"
+          alterna={{
+            texto: "Guardar",
+            testId: "arreglo-salir-guardar",
+            onClick: () => {
+              setPreguntar(null);
+              /* La medida escrita se guarda como con «Guardar cambios»; el
+               * rectángulo sin aplicar se queda en el borrador del pedido. */
+              if (hayCambios) guardar();
+              else void guardarAhora().then(onSalir);
+            },
+          }}
           onCancelar={() => setPreguntar(null)}
           onConfirmar={() => {
             setPreguntar(null);
             setBorradorDeEstudio(claveDeLaMedida, undefined);
+            setBorradorDeEstudio(claveDelRecorte, undefined);
             onSalir();
           }}
+          destruirTestId="arreglo-salir-descartar"
           testId="confirmar-salir-arreglo"
           seguroTestId="seguir-arreglando"
         />

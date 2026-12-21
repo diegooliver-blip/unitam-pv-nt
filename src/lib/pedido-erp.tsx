@@ -13,6 +13,7 @@ import {
   useRef,
   useMemo,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import type { Consentimiento } from "@/lib/evidencia-firma";
@@ -325,8 +326,9 @@ type Ctx = {
   respaldo: { partidas: Partida[]; que: string; en: number } | null;
   /** C38 «lo capturado no se pierde» (2026-12-21) · cómo va el borrador en el
    *  disco: "pendiente" = hay cambios esperando la pausa de 400 ms;
-   *  "guardando" = escribiendo (imágenes en IndexedDB); "fallo" = no cupo. */
-  estadoDeGuardado: EstadoDeGuardado;
+   *  "guardando" = escribiendo (imágenes en IndexedDB); "fallo" = no cupo.
+   *  Vive en su PROPIO contexto (`useEstadoDeGuardado`): cada ráfaga de
+   *  guardado repintaba a todo el que usa `usePedido`. */
   /** Escribe YA lo pendiente y resuelve cuando las imágenes quedaron en disco. */
   guardarAhora: () => Promise<void>;
   /** Lo que un estudio tiene A MEDIAS (recorte sin aplicar, medida escrita sin
@@ -334,6 +336,9 @@ type Ctx = {
    *  chicos y serializables (nunca una imagen). */
   borradorDeEstudio: <T = unknown>(clave: string) => T | undefined;
   setBorradorDeEstudio: (clave: string, valor: unknown) => void;
+  /** Las claves de lo que los estudios tienen a medias AHORA (para preguntar
+   *  al salir). Función estable: no repinta. */
+  clavesDeEstudio: () => string[];
   /** Combinaciones de hilo por logotipo (`combinaciones-de-hilo.ts`). */
   combinaciones: CombinacionesDelPedido;
   setCombinaciones: (c: CombinacionesDelPedido) => void;
@@ -386,6 +391,39 @@ function guardarCronometro(c: Cronometro): void {
 }
 
 const Contexto = createContext<Ctx | null>(null);
+
+/* EL ESTADO DEL GUARDADO, FUERA DEL CONTEXTO DEL PEDIDO (C16, 2026-12-21).
+ * Cambia tres veces por ráfaga (pendiente → guardando → guardado); como estado
+ * del proveedor repintaba TODA pantalla que usa `usePedido`. Es un almacén
+ * chico al que sólo se suscribe quien lo enseña (`GuardarCambios`). */
+export type AlmacenDeGuardado = {
+  leer: () => EstadoDeGuardado;
+  poner: (e: EstadoDeGuardado) => void;
+  oir: (f: () => void) => () => void;
+};
+export function crearAlmacenDeGuardado(): AlmacenDeGuardado {
+  let estado: EstadoDeGuardado = "guardado";
+  const oyentes = new Set<() => void>();
+  return {
+    leer: () => estado,
+    poner: (e) => {
+      if (e === estado) return;
+      estado = e;
+      for (const o of oyentes) o();
+    },
+    oir: (f) => {
+      oyentes.add(f);
+      return () => oyentes.delete(f);
+    },
+  };
+}
+const ContextoDeGuardado = createContext<AlmacenDeGuardado | null>(null);
+/** Cómo va el borrador en el disco. Sólo repinta a quien lo llama. */
+export function useEstadoDeGuardado(): EstadoDeGuardado {
+  const a = useContext(ContextoDeGuardado);
+  if (!a) throw new Error("useEstadoDeGuardado debe usarse dentro de <PedidoProvider>");
+  return useSyncExternalStore(a.oir, a.leer, a.leer);
+}
 
 let contador = 0;
 const nuevoId = (pre: string) => `${pre}${++contador}${Date.now().toString(36).slice(-4)}`;
@@ -484,13 +522,15 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   /* C38 · lo que los estudios tienen a medias, y las combinaciones de hilo. */
   const [estudios, setEstudios] = useState<Record<string, unknown>>({});
   const [combinaciones, setCombinaciones] = useState<CombinacionesDelPedido>({});
-  const [estadoDeGuardado, setEstadoDeGuardado] = useState<EstadoDeGuardado>("guardado");
+  const [almacenDeGuardado] = useState(crearAlmacenDeGuardado);
+  const setEstadoDeGuardado = almacenDeGuardado.poner;
   const estudiosVivos = useRef(estudios);
   estudiosVivos.current = estudios;
   const borradorDeEstudio = useCallback(
     <T,>(clave: string): T | undefined => estudiosVivos.current[clave] as T | undefined,
     [],
   );
+  const clavesDeEstudio = useCallback(() => Object.keys(estudiosVivos.current), []);
   const setBorradorDeEstudio = useCallback((clave: string, valor: unknown) => {
     setEstudios((e) => {
       if (valor === undefined) {
@@ -1715,10 +1755,10 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     respaldar,
     deshacer,
     respaldo,
-    estadoDeGuardado,
     guardarAhora: guardarBorradorPendiente,
     borradorDeEstudio,
     setBorradorDeEstudio,
+    clavesDeEstudio,
     combinaciones,
     setCombinaciones,
     borrador,
@@ -1729,7 +1769,11 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     cronometro,
   };
 
-  return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
+  return (
+    <ContextoDeGuardado.Provider value={almacenDeGuardado}>
+      <Contexto.Provider value={valor}>{children}</Contexto.Provider>
+    </ContextoDeGuardado.Provider>
+  );
 }
 
 type ResultadoDeConfirmar = { ok: true; folio: string } | { ok: false; error: ErrorLevantar };
