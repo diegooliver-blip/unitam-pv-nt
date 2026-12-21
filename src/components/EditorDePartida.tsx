@@ -4,7 +4,7 @@ import { BitacoraDeListas, useAnotarCambioDeLista } from "@/components/BitacoraD
 import { superFastDelPedido } from "@/lib/erp/marca-super-fast";
 import { Minus, Plus, TriangleAlert, X } from "lucide-react";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
-import type { Partida } from "@/lib/calculo";
+import { importeDeRenglon, type Partida } from "@/lib/calculo";
 import { digitalizacionesDe } from "@/lib/digitalizacion";
 import {
   conModeloNuevo,
@@ -47,7 +47,15 @@ type ConListas = {
   sucursal?: string;
 };
 
-export function EditorDePartida({ partida: p }: { partida: Partida }) {
+export function EditorDePartida({
+  partida: p,
+  conImporte = false,
+}: {
+  partida: Partida;
+  /** Sólo el carrito (2026-12-21): cada talla enseña además su importe en una
+   *  celda propia. En el cierre, la hoja y el estudio el renglón no cambia. */
+  conImporte?: boolean;
+}) {
   const { actualizarPartida, actualizarRenglon, encabezado, setEncabezado } = usePedido();
   const anotarCambioDeLista = useAnotarCambioDeLista();
   /* El cambio de lista de esta prenda o de su bordado queda en bitácora
@@ -122,6 +130,7 @@ export function EditorDePartida({ partida: p }: { partida: Partida }) {
                 <span
                   key={r.cantidad}
                   aria-label={`Piezas de la talla ${r.talla}`}
+                  data-piezas={r.cantidad}
                   className="ep-cant w-8 text-center font-mono font-bold tabular-nums text-foreground"
                 >
                   {r.cantidad}
@@ -138,7 +147,10 @@ export function EditorDePartida({ partida: p }: { partida: Partida }) {
               </div>
               <span className="ep-precio flex-1 text-right font-mono tabular-nums text-muted-foreground">
                 {formatoMXN(r.precio)}
-                <span className="ep-sufijo"> c/u + IVA</span>
+                <span className="ep-sufijo">
+                  {" c/u"}
+                  <span className="ep-sufijo__iva"> + IVA</span>
+                </span>
                 {r.recorte ? " · manga corta" : ""}
                 {tope != null && (
                   <span
@@ -149,6 +161,16 @@ export function EditorDePartida({ partida: p }: { partida: Partida }) {
                   </span>
                 )}
               </span>
+              {conImporte && (
+                <span
+                  key={`importe-${r.cantidad}-${r.precio}`}
+                  data-testid="importe-de-talla"
+                  aria-label={`Importe de la talla ${r.talla}`}
+                  className="ep-importe"
+                >
+                  {formatoMXN(importeDeRenglon(r))}
+                </span>
+              )}
               {p.renglones.length > 1 && (
                 <button
                   type="button"

@@ -12,14 +12,30 @@
  * `transform`/`opacity` (salvo el colapso de UNA tarjeta al quitarla) y se
  * apaga con `prefers-reduced-motion`.
  *
- * Las clases `ep-*` son los ganchos de `EditorDePartida.tsx`: aquí las tallas
- * se vuelven fichas; en el cierre el editor se ve como siempre. El archivo
+ * Las clases `ep-*` son los ganchos de `EditorDePartida.tsx`: aquí cada talla
+ * es un renglón de cuatro columnas; en el cierre el editor se ve como siempre. El archivo
  * conserva su nombre (`carrito-tabla`) porque las pruebas y la hoja lo usan
  * de gancho. */
 
-/* ── La hoja y sus dos columnas ────────────────────────────────────────── */
+/* ── El panel, CENTRADO (sucursal, 2026-12-21) ─────────────────────────────
+ * Ya no sube pegado al borde de abajo: es un panel al centro de la pantalla, a
+ * lo ancho y a lo alto, con el fondo atenuado y las cuatro esquinas redondas.
+ * Mide lo que su contenido hasta un tope (ancho y alto) y, pasado el tope, se
+ * desplaza POR DENTRO (`.carrito-tabla__cuerpo`); nunca toca un borde. La
+ * entrada sigue siendo `sheet-up` (sólo transform y opacity; sus duraciones
+ * son tokens que valen 0 con movimiento reducido). */
+.prendas-velo.carrito-velo {
+  padding: var(--space-4);
+}
+.prendas-velo.carrito-velo:has(> .carrito-hoja) {
+  background: color-mix(in oklab, var(--tela-navy) 42%, transparent);
+}
 .prendas-hoja.carrito-hoja.carrito-tabla {
-  max-width: min(77.5rem, 100%);
+  width: min(92vw, 760px);
+  max-width: 100%;
+  max-height: min(86vh, 860px);
+  max-height: min(86dvh, 860px);
+  border-radius: var(--radius-panel);
 }
 .carrito-plano {
   display: flex;
@@ -79,9 +95,18 @@
 .carrito-pie__acciones > [data-testid="pagar-ahora"] {
   flex: 1 1 auto;
 }
-@media (min-width: 1000px) {
-  .prendas-hoja.carrito-hoja.carrito-tabla {
-    min-height: min(600px, 94dvh);
+/* En pantalla ancha (la PC de mostrador, 1536 y 1920) el resumen se queda a la
+ * derecha, como se definió el 14-dic; el panel se ensancha lo justo para las
+ * dos columnas y sigue centrado. En iPad, en las dos orientaciones, es una
+ * columna y el resumen va al pie. */
+@media (min-width: 1200px) {
+  .prendas-hoja.carrito-hoja.carrito-tabla:has(.carrito-plano[data-con-resumen="si"]) {
+    width: min(92vw, 1240px);
+    min-height: min(480px, 86vh);
+    /* A 1536×730 la lista necesita el alto: cuatro prendas enteras a la vista
+     * (definido el 14-dic). Sigue centrado y sin tocar los bordes. */
+    max-height: min(92vh, 900px);
+    max-height: min(92dvh, 900px);
   }
   .carrito-plano[data-con-resumen="si"] {
     display: grid;
@@ -198,9 +223,9 @@
 }
 
 /* El centro, COMPACTO (Diego, 2026-12-14: «en una sola pantalla» sin
- * amontonar): dos renglones. Arriba el nombre y el importe; abajo, en la misma
- * fila, las tallas, el logotipo y las acciones. Si las tallas no dejan lugar,
- * el logotipo y las acciones bajan enteros a otro renglón. Los avisos y lo que
+ * amontonar). Arriba el nombre y el importe; debajo, un renglón por talla
+ * (2026-12-21: talla · piezas · precio · importe, cada cifra en su columna) y
+ * al final el logotipo y las acciones. Los avisos y lo que
  * se despliega ocupan el ancho completo. `.ep` se disuelve para poder ordenar
  * sus partes entre las de la tarjeta. */
 .carrito-fila__centro {
@@ -294,100 +319,170 @@
   white-space: nowrap;
 }
 
-/* ── Tallas: el editor de siempre, vuelto fichas ───────────────────────── */
+/* ── Tallas: cada número con su etiqueta y su lugar (sucursal, 2026-12-21) ──
+ * Antes la talla, las piezas y el precio iban los tres dentro de una misma
+ * ficha y se confundían. Ahora cada talla es un renglón de cuatro columnas,
+ * alineadas entre renglones:
+ *
+ *   [ Talla M ]   [ − 3 pzas + ]   $289.00 c/u   $867.00
+ *
+ * La rejilla es de la LISTA y cada `<li>` se disuelve (`display: contents`):
+ * así las columnas miden lo mismo en todos los renglones de la prenda. Las
+ * cifras van en la mono del sistema, tabulares y sin partirse. «Talla» y
+ * «pzas» los pone la hoja de estilo: el texto del editor no cambia y fuera del
+ * carrito se ve como siempre. */
 .carrito-fila .ep-tallas,
 .carrito-fila__tallas-fijas {
-  display: flex;
-  flex-wrap: wrap;
-  flex: 0 1 auto;
-  gap: var(--space-2);
+  display: grid;
+  grid-template-columns: max-content max-content minmax(min-content, 1fr) max-content;
+  grid-auto-columns: 44px;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  /* Plegada y con lugar (la PC), el logotipo y las acciones caben a su derecha
+   * y la tarjeta sigue compacta; si no, bajan enteros al renglón siguiente. */
+  flex: 1 1 29.5rem;
   min-width: 0;
   margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.carrito-fila__tallas-fijas {
-  column-gap: var(--space-4);
-  font-size: var(--font-size-sm);
+.carrito-fila[data-abierta="si"] .ep-tallas {
+  flex-basis: 100%;
 }
 .carrito-fila .ep-talla {
-  display: grid;
-  grid-template-columns: 44px minmax(52px, auto) 44px;
-  grid-auto-columns: 40px;
-  grid-template-rows: 13px 16px 13px;
+  display: contents;
+}
+/* 1 · La talla, en su ficha. */
+.carrito-fila .ep-talla__nombre {
+  grid-column: 1;
+  display: inline-flex;
   align-items: center;
-  justify-items: center;
-  gap: 0;
-  margin: 0;
-  min-height: 44px;
+  justify-content: center;
+  width: auto;
+  min-width: 4.5rem;
+  min-height: 32px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--vidrio-menu-borde);
+  border-radius: var(--radius-pill);
+  background: var(--vidrio-menu-capa);
+  color: var(--vidrio-menu-tinta);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.carrito-fila .ep-talla__nombre::before {
+  content: "Talla\00a0";
+  color: var(--vidrio-menu-tinta-2);
+  font-weight: 500;
+}
+/* 2 · Las piezas: − cantidad +, con botones de 44 px. */
+.carrito-fila .ep-paso {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
   border: 1px solid var(--vidrio-menu-borde);
   border-radius: var(--radius-control);
   background: var(--vidrio-menu-capa);
 }
-.carrito-fila .ep-paso {
-  display: contents;
-}
 .carrito-fila .ep-paso > button {
-  grid-row: 1 / 4;
+  flex: 0 0 44px;
   width: 44px;
-  height: 100%;
-  min-height: 42px;
+  height: 44px;
   border-radius: var(--radius-control);
   color: var(--vidrio-menu-tinta);
 }
-.carrito-fila .ep-paso > button:first-of-type {
-  grid-column: 1;
-}
 .carrito-fila .ep-paso > button:last-of-type {
-  grid-column: 3;
   color: var(--vidrio-menu-acento);
 }
-.carrito-fila .ep-talla__nombre {
-  grid-column: 2;
-  grid-row: 1;
-  align-self: end;
-  width: auto;
-  color: var(--vidrio-menu-tinta-2);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  line-height: 1;
-}
 .carrito-fila .ep-cant {
-  grid-column: 2;
-  grid-row: 2;
   width: auto;
-  font-family: inherit;
-  font-size: var(--font-size-base);
-  line-height: 1;
-}
-.carrito-fila .ep-precio {
-  grid-column: 2;
-  grid-row: 3;
-  align-self: start;
-  padding-inline: 4px;
-  font-family: inherit;
-  font-size: 0.75rem;
+  min-width: 4rem;
+  color: var(--vidrio-menu-tinta);
+  font-family: var(--font-family-mono);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
   line-height: 1;
   text-align: center;
   white-space: nowrap;
 }
-/* «más IVA» lo dice la nota de arriba de la lista; plegada, la ficha sólo trae la cifra. */
-.carrito-fila:not([data-abierta="si"]) .ep-sufijo {
+.carrito-fila .ep-cant::after {
+  content: "\00a0pzas";
+  color: var(--vidrio-menu-tinta-2);
+  font-weight: 500;
+}
+.carrito-fila .ep-cant[data-piezas="1"]::after {
+  content: "\00a0pza";
+}
+/* 3 · El precio de una pieza, en gris. «Más IVA» lo dice la nota de la lista. */
+.carrito-fila .ep-precio {
+  grid-column: 3;
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--vidrio-menu-tinta-2);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  text-align: right;
+}
+.carrito-fila .ep-sufijo {
+  white-space: nowrap;
+}
+.carrito-fila .ep-sufijo__iva {
   display: none;
 }
-.carrito-fila .ep-quitar {
+/* 4 · El importe de la talla, a la derecha. */
+.carrito-fila .ep-importe {
   grid-column: 4;
-  grid-row: 1 / 4;
-  width: 40px;
-  min-height: 42px;
+  min-width: 6rem;
+  color: var(--vidrio-menu-tinta);
+  font-family: var(--font-family-mono);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1;
+  text-align: right;
+  white-space: nowrap;
+}
+.carrito-fila .ep-quitar {
+  grid-column: 5;
+  width: 44px;
+  height: 44px;
 }
 .carrito-fila:not([data-abierta="si"]) .ep-quitar {
   display: none;
 }
 .carrito-fila .ep-aviso {
   grid-column: 1 / -1;
-  grid-row: 4;
-  justify-self: start;
-  padding: 0 8px 6px;
+  margin: 0;
+  padding: 0;
+}
+/* Con folio no hay botones: las piezas son una cifra en la misma columna. */
+.carrito-fila__tallas-fijas .ep-cant {
+  grid-column: 2;
+  min-width: 0;
+  text-align: right;
+}
+/* Pantalla muy angosta (no es la de mostrador): las cuatro celdas no caben en
+ * una línea; cada talla vuelve a ser un renglón que se acomoda solo. */
+@media (max-width: 599px) {
+  .carrito-fila .ep-tallas,
+  .carrito-fila__tallas-fijas {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .carrito-fila .ep-talla {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .carrito-fila .ep-precio {
+    flex: 1 1 auto;
+  }
 }
 
 /* Lo demás de la edición (agregar talla, modelo/color, listas) se despliega
@@ -415,7 +510,7 @@
 /* ── Logotipo y acciones: a la derecha de las tallas, en su misma fila ─── */
 .carrito-fila__pie {
   display: flex;
-  flex: 1 1 340px;
+  flex: 1 1 15rem;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2) var(--space-3);

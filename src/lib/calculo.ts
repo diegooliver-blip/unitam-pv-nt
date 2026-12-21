@@ -447,7 +447,18 @@ export function piezasDe(p: Partida): number {
  * veces aquí mismo—. Seis copias del mismo peso: la que se corrija primero
  * deja mintiendo a las otras cinco. */
 export function subtotalPrendasDe(p: Partida): number {
-  return p.renglones.reduce((a, r) => a + r.cantidad * r.precio, 0);
+  return p.renglones.reduce((a, r) => a + importeDeRenglon(r), 0);
+}
+
+/** El importe de UNA talla de la partida: sus piezas por su precio de lista,
+ *  sin IVA (el mismo criterio del unitario que se enseña «c/u + IVA») y sin
+ *  bordado ni cargos, que son de la partida y no de la talla. La suma de los
+ *  renglones de una partida es `subtotalPrendasDe`, la parte de prenda de
+ *  `importeDe`: sale de aquí mismo, no de una segunda cuenta. No redondea, como
+ *  no redondea `subtotalPrendasDe`: a centavos redondea quien lo enseña
+ *  (`formatoMXN`) y quien cobra (`calcularTotales`). */
+export function importeDeRenglon(r: Pick<RenglonTalla, "cantidad" | "precio">): number {
+  return r.cantidad * r.precio;
 }
 
 /** EL PUNTO COMÚN de «esta elección es un bordado del pedido»: lleva logotipo
