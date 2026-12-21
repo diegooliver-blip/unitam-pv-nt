@@ -3,53 +3,32 @@ import type { LucideIcon } from "lucide-react";
 import {
   BadgeCheck,
   ChevronDown,
-  History,
   ImageOff,
   Library,
   Loader2,
   QrCode,
-  Search,
   Upload,
 } from "lucide-react";
 import { guardarReciente, leerRecientes } from "@/lib/bordado";
 import { hayNombreParaBuscar, nombreDeLogo, urlArteLogo } from "@/lib/logos-norte-url";
-import {
-  buscarLogotipos,
-  logotiposDelCliente,
-  type LogotipoDelIndice,
-} from "@/server/logotipos/catalogo";
+import { logotiposDelCliente, type LogotipoDelIndice } from "@/server/logotipos/catalogo";
 import { precargarDetector } from "@/lib/vector/detector-logotipo-navegador";
 import { ACCEPT_DE_ARCHIVO } from "@/lib/formato-para-el-erp";
 import { ClaveDeLogo } from "@/components/flujo/paso3/ClaveDeLogo";
 import "./portal/logotipo-tela.css";
 import "@/components/flujo/paso3/logotipo-guiado.css";
-import { EstadoVacio } from "@/components/estados/EstadoVacio";
 import { usePedido } from "@/lib/pedido-erp";
 import { useNivelAtras } from "@/lib/atras";
 import {
   useLogotiposDelCliente,
-  useLogotiposEnSucursales,
   useUsoDeLogotiposDelCliente,
 } from "@/lib/erp/bridge-cliente";
 import { ordenarPorUltimoUso, textoDeUso, ultimoALaVista } from "@/lib/erp/historial-de-logotipos";
-import {
-  SUCURSAL_DEL_INDICE,
-  type EleccionDelOriginal,
-  type Recodificar,
-} from "@/lib/erp/recodificacion";
-import {
-  alcanceDeConsulta,
-  avisoSinLogotiposDe,
-  estadoEnLaSucursal,
-  ETIQUETA_TODAS_LAS_SUCURSALES,
-  logotiposALaVista,
-  LogotipoEnSucursal,
-  TODAS_LAS_SUCURSALES_POR_OMISION,
-} from "@/lib/erp/logotipos-por-sucursal";
-import { z } from "zod";
+import type { EleccionDelOriginal, Recodificar } from "@/lib/erp/recodificacion";
+import type { LogoEnVistaPrevia } from "@/lib/erp/vista-previa-del-logotipo";
 import { AvisoDeRecodificacion } from "./AvisoDeRecodificacion";
-import { DigitalizacionesPorSucursal } from "./DigitalizacionesPorSucursal";
-import { MiniaturaDeLogo } from "./MiniaturaDeLogo";
+import { BuscadorDeLogotipos } from "./BuscadorDeLogotipos";
+import { VistaPreviaDelLogotipo } from "./VistaPreviaDelLogotipo";
 import { urlImagenDelNt } from "@/lib/erp/imagen-del-nt";
 
 /* Con bridge, todo logotipo puede tener imagen en el NT aunque el índice diga
@@ -101,7 +80,11 @@ export function DeDondeSale({
   noSePudoLeer = null,
   leyendoArchivo = false,
   qrEscuchando = false,
+  colorDePrenda = null,
 }: {
+  /** Color CSS de la prenda del pedido: la vista previa ofrece ver el logotipo
+   *  sobre él. Sin prenda (o sin color conocido) no se ofrece. */
+  colorDePrenda?: string | null;
   /** El código del QR sigue abierto detrás (se vino por «Otra forma de
    *  subirlo», 2026-11-25): la burbuja lo dice y lo reabre igual. */
   qrEscuchando?: boolean;
@@ -133,13 +116,7 @@ export function DeDondeSale({
     /* Y EL WORKER DEL PIPELINE, que es donde de verdad corre (2026-10-21). */
     void import("@/lib/vector/pipeline-en-worker").then((m) => m.precalentarWorker());
   }, []);
-  const [q, setQ] = useState("");
-  const [filas, setFilas] = useState<LogotipoDelIndice[]>([]);
   const [suyos, setSuyos] = useState<LogotipoDelIndice[] | null>(null);
-  const [cargando, setCargando] = useState(false);
-  /* El índice vive en el servidor: si no contesta, se dice que no se pudo
-   * consultar, no «sin resultados» —serían dos cosas distintas—. */
-  const [sinIndice, setSinIndice] = useState(false);
   const [recientes, setRecientes] = useState<string[]>([]);
   /* El índice de la casa arranca cerrado. Son 28 000 logotipos y en mostrador
    * se abre cuando alguien ya sabe qué clave busca; tenerlo abierto ponía un
@@ -149,12 +126,6 @@ export function DeDondeSale({
   /* GUIADO (Diego, 2026-12-02): al elegir «De los que ya existen» las otras dos
    * maneras y el último logotipo se pliegan; el buscador entra y toma el foco.
    * «Atrás» (flecha o navegador) cierra el buscador y regresan las tres. */
-  const buscador = useRef<HTMLInputElement | null>(null);
-  useEffect(() => {
-    if (!verIndice) return;
-    const id = window.setTimeout(() => buscador.current?.focus({ preventScroll: true }), 180);
-    return () => window.clearTimeout(id);
-  }, [verIndice]);
   useNivelAtras({ profundidad: 5, puede: () => verIndice, volver: () => setVerIndice(false) });
 
   useEffect(() => setRecientes(leerRecientes()), []);
@@ -178,35 +149,6 @@ export function DeDondeSale({
     };
   }, [cliente]);
 
-  useEffect(() => {
-    if (q.trim().length < 2) {
-      setFilas([]);
-      setSinIndice(false);
-      return;
-    }
-    let vivo = true;
-    setCargando(true);
-    const id = window.setTimeout(() => {
-      const propio = hayNombreParaBuscar(cliente) ? cliente.slice(0, 200) : undefined;
-      buscarLogotipos({ data: { q: q.slice(0, 80), cliente: propio, limite: 30 } })
-        .then((r) => {
-          if (!vivo) return;
-          setFilas(r.filas);
-          setSinIndice(false);
-        })
-        .catch(() => {
-          if (!vivo) return;
-          setFilas([]);
-          setSinIndice(true);
-        })
-        .finally(() => vivo && setCargando(false));
-    }, 170);
-    return () => {
-      vivo = false;
-      window.clearTimeout(id);
-    };
-  }, [q, cliente]);
-
   /* RECODIFICACIÓN (Diego, 2026-10-16): antes de aceptar un logotipo del
    * índice se revisa de qué sucursal es; si es de otra, se avisa y se cobra la
    * digitalización (`AvisoDeRecodificacion`). Los de esta sucursal pasan solos. */
@@ -221,45 +163,14 @@ export function DeDondeSale({
     setRecientes(guardarReciente(clave));
     setPorConfirmar({ clave, nombre, dueña });
   };
-  const otraSucursal = norm(SUCURSAL_DEL_INDICE) !== norm(sucursal);
-
-  /* DE QUÉ SUCURSAL ES CADA LOGOTIPO (Diego, 2026-10-18). Con el bridge, el
-   * buscador es el del NT (`Spu_solLogObtieneLogos` acción 3: 200 de esta
-   * sucursal + 100 de las demás) y cada renglón dice su dueña y qué pasa si se
-   * usa (`estadoEnLaSucursal`). Elegir una sucursal en «Ver las sucursales»
-   * enseña sus digitalizaciones. Sin bridge, el índice de NORTE de siempre. */
-  /* POR OMISIÓN SÓLO LA SUCURSAL PROPIA (Diego, 2026-12-14): el interruptor
-   * «Todas las sucursales» nace apagado cada vez que se abre esta hoja y no se
-   * guarda. Apagado, el bridge filtra por sucursal (`alcance=sucursal`) y se
-   * enseñan sus digitalizaciones aun sin escribir nada; encendido, la rama
-   * general del NT (propias + ajenas), cada una con su dueña. */
-  const [todas, setTodas] = useState(TODAS_LAS_SUCURSALES_POR_OMISION);
-  const [sucursalVista, setSucursalVista] = useState<string | null>(null);
-  const termino = q.trim().slice(0, 15);
-  const enVivo = useLogotiposEnSucursales(
-    verIndice && (termino.length >= 2 || sucursalVista || !todas) ? termino : null,
-    sucursalVista ?? sucursal,
-    sucursalVista ? "sucursal" : alcanceDeConsulta(todas),
-  );
-  const vivos = useMemo(() => {
-    const v = z.array(LogotipoEnSucursal).safeParse(enVivo.r?.datos);
-    return v.success ? v.data : null;
-  }, [enVivo.r]);
-  const vivosVisibles = useMemo(
-    () => (vivos ? logotiposALaVista(vivos, todas || Boolean(sucursalVista), sucursal) : []),
-    [vivos, todas, sucursal, sucursalVista],
-  );
-  /* Sin ERP el índice es el de NORTE: apagado, sólo se enseña si ésa es la
-   * sucursal del pedido. */
-  const filasALaVista = todas || !otraSucursal ? filas : [];
-  const sinPropios =
-    !todas &&
-    !sucursalVista &&
-    !cargando &&
-    !enVivo.cargando &&
-    (vivos !== null
-      ? vivosVisibles.length === 0
-      : otraSucursal && !sinIndice && q.trim().length >= 2);
+  /* VISTA PREVIA (comentario 5 de sucursal, 2026-12-21): tocar un logotipo lo
+   * abre; elegirlo es «Utilizar este logotipo». Aquí la de «el último que usó»
+   * y «los que ha usado»; la de los resultados vive en `BuscadorDeLogotipos`,
+   * con el interruptor de sucursal (nace apagado, Diego 2026-12-14). */
+  const [previa, setPrevia] = useState<{
+    lista: readonly LogoEnVistaPrevia[];
+    indice: number;
+  } | null>(null);
 
   /* HISTORIAL DE USO (Diego, 2026-10-15): con cliente registrado, sus
    * logotipos van del que usó más recientemente al más viejo, cada uno con su
@@ -435,7 +346,7 @@ export function DeDondeSale({
                   >
                     <button
                       type="button"
-                      onClick={() => elegirDelCatalogo(f.clave, f.descripcion)}
+                      onClick={() => setPrevia({ lista: [{ clave: f.clave, nombre: f.descripcion }], indice: 0 })}
                       title={`${f.clave} · ${f.descripcion}`}
                       className="tarjeta-invita press w-full overflow-hidden rounded-2xl border-2 border-border bg-card p-1.5 text-left active:border-azure"
                     >
@@ -506,7 +417,10 @@ export function DeDondeSale({
                       data-testid="logotipo-usado"
                       data-clave={l.clave}
                       tabIndex={verUsados ? 0 : -1}
-                      onClick={() => elegirDelCatalogo(l.clave, l.descripcion)}
+                      onClick={() => setPrevia({
+                          lista: usados.map((u) => ({ clave: u.clave, nombre: u.descripcion })),
+                          indice: Math.max(0, usados.indexOf(l)),
+                        })}
                       className="press flex min-h-10 w-full flex-wrap items-baseline gap-x-2 rounded-lg border border-border bg-card px-3 py-1.5 text-left text-xs active:border-azure"
                     >
                       <span className="font-mono font-bold tabular-nums text-primary">
@@ -535,277 +449,39 @@ export function DeDondeSale({
       <section className="mt-5">
         <div className="disclose mt-2" data-abierto={verIndice}>
           <div>
-            <label className="lg-buscador relative block" data-entra={verIndice ? "si" : "no"}>
-              <Search
-                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden
-              />
-              <span className="sr-only">Buscar un logotipo en el índice de UNITAM</span>
-              <input
-                ref={buscador}
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="IMSS, PEMEX, TELCEL, o la clave…"
-                className="w-full rounded-xl border-2 border-input bg-card py-2.5 pr-3.5 pl-10 text-sm outline-none focus:border-azure focus:ring-4 focus:ring-ring/20"
-              />
-            </label>
-
-            <DigitalizacionesPorSucursal
-              sucursalQuePide={sucursal}
-              elegida={sucursalVista}
-              onElegir={setSucursalVista}
-            />
-
-            {!sucursalVista && (
-              <div
-                className="mt-2.5 flex flex-wrap items-center gap-2"
-                role="group"
-                aria-label="De qué sucursal"
-                data-testid="alcance-de-busqueda"
-              >
-                <span className="text-[13px] text-muted-foreground" data-testid="alcance-actual">
-                  {todas ? (
-                    "Logotipos de todas las sucursales"
-                  ) : (
-                    <>
-                      Sólo los logotipos de <b className="text-foreground">{sucursal}</b>
-                    </>
-                  )}
-                </span>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={todas}
-                  data-testid="todas-las-sucursales"
-                  onClick={() => setTodas((v) => !v)}
-                  className={`press min-h-11 rounded-xl border px-3 text-[13px] font-semibold ${
-                    todas
-                      ? "border-azure bg-azure-soft text-foreground"
-                      : "border-border bg-card text-muted-foreground"
-                  }`}
-                >
-                  {ETIQUETA_TODAS_LAS_SUCURSALES}
-                </button>
-              </div>
-            )}
-
-            {sinPropios && (
-              <p
-                role="status"
-                className="mt-2.5 text-[13px] text-muted-foreground"
-                data-testid="sin-logotipos-de-la-sucursal"
-              >
-                {vivos !== null
-                  ? avisoSinLogotiposDe(sucursal, termino)
-                  : `No se pudieron consultar en el ERP los logotipos de ${sucursal}; el índice guardado es de ${SUCURSAL_DEL_INDICE}.`}{" "}
-                <button
-                  type="button"
-                  onClick={() => setTodas(true)}
-                  className="press min-h-11 font-semibold text-azure"
-                >
-                  Buscar en todas las sucursales
-                </button>
-              </p>
-            )}
-
-            {sucursalVista && (
-              <p className="mt-2.5 text-[13px] text-muted-foreground" data-testid="viendo-sucursal">
-                Digitalizaciones de <b className="text-foreground">{sucursalVista}</b>
-                {termino.length >= 2 ? ` con «${termino}»` : ", las más recientes"}.{" "}
-                <button
-                  type="button"
-                  onClick={() => setSucursalVista(null)}
-                  className="press min-h-11 font-semibold text-azure"
-                >
-                  Buscar en todas
-                </button>
-              </p>
-            )}
-
-            {vivos !== null && !sinPropios && (
-              <ul
-                className="mt-2.5 grid max-h-[min(56vh,36rem)] content-start gap-2 overflow-y-auto rounded-xl border border-border p-2 xl:grid-cols-2"
-                data-testid="logotipos-en-vivo"
-              >
-                {vivosVisibles.map((f, i) => {
-                  const est = estadoEnLaSucursal(f, sucursal);
-                  return (
-                    <li
-                      key={f.cveLogo}
-                      className="brota"
-                      style={{ ["--i" as string]: String(Math.min(i, 8)) }}
-                    >
-                      <button
-                        type="button"
-                        data-testid="logotipo-en-vivo"
-                        data-estado={est.tipo}
-                        onClick={() => elegirDelCatalogo(f.cveLogo, f.descripcion, f.cveSucursal)}
-                        className="press flex w-full items-center gap-3 rounded-lg border border-border px-3 py-2.5 text-left active:bg-azure-soft"
-                      >
-                        {/* Miniatura si la imagen está publicada; si no, lo dice
-                         * (imágenes del NT: URL pendiente de Sistemas). */}
-                        <MiniaturaDeLogo clave={f.cveLogo} />
-                        <span className="min-w-0 flex-1">
-                          <ClaveDeLogo clave={f.cveLogo} />
-                          <span
-                            data-testid="estado-en-sucursal"
-                            className={`ml-1.5 rounded border px-1 text-[10.5px] font-semibold ${
-                              est.tipo === "propio"
-                                ? "border-success/50 text-success"
-                                : est.tipo === "recodificacion"
-                                  ? "border-warning/60 text-warning-foreground"
-                                  : "border-destructive/40 text-destructive"
-                            }`}
-                          >
-                            {est.etiqueta}
-                            {est.tipo === "recodificacion" && " · recodificación"}
-                          </span>
-                          {f.tipoAlta === "R" && (
-                            <span className="ml-1 text-[10.5px] text-muted-foreground">
-                              (ya es recodificación)
-                            </span>
-                          )}
-                          <span className="line-clamp-1 block text-[13px] font-semibold text-foreground">
-                            {f.descripcion || "sin descripción"}
-                          </span>
-                          <span className="line-clamp-1 block text-[11px] text-muted-foreground">
-                            {f.tipoLogo || "Tipo sin dato"} · {f.estatus}
-                            {f.fechaAlta ? ` · alta ${f.fechaAlta}` : ""}
-                            {est.tipo === "bloqueado" ? ` · ${est.motivo}` : ""}
-                          </span>
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-                {vivosVisibles.length === 0 && (
-                  <li className="px-3 py-2.5 text-[13px] text-muted-foreground">
-                    Sin logotipos con ese nombre o clave en esta selección.
-                  </li>
-                )}
-              </ul>
-            )}
-
-            {recientes.length > 0 && q.trim().length < 2 && (
-              <div className="mt-2.5">
-                <p className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold text-muted-foreground">
-                  <History className="size-3" aria-hidden />
-                  Recientes en esta tablet
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {recientes.map((c, i) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => elegirDelCatalogo(c, "")}
-                      style={{ ["--i" as string]: String(Math.min(i, 8)) }}
-                      className="brota press min-h-11 rounded-xl border border-border bg-card px-3 font-mono text-[13px] font-bold text-foreground"
-                    >
-                      {c}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {(cargando || (enVivo.cargando && vivos === null)) && (
-              <p
-                role="status"
-                aria-live="polite"
-                className="mt-2.5 flex items-center gap-2 text-[13px] text-muted-foreground"
-              >
-                <svg viewBox="0 0 60 12" className="w-14 text-azure" aria-hidden>
-                  <path
-                    d="M2 6 H 58"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    className="puntada-corre"
-                    style={{ ["--largo" as string]: "60" }}
-                  />
-                </svg>
-                Buscando…
-              </p>
-            )}
-
-            {vivos === null && filasALaVista.length > 0 && (
-              <ul className="mt-2.5 grid max-h-[min(56vh,36rem)] content-start gap-2 overflow-y-auto rounded-xl border border-border p-2 xl:grid-cols-2">
-                {filasALaVista.map((f, i) => (
-                  <li
-                    key={f.clave}
-                    className="brota"
-                    style={{ ["--i" as string]: String(Math.min(i, 8)) }}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => elegirDelCatalogo(f.clave, f.descripcion)}
-                      className="press flex w-full items-center gap-3 rounded-lg border border-border px-3 py-2.5 text-left active:bg-azure-soft"
-                    >
-                      {f.arte || hayImagenesDelNt ? (
-                        <MiniaturaDeLogo clave={f.clave} />
-                      ) : (
-                        <span
-                          title="Este logotipo aún no tiene arte publicado"
-                          className="grid h-20 w-28 shrink-0 place-items-center rounded-lg border border-dashed border-border bg-secondary"
-                        >
-                          <ImageOff className="size-3.5 text-muted-foreground" aria-hidden />
-                        </span>
-                      )}
-                      <span className="min-w-0 flex-1">
-                        {/* LA CLAVE, EN EL MISMO CHIP QUE EN TODO EL ESTUDIO (v40, 6-D).
-                         * El buscador ya encuentra por clave (`buscarLogos`). */}
-                        <ClaveDeLogo clave={f.clave} />
-                        {otraSucursal && (
-                          <span
-                            data-testid="etiqueta-otra-sucursal"
-                            title={`Del índice de ${SUCURSAL_DEL_INDICE}: se recodifica al usarlo`}
-                            className="ml-1.5 rounded border border-border px-1 text-[10px] font-semibold text-muted-foreground"
-                          >
-                            Otra sucursal
-                          </span>
-                        )}
-                        <span className="line-clamp-1 block text-[13px] font-semibold text-foreground">
-                          {f.descripcion || "sin descripción"}
-                        </span>
-                        {/* El dueño solo se enseña cuando es el cliente que se está
-                         * atendiendo: el servidor no manda nombres de terceros. */}
-                        {f.delCliente && (
-                          <span className="line-clamp-1 block text-[11px] text-muted-foreground">
-                            {cliente}
-                          </span>
-                        )}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {vivos === null && sinIndice && !cargando && (
-              <p role="alert" className="mt-2.5 text-[13px] text-muted-foreground">
-                No se pudo consultar el índice ahora. Vuelve a intentarlo, o sube el arte con el
-                código de arriba.
-              </p>
-            )}
-
-            {vivos === null &&
-              !enVivo.cargando &&
-              q.trim().length >= 2 &&
-              !cargando &&
-              !sinIndice &&
-              !sinPropios &&
-              filas.length === 0 && (
-                <EstadoVacio
-                  compacto
-                  className="mt-2.5"
-                  titulo="Sin resultados en el índice."
-                  detalle="Si el cliente trae su arte, súbelo con el código de arriba."
+            {/* BUSCADOR ÚNICO + VISTA PREVIA (2026-12-21): el campo y la lista
+             * son `BuscadorDeLogotipos`; tocar un renglón abre su vista previa y
+             * «Utilizar este logotipo» llama al mismo `elegirDelCatalogo`. */}
+            <div className="lg-buscador" data-entra={verIndice ? "si" : "no"}>
+              {verIndice && (
+                <BuscadorDeLogotipos
+                  sucursal={sucursal}
+                  cliente={cliente}
+                  recientes={recientes}
+                  colorDePrenda={colorDePrenda}
+                  autoFocus
+                  onUtilizar={elegirDelCatalogo}
+                  onSubirNuevo={() => setVerIndice(false)}
                 />
               )}
+            </div>
           </div>
         </div>
       </section>
+      {previa && (
+        <VistaPreviaDelLogotipo
+          lista={previa.lista}
+          indice={previa.indice}
+          onIndice={(indice) => setPrevia((p) => (p ? { ...p, indice } : p))}
+          sucursal={sucursal}
+          colorDePrenda={colorDePrenda}
+          onRegresar={() => setPrevia(null)}
+          onUtilizar={(l) => {
+            setPrevia(null);
+            elegirDelCatalogo(l.clave, l.nombre, l.dueña ?? null);
+          }}
+        />
+      )}
       {porConfirmar && (
         <AvisoDeRecodificacion
           clave={porConfirmar.clave}
