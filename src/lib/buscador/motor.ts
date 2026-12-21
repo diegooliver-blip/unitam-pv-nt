@@ -13,7 +13,9 @@ import { paraComparar, paraCompararConMapa } from "./normalizar";
  *  · UN error de dedo por palabra, sólo si esa palabra no aparece tal cual en
  *    NINGÚN renglón de la lista, mide 4 letras o más y la lista no apagó la
  *    tolerancia (`tolerancia: false`: los hilos replican un SP del ERP);
- *  · orden: clave exacta > empieza por > contiene > corregida, y dentro de cada
+ *  · lo que coincide en el nombre o en la clave va SIEMPRE antes que lo que
+ *    sólo coincide en los `extras` (decisión del 2026-12-21);
+ *  · después: clave exacta > empieza por > contiene > corregida, y dentro de cada
  *    nivel el orden en que llegó la lista (lo de la sucursal y lo reciente
  *    primero, si así venía).
  * Cada resultado trae los RANGOS a resaltar sobre el texto original. */
@@ -47,6 +49,8 @@ export interface Resultado<T> {
   /** Lugar del elemento en la lista original. */
   posicion: number;
   nivel: Nivel;
+  /** Alguna palabra sólo coincidió en los `extras`: va después de las demás. */
+  soloEnExtras: boolean;
   resaltes: Resaltes;
   /** Palabras que se corrigieron para encontrarlo («gabradina» → «gabardina»). */
   corregidas: { de: string; a: string }[];
@@ -196,6 +200,7 @@ export function buscar<T>(
       item,
       posicion,
       nivel: NIVEL.contiene,
+      soloEnExtras: false,
       resaltes: vacio(),
       corregidas: [],
     }));
@@ -225,9 +230,11 @@ export function buscar<T>(
     const corregidas: { de: string; a: string }[] = [];
     let nivel: Nivel = NIVEL.claveExacta;
     let cumple = true;
+    let soloEnExtras = false;
     for (const w of palabras) {
       const opcionesDeW = sustitutas.get(w);
       let mejor: Nivel | null = null;
+      let aLaVista = false;
       for (const buscada of opcionesDeW ?? [w]) {
         let halloEsta = false;
         campos.forEach((c, k) => {
@@ -237,6 +244,7 @@ export function buscar<T>(
           /* Una corregida sólo vale como palabra entera o su arranque. */
           if (opcionesDeW && h.nivel === NIVEL.contiene) return;
           halloEsta = true;
+          if (k < 2) aLaVista = true;
           rangos[k]!.push(alOriginal(c, h.en, buscada.length));
           const n = opcionesDeW ? NIVEL.corregida : h.nivel;
           if (mejor === null || n < mejor) mejor = n;
@@ -251,12 +259,14 @@ export function buscar<T>(
         break;
       }
       if (mejor > nivel) nivel = mejor;
+      if (!aLaVista) soloEnExtras = true;
     }
     if (!cumple) continue;
     fuera.push({
       item: indice.items[i]!,
       posicion: i,
       nivel,
+      soloEnExtras,
       resaltes: {
         nombre: unir(rangos[0]!),
         clave: unir(rangos[1]!),
@@ -265,8 +275,14 @@ export function buscar<T>(
       corregidas,
     });
   }
-  /* Estable: dentro de un nivel manda el orden original. */
-  return fuera.sort((a, b) => a.nivel - b.nivel || a.posicion - b.posicion);
+  /* Nombre o clave antes que sólo extras; luego el nivel; y estable: dentro de
+   * un nivel manda el orden original. */
+  return fuera.sort(
+    (a, b) =>
+      Number(a.soloEnExtras) - Number(b.soloEnExtras) ||
+      a.nivel - b.nivel ||
+      a.posicion - b.posicion,
+  );
 }
 
 /** Parte un texto en tramos para pintarlo: los `marcado` van en `<mark>`. */

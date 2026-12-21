@@ -26,12 +26,14 @@ const FOTO = path.join(
   "evals/logos-de-prueba/fotos-malas/salida/tarjeta-perspectiva-0-foto.png",
 );
 
-/** Lo que se teclea → lo que tiene que decir el primer renglón. */
+/** Lo que se teclea → lo que tiene que decir el NOMBRE del primer renglón: lo
+ *  que coincide en el nombre o el artículo va antes que lo que sólo coincide
+ *  en la descripción del ERP (decisión del 2026-12-21). */
 const TELAS: readonly { escribe: string; espera: RegExp }[] = [
-  { escribe: "gabar", espera: /GAB/i },
-  { escribe: "gabradina", espera: /GAB/i },
-  { escribe: "pique", espera: /PIQU|POLO/i },
-  { escribe: "oxford", espera: /OXF/i },
+  { escribe: "gabar", espera: /GABARDINA/i },
+  { escribe: "gabradina", espera: /GABARDINA/i },
+  { escribe: "pique", espera: /PIQUE/i },
+  { escribe: "oxford", espera: /OXFORD/i },
   { escribe: "mezcl", espera: /MEZCLILLA/i },
   { escribe: "lincoln", espera: /LINCOLN/i },
   { escribe: "blanco borus", espera: /BORUS.*BLANCO/i },
@@ -95,8 +97,8 @@ test("diez telas de uso común se encuentran escribiendo", async ({ page }) => {
     }
     const primera = (await opciones.first().innerText()).replace(/\s+/g, " ");
     expect(primera, `«${escribe}» deja primero una tela que le corresponde`).toMatch(espera);
-    /* Lo que coincidió va pintado (salvo que todo haya salido de un campo oculto). */
-    await expect(tarjeta.locator('[data-testid="opcion-de-tela"] mark').first()).toBeVisible();
+    /* Lo que coincidió va pintado en el nombre del primer renglón. */
+    await expect(opciones.first().locator("mark").first()).toBeVisible();
 
     await opciones.first().click();
     toques += 1;

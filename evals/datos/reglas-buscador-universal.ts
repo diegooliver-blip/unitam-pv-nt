@@ -54,7 +54,10 @@ comprobar(
 console.log("\nMayúsculas, acentos y parte de palabra");
 comprobar("«pique» encuentra «Piqué»", nombres("pique").includes("Piqué blanco"));
 comprobar("«PIQUÉ» también", nombres("PIQUÉ").includes("Tela piqué negra"));
-comprobar("«algodon» encuentra «Algodón»", nombres("algodon").includes("Algodón peinado"));
+comprobar(
+  "«algodon» encuentra «Algodón»",
+  nombres("algodon").join() === "Algodón peinado,Gabardina azul marino",
+);
 comprobar("parte de palabra: «bardin»", nombres("bardin").join() === "Gabardina azul marino");
 comprobar(
   "por lo que dice el extra: «polo»",
@@ -218,6 +221,51 @@ comprobar(
   })(),
 );
 
+console.log("\nNombre o clave antes que sólo extras");
+comprobar(
+  "«pique»: primero los que lo dicen en el nombre, aunque lleguen después",
+  (() => {
+    const lista = [
+      { n: "Playera polo", x: "tejido piqué 50/50" },
+      { n: "Contrapiqué", x: "" },
+      { n: "Piqué blanco", x: "" },
+      { n: "Camisa", x: "piqué" },
+    ];
+    const i = prepararIndice(lista, { campos: (f) => ({ nombre: f.n, extras: [f.x] }) });
+    const r = buscar(i, "pique");
+    return (
+      r.map((f) => f.item.n).join() === "Piqué blanco,Contrapiqué,Playera polo,Camisa" &&
+      r.map((f) => f.soloEnExtras).join() === "false,false,true,true"
+    );
+  })(),
+);
+comprobar(
+  "varias palabras: basta una sólo en extras para ir después",
+  (() => {
+    const lista = [
+      { n: "Gabardina", x: "azul marino" },
+      { n: "Gabardina azul", x: "" },
+    ];
+    const i = prepararIndice(lista, { campos: (f) => ({ nombre: f.n, extras: [f.x] }) });
+    return (
+      buscar(i, "azul gabardina")
+        .map((f) => f.item.n)
+        .join() === "Gabardina azul,Gabardina"
+    );
+  })(),
+);
+comprobar(
+  "una corregida en el nombre va antes que una exacta sólo en extras",
+  (() => {
+    const lista = [
+      { n: "Bata", x: "tela oxford gruesa" },
+      { n: "Oxford celeste gabardina", x: "" },
+    ];
+    const i = prepararIndice(lista, { campos: (f) => ({ nombre: f.n, extras: [f.x] }) });
+    return buscar(i, "oxford gabradina")[0]?.item.n === "Oxford celeste gabardina";
+  })(),
+);
+
 console.log("\nLas telas de muestra reales");
 const reales = telasDelTipo(1);
 const iReales = prepararIndice(reales, { campos: camposDeTela });
@@ -225,6 +273,17 @@ comprobar(`hay telas del tipo 1 (${reales.length})`, reales.length > 8);
 comprobar(
   "un artículo completo deja primero esa tela",
   buscar(iReales, reales[reales.length - 1]!.art)[0]?.item.art === reales[reales.length - 1]!.art,
+);
+comprobar(
+  "«pique» y «oxford» dejan primero una tela que lo dice en su nombre o artículo",
+  ["pique", "oxford", "gabardina", "mezclilla"].every((q) => {
+    const r = buscar(iReales, q);
+    const conNombre = r.filter((x) => !x.soloEnExtras).length;
+    return (
+      r.slice(0, conNombre).every((x) => !x.soloEnExtras) &&
+      r.slice(conNombre).every((x) => x.soloEnExtras)
+    );
+  }),
 );
 comprobar(
   "«gabradina» encuentra lo mismo que «gabardina»",

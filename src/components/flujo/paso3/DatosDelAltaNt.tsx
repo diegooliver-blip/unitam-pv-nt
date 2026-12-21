@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { BuscadorDeLista } from "@/components/BuscadorDeLista";
+import { ElegirDeLista } from "@/components/ElegirDeLista";
 import type { Eleccion } from "@/lib/calculo";
 import { telasDelTipo } from "@/lib/erp/telas-de-muestra";
 import {
@@ -107,25 +107,36 @@ export function DatosDelAltaNt({
               <span className="font-normal text-muted-foreground">· elige una</span>
             )}
           </p>
-          <div className="mt-1 flex gap-2">
-            <p
-              data-testid="tela-de-muestra"
-              data-valor={valor}
-              className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-border bg-card px-3 text-[13px] text-foreground"
-            >
-              {actual ? (
-                <>
-                  <span className="min-w-0 flex-1 truncate font-semibold">
-                    {nombreDeTelaDeMuestra(actual)}
-                  </span>
-                  <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
-                    {actual.art}
-                  </span>
-                </>
-              ) : (
-                <span className="text-muted-foreground">Elige la tela de muestra</span>
-              )}
-            </p>
+          <div className="mt-1 flex flex-wrap gap-2">
+            {/* Plegada enseña la tela elegida; al tocarla sale el buscador único
+             * con el campo enfocado (2026-12-21). */}
+            <ElegirDeLista
+              etiquetaDelCampo="Tela de muestra"
+              testidDelBoton="tela-de-muestra"
+              testidDelPanel="selector-de-tela"
+              valor={
+                actual ? (
+                  <>
+                    <span className="min-w-0 flex-1 truncate font-semibold">
+                      {nombreDeTelaDeMuestra(actual)}
+                    </span>
+                    <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
+                      {actual.art}
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-muted-foreground">Elige la tela de muestra</span>
+                )
+              }
+              items={opciones}
+              campos={camposDeTela}
+              llave={llaveDeTela}
+              elegida={elegida ? valor : null}
+              onElegir={(t) => elegir(llaveDeTela(t))}
+              etiqueta="Buscar tela de muestra"
+              placeholder={`Buscar entre ${telas.length} telas`}
+              testids={{ campo: "buscar-tela-de-muestra", opcion: "opcion-de-tela" }}
+            />
             {porConfirmar && (
               <button
                 type="button"
@@ -137,20 +148,6 @@ export function DatosDelAltaNt({
               </button>
             )}
           </div>
-          {/* El buscador único (2026-12-21) sustituye al campo + lista nativa:
-           * el campo queda a la vista y la lista se filtra al escribir. */}
-          <BuscadorDeLista
-            className="mt-1"
-            claseDeLista="max-h-52"
-            items={opciones}
-            campos={camposDeTela}
-            llave={llaveDeTela}
-            elegida={elegida ? valor : null}
-            onElegir={(t) => elegir(llaveDeTela(t))}
-            etiqueta="Buscar tela de muestra"
-            placeholder={`Buscar entre ${telas.length} telas`}
-            testids={{ campo: "buscar-tela-de-muestra", opcion: "opcion-de-tela" }}
-          />
         </div>
       )}
     </div>
