@@ -307,7 +307,13 @@ comprobar(
     jToda.PedidoNombres.map((x) => x.nombre).join("|") === "MANGA CORTA",
   jToda.PedidoNombres.map((x) => x.nombre).join("|"),
 );
-const LINEA_BASE = process.env.LINEA_BASE_C17;
+/* Línea base: las huellas que da este mismo eval con el escritor de ANTES del
+ * comentario 17 (partidas.ts, textos-entrega.ts y armar.ts de la rama
+ * v12/retro-sucursal-21dic), medidas el 2026-12-21. Si el catálogo o los
+ * precios cambian, se vuelven a medir contra el escritor anterior. */
+const LINEA_BASE =
+  process.env.LINEA_BASE_C17 ??
+  '{"sinGrupos":"faf492f582693c50d6e6982b3776d4bbe7bd65512b05f92aeafafd6f3c022c3e","tallaCortada":"22f82befa7eaaa7d749ca68a05b3f07e6509afb92ae48c298f435e4550353fa1","gruposSinManga":"0fafee47c7d5c0ca649e92eddb6e7efab15d51989f4d793965e73116eddecbb9"}';
 const jBase = await alNt(base, LLAVE);
 const jGrupos = await alNt(una.partidas, LLAVE);
 const huellas = { sinGrupos: hash(jBase), tallaCortada: hash(jToda), gruposSinManga: hash(jGrupos) };

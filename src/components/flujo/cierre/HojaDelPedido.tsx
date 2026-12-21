@@ -35,6 +35,7 @@ import { presentacionDeCobro } from "@/lib/presentacion-de-cobro";
 import { vistaDe } from "@/lib/regiones-de-bordado";
 import { CuatroVistasDeLaPrenda } from "./CuatroVistasDeLaPrenda";
 import { EstudioDeLaPrenda } from "./EstudioDeLaPrenda";
+import { BotonPersonalizarPieza } from "@/components/personalizacion/BotonPersonalizarPieza";
 import { BotonPersonalizarPartida, EstadoDelLogotipo } from "@/components/SeleccionBordado";
 import { TEXTO_PERSONALIZAR_LOGOTIPO } from "@/lib/estado-del-logotipo";
 import { CortarManga, QuitarPrenda } from "./DesglosePartidas";
@@ -463,6 +464,8 @@ export function HojaDelPedido() {
                           onClick={() => setEstudioDe(v.partida.id)}
                         />
                         <EstadoDelLogotipo partida={v.partida} />
+                        {/* Comentario 17 (2026-12-21): personalizar sólo algunas piezas. */}
+                        <BotonPersonalizarPieza partida={v.partida} onBordado={setEstudioDe} />
                         {/* «ELIMINAR PRENDA» EN CADA FICHA (Diego, 2026-12-04): a la
                          * vista, no dentro de «Editar esta prenda». Quita la prenda
                          * y todo lo que se le personalizó; pregunta antes. */}

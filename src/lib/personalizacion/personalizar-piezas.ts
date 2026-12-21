@@ -334,10 +334,16 @@ export function personalizarPiezas(
   }
   if (pDestino && seMueve) {
     const mal = problemasDeLaPartida(pDestino).find(
-      (x) => (x.tipo === "existencia" || x.tipo === "precio" || x.tipo === "talla") && x.motivo.includes(talla),
+      (x) =>
+        (x.tipo === "existencia" || x.tipo === "precio" || x.tipo === "talla") &&
+        x.motivo.includes(talla),
     );
     if (mal)
-      return bloquear(mal.tipo === "existencia" ? "agotado" : mal.tipo, mal.motivo, [salidaDeDestino]);
+      return bloquear(
+        mal.tipo === "existencia" ? "agotado" : mal.tipo === "precio" ? "precio" : "talla",
+        mal.motivo,
+        [salidaDeDestino],
+      );
   }
 
   /* ── 6. En palabras ──────────────────────────────────────────────────── */
