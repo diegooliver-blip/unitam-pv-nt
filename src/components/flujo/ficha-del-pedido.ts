@@ -140,7 +140,124 @@ const MAX_BORDADOS = 400;
 const avisar = () => {
   version += 1;
   for (const o of oyentes) o();
+  programarGuardadoDeDecisiones();
 };
+
+/* ── LO DECIDIDO SOBREVIVE A LA RECARGA (C16, 2026-12-21) ──────────────────
+ *
+ * La salida del portal, la elección del arte y el vector vivían sólo en este
+ * `Map`: una recarga a la mitad dejaba al resumen, al PDF y al NT sin lo
+ * escogido. Ahora el mapa entero se escribe en IndexedDB (trae SVG y PNG: no
+ * cabe ni debe ir en el almacén del borrador, y por eso NO toca el borrador ni su
+ * versión) y se vuelve a leer al cargar la página.
+ *
+ *  · Lo que ya se decidió en ESTA carga manda sobre lo leído del disco.
+ *  · Lo de otra atención no contesta por ésta: los ids de partida no se
+ *    reciclan y `podarDecisiones` (el cierre) lo saca también del disco. */
+const DB_DECISIONES = "unitam-decisiones";
+const ALMACEN_DECISIONES = "bordados";
+const LLAVE_DECISIONES = "todas";
+type Guardadas = [string, DecisionesDelArte][];
+
+/** Lo que se escribe: las decisiones por bordado, en su orden. */
+export const decisionesAGuardar = (): Guardadas => [...decisiones.entries()];
+
+/** Mete lo leído del disco SIN pisar lo decidido en esta carga. Devuelve
+ *  cuántos bordados recuperó. Lo que no tenga forma de decisión se ignora. */
+export function restaurarDecisiones(guardadas: unknown): number {
+  if (!Array.isArray(guardadas)) return 0;
+  let n = 0;
+  for (const par of guardadas) {
+    if (!Array.isArray(par) || typeof par[0] !== "string" || !par[1] || typeof par[1] !== "object")
+      continue;
+    if (decisiones.has(par[0])) continue;
+    decisiones.set(par[0], par[1] as DecisionesDelArte);
+    n += 1;
+  }
+  if (n > 0) {
+    version += 1;
+    for (const o of oyentes) o();
+  }
+  return n;
+}
+
+function abrirDecisiones(): Promise<IDBDatabase | null> {
+  return new Promise((resolver) => {
+    try {
+      if (typeof indexedDB === "undefined") return resolver(null);
+      const pet = indexedDB.open(DB_DECISIONES, 1);
+      pet.onupgradeneeded = () => {
+        if (!pet.result.objectStoreNames.contains(ALMACEN_DECISIONES))
+          pet.result.createObjectStore(ALMACEN_DECISIONES);
+      };
+      pet.onsuccess = () => resolver(pet.result);
+      pet.onerror = () => resolver(null);
+      pet.onblocked = () => resolver(null);
+    } catch {
+      resolver(null);
+    }
+  });
+}
+
+let relojDeDecisiones: ReturnType<typeof setTimeout> | null = null;
+function programarGuardadoDeDecisiones(): void {
+  if (typeof indexedDB === "undefined") return;
+  if (relojDeDecisiones) clearTimeout(relojDeDecisiones);
+  relojDeDecisiones = setTimeout(() => {
+    relojDeDecisiones = null;
+    void guardarDecisionesAhora();
+  }, 300);
+}
+
+/** Escribe YA lo decidido. Nunca truena: sin disco, la recarga se comporta
+ *  como antes (lo decidido se vuelve a recorrer). */
+export async function guardarDecisionesAhora(): Promise<boolean> {
+  const db = await abrirDecisiones();
+  if (!db) return false;
+  return new Promise((resolver) => {
+    try {
+      const tx = db.transaction(ALMACEN_DECISIONES, "readwrite");
+      tx.objectStore(ALMACEN_DECISIONES).put(decisionesAGuardar(), LLAVE_DECISIONES);
+      tx.oncomplete = () => resolver(true);
+      tx.onerror = () => resolver(false);
+      tx.onabort = () => resolver(false);
+    } catch {
+      /* Algo no se pudo clonar: no se guarda a medias. */
+      resolver(false);
+    } finally {
+      db.close();
+    }
+  });
+}
+
+/** Lee del disco lo decidido antes de la recarga. Se llama una vez al cargar. */
+export async function leerDecisionesGuardadas(): Promise<number> {
+  const db = await abrirDecisiones();
+  if (!db) return 0;
+  return new Promise((resolver) => {
+    try {
+      const pet = db.transaction(ALMACEN_DECISIONES, "readonly")
+        .objectStore(ALMACEN_DECISIONES)
+        .get(LLAVE_DECISIONES);
+      pet.onsuccess = () => resolver(restaurarDecisiones(pet.result));
+      pet.onerror = () => resolver(0);
+    } catch {
+      resolver(0);
+    } finally {
+      db.close();
+    }
+  });
+}
+if (typeof indexedDB !== "undefined" && typeof window?.addEventListener === "function") {
+  void leerDecisionesGuardadas();
+  /* Al ocultar o salir se escribe lo pendiente sin esperar la pausa. */
+  window.addEventListener("pagehide", () => void guardarDecisionesAhora());
+}
+
+/** Sólo para pruebas: como si la página se cargara sin nada decidido. */
+export function olvidarDecisionesEnMemoria(): void {
+  decisiones.clear();
+}
 
 /** Dónde va el bordado del que se está decidiendo algo. Los ids de partida no
  *  se reciclan entre pedidos, así que una entrada de otra atención no puede
