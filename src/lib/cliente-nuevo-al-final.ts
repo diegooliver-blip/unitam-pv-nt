@@ -112,3 +112,19 @@ export function conClaveDelCliente<T>(json: T, propuesta: string, final: string)
   };
   return andar(json) as T;
 }
+
+/** La clave con que se le pueden pedir COSAS DEL CLIENTE al ERP (sus
+ *  logotipos, las posiciones que ya bordó): sólo la de un cliente que el ERP
+ *  ya conoce. La de un cliente nuevo es una base PROPUESTA —la definitiva la
+ *  asigna el bridge al darlo de alta— y puede coincidir con la de otro cliente:
+ *  consultarla enseñaría los logotipos de ese otro. No es el candado que
+ *  `reglas-logos-uniformes` prohíbe (la búsqueda de logotipos por NOMBRE sigue
+ *  sin depender de por dónde se capturó al cliente): aquí lo que se cuida es
+ *  de quién es la clave. Puro. */
+export function claveComprobadaDelCliente(e: {
+  registrado: boolean;
+  clienteClave: string;
+}): string | null {
+  if (!e.registrado) return null;
+  return e.clienteClave.trim() || null;
+}

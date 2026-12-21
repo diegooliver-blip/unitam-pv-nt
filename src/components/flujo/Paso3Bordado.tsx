@@ -307,10 +307,7 @@ export function Paso3Bordado({
   const [saliendo, setSaliendo] = useState(false);
   useNivelAtras({
     profundidad: 1.5,
-    /* SÓLO PREGUNTA SI HAY ALGO SIN GUARDAR (C16, 2026-12-21): el pedido ya se
-     * guarda solo; lo único que se puede perder es lo que un estudio tiene a
-     * medias (recorte sin aplicar, medida escrita sin confirmar). */
-    puede: () => opciones.incluirLogo && preguntaAlSalir(clavesDeEstudio()),
+    puede: () => opciones.incluirLogo,
     volver: () => setSaliendo(true),
   });
   /* Recargar o cerrar la pestaña: el navegador pone su propia caja (no deja
@@ -326,7 +323,13 @@ export function Paso3Bordado({
     window.addEventListener("beforeunload", frenar);
     return () => window.removeEventListener("beforeunload", frenar);
   }, [opciones.incluirLogo]);
-  const alarmaDeSalida = saliendo ? (
+  /* DOS PREGUNTAS, SEGÚN LO QUE SE PUEDE PERDER (integración del 2026-12-21).
+   * Sin nada a medias, la de siempre (definida el 2026-10-23): se pregunta
+   * SIEMPRE al salir del estudio y no se cambió. Con un recorte sin aplicar o
+   * una medida sin confirmar, la del comentario 16 de sucursal:
+   * Guardar / Descartar / Seguir aquí. Mismos testids en las dos. */
+  const hayAlgoAMedias = saliendo && preguntaAlSalir(clavesDeEstudio());
+  const alarmaDeSalida = !saliendo ? null : hayAlgoAMedias ? (
     <ConfirmarAccion
       titulo="Tienes cambios sin guardar"
       detalle={`Estás en «${PASOS_DEL_FLUJO[pasoVisible] ?? "Personalizar logotipo"}». ${detalleDeLoAMedias(clavesDeEstudio())}`}
@@ -351,7 +354,22 @@ export function Paso3Bordado({
         onAtras();
       }}
     />
-  ) : null;
+  ) : (
+    <ConfirmarAccion
+      titulo="¿Seguro que quieres salir del estudio?"
+      detalle={`Estás en «${PASOS_DEL_FLUJO[pasoVisible] ?? "Personalizar logotipo"}». Si sales o regresas, se pierde lo que personalizaste en esta prenda.`}
+      seguro="Seguir en el estudio"
+      destruir="Salir del estudio"
+      testId="alarma-salir-del-estudio"
+      seguroTestId="alarma-salir-seguir"
+      destruirTestId="alarma-salir-confirmar"
+      onCancelar={() => setSaliendo(false)}
+      onConfirmar={() => {
+        setSaliendo(false);
+        onAtras();
+      }}
+    />
+  );
 
   /* Un bordado en la manga que se va a recortar: se avisa UNA vez junto a
    * «Generar». Avisa, no bloquea: el ERP tampoco (`EditorPedido.cs:2112-2130`). */

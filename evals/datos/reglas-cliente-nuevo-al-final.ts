@@ -194,7 +194,7 @@ comprobar(
 );
 comprobar(
   "el estudio sólo pide logotipos de un cliente registrado",
-  /encabezado\.registrado \? encabezado\.clienteClave\.trim\(\) \|\| null : null/.test(
+  /const claveRegistrada = claveComprobadaDelCliente\(encabezado\);/.test(
     leer("src/components/flujo/paso3/Editor.tsx"),
   ),
 );
@@ -235,3 +235,16 @@ comprobar(
 
 console.log(fallas === 0 ? "\nCliente nuevo al final: todas pasan.\n" : `\n${fallas} fallas.\n`);
 process.exit(fallas === 0 ? 0 : 1);
+
+/* Integración 2026-12-21: de quién es la clave con que se consulta al ERP. */
+{
+  const { claveComprobadaDelCliente } = await import("../../src/lib/cliente-nuevo-al-final");
+  const bien =
+    claveComprobadaDelCliente({ registrado: false, clienteClave: "JUANPEREZ" }) === null &&
+    claveComprobadaDelCliente({ registrado: true, clienteClave: " JUANPEREZ " }) === "JUANPEREZ" &&
+    claveComprobadaDelCliente({ registrado: true, clienteClave: "  " }) === null;
+  console.log(
+    `${bien ? "  ok  " : " FALLA "} la clave propuesta de un cliente nuevo no consulta logotipos de nadie; la de un registrado sí`,
+  );
+  if (!bien) process.exitCode = 1;
+}

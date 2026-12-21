@@ -1,3 +1,4 @@
+import { claveComprobadaDelCliente } from "@/lib/cliente-nuevo-al-final";
 import { anotarLugarDelCamino, tomarLugarDelEstudio } from "@/lib/lugar-del-camino";
 import {
   Fragment,
@@ -662,7 +663,7 @@ export function Editor({
   /* 2026-12-21 (comentario 14): SÓLO del cliente registrado. La clave de un
    * cliente nuevo es una base propuesta que puede ser la de OTRO cliente del
    * ERP, y enseñaría sus logotipos. */
-  const claveRegistrada = encabezado.registrado ? encabezado.clienteClave.trim() || null : null;
+  const claveRegistrada = claveComprobadaDelCliente(encabezado);
   const logosDelCliente = useLogotiposDelCliente(claveRegistrada).r?.datos ?? null;
   /* v44 · P5: lo que el cliente identificado ya bordó (sus últimos pedidos con
    * partidas y logotipos, la misma consulta de «Comprar otra vez»); sus
