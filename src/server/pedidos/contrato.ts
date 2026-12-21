@@ -204,6 +204,21 @@ export const EsquemaRenglon = z.strictObject({
    * se rechazaba un pedido industrial real (camisa con 4 logotipos y 3 textos,
    * v46 1-dic, «bordados: too_big»). */
   bordados: z.array(EsquemaBordado).max(40),
+}).superRefine((r, ctx) => {
+  /* C47 · UNA POSICIÓN, UN BORDADO (comentario 18, 2026-12-21). Dos bordados
+   * con la misma posición en el mismo renglón se perdían en silencio al
+   * volverse `Record` (`calcular.ts`, `Object.fromEntries`: gana el último).
+   * Se rechaza con un mensaje de mostrador. */
+  const vistas = new Set<string>();
+  r.bordados.forEach((b, i) => {
+    if (vistas.has(b.posicion))
+      ctx.addIssue({
+        code: "custom",
+        path: ["bordados", i, "posicion"],
+        message: `La posición ${b.posicion} de la talla ${r.talla} trae dos bordados: una posición lleva un solo bordado.`,
+      });
+    vistas.add(b.posicion);
+  });
 });
 
 export const EsquemaPartida = z.strictObject({

@@ -555,6 +555,25 @@ export function posicionesDelPedido(j: JsonPedidoPv): PosicionDeBordado[] {
   return [...m.values()];
 }
 
+/* ── C47 · una posición, un bordado (comentario 18, 2026-12-21) ─────────────
+ * Espejo de `contrato.ts` (superRefine de `EsquemaRenglon`): dos renglones de
+ * `Pedlogos` en el MISMO `num_part` y la MISMA posición (línea+sublínea+posic)
+ * con logotipos DISTINTOS son dos bordados encimados. El mismo logotipo
+ * repetido no se juzga aquí (un texto puede viajar en más de un renglón). */
+export function posicionesRepetidas(j: Pick<JsonPedidoPv, "Pedlogos">): string[] {
+  const visto = new Map<string, string>();
+  const out = new Set<string>();
+  for (const k of j.Pedlogos) {
+    const pos = `${k.cve_linea.trim()}${k.cve_sublinea.trim()}${k.cve_posic.trim().toUpperCase()}`;
+    const llave = `${k.num_part}|${pos}`;
+    const quien = `${(k.ref_logo ?? "").trim()}|${(k.logo ?? "").trim()}|${k.cve_logotipo.trim()}`;
+    const antes = visto.get(llave);
+    if (antes !== undefined && antes !== quien) out.add(`${pos} (partida ${k.num_part})`);
+    else visto.set(llave, quien);
+  }
+  return [...out];
+}
+
 /* ── Logotipos que ya existen (auditoría 2026-12-09, SP v4.8) ───────────────
  * `Usp_InsPedidoPv` graba `pedidoLogos[].logo` como llegue (:784) y recodifica
  * lo que traiga `recodificar` 1 aunque el original sea de la misma tienda
@@ -1264,6 +1283,15 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
     /* C41: espejo de `contrato.ts` y `cierre.ts`. Con prendas, la digitalización
      * sigue viajando como servicio del pedido. */
     if (esSoloDigitalizacion(j)) return falla(422, "validacion", MENSAJE_DIGITALIZACION_SOLA);
+
+    /* C47: una posición, un bordado (espejo de `contrato.ts`). */
+    const repetidas = posicionesRepetidas(j);
+    if (repetidas.length)
+      return falla(
+        422,
+        "validacion",
+        `Una posición lleva un solo bordado: ${repetidas.join(", ")} trae dos.`,
+      );
 
     /* NUNCA UN PEDIDO COLGADO DE UNA CLAVE QUE NO EXISTE (comentario 14,
      * 2026-12-21): `Usp_InsPedidoPv` no valida al cliente. Sin alta, la clave

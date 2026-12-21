@@ -35,6 +35,7 @@ import { textosIncompletos } from "@/lib/textos/texto-incompleto";
 import { tecnicasQueLaPartidaNoAcepta } from "@/lib/erp/familia";
 import { TIPOS_PERSONALIZACION } from "@/lib/datos-reales";
 import { logosEncimados, motivoEncimados } from "@/lib/logos-encimados";
+import { encimadosEnPartidas, motivoEncimado } from "@/lib/bordados-sin-encimar";
 import { contornosQueNoSeEnvian } from "@/lib/erp/aro-del-pedido";
 import {
   AVISO_NO_CONTINUA,
@@ -290,6 +291,18 @@ export function revisarCierre(
       titulo: "Dónde va el logotipo",
       estado: "avisa",
       detalle: motivoEncimados(l),
+      paso: 2,
+    });
+  /* C47 · comentario 18 (2026-12-21): dos bordados (logo o texto) que se
+   * enciman A TAMAÑO REAL sobre la prenda NO dejan levantar: candado, no aviso.
+   * Mismo cálculo que la previa (`escena-de-prenda.ts`); los textos que el ERP
+   * declara junto al logotipo («ARRIBA/ABAJO DEL LOGOTIPO») conviven. */
+  for (const e of encimadosEnPartidas(partidas))
+    puntos.push({
+      id: `encimado-${e.partida}-${e.a}-${e.b}`,
+      titulo: "Bordados encimados",
+      estado: "bloquea",
+      detalle: motivoEncimado(e),
       paso: 2,
     });
 
@@ -581,6 +594,8 @@ export function bloqueosConPaso(c: ContextoDeLevantar): BloqueoConPaso[] {
 
   /* 2026-10-15 · un logotipo elegido en 4.1 sin posición en 4.2. */
   for (const l of logosSinPosicion(c.partidas)) falta("pedido", motivoSinPosicion(l));
+  /* C47 (2026-12-21) · dos bordados encimados a tamaño real no se levantan. */
+  for (const e of encimadosEnPartidas(c.partidas)) falta("pedido", motivoEncimado(e));
   /* 2026-12-14 (orden de Diego) · un TEXTO bordado sin terminar no avanza:
    * vacío, con piezas sin su texto o sin el hilo elegido. Cada motivo dice la
    * prenda y la pieza y lleva a ese texto (`textos/texto-incompleto.ts`). No
