@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { encimadosQueNacen, motivoEncimado } from "@/lib/bordados-sin-encimar";
 import type { Partida } from "@/lib/calculo";
 import { nombreDeVariante, tallasQueSeOfrecenDelModelo, variantesDelModelo } from "@/lib/edicion-pedido";
 import { seRecortaLaManga } from "@/lib/manga-del-renglon";
@@ -98,6 +99,8 @@ export function PersonalizarPieza({ partida: inicial, onCerrar, existencia, onBo
     }
     setCuenta({});
     setBloqueo(null);
+    /* C47: lo que la pieza deje encimado a tamaño real se dice aquí. */
+    avisos.push(...encimadosQueNacen(partidas, actuales).map(motivoEncimado));
     setHecho({ texto: textos.join(" · "), avisos: [...new Set(avisos)] });
   }
 

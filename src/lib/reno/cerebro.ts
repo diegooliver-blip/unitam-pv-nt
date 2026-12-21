@@ -1,5 +1,6 @@
 import { nombreDeLogo } from "@/lib/logos-norte-url";
 import { TEXTO_INICIAL } from "@/lib/bordado";
+import { motivoClaveOcupada, ponerSinPisar, type ClaveOcupada } from "@/lib/bordados-sin-encimar";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { llaveDeOpenAI } from "@/lib/entorno-servidor";
@@ -25,7 +26,7 @@ import { usosDePosicionEnLaPrenda } from "@/lib/erp/uso-reciente";
 const posicionesDeLaPartida = (modelo: string | undefined) =>
   modelo ? posicionesDelMapa(modelo) : [];
 import { formatoMXN, listaValida } from "@/lib/precios";
-import { calcularTotales, piezasDe, type Opciones, type Partida } from "@/lib/calculo";
+import { calcularTotales, piezasDe, type Eleccion, type Opciones, type Partida } from "@/lib/calculo";
 import { renglonesPorGrupo } from "@/lib/personalizacion/grupos-de-piezas";
 import { conPreciosOficiales, validarPedido } from "@/lib/reno/validacion";
 import { HERRAMIENTAS, MAX_ITERACIONES } from "@/lib/reno/herramientas";
@@ -420,6 +421,40 @@ function aAccion(nombre: string, a: Json, ctx: Contexto): AccionPropuesta | null
   }
 }
 
+/** C47 · las posiciones que un «aplicar» de RENO pisaría (ocupadas por OTRO
+ *  bordado en algún renglón con piezas). Vacío = se puede aplicar. */
+export function posicionesOcupadasPorReno(
+  partidas: readonly Partida[],
+  a: AccionPropuesta,
+): ClaveOcupada[] {
+  if (a.tipo !== "aplicar") return [];
+  const parche = parcheDeAplicar(a);
+  const out = new Map<string, ClaveOcupada>();
+  for (const p of partidas)
+    for (const r of p.renglones)
+      if (r.cantidad > 0)
+        for (const c of ponerSinPisar(r.elecciones, parche).conflictos) out.set(c.clave, c);
+  return [...out.values()];
+}
+
+function parcheDeAplicar(a: Extract<AccionPropuesta, { tipo: "aplicar" }>): Record<string, Eleccion> {
+  return Object.fromEntries(
+    a.posiciones.map((clave) => [
+      clave,
+      {
+        modo: "imagen" as const,
+        logo: a.logo.clave,
+        logoNombre: a.logo.nombre,
+        arteDelCliente: false,
+        tamano: a.tamano,
+        tipo: a.tipoLogo,
+        texto: TEXTO_INICIAL,
+        generado: false,
+      },
+    ]),
+  );
+}
+
 /* Aplica una accion verde a una copia del pedido, para que las lecturas del
  * mismo turno vean lo que la tablet va a ejecutar. Nunca toca el estado real:
  * eso pasa en el cliente, con su respaldo y su Deshacer. */
@@ -458,7 +493,8 @@ function proyectar(partidas: Partida[], a: AccionPropuesta): Partida[] {
       return {
         ...p,
         renglones: p.renglones.map((r) =>
-          r.cantidad > 0 ? { ...r, elecciones: { ...r.elecciones, ...parche } } : r,
+          /* C47: nunca encima de una clave ocupada. */
+          r.cantidad > 0 ? { ...r, elecciones: ponerSinPisar(r.elecciones, parche).elecciones } : r,
         ),
       };
     });
@@ -752,12 +788,21 @@ export async function turno(
           /* Escritura: no se ejecuta aquí. Se propone al chatbox, que la pasa
            * por la política verde/ámbar. Al modelo se le confirma que quedó
            * planteada para que no la repita en la siguiente vuelta. */
-          const accion = aAccion(c.function.name, args, ctxAhora());
-          if (accion) {
+          const propuesta = aAccion(c.function.name, args, ctxAhora());
+          /* C47 · una posición, un bordado: RENO no escribe sobre una clave
+           * ocupada; contesta que está ocupada y ofrece reemplazar. */
+          const ocupadas = propuesta ? posicionesOcupadasPorReno(proyeccion, propuesta) : [];
+          const accion = ocupadas.length ? null : propuesta;
+          if (ocupadas.length) {
+            resultado = {
+              is_error: true,
+              error: `${ocupadas.map(motivoClaveOcupada).join(" ")} NO lo pongas encima: dile al cliente que esa posición ya está ocupada y pregúntale si quiere reemplazarlo (primero quitar_logo de esa posición, con su aprobación) o ponerlo en otra posición.`,
+            };
+          } else if (accion) {
             acciones.push(accion);
             proyeccion = proyectar(proyeccion, accion);
           }
-          resultado = accion
+          if (!ocupadas.length) resultado = accion
             ? accion.tipo === "aprobar"
               ? {
                   planteado: true,

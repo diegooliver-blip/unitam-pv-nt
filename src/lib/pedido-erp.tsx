@@ -148,6 +148,19 @@ import {
 } from "@/lib/calculo";
 import type { Pago } from "@/lib/pago";
 import { notificar } from "@/lib/notificaciones";
+import { encimadosQueNacen, motivoEncimado } from "@/lib/bordados-sin-encimar";
+
+/** C47 (comentario 18, 2026-12-21) · una entrada que replica bordados (copiar,
+ *  aplicar a todas, personalización) y deja dos encimados a tamaño real lo dice
+ *  en la campana, con «Ir a arreglarlo» al estudio de esa prenda. */
+function avisarEncimados(antes: readonly Partida[], despues: readonly Partida[]): void {
+  for (const e of encimadosQueNacen(antes, despues))
+    notificar({
+      tipo: "restriccion",
+      texto: motivoEncimado(e),
+      destino: { pantalla: "estudio", partidaId: e.partida, control: "subpasos-del-estudio" },
+    });
+}
 import {
   conTodosLosJuegos,
   fueraDelGrupoEnEdicion,
@@ -995,7 +1008,10 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   }, [partidas]);
 
   const copiarBordadosA = useCallback((id: string, desdeSku: string, haciaSkus: string[]) => {
-    setPartidas((ps) =>
+    /* C47: lo que la copia encime se dice (campana con «Ir a arreglarlo») y el
+     * cierre no deja levantar; nunca en silencio. */
+    const antes = partidasRef.current;
+    const nuevas = ((ps: Partida[]) =>
       ps.map((p) => {
         if (p.id !== id) return p;
         const origen = p.renglones.find((r) => r.sku === desdeSku);
@@ -1009,9 +1025,11 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
             haciaSkus.includes(r.sku) ? { ...r, elecciones: { ...copia } } : r,
           ),
         };
-      }),
-    );
+      }))(antes);
+    partidasRef.current = nuevas;
+    setPartidas(nuevas);
     setFirma(null);
+    avisarEncimados(antes, nuevas);
   }, []);
 
   const marcarBordado = useCallback((id: string, lleva: boolean) => {
@@ -1046,6 +1064,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
       if (reparto.length > 0) {
         setPartidas(nuevas);
         setFirma(null);
+        avisarEncimados(base, nuevas);
       }
       /* Lo que «aplicar a todas» no pudo poner o ajustó solo, a la campana
        * (Diego, 2026-10-23; `lib/notificaciones.ts`). */
@@ -1081,9 +1100,11 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   );
 
   const aplicarPersonalizacion = useCallback((partidaId: string, origenId: string | null) => {
-    const nuevas = aplicarPersonalizacionEn(partidasRef.current, partidaId, origenId);
+    const antes = partidasRef.current;
+    const nuevas = aplicarPersonalizacionEn(antes, partidaId, origenId);
     partidasRef.current = nuevas;
     setPartidas(nuevas);
+    avisarEncimados(antes, nuevas);
     /* Cambia el bordado de la prenda: lo firmado ya no es lo que se va a bordar. */
     setFirma(null);
     for (const r of restriccionesPorPrenda(nuevas.filter((p) => p.id === partidaId)))

@@ -297,6 +297,16 @@ function eleccionesDe(
     const clave = `${l.linea}${l.sublinea}${l.posicion}`;
     const donde = l.descripcionPosicion || clave;
     const pos = posicionDeClave(clave, modelo);
+    /* C47 · una posición, un bordado (comentario 18, 2026-12-21): dos
+     * renglones de la compra en la MISMA posición no se pisan en silencio
+     * (`out[clave] = …` dejaba sólo el último): se queda el primero y se dice. */
+    if (out[clave]) {
+      avisos.push({
+        renglon: etiqueta,
+        motivo: `${l.logo || "texto bordado"} en ${donde}: esa posición ya lleva otro bordado de esta compra; una posición lleva uno solo. Ponlo en otra posición.`,
+      });
+      continue;
+    }
     if (!pos) {
       avisos.push({
         renglon: etiqueta,
