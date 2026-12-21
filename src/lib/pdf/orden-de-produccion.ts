@@ -17,7 +17,8 @@
  * `armarOrdenDeProduccion` es puro (contenido); `generarOrdenDeProduccion`
  * lo dibuja con el mismo papel y los mismos bloques que la cotización. */
 import { PDFDocument, StandardFonts } from "pdf-lib";
-import { cmDeTamano, renglonEfectivo } from "@/lib/bordado";
+import { claveLogotipo, cmDeTamano, renglonEfectivo } from "@/lib/bordado";
+import { escalonCobrado } from "@/lib/escalon-cobrado";
 import type { Eleccion } from "@/lib/calculo";
 import { cuentaComoBordado } from "@/lib/calculo";
 import { partidasPorGrupos } from "@/lib/personalizacion/grupos-de-piezas";
@@ -57,9 +58,18 @@ function tamanoDe(clave: string, modelo: string, e: Eleccion): Renglon {
   const a = e.arte;
   const claveErp = a?.claveTamano ? ` · clave ${a.claveTamano}` : "";
   if (a?.anchoCm != null && a.altoCm != null && (a.posicionAjuste || a.medidaFijada)) {
+    /* LO QUE EL CLIENTE VIO ES LO QUE FIRMA (2026-12-21, comentario 9 de
+     * sucursal): con medida real, el documento dice el MISMO tamaño y la
+     * MISMA clave que el menú del estudio, la ficha y el alta al NT
+     * (`escalonCobrado` + `claveLogotipo`), no la tarjeta que se tocó. Antes
+     * un logo de 9 cm puesto sobre la tarjeta «mediano» salía «mediano» aquí
+     * y «Chico · LG001A» en todo lo demás. */
+    const cobrado = escalonCobrado(e);
+    const claveCobrada = claveLogotipo(e.tipo, cobrado);
+    const clave = claveCobrada ? ` · clave ${claveCobrada}` : claveErp;
     return {
       etiqueta: "Tamaño",
-      valor: `${e.tamano} · ${a.anchoCm.toFixed(1)} × ${a.altoCm.toFixed(1)} cm${claveErp}`,
+      valor: `${cobrado} · ${a.anchoCm.toFixed(1)} × ${a.altoCm.toFixed(1)} cm${clave}`,
     };
   }
   const cm = cmDeTamano(posicionDeClave(clave, modelo), e.tamano);
