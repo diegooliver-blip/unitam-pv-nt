@@ -1,0 +1,175 @@
+/* PERSONALIZAR PIEZA (comentario 17) · sólo tokens del design system.
+ * Tablet primero: todo lo que se toca mide 44 px o más. Se anima con
+ * transform y opacity, y nada se mueve con prefers-reduced-motion. */
+.pieza-ventana {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: color-mix(in oklab, var(--color-unitam-navy) 80%, transparent);
+}
+.pieza-ventana__caja {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(100%, 760px);
+  max-height: calc(100dvh - 2 * var(--space-4));
+  overflow-y: auto;
+  padding: var(--space-4);
+  border-radius: var(--space-4);
+  background: var(--color-neutral-0);
+  color: var(--color-neutral-900);
+  animation: pieza-entra 180ms ease-out;
+}
+.pieza-ventana__barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.pieza-ventana__eyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-unitam-azure);
+}
+.pieza-ventana__titulo {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.pieza-seccion {
+  margin-bottom: var(--space-2);
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-neutral-700);
+}
+.pieza-boton {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-neutral-300);
+  border-radius: 999px;
+  background: var(--color-neutral-0);
+  color: var(--color-unitam-navy);
+  font-weight: 700;
+  transition: transform 120ms ease-out, opacity 120ms ease-out;
+}
+.pieza-boton:active {
+  transform: scale(0.96);
+}
+.pieza-boton:disabled {
+  opacity: 0.4;
+}
+.pieza-boton--claro {
+  border-color: transparent;
+}
+.pieza-lineas {
+  display: grid;
+  gap: var(--space-2);
+}
+.pieza-linea,
+.pieza-opcion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--space-3);
+}
+.pieza-linea__texto {
+  flex: 1 1 220px;
+  font-weight: 600;
+}
+.pieza-contador,
+.pieza-opcion__botones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.pieza-contador output {
+  min-width: 2ch;
+  text-align: center;
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.pieza-menu {
+  display: grid;
+  gap: var(--space-2);
+}
+.pieza-menu--abierto {
+  animation: pieza-entra 160ms ease-out;
+}
+.pieza-opcion small,
+.pieza-franja small {
+  display: block;
+  font-weight: 400;
+  color: var(--color-neutral-600);
+}
+.pieza-campo {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-neutral-300);
+  border-radius: var(--space-2);
+  background: var(--color-neutral-0);
+}
+.pieza-franja {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--space-4);
+  background: var(--color-unitam-navy);
+  color: var(--color-neutral-0);
+  animation: pieza-entra 160ms ease-out;
+}
+.pieza-franja small {
+  color: var(--color-neutral-200);
+}
+.pieza-franja__texto {
+  flex: 1;
+}
+.pieza-bloqueo {
+  padding: var(--space-3);
+  border: 1px solid var(--color-estimado-border);
+  border-radius: var(--space-3);
+  background: var(--color-estimado-bg);
+  color: var(--color-estimado-text);
+  font-weight: 600;
+}
+.pieza-bloqueo__salidas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.pieza-nota {
+  font-size: 0.8125rem;
+  color: var(--color-neutral-600);
+}
+@keyframes pieza-entra {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pieza-ventana__caja,
+  .pieza-menu--abierto,
+  .pieza-franja {
+    animation: none;
+  }
+  .pieza-boton {
+    transition: none;
+  }
+}

@@ -28,7 +28,7 @@ import { observacionesDeAvisos } from "@/lib/avisos-prenda/registro";
 import { seccionEncabezado } from "./encabezado";
 import { seccionLogotipos } from "./logotipos";
 import { seccionPartidas, type ExistenciaDelSku, type Existencias } from "./partidas";
-import { seccionTextosEntrega } from "./textos-entrega";
+import { filasDeMangaCorta, seccionTextosEntrega } from "./textos-entrega";
 import {
   bloqueaElEnvio,
   JsonPedidoPvZ,
@@ -235,6 +235,25 @@ export function armarPedidoPv(
     pvpednombre: txt.datos.pvpednombre,
     pvpeddigit: par.datos.pvpeddigit ?? [],
   };
+
+  /* ── MANGA CORTA POR GRUPO (comentario 17, 2026-12-21) ────────────────
+   * Sólo si la misma SKU viaja con mangas distintas: el renglón «MANGA CORTA»
+   * dice la partida del NT, las piezas y la talla (`filasDeMangaCorta`: es
+   * texto porque el contrato no tiene campo). pvpedmod[i] es el renglón
+   * calculado i. Sin manga por grupo no entra aquí y nada cambia. */
+  if (txt.datos.cortesDeManga.length > 0)
+    json.pvpednombre = [
+      ...json.pvpednombre,
+      ...filasDeMangaCorta(
+        txt.datos.cortesDeManga.flatMap((c) => {
+          const i = registro.calculado.renglones.findIndex(
+            (r) => r.partidaOrdinal === c.partidaOrdinal && r.renglonOrdinal === c.renglonOrdinal,
+          );
+          const mod = i >= 0 ? json.pvpedmod[i] : undefined;
+          return mod ? [{ numPart: mod.num_part, talla: c.talla, cantidad: c.cantidad }] : [];
+        }),
+      ),
+    ];
 
   /* ── Coherencia: ref_logo ligados ───────────────────────────────────── */
   const refs = new Set(json.pvcatlogotipos.map((l) => l.ref_logo));

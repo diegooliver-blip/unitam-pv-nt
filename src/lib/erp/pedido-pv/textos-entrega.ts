@@ -91,7 +91,74 @@ export type TextosEntrega = {
   pvpedobserv: ObservPv | null;
   /** SP v4.3 · pvpednommod. */
   ligasNombre: LigaNombre[];
+  /** 2026-12-21 · CORTE DE MANGA POR GRUPO DE PIEZAS (comentario 17): los
+   *  renglones que se cortan, SÓLO cuando la misma SKU de una partida viaja
+   *  con mangas distintas. Vacío en todo pedido sin manga por grupo (y entonces
+   *  el renglón «MANGA CORTA» de siempre, byte a byte). `armar.ts` les pone su
+   *  `num_part` y los escribe con `filasDeMangaCorta`. */
+  cortesDeManga: CorteDeManga[];
 };
+
+export type CorteDeManga = {
+  partidaOrdinal: number;
+  renglonOrdinal: number;
+  talla: string;
+  cantidad: number;
+};
+
+/** ¿La misma SKU de una partida viaja con mangas o recortes distintos? Es la
+ *  misma pregunta que `variantesDeManga` (grupos-de-piezas.ts) le hace a los
+ *  `num_part`. */
+function cortesPorGrupo(entrada: EntradaPedidoPv): CorteDeManga[] {
+  const partidas = entrada.registro.solicitud.partidas;
+  const vistas = new Map<string, Set<string>>();
+  for (const [ip, p] of partidas.entries())
+    for (const ren of p.renglones) {
+      const k = `${ip}|${ren.sku}`;
+      vistas.set(k, (vistas.get(k) ?? new Set()).add(`${ren.manga}|${ren.recorte ? 1 : 0}`));
+    }
+  if (![...vistas.values()].some((v) => v.size > 1)) return [];
+  return partidas.flatMap((p, ip) =>
+    p.renglones.flatMap((ren, ir) =>
+      ren.manga === "Corta" || ren.recorte
+        ? [{ partidaOrdinal: ip + 1, renglonOrdinal: ir + 1, talla: ren.talla, cantidad: ren.cantidad }]
+        : [],
+    ),
+  );
+}
+
+/** CUÁLES PIEZAS SE CORTAN, EN TEXTO, PORQUE NO HAY CAMPO. El contrato con el
+ *  NT sólo tiene la manga corta GLOBAL del pedido (`pMangaCorta`,
+ *  pedido-nt/contrato.ts r(31)) y el renglón «MANGA CORTA» sin partida ni
+ *  cantidad (R11, EditorPedido.cs:2150-2178); `pvpednommod.mc` viaja fijo en
+ *  'N'. Mientras Sistemas no dé un campo de manga por partida (hueco
+ *  declarado), el taller lo lee aquí: «MANGA CORTA 002: 3 PZAS TALLA M»
+ *  (partida del NT: piezas y talla), en renglones de hasta 50 letras. */
+export function filasDeMangaCorta(
+  cortes: readonly { numPart: string; talla: string; cantidad: number }[],
+): NombrePv[] {
+  const juntos = new Map<string, number>();
+  for (const c of cortes) {
+    const k = `${c.numPart}|${c.talla}`;
+    juntos.set(k, (juntos.get(k) ?? 0) + c.cantidad);
+  }
+  const porPartida = new Map<string, string[]>();
+  for (const [k, n] of juntos) {
+    const [numPart, talla] = k.split("|") as [string, string];
+    porPartida.set(numPart, [...(porPartida.get(numPart) ?? []), `${n} ${n === 1 ? "PZA" : "PZAS"} TALLA ${talla}`]);
+  }
+  const trozos = [...porPartida].flatMap(([numPart, tallas]) =>
+    tallas.map((t) => `${numPart}: ${t}`),
+  );
+  const filas: string[] = [];
+  for (const t of trozos) {
+    const ultima = filas[filas.length - 1];
+    if (ultima !== undefined && `${ultima}; ${t}`.length <= LARGO_NOMBRE_PV) filas[filas.length - 1] = `${ultima}; ${t}`;
+    else filas.push(`${NOMBRE_MANGA_CORTA} ${t}`);
+  }
+  return filas.map((nombre) => ({ ...nombreVacio(), nombre }));
+}
+const LARGO_NOMBRE_PV = 50;
 
 /** Los renglones CONSERVANDO SU POSICIÓN: si el 2 va vacío, el 3 sigue siendo
  *  texto3 (no se recorre a depto). `renglonesDeTexto` (texto-bordado.ts) los
@@ -134,12 +201,15 @@ const nombreVacio = (): NombrePv => ({
  * o partidas es UN pvpednombre y la liga a cada partida va en pvpednommod
  * (filas reales: N- 110606 NORTE, «0001» en las partidas 001 y 002 con 2
  * piezas cada una; N- 110656, un nombre para 2 piezas). */
-function seccionNombres(entrada: EntradaPedidoPv): Seccion<NombrePv[]> & { ligas: LigaNombre[] } {
+function seccionNombres(
+  entrada: EntradaPedidoPv,
+): Seccion<NombrePv[]> & { ligas: LigaNombre[]; cortes: CorteDeManga[] } {
   const datos: NombrePv[] = [];
   const pendientes: Pendiente[] = [];
   const ligas: LigaNombre[] = [];
   const indice = new Map<string, number>();
   let mangaCortaSinNombre = false;
+  const cortes = cortesPorGrupo(entrada);
   for (const [ip, p] of entrada.registro.solicitud.partidas.entries())
     for (const [ir, ren] of p.renglones.entries()) {
       /* R9 (texto-reparto.ts): UN pvpednombre por pieza con los hasta 3 textos
@@ -277,8 +347,11 @@ function seccionNombres(entrada: EntradaPedidoPv): Seccion<NombrePv[]> & { ligas
   }
   /* R11 (textos-bordados.ts, EditorPedido.cs:2150-2178): manga corta sin
    * nombre → un renglón «MANGA CORTA» sin color ni letra. */
-  if (mangaCortaSinNombre) datos.push({ ...nombreVacio(), nombre: NOMBRE_MANGA_CORTA });
-  return { datos, pendientes, ligas };
+  /* Con manga por grupo el renglón dice CUÁLES piezas (`filasDeMangaCorta`);
+   * lo agrega `armar.ts`, que es quien conoce el `num_part` de cada una. */
+  if (mangaCortaSinNombre && cortes.length === 0)
+    datos.push({ ...nombreVacio(), nombre: NOMBRE_MANGA_CORTA });
+  return { datos, pendientes, ligas, cortes };
 }
 
 const CAMPOS_OBSERV: readonly {
@@ -394,7 +467,7 @@ export function seccionTextosEntrega(
   const nombres = seccionNombres(entrada);
   const observ = seccionObserv(entrada.registro.solicitud.entrega, consultaCp);
   return {
-    datos: { pvpednombre: nombres.datos, pvpedobserv: observ.datos, ligasNombre: nombres.ligas },
+    datos: { pvpednombre: nombres.datos, pvpedobserv: observ.datos, ligasNombre: nombres.ligas, cortesDeManga: nombres.cortes },
     pendientes: [...nombres.pendientes, ...observ.pendientes],
   };
 }
