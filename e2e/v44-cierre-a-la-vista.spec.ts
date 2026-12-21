@@ -119,6 +119,7 @@ test("v44 R1: el cierre se recorre sin desplazar a mano y la firma se lee limpia
   await page.mouse.down();
   await page.mouse.move(caja.x + caja.width - 40, caja.y + caja.height / 2 - 18, { steps: 12 });
   await page.mouse.up();
+  await page.getByTestId("firma-lista").click();
   await expect(page.getByText(/bordado firmado por el cliente/i)).toBeVisible();
 
   /* Firmado: «Levantar el pedido» a la vista. */

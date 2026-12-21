@@ -439,8 +439,9 @@ export async function aceptarConsentimiento(page: Page): Promise<void> {
   await expect(casilla).toBeChecked();
 }
 
-/** Consentimiento → firmar → trazo (sub-paso «firma»). Tres toques separados
- *  de la cadena de evidencia; no se fusionan. */
+/** Consentimiento → firmar → trazo → «Listo» (sub-paso «firma»). Toques
+ *  separados de la cadena de evidencia; no se fusionan. Desde el 2026-12-21 la
+ *  firma es de varios trazos: levantar el dedo no la termina, «Listo» sí. */
 export async function firmarElBordado(page: Page): Promise<void> {
   await irAlCierre(page, "firma");
   await aceptarConsentimiento(page);
@@ -453,6 +454,7 @@ export async function firmarElBordado(page: Page): Promise<void> {
   await page.mouse.down();
   await page.mouse.move(caja.x + caja.width - 40, caja.y + caja.height / 2 - 18, { steps: 12 });
   await page.mouse.up();
+  await page.getByTestId("firma-lista").click();
   await expect(page.getByText(/bordado firmado por el cliente/i)).toBeVisible();
 }
 

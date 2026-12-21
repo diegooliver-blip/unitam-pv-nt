@@ -209,6 +209,7 @@ test("el pedido levantado ya no ofrece documentos, imprimir ni enviar", async ({
   await page.mouse.down();
   await page.mouse.move(caja.x + caja.width - 40, caja.y + caja.height / 2 - 18, { steps: 12 });
   await page.mouse.up();
+  await page.getByTestId("firma-lista").click();
   await expect(page.getByText(/bordado firmado por el cliente/i)).toBeVisible();
 
   /* LAS DOS HUELLAS QUEDAN ESCRITAS: la de la imagen que el cliente tenía

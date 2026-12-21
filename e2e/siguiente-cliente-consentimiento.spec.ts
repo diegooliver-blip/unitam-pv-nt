@@ -111,6 +111,7 @@ test("el siguiente cliente no hereda el consentimiento del anterior", async ({ p
   await page.mouse.down();
   await page.mouse.move(caja.x + caja.width - 40, caja.y + caja.height / 2 - 18, { steps: 12 });
   await page.mouse.up();
+  await page.getByTestId("firma-lista").click();
   await expect(page.getByText(/bordado firmado por el cliente/i)).toBeVisible();
 
   await cobrarLoDeHoy(page);

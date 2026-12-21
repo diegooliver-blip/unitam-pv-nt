@@ -13,7 +13,10 @@ import {
   type EntradaDeBordado,
   type EntradaDeCaptura,
   type EntradaDeParams,
+  type Captura,
+  type EvidenciaArmada,
 } from "@/lib/evidencia-preview";
+import { decisionAlConfirmar } from "@/lib/firma-trazos";
 import { urlArteLogo } from "@/lib/logos-norte-url";
 import { usePedido } from "@/lib/pedido-erp";
 import { bordadosParaFirmarDe } from "@/lib/bordados-para-firmar";
@@ -49,11 +52,20 @@ export function useEvidenciaFirma() {
     paramsFirmados,
     setCapturaFirmada,
     setEvidencia,
+    evidencia,
+    setParamsFirmados,
     folioProvisional,
   } = usePedido();
   const [firmando, setFirmando] = useState(false);
   /* Con qué parámetros se armó la evidencia que espera el trazo. */
   const [armadaCon, setArmadaCon] = useState<ParamsDeFirma | null>(null);
+  /* LA EVIDENCIA ARMADA, JUNTO AL RECUADRO (2026-12-21 · comentario 10). El
+   * pedido tira la suya en cuanto se quita el trazo (`pedido-erp.tsx`), y está
+   * bien; pero «Borrar firma» deja el recuadro abierto, y sin esta copia la
+   * firma siguiente quedaba sin evidencia y el pedido bloqueado para siempre.
+   * Es la misma que se armó ANTES del trazo: se repone sólo si el pedido no
+   * cambió (`decisionAlConfirmar`). */
+  const copiaArmada = useRef<{ captura: Captura; evidencia: EvidenciaArmada } | null>(null);
   const cajaFirma = useRef<HTMLElement | null>(null);
   const llaveFirma = useLlaveDeCambio(Boolean(firma));
 
@@ -196,6 +208,7 @@ export function useEvidenciaFirma() {
     if (!hayQueVolverAFirmar) return;
     setAvisoDeFirma(avisoDeLaRevision);
     setFirma(null);
+    copiaArmada.current = null;
     setFirmando(false);
   }, [hayQueVolverAFirmar, avisoDeLaRevision, setFirma]);
   const firmaVigente = hayQueVolverAFirmar ? null : firma;
@@ -210,6 +223,7 @@ export function useEvidenciaFirma() {
     setEvidencia(null);
     setCapturaFirmada(null);
     setArmadaCon(null);
+    copiaArmada.current = null;
     setFirmando(false);
     setAvisoDeFirma("El pedido cambió antes de la firma: vuelve a tocar «Firmar el pedido».");
   }, [vencida, setEvidencia, setCapturaFirmada]);
@@ -241,6 +255,7 @@ export function useEvidenciaFirma() {
       setCapturaFirmada(captura);
       setEvidencia(armada);
       setArmadaCon(paramsAhora);
+      copiaArmada.current = { captura, evidencia: armada };
       setEvidenciasArmadas((n) => n + 1);
       setFirmando(true);
       requestAnimationFrame(() =>
@@ -260,7 +275,60 @@ export function useEvidenciaFirma() {
     }
   }
 
+  /* «LISTO» · EL TRAZO SÓLO ENTRA AL PEDIDO CON SU EVIDENCIA. Se llama una vez,
+   * cuando el cliente terminó de firmar (todos sus trazos). Si la evidencia
+   * armada sigue en el pedido, se firma; si el pedido la tiró al borrar y el
+   * pedido no cambió, se repone la misma; si no hay o el pedido cambió, se arma
+   * otra ANTES de aceptar el trazo. Devuelve si quedó firmado: en `false` no
+   * hay firma y el recuadro lo dice. Nunca queda firma con evidencia `null`. */
+  const confirmando = useRef(false);
+  async function confirmarFirma(png: string): Promise<boolean> {
+    if (confirmando.current) return false;
+    confirmando.current = true;
+    setErrorFirma(null);
+    try {
+      const copia = copiaArmada.current;
+      const decision = decisionAlConfirmar({
+        hayEvidenciaEnElPedido: evidencia !== null,
+        hayCopiaArmada: copia !== null,
+        pedidoCambio: evidenciaVencida({ armadaCon, ahora: paramsAhora, hayTrazo: false }),
+      });
+      if (decision === "restaurar" && copia) {
+        setCapturaFirmada(copia.captura);
+        setEvidencia(copia.evidencia);
+      } else if (decision !== "lista") {
+        const captura = await capturarPosicion(entradaDeCaptura);
+        const armada = await armarEvidencia({ folioProvisional, captura, params: paramsAhora });
+        copiaArmada.current = { captura, evidencia: armada };
+        setCapturaFirmada(captura);
+        setEvidencia(armada);
+        setArmadaCon(paramsAhora);
+        setEvidenciasArmadas((n) => n + 1);
+      }
+      setFirma(png);
+      setParamsFirmados(paramsAhora);
+      setAvisoDeFirma(null);
+      return true;
+    } catch (err) {
+      console.error(err);
+      setErrorFirma(
+        "No se pudo guardar la evidencia de la firma, así que la firma todavía no cuenta. Vuelve a tocar «Listo»; si se repite, avisa a sistemas.",
+      );
+      return false;
+    } finally {
+      confirmando.current = false;
+    }
+  }
+
+  /** «Borrar firma» después de «Listo»: la firma deja de valer. El recuadro
+   *  sigue abierto y se puede volver a firmar sin recargar. */
+  function invalidarFirma() {
+    setFirma(null);
+  }
+
   return {
+    confirmarFirma,
+    invalidarFirma,
     firmando,
     setFirmando,
     cajaFirma,
