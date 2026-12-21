@@ -34,6 +34,32 @@ import "../automatico/eleccion.css";
 import "./hilos.css";
 import { EstadoVacio } from "@/components/estados/EstadoVacio";
 import { arteConHilos, useArtesConHilos } from "@/lib/arte-con-hilos";
+import type { ReactNode } from "react";
+import type { PrendaParaHilo } from "@/lib/bordado/hilo-contra-prenda";
+import {
+  alertasDeTono,
+  conPaso,
+  deshacer as deshacerPaso,
+  guardarReciente,
+  hayQueDeshacer,
+  leerRecientes,
+  mapaActual,
+  mapaParaLaPrevia,
+  opcionesDelSelector,
+  opcionesQueContrastan,
+  usarEnTodas,
+  zonasDelMismoColor,
+  type HistorialDeMapa,
+} from "./estudio";
+import { SelectorDeHilo } from "./SelectorDeHilo";
+
+const almacen = (): Storage | null => {
+  try {
+    return typeof window !== "undefined" ? window.localStorage : null;
+  } catch {
+    return null;
+  }
+};
 
 /* LA SECCIÓN DE HILOS (Diego, 2026-10-07).
  *
@@ -73,6 +99,13 @@ type Props = {
    *  el estudio llega encadenado tras subir y recortar, trae esta salida:
    *  «Elegir después» sigue sin tocar los hilos leídos (no bloquea). */
   onDespues?: () => void;
+  /** La tela, para avisar un hilo que no se ve sobre ella (comentario 23,
+   *  P23-R5). Sin ella (/logotipo y el paso 3 hoy no la tienen) no se avisa. */
+  prenda?: PrendaParaHilo | null;
+  /** La combinación que se está editando (comentario 8): «Base» o su nombre. */
+  combinacion?: string | null;
+  /** Las combinaciones del logotipo, dentro del estudio (no un bloque aparte). */
+  combinaciones?: ReactNode;
 };
 
 export type FondoFinal = "transparente" | "claro" | "oscuro";
@@ -145,6 +178,9 @@ export function SeccionDeHilos({
   fondoFinal,
   onFondoFinal,
   onDespues,
+  prenda = null,
+  combinacion = null,
+  combinaciones,
 }: Props) {
   const [mapa, setMapa] = useState<MapaDeHilos>(() => inicial ?? mapaVacio());
   /* Encadenado, el estudio puede abrirse mientras el sistema aún lee los
@@ -174,12 +210,36 @@ export function SeccionDeHilos({
   /* El hilo bajo el dedo o el puntero: se asoma en la imagen sin activarlo. */
   const [asomado, setAsomado] = useState<string | null>(null);
 
+  /* DESHACER (comentario 23, P23-R5): el historial de `hilos-mapa`, un paso
+   * por cambio. Nace con el mapa anterior al primer cambio. */
+  const [historial, setHistorial] = useState<HistorialDeMapa | null>(null);
   const cambiar = (m: MapaDeHilos) => {
     if (bloqueo) return;
     tocado.current = true;
+    setHistorial((h) => conPaso(h ?? { pasos: [mapa] }, m));
     setMapa(m);
     onMapa(m);
   };
+  const deshacer = () => {
+    if (bloqueo || !historial || !hayQueDeshacer(historial)) return;
+    const h = deshacerPaso(historial);
+    const m = mapaActual(h);
+    setHistorial(h);
+    setMapa(m);
+    onMapa(m);
+    setUltimo(null);
+    anunciar("Deshecho: el último cambio de hilo se revirtió.");
+  };
+
+  /* EL SELECTOR ÚNICO (P23-R2): la zona que se está escogiendo. */
+  const [selector, setSelector] = useState<{ zona: string; contraste: boolean } | null>(null);
+  const [recientes, setRecientes] = useState<string[]>(() => leerRecientes(almacen()));
+  /* Tras asignar una zona: las demás del mismo color, para «usar en todas». */
+  const [ultimo, setUltimo] = useState<{
+    zonas: string[];
+    hilo: { clave: string; nombre: string; rgb: string };
+  } | null>(null);
+  const [guardado, setGuardado] = useState(false);
 
   /* LA PREVIA DEL ESTUDIO ES EL ARTE RECOLOREADO (Diego, 2026-11-16 y
    * 2026-12-14: «el cambio se ve en la previa»). Antes el estudio enseñaba
@@ -188,7 +248,11 @@ export function SeccionDeHilos({
    * JPG del NT (`arteConHilosListo`): lo sugerido no recolorea. El gotero
    * sigue leyendo las zonas de `srcLimpio`, que no se toca. */
   useArtesConHilos();
-  const vista = arteConHilos(srcVista, mapa) ?? srcVista;
+  /* LO SUGERIDO TAMBIÉN SE PINTA (comentario 23, P23-R3): la previa del
+   * estudio enseña lo que se va a bordar desde el inicio. Sólo la vista: el
+   * mapa del pedido y el JPG del NT siguen con `mapa` tal cual. */
+  const mapaDeLaPrevia = useMemo(() => mapaParaLaPrevia(mapa), [mapa]);
+  const vista = arteConHilos(srcVista, mapaDeLaPrevia) ?? srcVista;
 
   const hilos = useMemo(() => hilosParaElNt(mapa), [mapa]);
   const ficha = useMemo(() => fichaDeHilos(mapa), [mapa]);
@@ -268,7 +332,9 @@ export function SeccionDeHilos({
       return;
     }
     if (!activo) {
-      /* SELECCIÓN DIRECTA: el color tocado enfoca su hilo, sin pintar. */
+      /* SELECCIÓN DIRECTA: el color tocado enfoca su hilo, sin pintar, y
+       * abre el selector de esa zona (comentario 23, P23-R3). */
+      abrirSelector(area.id);
       if (area.hiloClave) {
         setZonaSuelta(null);
         setEnfocado(area.hiloClave);
@@ -319,6 +385,56 @@ export function SeccionDeHilos({
     anunciar(`${r.clave} cambiado por ${h.clave} ${h.nombre}.`);
   };
 
+  function abrirSelector(zona: string, contraste = false) {
+    if (bloqueo) return;
+    setSelector({ zona, contraste });
+  }
+
+  /** UN TOQUE ASIGNA Y CIERRA (P23-R2). Pasa por las reglas del ERP. */
+  const asignarEnZona = (h: { clave: string; nombre: string; rgb: string }) => {
+    if (!selector) return;
+    const cat = POR_CLAVE.get(h.clave);
+    const m = cat ? motivoDe(cat) : null;
+    if (m) {
+      setMotivo(m);
+      anunciar(`No se puede usar ${h.clave}: ${m}`);
+      return;
+    }
+    const mismas = zonasDelMismoColor(mapa, selector.zona).filter((z) => z !== selector.zona);
+    cambiar(asignarHilo(mapa, selector.zona, h));
+    setRecientes(guardarReciente(almacen(), h.clave));
+    setUltimo(mismas.length > 0 ? { zonas: mismas, hilo: h } : null);
+    setRecien(h.clave);
+    setEnfocado(h.clave);
+    setMotivo(null);
+    setGuardado(false);
+    setSelector(null);
+    anunciar(`Zona puesta con ${h.clave} ${h.nombre}.`);
+  };
+
+  const usarEnTodasLasZonas = () => {
+    if (!ultimo) return;
+    cambiar(usarEnTodas(mapa, ultimo.zonas, ultimo.hilo));
+    anunciar(`${ultimo.hilo.clave} puesto en todas las zonas de ese color.`);
+    setUltimo(null);
+  };
+
+  /* LA TELA (P23-R5): el tono se compara contra los hilos del mapa. */
+  const alertas = useMemo(() => alertasDeTono(mapa, prenda), [mapa, prenda]);
+  const zonaDe = (clave: string) => ficha.find((r) => r.clave === clave)?.zonas[0] ?? null;
+
+  const muestras = useMemo(
+    () => mapa.areas.filter((a) => a.poblacion > 0).sort((a, b) => b.poblacion - a.poblacion),
+    [mapa],
+  );
+  const areaDelSelector = selector ? mapa.areas.find((a) => a.id === selector.zona) : undefined;
+  const opciones = useMemo(() => {
+    if (!areaDelSelector) return [];
+    return selector?.contraste && prenda?.tono
+      ? opcionesQueContrastan(areaDelSelector, prenda.tono)
+      : opcionesDelSelector(areaDelSelector);
+  }, [areaDelSelector, selector?.contraste, prenda?.tono]);
+
   const bloqueada = reglas.bloqueos.length > 0;
   /* LOS TRES ESTADOS, CONTADOS: elegido (puesto a mano o agregado), sugerido
    * (lo leyó el sistema) y sin elegir (zonas sin hilo). */
@@ -331,7 +447,14 @@ export function SeccionDeHilos({
     <section className="hl-seccion" aria-labelledby="hl-titulo" data-testid="seccion-hilos">
       <header className="hl-cabeza">
         <div>
-          <p className="hl-ceja">Estudio de hilos</p>
+          <p className="hl-ceja">
+            Estudio de hilos
+            {combinacion != null && (
+              <span className="hl-combi-activa" data-testid="hilos-combinacion-activa">
+                Editando · <b>{combinacion}</b>
+              </span>
+            )}
+          </p>
           <h2 id="hl-titulo" className="hl-h2">
             {onDespues ? "Ahora, los hilos de tu logotipo" : "Los hilos"}
           </h2>
@@ -463,6 +586,93 @@ export function SeccionDeHilos({
                 resaltar={resaltar}
               />
             </EscenarioDelLogo>
+            {/* LAS MUESTRAS (comentario 23, P23-R1): un color detectado por
+             * muestra, con el hilo que lleva. Tocarla abre el selector. */}
+            {muestras.length > 0 && (
+              <ul className="hl-muestras" aria-label="Colores del logotipo" data-testid="muestras-de-hilos">
+                {muestras.map((a, i) => {
+                  const hilo = a.hiloRgb ?? `rgb(${a.color.r}, ${a.color.g}, ${a.color.b})`;
+                  return (
+                    <li key={a.id} style={{ ["--i" as string]: i }} className="hl-muestra-li">
+                      <button
+                        type="button"
+                        className="hl-muestra"
+                        data-sin-hilo={a.hiloClave ? "no" : "si"}
+                        data-abierta={selector?.zona === a.id ? "si" : "no"}
+                        onClick={() => abrirSelector(a.id)}
+                        onPointerEnter={() => a.hiloClave && setAsomado(a.hiloClave)}
+                        onPointerLeave={() => setAsomado(null)}
+                        aria-label={`Color ${i + 1}: ${a.hiloClave ? `${a.hiloClave} ${a.hiloNombre ?? ""}` : "sin hilo"}. Cambiar hilo`}
+                        data-testid={`muestra-${a.id}`}
+                      >
+                        <span className="hl-muestra__pareja" aria-hidden="true">
+                          <span
+                            className="hl-muestra__arte"
+                            style={{ background: `rgb(${a.color.r}, ${a.color.g}, ${a.color.b})` }}
+                          />
+                          <span
+                            key={a.hiloClave ?? "nada"}
+                            className="hl-muestra__hilo"
+                            style={{ ["--hebra" as string]: hilo }}
+                          />
+                        </span>
+                        <span className="hl-muestra__txt">
+                          <span className="hl-mono">{a.hiloClave ?? "—"}</span>
+                          <span className="hl-muestra__nombre">
+                            {a.hiloClave
+                              ? (POR_CLAVE.get(a.hiloClave)?.erp?.nombre ?? a.hiloNombre)
+                              : "Sin hilo"}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <div className="hl-acciones" role="group" aria-label="Acciones de hilo">
+              {ultimo && (
+                <button
+                  type="button"
+                  className="hl-boton hl-boton--suave"
+                  onClick={usarEnTodasLasZonas}
+                  data-testid="hilos-usar-en-todas"
+                >
+                  Usar este hilo en todas las zonas de este color
+                  <span className="hl-mono"> · {ultimo.hilo.clave}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                className="hl-boton hl-boton--suave"
+                disabled={!historial || !hayQueDeshacer(historial)}
+                onClick={deshacer}
+                data-testid="hilos-deshacer"
+              >
+                Deshacer
+              </button>
+            </div>
+            {alertas.length > 0 && (
+              <ul className="hl-alertas" data-testid="hilos-alerta-tono">
+                {alertas.map((al) => (
+                  <li key={al.clave} className="hl-alerta" data-clave={al.clave}>
+                    <span>
+                      <span className="hl-mono">{al.clave}</span> · {al.texto}
+                    </span>
+                    {zonaDe(al.clave) && (
+                      <button
+                        type="button"
+                        className="hl-alerta__salida"
+                        onClick={() => abrirSelector(zonaDe(al.clave)!, true)}
+                        data-testid={`hilos-contraste-${al.clave}`}
+                      >
+                        {al.salida}
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
             <p className="hl-activo" data-testid="hilos-activo">
               {activo ? (
                 <>
@@ -641,6 +851,8 @@ export function SeccionDeHilos({
               />
             </MasOpciones>
 
+            {combinaciones && <div className="hl-combinaciones">{combinaciones}</div>}
+
             {avisos.length > 0 && (
               <ul className="hl-reglas" data-testid="hilos-avisos-medibles">
                 {avisos.map((a) => (
@@ -699,17 +911,54 @@ export function SeccionDeHilos({
                 {reglas.bloqueos[0]!.que}
               </span>
             )}
+            {/* GUARDAR SE QUEDA, CONTINUAR AVANZA (C44, P23-R7). Cada cambio
+             * ya se escribe con `onMapa`; guardar lo confirma sin salir. */}
+            <button
+              type="button"
+              className="hl-boton"
+              disabled={Boolean(bloqueo)}
+              onClick={() => {
+                onMapa(mapa);
+                setGuardado(true);
+                anunciar("Cambios de hilo guardados.");
+              }}
+              data-testid="hilos-guardar"
+              data-guardado={guardado ? "si" : "no"}
+            >
+              {guardado ? "Guardado" : "Guardar cambios"}
+            </button>
             <button
               type="button"
               className="hl-boton hl-boton--primario"
               disabled={bloqueada}
-              onClick={onContinuar}
+              onClick={() => {
+                onMapa(mapa);
+                onContinuar();
+              }}
               data-testid="hilos-continuar"
             >
               {etiquetaContinuar}
             </button>
           </div>
         </footer>
+        {selector && areaDelSelector && (
+          <SelectorDeHilo
+            area={areaDelSelector}
+            titulo={
+              selector.contraste
+                ? "Hilos que sí se ven sobre la tela"
+                : areaDelSelector.hiloClave
+                  ? `Cambiar ${areaDelSelector.hiloClave} ${areaDelSelector.hiloNombre ?? ""}`
+                  : "Escoge el hilo de este color"
+            }
+            opciones={opciones}
+            recientes={recientes}
+            enElMapa={enElMapa}
+            motivoDe={motivoDe}
+            onElegir={asignarEnZona}
+            onCerrar={() => setSelector(null)}
+          />
+        )}
         {porQuitar && (
           <ConfirmarAccion
             titulo={`¿Quitar el hilo ${porQuitar}? Sus zonas se quedan sin hilo.`}
