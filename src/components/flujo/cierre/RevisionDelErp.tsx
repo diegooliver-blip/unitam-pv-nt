@@ -29,7 +29,14 @@ export function useRevisionDelErp(activa: boolean): RevisionDelErp {
   );
   /* Las imágenes no se revisan: el cuerpo es sólo el JSON del pedido. */
   const cuerpo = useMemo(
-    () => JSON.stringify({ json: plan.envio.json, sesion: firmaDeLaSesion() }),
+    () =>
+      JSON.stringify({
+        json: plan.envio.json,
+        sesion: firmaDeLaSesion(),
+        /* Cliente nuevo: el bridge no juzga las listas con una clave que
+         * todavía es sólo la base (comentario 14, 2026-12-21). */
+        ...(plan.envio.clienteNuevo ? { clienteNuevo: plan.envio.clienteNuevo } : {}),
+      }),
     [plan],
   );
   const [estado, setEstado] = useState<RevisionDelErp>({ estado: "revisando" });

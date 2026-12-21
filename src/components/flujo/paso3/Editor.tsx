@@ -658,15 +658,15 @@ export function Editor({
    * 400 y nunca llegaban sus logotipos (entrenamiento de pedidos, 2026-10-27).
    * Sin atarlo a la bandera de cliente de la base (afe106e6): la clave de un
    * cliente nuevo ya viene comprobada contra el directorio y no trae nada. */
-  const logosDelCliente =
-    useLogotiposDelCliente(encabezado.clienteClave.trim() || null).r?.datos ?? null;
+  /* 2026-12-21 (comentario 14): SÓLO del cliente registrado. La clave de un
+   * cliente nuevo es una base propuesta que puede ser la de OTRO cliente del
+   * ERP, y enseñaría sus logotipos. */
+  const claveRegistrada = encabezado.registrado ? encabezado.clienteClave.trim() || null : null;
+  const logosDelCliente = useLogotiposDelCliente(claveRegistrada).r?.datos ?? null;
   /* v44 · P5: lo que el cliente identificado ya bordó (sus últimos pedidos con
    * partidas y logotipos, la misma consulta de «Comprar otra vez»); sus
    * posiciones van primero en las 3 más usadas. */
-  const posicionesDelCliente = usePosicionesDelCliente(
-    encabezado.clienteClave.trim() || null,
-    renglon?.sku ?? null,
-  );
+  const posicionesDelCliente = usePosicionesDelCliente(claveRegistrada, renglon?.sku ?? null);
   /* EL LOGO REAL DEL PEDIDO PARA LOS SP (restricciones-posiciones.ts): la
    * elección que ya lleva logotipo, o la primera; su técnica, y si es un logo
    * del cliente en el ERP, su tipo, su «3D» y su giro. Sin elección, el

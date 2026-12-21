@@ -156,15 +156,19 @@ const ens = await darDeAltaAntesDelPedido("llave-ensayo-01", d, "JUANAPEREZ", op
 comprobar("ensayo: pasa sin EXEC", ens.ok && ens.modo === "ensayo" && guardados.length === 0);
 const otraClave = await darDeAltaAntesDelPedido("llave-x-000001", d, "OTRA", op(false));
 comprobar("clave del alta ≠ cve_cte → 400", !otraClave.ok && otraClave.status === 400);
+/* 2026-12-21 (comentario 14 de sucursal): la clave ocupada ya NO rechaza —el
+ * 409 llegaba después de cobrar y firmar—; el bridge le busca sufijo libre y
+ * NUNCA ejecuta el SP sobre la clave existente (la sobrescribiría). En ensayo,
+ * para no gastar el EXEC de las pruebas de abajo. */
 const ya = await darDeAltaAntesDelPedido(
   "llave-x-000002",
-  { ...d, idcliente: "YAEXISTE" },
+  { ...d, idcliente: "YAEXISTE", nombre: "OTRA PERSONA" },
   "YAEXISTE",
-  op(true),
+  op(false),
 );
 comprobar(
-  "clave existente → 409 y NO se ejecuta (el SP la sobrescribiría)",
-  !ya.ok && ya.status === 409 && guardados.length === 0,
+  "clave existente → se resuelve una libre (YAEXISTE-2), nunca la ocupada",
+  ya.ok && ya.clave === "YAEXISTE-2" && guardados.length === 0,
 );
 const rfcRep = await darDeAltaAntesDelPedido(
   "llave-x-000003",

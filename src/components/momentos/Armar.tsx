@@ -110,7 +110,11 @@ export function Armar({
    * aunque la ficha ya vea nombre, WhatsApp y comprobante contestados. Sin
    * esto, capturar un nombre sin clave posible salta derecho al catálogo y la
    * clave nunca se pregunta. */
-  const [clienteListo, setClienteListo] = useState(modo !== "nuevo");
+  /* 2026-12-21 (comentario 14 de sucursal): el cliente NUEVO ya no da sus
+   * datos al inicio; arranca directo al catálogo y se le piden en «¿A nombre
+   * de quién?» antes del resumen (`Cerrar.tsx`). La clave la resuelve el ERP.
+   * El alta de aquí sólo se abre a propósito (flecha atrás desde prendas). */
+  const [, setClienteListo] = useState(true);
   /* CLIENTE REGISTRADO: SE CONFIRMA, NO SE SALTA (Diego, 2026-10-09). Elegirlo
    * en la búsqueda ya llena el hueco «cliente» de la ficha, y sin este candado
    * el bloque cambiaba solo al catálogo: la colaboradora veía su resumen un
@@ -136,9 +140,9 @@ export function Armar({
   const sugerido: Bloque = vivo ? BLOQUE_DE[vivo.bloque] : "prendas";
   const bloque: Bloque =
     abiertoAMano ??
-    ((modo === "nuevo" && !clienteListo) || !registradoConfirmado
+    (modo === "registrado" && !registradoConfirmado
       ? "cliente"
-      : sugerido === "bordado"
+      : sugerido === "bordado" || (modo === "nuevo" && sugerido === "cliente")
         ? "prendas"
         : sugerido);
 

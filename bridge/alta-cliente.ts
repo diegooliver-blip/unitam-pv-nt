@@ -6,6 +6,7 @@ import {
   type AltaClienteNt,
 } from "@/lib/erp/pedido-pv/alta-cliente";
 import { RFC_MOSTRADOR } from "@/lib/sat";
+import { resolverClaveLibre } from "@/lib/clave-cliente";
 import { poolFirmeSql, type PoolFirme } from "./pool-firme";
 import type { ConfigSql } from "./config";
 
@@ -20,6 +21,11 @@ import type { ConfigSql } from "./config";
  *   3. La clave no debe existir. El SP, si existe, ACTUALIZA la ficha ajena
  *      (spu_GuardaCliente.sql:202-302); el NT lo evita preguntando antes
  *      (EditorClientes.cs:353-359 «Ya existe un cliente con clave X»).
+ *      DESDE EL 2026-12-21 (comentario 14 de sucursal) la clave que trae el
+ *      pedido es sólo la BASE: si está ocupada NO se rechaza —el rechazo
+ *      llegaba después de cobrar y firmar—, se le busca sufijo libre
+ *      (`resolverClaveLibre`: BASE, BASE-2, BASE-3…, 15 caracteres) y el
+ *      pedido se reescribe con la clave que quedó (`pedido-pv.ts`).
  *   4. spValidaRFC (ClientesCRUDRepository.cs:18-21), en puro.
  *   5. RFC suspendido en otra sucursal → error 99 del SP (:91-95), leído antes.
  *      RFC real ya registrado con otra clave → se rechaza: es el mismo cliente
@@ -81,6 +87,12 @@ export async function darDeAltaAntesDelPedido(
 
   const ya = op.hechas.get(idempotencia);
   if (ya) return { ok: true, clave: ya, modo: "repetido" };
+  /* El MISMO cliente (base, nombre y contacto) que este bridge ya dio de alta
+   * con otra llave —«Corregir pedido» tras un rechazo del pedido—: se reusa su
+   * clave en vez de darlo de alta otra vez con sufijo. */
+  const mismos = `datos:${clave}|${p.nombre}|${p.tel1}|${p.correo.toLowerCase()}`;
+  const yaEsos = op.hechas.get(mismos);
+  if (yaEsos) return { ok: true, clave: yaEsos, modo: "repetido" };
 
   const rfc = validarRfcComoElNt(p.rfc);
   if (!rfc.ok) return { ok: false, status: 422, mensaje: rfc.motivo };
@@ -91,12 +103,15 @@ export async function darDeAltaAntesDelPedido(
     return { ok: true, clave, modo: "ensayo" };
   }
 
-  if (await op.acceso.claveExiste(clave))
+  const acceso = op.acceso;
+  const libre = await resolverClaveLibre(clave, (c) => acceso.claveExiste(c));
+  if (!libre)
     return {
       ok: false,
       status: 409,
-      mensaje: `Ya existe un cliente con clave ${clave}. Búscalo en la base o cambia la clave.`,
+      mensaje: `No se encontró una clave libre en el punto de venta para dar de alta a este cliente (a partir de ${clave}). Avisa a Sistemas; el pedido no se mandó.`,
     };
+  p.idcliente = libre;
 
   if (p.rfc !== RFC_MOSTRADOR) {
     const otros = await op.acceso.clientesConRfc(p.rfc);
@@ -125,7 +140,7 @@ export async function darDeAltaAntesDelPedido(
       };
   }
 
-  if (!op.real) return { ok: true, clave, modo: "ensayo" };
+  if (!op.real) return { ok: true, clave: libre, modo: "ensayo" };
 
   const r = await op.acceso.guardar(p);
   if (r.error !== 0)
@@ -134,8 +149,9 @@ export async function darDeAltaAntesDelPedido(
       status: 502,
       mensaje: `El NT no dio de alta al cliente. Error ${r.error}-${r.mensaje}`,
     };
-  op.hechas.set(idempotencia, clave);
-  return { ok: true, clave, modo: "real" };
+  op.hechas.set(idempotencia, libre);
+  op.hechas.set(mismos, libre);
+  return { ok: true, clave: libre, modo: "real" };
 }
 
 /* ── Acceso real (lecturas siempre; el EXEC sólo lo llama `real`) ───────── */

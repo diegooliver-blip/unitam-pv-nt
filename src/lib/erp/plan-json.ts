@@ -92,6 +92,9 @@ export type EnvioPedidoPv = {
   /** Cliente nuevo: los parámetros de `spu_GuardaCliente` que el bridge
    *  ejecuta ANTES del pedido (`alta-cliente.ts`, `bridge/alta-cliente.ts`). */
   clienteNuevo?: AltaClienteNt;
+  /** Cliente NO registrado y sin alta armada: este JSON no se manda nunca
+   *  (comentario 14, 2026-12-21; `EnvioAlPuntoDeVenta`, espejo en el bridge). */
+  clienteSinAlta: boolean;
   /** Después del SP: la imagen de cada logotipo nuevo al servicio PHP del ERP
    *  (Diego 2026-10-08, `alta-nt/imagen-al-servicio.ts`). */
   imagenes: PasoDeImagen[];
@@ -365,6 +368,7 @@ export function envioPedidoPvDelPlan(e: EntradaDelPlan): EnvioPedidoPv {
     json: r.json,
     entrega: r.entrega,
     ...(alta.datos ? { clienteNuevo: alta.datos } : {}),
+    clienteSinAlta: !registro.solicitud.cliente.registrado && !alta.datos,
   };
 }
 

@@ -9,8 +9,7 @@ import { usePedido } from "@/lib/pedido-erp";
 import { useNivelAtras, useSubNodo } from "@/lib/atras";
 import { useMarcarPaso } from "@/components/flujo/navegacion";
 import { avisoDeTasa } from "@/lib/iva-frontera";
-import { MAX_CLAVE, motivoClave, revisarClave } from "@/lib/clave-cliente";
-import { revisarClaveEnDirectorio } from "@/server/clientes/directorio";
+import { claveBaseDelNombre, MAX_CLAVE, motivoClave, revisarClave } from "@/lib/clave-cliente";
 import { CLIENTES_SIN_CLAVE_POR_EL_RFC } from "@/lib/rfc-de-cliente";
 import {
   correoCompleto,
@@ -108,8 +107,11 @@ const enLetras = (n: number): string => LETRAS[n] ?? String(n);
 export function BloqueCliente({
   onListo,
   desdeAtras = false,
+  abrirEn,
 }: {
   onListo: () => void;
+  /** Abre en ese turno («¿A nombre de quién?» abre lo fiscal, 2026-12-21). */
+  abrirEn?: Paso;
   /** Se llegó con la flecha desde prendas: abre el último turno contestado. */
   desdeAtras?: boolean;
 }) {
@@ -128,7 +130,11 @@ export function BloqueCliente({
    * ocupada (`revisarClaveEnDirectorio`). Aquí solo se guarda cuántas hay para
    * comparar y las que el servidor dijo que están ocupadas. `null` = todavía
    * no contestó, que es lo mismo que antes «las claves no han cargado». */
-  const [directorio, setDirectorio] = useState<{
+  /* 2026-12-21 (comentario 14): la clave ya NO se decide contra el índice
+   * estático. Aquí sólo se propone la BASE desde el nombre; el bridge le busca
+   * sufijo libre contra el ERP al dar de alta (`bridge/alta-cliente.ts`). El
+   * directorio queda en null: el turno de la clave no se enseña. */
+  const [directorio] = useState<{
     comparadas: number;
     repetidas: string[];
   } | null>(null);
@@ -143,13 +149,15 @@ export function BloqueCliente({
    * un alta completa se daba por lista otra vez en el primer render y
    * `onListo` rebotaba a prendas: atrás no hacía nada visible. */
   const [editando, setEditando] = useState<Paso | null>(() =>
-    desdeAtras &&
-    e.cliente.trim().length > 1 &&
-    (telefonoCompleto(e.telefono) || correoCompleto(e.correo))
-      ? e.rfc && e.rfc !== RFC_MOSTRADOR
-        ? "regimen"
-        : "factura"
-      : null,
+    abrirEn
+      ? abrirEn
+      : desdeAtras &&
+          e.cliente.trim().length > 1 &&
+          (telefonoCompleto(e.telefono) || correoCompleto(e.correo))
+        ? e.rfc && e.rfc !== RFC_MOSTRADOR
+          ? "regimen"
+          : "factura"
+        : null,
   );
   /* P8 · La validación aparece al SALIR del dato, no mientras se teclea. Un
    * teléfono de cuatro dígitos no está mal: está a medio escribir, y regañarlo
@@ -178,7 +186,7 @@ export function BloqueCliente({
   /* El correo no tiene largo correcto: «x@gmail.co» ya es válido a media
    * escritura. Su turno sólo se cierra con «Seguir» o Enter. */
   const [correoDicho, setCorreoDicho] = useState(
-    () => correoOk || (desdeAtras && telOk && correoVacio),
+    () => correoOk || ((desdeAtras || abrirEn !== undefined) && telOk && correoVacio),
   );
   const rfcOk = rfcValido(e.rfc);
   const cpOk = CP_VALIDO(entrega.codigoPostal);
@@ -246,19 +254,10 @@ export function BloqueCliente({
     if (!nombreOk) return;
     let vivo = true;
     const id = setTimeout(() => {
-      revisarClaveEnDirectorio({ data: tocoClave ? {} : { nombre } })
-        .then((r) => {
-          if (!vivo) return;
-          setDirectorio((d) => ({ comparadas: r.comparadas, repetidas: d?.repetidas ?? [] }));
-          if (!tocoClave && r.propuesta && r.propuesta !== e.clienteClave) {
-            /* La propuesta ya viene comprobada: no choca con ninguna. */
-            setRevisada(r.propuesta.toUpperCase());
-            setEncabezado({ clienteClave: r.propuesta });
-          }
-        })
-        /* Sin servidor, la clave se captura a mano y no se compara: el mismo
-         * hueco declarado de siempre. */
-        .catch(() => undefined);
+      if (!vivo || tocoClave) return;
+      const propuesta = claveBaseDelNombre(nombre);
+      setRevisada(propuesta);
+      if (propuesta !== e.clienteClave) setEncabezado({ clienteClave: propuesta });
     }, 250);
     return () => {
       vivo = false;
@@ -277,23 +276,9 @@ export function BloqueCliente({
     if (revisada === clave.toUpperCase()) return;
     let vivo = true;
     const id = setTimeout(() => {
-      revisarClaveEnDirectorio({ data: { clave } })
-        .then((r) => {
-          if (!vivo) return;
-          setRevisada(clave.toUpperCase());
-          setDirectorio((d) => {
-            const repetidas = d?.repetidas ?? [];
-            const nueva = r.repetida && !repetidas.includes(clave.toUpperCase());
-            return {
-              comparadas: r.comparadas,
-              repetidas: nueva ? [...repetidas, clave.toUpperCase()] : repetidas,
-            };
-          });
-        })
-        /* Sin servidor no se puede comprobar: no se frena el alta (el aviso
-         * de «confírmala en el ERP» sigue a la vista), igual que antes. */
-        .catch(() => vivo && setRevisada(clave.toUpperCase()));
-    }, 150);
+      /* Si está libre lo dice el ERP al dar de alta, no la tablet. */
+      if (vivo) setRevisada(clave.toUpperCase());
+    }, 0);
     return () => {
       vivo = false;
       clearTimeout(id);
