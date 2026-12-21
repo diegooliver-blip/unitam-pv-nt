@@ -10,6 +10,9 @@ export default {
   ...base,
   /* Este archivo vive en e2e/: las rutas relativas se resuelven desde aquí. */
   testDir: ".",
+  /* WORKERS baja los navegadores por servidor cuando corren varias partes a la
+   * vez (la regresión rápida) y la memoria no alcanza para 3 en cada una. */
+  ...(process.env["WORKERS"] ? { workers: Number(process.env["WORKERS"]) } : {}),
   /* SERVIDOR_LISTO=1: el sitio ya está levantado en PUERTO (un solo build
    * servido por varios `vite preview`, ver scripts/regresion-rapida.mjs). */
   webServer: process.env["SERVIDOR_LISTO"]

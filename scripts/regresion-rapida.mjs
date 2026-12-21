@@ -87,7 +87,13 @@ for (const p of PARTES) {
 }
 
 /* Batería y RENO no necesitan el sitio: arrancan ya, junto con el build. */
-const bateria = correr("bateria", "npm", ["run", "datos:probar:todo"]);
+/* Memoria: con 4 partes de e2e a 3 navegadores más la batería a 8 procesos,
+ * una laptop de 32 GB con el editor abierto se quedó sin memoria (21-dic). Por
+ * omisión: 2 navegadores por parte y la batería a 3. */
+const bateria = correr("bateria", "npm", ["run", "datos:probar:todo"], {
+  ...process.env,
+  BATERIA_PARALELO: process.env["BATERIA_PARALELO"] ?? "3",
+});
 const reno = correr("reno", "npm", ["run", "evals:reno"]);
 
 if (!sinBuild) {
@@ -121,7 +127,12 @@ const e2e = PARTES.map((p) =>
       `--shard=${p.shard}`,
       `--output="${join(salida, `pw-${p.proyecto}-${p.shard.replace("/", "de")}`)}"`,
     ],
-    { ...process.env, PUERTO: String(p.puerto), SERVIDOR_LISTO: "1" },
+    {
+      ...process.env,
+      PUERTO: String(p.puerto),
+      SERVIDOR_LISTO: "1",
+      WORKERS: process.env["WORKERS"] ?? "2",
+    },
   ),
 );
 
