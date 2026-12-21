@@ -3869,3 +3869,75 @@ Diego recibió la pantalla touch donde se monta la plataforma y ordenó, el mism
   foto. `src/lib/calibracion/ajustes-en-vivo.ts`, `src/components/flujo/cierre/RecalibrarPrenda.tsx`.
 - **La hoja del resumen del pedido se pinta al 80 %** en pantalla («se ve muy de cerca… como al 80 % de zoom en Chrome
   se ve bien»). Sustituye, en pantalla, el tamaño del 2026-10-19; impresa y en el documento va a su tamaño.
+
+## 2026-12-21 · V12 · retroalimentación de sucursal (los 17 comentarios)
+
+Diego dictó 17 comentarios de sucursal y ordenó construir la V12 encima de lo que corre en el servidor (etiqueta
+`linea-base-servidor-21dic`, sitio `index-DCAg9Ffz.js` = `84659f89`). Lo que contradice algo de esta lista lo
+SUSTITUYE por orden de ese día; cada punto dice qué sustituye. Decisiones marcadas «por omisión» están pendientes de
+que Diego las confirme (pregunta enviada el 21-dic).
+
+- **1 · Carrito centrado.** Panel al centro, nunca pegado a un borde, fondo atenuado, scroll por dentro; en PC
+  conserva el resumen a la derecha (14-dic), en iPad va al pie. Cada talla es un renglón de cuatro columnas
+  alineadas: Talla · − N pzas + · precio c/u · importe, en mono tabular; nunca tres números en un mismo botón. El
+  importe por talla sale de `importeDeRenglon` (`calculo.ts`), sin IVA ni bordado; la celda sólo existe en el
+  carrito. Sustituye «carrito pegado abajo» del 14-dic (las tarjetas compactas se quedan).
+- **2 · Sin «Ver en talla».** La fila se quita del menú de tamaño (sustituye lo del 15-oct que la dejaba). El tope de
+  las tarjetas es el de la talla más restrictiva; el grupo de otra talla se abre en «Personalizar por grupos».
+- **3 · Envío sin pantalla de error.** Mientras el pedido viaja no se asoma la caja técnica del punto de venta ni el
+  aviso de folio de prueba: del toque al folio se ve UNA pantalla de envío (el telón del reno sobre azul marino,
+  «Estamos mandando tu pedido al punto de venta…»; a los 8 s «Sigue en camino, no cierres esta pantalla»). Con el
+  folio real: «¡Felicidades! Tu pedido ya está en el punto de venta con el folio …», grande y en mono. Si falla:
+  mensaje de mostrador, el pedido se conserva, «Reintentar» o «Corregir pedido». La caja sólo sale cuando hace falta
+  una mano. PDF no regresa (28-oct sigue).
+- **4 · Un solo buscador.** Toda lista donde se busca usa `src/lib/buscador/motor.ts` y `BuscadorDeLista`
+  (`ElegirDeLista` para lo que antes era un `<select>`): sin mayúsculas ni acentos, por parte de palabra, nombre o
+  clave, palabras en cualquier orden, un error de dedo por palabra de 4+ letras sólo si no aparece tal cual. Lo que
+  coincide en nombre o clave va antes que lo que sólo coincide en la descripción. Las listas que replican al ERP
+  (hilos) no toleran errores. Migradas: telas de muestra (cierre y alta), letra e hilo de los textos, sucursal del
+  inicio de sesión (con más de 8), logotipos. Régimen y uso CFDI siguen en chips (por omisión).
+- **5 · Vista previa del logotipo.** Tocar un logotipo (resultados, recientes, los que ha usado) abre su vista
+  previa; sólo «Utilizar este logotipo» lo elige y sigue el aviso de recodificación de siempre. «Enseñar al cliente»
+  muestra imagen y nombre, nada interno. Sólo se enseña lo que trae el ERP; el cliente dueño sigue sin enseñarse.
+- **6 · Agregar en el resumen.** «Agregar» abre el buscador con Prendas y Digitalización; la prenda usa la misma
+  ficha del catálogo (existencias, lista, precio vivo); la franja dice qué cambió, con «Deshacer». Una digitalización
+  agregada desde el resumen va con las prendas de ese pedido (servicio del pedido, como hoy).
+- **7 · Varias digitalizaciones en una ventana**, la misma desde el catálogo y el resumen: un renglón por logotipo
+  (nombre primero), una llamada y un código por logotipo; si una falla las demás entran.
+- **8 · Combinaciones de hilo.** Un logotipo puede llevar varias combinaciones en el pedido; el hilo elegido vale
+  para las piezas de la MISMA combinación (sustituye «para todo el pedido» del 9-dic). Cada combinación viaja al NT
+  como su propia clave (alta por combinación si es nuevo, recodificación si ya tiene clave), sin costo (por omisión,
+  G-4). Tope vigente: 12 renglones talla × combinación por prenda.
+- **9 · Tamaño clasificado solo.** Al escribir alto y ancho se enseña la clase con el nombre del ERP y su clave de
+  catálogo («Chico · LG001A»; sin clave, «clave pendiente»). Una línea pasiva dice en qué tallas de la partida cabe.
+  El documento del pedido dice el mismo tamaño y clave que el estudio y el NT.
+- **10 · Firma de varios trazos.** Levantar el dedo no termina la firma: «Listo» la da por buena. «Deshacer último
+  trazo» y «Borrar firma» cuantas veces sea; borrar sólo pregunta si ya se había dado por buena. Un solo dedo traza;
+  palma y segundo dedo no firman; girar no borra. Nunca queda firma sin evidencia. «Listo» es parte del tap «firmar».
+- **11 · Buscador de logotipos en el catálogo** (dentro del catálogo; el header no cambia). «Editar / Recodificar»
+  sólo avisa hasta que Sistemas instale la escritura sin pedido.
+- **12 · Digitalización = solicitud de logotipo.** Una digitalización sola ya no es pedido (sustituye «pedido de
+  sólo digitalizaciones válido» del 4-nov): se rechaza en servidor, cierre y bridge y se manda como solicitud
+  (`Usp_InsSolicitudLogoPv`, `POST /erp/solicitud-logotipo`), que regresa el código. Sin el SP instalado queda
+  pendiente en la tablet; nunca se simula código. Cobro: por omisión, sin cobro y anotada «pendiente de cobro».
+- **13 · Listas de precios.** La única restricción es que la lista esté habilitada para el cliente y que exista el
+  precio; cualquier combinación entre prendas, bordado y servicios vale (sustituye lo del 14-oct y 14-dic en lo que
+  restringía). Quien dice si está habilitada es el ERP vivo: el servidor pregunta al bridge con la sesión de la
+  tablet; si nadie contesta, la copia no bloquea por cliente y el bridge juzga en vivo antes de escribir. Los
+  candados por sucursal (OUTLET, PLATINO, FL DISTRIBUIDOR) se quedan (por omisión). Los importes no cambian.
+- **14 · Cliente nuevo: nombre al final.** Arranca directo al catálogo; antes del resumen, una pantalla «¿A nombre
+  de quién?» (nombre, WhatsApp o correo, CP opcional, mostrador por omisión) con búsqueda de duplicados y «Usar a …».
+  La clave la resuelve el bridge contra el ERP; sin datos del alta no se levanta y nunca viaja un pedido de cliente
+  no registrado sin su alta.
+- **15 · Espalda del pescador.** Corregidas las claves mal leídas y el borde de la solapa; escala vertical propia de
+  la espalda pescador con largo ESTIMADO (80 cm caballero, 76 cm dama) hasta que Diseño dé el real. Sólo se movió la
+  espalda de pescador (128 de 47 253 puntos).
+- **16 · Lo capturado no se pierde.** Barra «Subir · Recortar · Hilos · Bordado · Listo»; «Continuar» guarda antes
+  de avanzar; «Guardar cambios» con su estado en recorte, hilos, bordado y arreglo; recargar retoma donde iba y lo
+  decidido del arte llega al resumen, al PDF y al NT. Al salir del estudio: sin nada a medias, la pregunta de siempre
+  (23-oct); con recorte o medida sin confirmar, «Guardar / Descartar / Seguir aquí». Cambiar de prenda sigue
+  reiniciando su asignación (28-oct). La firma sigue sin guardarse.
+- **17 · Personalizar pieza.** Se personalizan N piezas de una talla (corte de manga, color, talla, modelo,
+  bordado) sin entidad «pieza»: lo cambiado se separa en su línea y se junta solo al igualarse. Corte de manga por
+  grupo, sin costo. Al NT cada grupo viaja en su `num_part` y el renglón «MANGA CORTA» dice partida, piezas y talla
+  mientras el NT no tenga campo por partida.
