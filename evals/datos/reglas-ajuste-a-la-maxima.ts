@@ -37,7 +37,7 @@ const a = ajustarALaMaxima({ anchoCm: 20, altoCm: 10 }, [rect(10, 10)])!;
 comprobar("rebasa: ajusta", a !== null);
 comprobar("ancho al máximo (10)", a.anchoCm === 10);
 comprobar("conserva proporción (alto 5)", a.altoCm === 5);
-comprobar("aviso en una línea", a.aviso === "Ajustado a 5 × 10 cm, la máxima de esta posición.");
+comprobar("aviso en una línea", a.aviso === "Ajustado a 10.0 × 5.0 cm, la máxima de esta posición." /* C45: ancho primero (antes salía alto × ancho) */);
 
 const b = ajustarALaMaxima({ anchoCm: 20, altoCm: 10 }, [rect(15, 12), rect(9, 9), null])!;
 comprobar("la talla más chica manda", b.anchoCm <= 9 && b.anchoCm >= 8.9);

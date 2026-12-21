@@ -76,6 +76,7 @@ import {
   revisarMedidaLibre,
   veredictoDelBastidor,
 } from "@/lib/medida-libre";
+import { avisoDeMedidaEscritaFuera, esMedidaEscrita } from "@/lib/medida-del-logotipo-cm";
 import { conLaMedidaDelErp, edicionDelLogo } from "@/lib/erp/recodificacion-por-cambio";
 import { tecnicasQueLaPartidaNoAcepta } from "@/lib/erp/familia";
 import { useLogotiposDelCliente } from "@/lib/erp/bridge-cliente";
@@ -2128,8 +2129,35 @@ export function Editor({
       /* La medida ESCRITA que no cabe no se baja sola (Diego, 2026-11-24,
        * orden 11): se queda en rojo y «Generar» se apaga hasta corregirla
        * (`MenuDeTamano`, `medidaFueraDeLimite`). */
-      if (e.medidaFueraDeLimite) continue;
       const medidaDe = (t: string) => delErp.medidaEnTalla(p.clave, t);
+      /* C46 (sucursal, 2026-12-21): la medida que ESCRIBIÓ la persona no la baja
+       * esta red. Se revisa con LA MISMA función y la MISMA fuente que el menú
+       * (`veredictoDelBastidor` con el ERP vivo); la copia del catálogo sólo si
+       * el ERP no contestó, y el aviso lo dice. Si no cabe, queda FUERA DE
+       * LÍMITE (no bloquea «Continuar»; es candado del cierre); la medida intacta. */
+      if (esMedidaEscrita(e.arte)) {
+        const modelo = genericoDeSku(renglon.sku);
+        const hayVivo = tallasDeLaPartida.some((t) => medidaDe(t) != null);
+        const deTalla = hayVivo
+          ? medidaDe
+          : (t: string) => medidaDelCatalogo(p.clave, t, modelo);
+        const bastidor = veredictoDelBastidor(
+          logo,
+          e.tipo,
+          tallasDeLaPartida,
+          deTalla,
+          hayVivo ? "vivo" : "local",
+          p.nombre,
+          formaDeLaEleccion(e),
+        );
+        const aviso = bastidor.cabe
+          ? undefined
+          : `${avisoDeMedidaEscritaFuera({ ancho: logo.anchoCm, largo: logo.altoCm }, null)}${hayVivo ? "" : " (Revisado con la copia del catálogo: el ERP no contestó.)"}`;
+        if (e.medidaFueraDeLimite !== aviso)
+          setEleccion(partida.id, renglon.sku, p.clave, { bastidor, medidaFueraDeLimite: aviso });
+        continue;
+      }
+      if (e.medidaFueraDeLimite) continue;
       /* EL ARO DEL BORRADOR ES EL DE TRABAJO (2026-12-14): tipo de prenda ×
        * clave × tallas del renglón, y el contorno a su escala. Antes se quedaba
        * el de la posición donde se subió el arte (13) y sólo el plan lo corregía. */

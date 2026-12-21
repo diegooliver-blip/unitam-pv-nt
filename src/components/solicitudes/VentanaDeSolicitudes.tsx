@@ -1,4 +1,5 @@
 import { ACCEPT_DE_ARCHIVO } from "@/lib/formato-para-el-erp";
+import { medidaConRotulos } from "@/lib/medida-del-logotipo-cm";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -640,7 +641,7 @@ function Renglon({
 
         {a?.anchoCm && a.altoCm ? (
           <p className="solicitudes__medida font-mono" data-testid="solicitud-medida">
-            {a.anchoCm} × {a.altoCm} cm
+            {medidaConRotulos({ ancho: a.anchoCm, largo: a.altoCm })}
           </p>
         ) : null}
 

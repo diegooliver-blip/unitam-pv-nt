@@ -46,7 +46,13 @@ import {
   type MutableRefObject,
   type ReactNode,
 } from "react";
-import { ChevronDown, ChevronRight, PenLine, Zap } from "lucide-react";
+import { ChevronDown, ChevronRight, Lock, LockOpen, PenLine, Zap } from "lucide-react";
+import {
+  cmEnTexto,
+  medidaEnTexto as medidaCm,
+  ROTULO_ANCHO,
+  ROTULO_LARGO,
+} from "@/lib/medida-del-logotipo-cm";
 import type { ArteAjustado, Eleccion, Partida } from "@/lib/calculo";
 import type { PosicionPrevia, TamanoBordado } from "@/lib/bordado";
 import type { Lista } from "@/lib/precios";
@@ -113,7 +119,6 @@ import {
 } from "@/lib/erp/recodificacion-por-cambio";
 import { bloqueoPorTipoDeLogotipo, tecnicasPermitidasEnLaPrenda } from "@/lib/erp/familia";
 import "./menu-de-tamano.css";
-import { AvisoDeAjuste } from "./AvisoDeAjuste";
 import { MasOpciones } from "./MasOpciones";
 import { proponerMedidaDeLogo, type PropuestaDeLogo } from "@/lib/propuesta-de-medida";
 
@@ -347,6 +352,8 @@ export function MenuDeTamano({
     !esDeCompra(el.recodificar) &&
     /* Medida congelada: no se re-sugiere al cambiar de posición (2026-11-14). */
     !medidaCongelada(el) &&
+    /* C46: una medida escrita nunca se re-sugiere (ni al llegar tarde la proporción). */
+    !el.arte?.medidaEscrita &&
     enSugerida &&
     proporcion !== undefined
       ? `${fila.id}|${el.tamano}|${el.tipo}|${fila.tallas.join(",")}|${origenMedida}|${proporcion?.toFixed(3)}|${tarjetas.chico}|${tarjetas.mediano}|${tarjetas.grande}`
@@ -449,7 +456,17 @@ export function MenuDeTamano({
           : null;
   const [ajusteAviso, setAjusteAviso] = useState<{ id: string; texto: string } | null>(null);
   /** Escribe la medida en la fila: arte, veredicto y tamaño en que entra. */
-  const aplicarMedida = (m: { anchoCm: number; altoCm: number }) => {
+  /* C46 (2026-12-21) · CANDADO DE PROPORCIÓN: visible, cerrado por omisión.
+   * Cerrado, escribir un lado recalcula el otro A LA VISTA (resalte breve);
+   * abierto, los dos lados quedan libres. */
+  const [candado, setCandado] = useState(true);
+  const [resalte, setResalte] = useState<"alto" | "ancho" | null>(null);
+  useEffect(() => {
+    if (!resalte) return;
+    const t = setTimeout(() => setResalte(null), 700);
+    return () => clearTimeout(t);
+  }, [resalte]);
+  const aplicarMedida = (m: { anchoCm: number; altoCm: number }, escrita = false) => {
     if (!fila || !el) return;
     const medidaDe = (t: string) => medidaDeFila(fila, t);
     const forma = formaDeLaEleccion(el);
@@ -472,6 +489,8 @@ export function MenuDeTamano({
         ...medida,
         medidaFijada: true,
         medidaSugerida: false,
+        /* C46: la que escribió la persona no la baja nadie en silencio. */
+        medidaEscrita: escrita,
         posicionAjuste: base.posicionAjuste ?? fila.clave,
       },
       bastidor,
@@ -820,8 +839,9 @@ export function MenuDeTamano({
                  * lado recalcula el otro con la proporción del arte y la medida se
                  * acota al aro de la posición en todas las tallas (`ajustarAlAro`).
                  * Sin proporción conocida, como antes: hacen falta los dos lados. */
-                const prop = propFija;
-                const r1 = (v: number) => String(Math.round(v * 10) / 10);
+                /* C46: con el candado abierto, los dos lados quedan libres. */
+                const prop = candado ? propFija : null;
+                const r1 = (v: number) => cmEnTexto(v);
                 const escribir = (campo: "alto" | "ancho", txt: string) => {
                   let a = campo === "alto" ? txt : altoTxt;
                   let w = campo === "ancho" ? txt : anchoTxt;
@@ -829,8 +849,10 @@ export function MenuDeTamano({
                   let pedido: { anchoCm: number; altoCm: number } | null = null;
                   if (v != null && prop) {
                     pedido = conProporcion(campo, v, prop);
+                    /* El otro lado se recalcula A LA VISTA (C46), con resalte. */
                     if (campo === "alto") w = String(pedido.anchoCm);
                     else a = String(pedido.altoCm);
+                    setResalte(campo === "alto" ? "ancho" : "alto");
                   } else if (v != null) {
                     const h0 = leerCm(a);
                     const w0 = leerCm(w);
@@ -859,32 +881,28 @@ export function MenuDeTamano({
                         fila.tallas,
                       ),
                     });
-                    aplicarMedida(pedido);
+                    aplicarMedida(pedido, true);
                     de = firmaDe(pedido.anchoCm, pedido.altoCm);
-                    /* Vuelta 3 (24-nov): sólo si el ERP NO lo acepta, se propone
-                     * lo más cercano que sí cabe y se aplica tras la pausa. */
+                    /* C46 (2026-12-21, sustituye la vuelta 3 del 24-nov): si el ERP
+                     * NO lo acepta, se PROPONE lo más cercano que sí cabe con
+                     * opciones; la medida escrita se queda en el campo y guardada
+                     * hasta que la persona escoja. Nada se aplica solo. */
                     const prop = proponerMedidaDeLogo({
                       pedido,
-                      proporcion: propFija,
+                      /* Candado abierto: se propone con la proporción escrita. */
+                      proporcion: candado ? propFija : null,
                       tallas: fila.tallas,
                       medidaEnTalla: medidaDe,
                       donde: nombreDe(fila),
                       forma: formaDeLaEleccion(el),
                     });
                     if (prop) {
+                      /* Tras la pausa (o al salir del campo) sólo se ENSEÑA el
+                       * aviso con opciones; no se reescribe nada. */
                       const t = setTimeout(ajustarYa, PAUSA_AJUSTE_MS);
                       pendienteAjuste.current = {
                         t,
-                        aplicar: () => {
-                          aplicarMedida(prop.propuesta);
-                          setEscrito({
-                            id: fila.id,
-                            alto: String(prop.propuesta.altoCm),
-                            ancho: String(prop.propuesta.anchoCm),
-                            de: firmaDe(prop.propuesta.anchoCm, prop.propuesta.altoCm),
-                          });
-                          setPropuesta({ ...prop, id: fila.id });
-                        },
+                        aplicar: () => setPropuesta({ ...prop, id: fila.id }),
                       };
                     } else setPropuesta(null);
                   }
@@ -906,10 +924,22 @@ export function MenuDeTamano({
                         setLineaEscrita(null);
                       }}
                     >
-                      {(["alto", "ancho"] as const).map((campo) => (
-                        <label key={campo} className="menu-tam__libre-campo">
+                      {/* C45 (2026-12-21): Ancho primero, Largo después. El
+                       * dato sigue siendo `alto` (campo del ERP); los testids
+                       * `medida-libre-ancho|alto` se conservan. */}
+                      {(["ancho", "alto"] as const).map((campo) => (
+                        <label
+                          key={campo}
+                          className="menu-tam__libre-campo"
+                          data-resalte={resalte === campo || undefined}
+                          style={
+                            resalte === campo
+                              ? { outline: "2px solid var(--tela-tinta)", borderRadius: "var(--tela-radio-m)" }
+                              : undefined
+                          }
+                        >
                           <span className="menu-tam__num">
-                            {campo === "alto" ? "Alto (cm)" : "Ancho (cm)"}
+                            {campo === "alto" ? ROTULO_LARGO : ROTULO_ANCHO}
                           </span>
                           <input
                             type="text"
@@ -945,6 +975,23 @@ export function MenuDeTamano({
                           />
                         </label>
                       ))}
+                      {/* C46: candado de proporción visible (≥44 px), cerrado
+                       * por omisión. */}
+                      <button
+                        type="button"
+                        data-testid="candado-proporcion"
+                        aria-pressed={candado}
+                        aria-label={
+                          candado
+                            ? "Proporción fija: al escribir un lado se recalcula el otro. Tocar para soltarla."
+                            : "Proporción libre: los dos lados se escriben aparte. Tocar para fijarla."
+                        }
+                        title={candado ? "Proporción fija" : "Proporción libre"}
+                        style={{ minWidth: 44, minHeight: 44 }}
+                        onClick={() => setCandado((c) => !c)}
+                      >
+                        {candado ? <Lock aria-hidden /> : <LockOpen aria-hidden />}
+                      </button>
                       <span
                         className="menu-tam__num menu-tam__libre-clase"
                         data-testid="medida-libre-clase"
@@ -959,7 +1006,7 @@ export function MenuDeTamano({
                             ? `Entra en ${NOMBRE_TAMANO[claseTxt]} · ${claveTxt || "clave pendiente"}`
                             : rev?.aviso
                               ? rev.aviso
-                              : "Escribe alto y ancho"}
+                              : "Escribe ancho y largo"}
                       </span>
                     </div>
                     {lineaTallas && (
@@ -981,15 +1028,79 @@ export function MenuDeTamano({
                         Chico, hasta 20 Mediano, más Grande).
                       </p>
                     )}
+                    {/* C46 (2026-12-21): la medida escrita NO se toca; se avisa
+                     * con opciones y la persona escoge (sustituye el ajuste
+                     * automático del 24-nov, «Pediste → Quedó»). */}
                     {propuesta && propuesta.id === fila.id && (
-                      <AvisoDeAjuste
-                        razon={propuesta.razon}
-                        pidio={`${r1(propuesta.pedido.anchoCm)} × ${r1(propuesta.pedido.altoCm)} cm`}
-                        quedo={`${r1(propuesta.propuesta.anchoCm)} × ${r1(propuesta.propuesta.altoCm)} cm`}
-                        arriba
-                        testid="medida-ajustada"
-                        onAceptar={() => setPropuesta(null)}
-                      />
+                      <div
+                        className="menu-tam__aviso"
+                        role="alert"
+                        data-testid="medida-no-cabe-opciones"
+                      >
+                        <p>
+                          Escribiste{" "}
+                          <b>
+                            {medidaCm({
+                              ancho: propuesta.pedido.anchoCm,
+                              largo: propuesta.pedido.altoCm,
+                            })}
+                          </b>
+                          . {propuesta.razon}
+                        </p>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
+                          <button
+                            type="button"
+                            className="menu-tam__btn"
+                            style={{ minHeight: 44 }}
+                            data-testid="medida-opcion-ajustar"
+                            onClick={() => {
+                              const p = propuesta.propuesta;
+                              aplicarMedida(p, true);
+                              setEscrito({
+                                id: fila.id,
+                                alto: String(p.altoCm),
+                                ancho: String(p.anchoCm),
+                                de: firmaDe(p.anchoCm, p.altoCm),
+                              });
+                              setPropuesta(null);
+                            }}
+                          >
+                            Ajustar a{" "}
+                            {medidaCm({
+                              ancho: propuesta.propuesta.anchoCm,
+                              largo: propuesta.propuesta.altoCm,
+                            })}
+                          </button>
+                          <button
+                            type="button"
+                            className="menu-tam__btn"
+                            style={{ minHeight: 44 }}
+                            data-testid="medida-opcion-posicion"
+                            onClick={() => {
+                              /* Decisión 21-dic: lleva a «Dónde va» del mismo
+                               * estudio (selector de posición) sin tocar la medida. */
+                              setPropuesta(null);
+                              const donde =
+                                document.querySelector<HTMLElement>(
+                                  '[data-testid="selector-de-posicion"]',
+                                ) ?? listaRef.current;
+                              donde?.scrollIntoView({ block: "center", behavior: "smooth" });
+                              donde?.querySelector<HTMLElement>("button, [tabindex]")?.focus();
+                            }}
+                          >
+                            Cambiar de posición
+                          </button>
+                          <button
+                            type="button"
+                            className="menu-tam__btn"
+                            style={{ minHeight: 44 }}
+                            data-testid="medida-opcion-dejar"
+                            onClick={() => setPropuesta(null)}
+                          >
+                            Dejarla y revisarla después
+                          </button>
+                        </div>
+                      </div>
                     )}
                     {ajusteAviso && ajusteAviso.id === fila.id && (
                       <p

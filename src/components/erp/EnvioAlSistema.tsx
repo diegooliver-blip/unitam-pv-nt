@@ -6,6 +6,7 @@ import {
   entradaDesdeResultado,
 } from "@/lib/alta-nt/armar";
 import type { ImagenDelAlta } from "@/lib/alta-nt/contrato";
+import { medidaEnTexto as medidaCm } from "@/lib/medida-del-logotipo-cm";
 import { imagenParaElNTDesde } from "@/lib/alta-nt/imagen";
 import { arteConHilosListo } from "@/lib/arte-con-hilos";
 import { huellaDeCambios } from "@/lib/hilo-por-prenda";
@@ -227,7 +228,7 @@ export function EnvioAlSistema({
           <Dato titulo="Descripción" valor={corrida.logotipo.descripcion || "—"} />
           <Dato titulo="Técnica" valor={corrida.logotipo.tipo_logo || "—"} />
           <Dato titulo="Tamaño" valor={corrida.logotipo.tamano || "—"} />
-          <Dato titulo="Medida" valor={`${solicitud.ancho} × ${solicitud.alto} cm`} />
+          <Dato titulo="Medida" valor={medidaCm({ ancho: Number(solicitud.ancho), largo: Number(solicitud.alto) })} />
           <Dato titulo="Clave de tamaño" valor={corrida.logotipo.cve_tamano || "—"} />
           <Dato titulo="Hilos" valor={solicitud.num_hilos} />
           <Dato titulo="Puntos de contorno" valor={String(corrida.contorno.length)} />

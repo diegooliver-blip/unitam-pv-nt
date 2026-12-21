@@ -22,6 +22,7 @@
  * que es lo que hace de un logotipo un trabajo distinto para Diseño.
  */
 
+import { medidaEnTexto as medidaCmTxt } from "@/lib/medida-del-logotipo-cm";
 import { useSyncExternalStore } from "react";
 import {
   ajustarLogotipo,
@@ -573,11 +574,26 @@ function posicionesYPendientes(logo: LogotipoDelPedido): {
       : null;
 
     if (resultado && !esFallo(resultado)) {
+      const guardada =
+        uso.eleccion.arte?.anchoCm != null && uso.eleccion.arte.altoCm != null
+          ? { ancho: uso.eleccion.arte.anchoCm, alto: uso.eleccion.arte.altoCm }
+          : null;
+      if (
+        guardada &&
+        (Math.abs(guardada.ancho - resultado.final.anchoCm) > 0.05 ||
+          Math.abs(guardada.alto - resultado.final.altoCm) > 0.05)
+      )
+        pendientes.push(
+          `${posicionDelUso} · talla ${uso.renglon.talla}: la medida guardada (${medidaCmTxt({ ancho: guardada.ancho, largo: guardada.alto })}) rebasa la máxima; el ajuste la dejaría en ${medidaCmTxt({ ancho: resultado.final.anchoCm, largo: resultado.final.altoCm })}. No se cambió.`,
+        );
       posiciones.push({
         ...base,
         posicion: `${resultado.posicion.clave} · ${resultado.posicion.descripcion}`,
         tipo: resultado.posicion.tipoPrenda || generico || null,
-        medidaFinal: { ancho: resultado.final.anchoCm, alto: resultado.final.altoCm },
+        /* C46 (2026-12-21): la ficha imprime la medida GUARDADA en el pedido, no
+         * la que el ajuste recalcula; si el ajuste la bajaría, se dice como
+         * pendiente y la medida no cambia. Sin medida guardada, la del ajuste. */
+        medidaFinal: guardada ?? { ancho: resultado.final.anchoCm, alto: resultado.final.altoCm },
         maximoAplicado: describirMaximo(resultado.maximo),
         aro: resultado.aroCm,
         validada: resultado.maximo.modoConfirmado,

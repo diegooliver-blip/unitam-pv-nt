@@ -11,6 +11,7 @@ import {
   type MedidaDeTalla,
   type MedidaDelLogo,
 } from "@/lib/erp/medida-de-la-posicion";
+import { medidaEnTexto } from "@/lib/medida-del-logotipo-cm";
 
 export type AjusteALaMaxima = { anchoCm: number; altoCm: number; aviso: string };
 
@@ -50,11 +51,12 @@ export function ajustarALaMaxima(
     }
   }
   if (!(anchoCm > 0 && altoCm > 0)) return null;
-  return { anchoCm, altoCm, aviso: textoDelAjuste(altoCm, anchoCm) };
+  return { anchoCm, altoCm, aviso: textoDelAjuste(anchoCm, altoCm) };
 }
 
-export const textoDelAjuste = (altoCm: number, anchoCm: number) =>
-  `Ajustado a ${altoCm} × ${anchoCm} cm, la máxima de esta posición.`;
+/** C45 (2026-12-21): ancho primero, largo después, un decimal. */
+export const textoDelAjuste = (anchoCm: number, altoCm: number) =>
+  `Ajustado a ${medidaEnTexto({ ancho: anchoCm, largo: altoCm })}, la máxima de esta posición.`;
 
 /** Logotipo de otra sucursal: su tamaño no se cambia; sólo se avisa. */
 export const AVISO_FIJO_REBASA =

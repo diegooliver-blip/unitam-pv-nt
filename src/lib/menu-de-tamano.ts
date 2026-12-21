@@ -15,6 +15,7 @@
  * elección son, de hecho, una sola decisión: van en una fila. Si una talla
  * difiere (se cambió con `soloEsta`), tiene fila propia y se edita sola. */
 import { gruposDe, tieneGrupos } from "@/lib/personalizacion/grupos-de-piezas";
+import { medidaEnTexto as medidaCm } from "@/lib/medida-del-logotipo-cm";
 import {
   cmDeTamano,
   cmQueSePinta,
@@ -48,7 +49,7 @@ export function medidaEnTextoDelTamano(
   pos: PosicionPrevia | null,
 ): string {
   const m = medidaDelAjuste(el);
-  if (m) return `${m.anchoCm.toFixed(1)} × ${m.altoCm.toFixed(1)} cm`;
+  if (m) return medidaCm({ ancho: m.anchoCm, largo: m.altoCm });
   /* Un tamaño que ya no existe en la posición (Mediano en pecho de 13, tres
    * medidas del 2026-11-25) enseña el cm del más grande que sí existe. */
   const cm = cmQueSePinta(pos, el.tamano);

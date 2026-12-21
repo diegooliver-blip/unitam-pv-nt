@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ImageOff, Minus, Pencil, Plus, Trash2, X } from "lucide-react";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
+import { medidaEnTexto as medidaCm } from "@/lib/medida-del-logotipo-cm";
 import { AsiSeBordaCadaNombre } from "@/components/flujo/cierre/AsiSeBordaCadaNombre";
 import { MiniDeTexto } from "@/components/flujo/cierre/MiniDePersonalizacion";
 import { EditorDePartida } from "@/components/EditorDePartida";
@@ -1012,7 +1013,7 @@ function VerLogotipo({
             <dt>Medida</dt>
             <dd>
               {logo.anchoCm != null && logo.altoCm != null
-                ? `${logo.anchoCm} × ${logo.altoCm} cm`
+                ? medidaCm({ ancho: logo.anchoCm, largo: logo.altoCm })
                 : "—"}
             </dd>
           </div>

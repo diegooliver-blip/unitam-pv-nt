@@ -13,7 +13,7 @@ import {
 /* v44 · MEDIDA LIBRE DEL LOGOTIPO CON LÍMITE DEL BASTIDOR (Diego, 2026-10-15).
  *
  * Por el camino de Diego (carrito → «Personalizar bordado» → 4.1 → 4.2 → 4.3):
- * en el inspector de 4.3 se escriben «Alto (cm)» y «Ancho (cm)»;
+ * en el inspector de 4.3 se escriben «Ancho (cm)» y «Largo (cm)» (C45);
  *   · una medida válida se clasifica sola en el tamaño del ERP y deja generar;
  *   · (2026-10-16) llegan LLENOS con una medida sugerida que cae en un tamaño;
  *   · (2026-11-24, orden 11) una que NO cabe en la posición se queda escrita,
@@ -160,40 +160,34 @@ test("medida libre: sugerida llena; la que no cabe se ajusta sola a lo más cerc
    * el pedido en cuanto llega (DEFINIDO «Lo que no cabe en el bastidor lo
    * resuelve el sistema», `AjusteAlBastidor`): el rojo «mientras se escribe»
    * ya no llega a pintarse y «Generar» no se queda apagado por la medida. */
+  /* C46 (2026-12-21): lo escrito se queda; sale el aviso con opciones y el
+   * rojo (fuera de límite). La persona escoge «Ajustar a…». */
   await ancho.fill("60");
-  await expect(generar).toBeEnabled();
   await ancho.press("Tab");
-  const ventana = page.getByTestId("medida-ajustada");
+  const ventana = page.getByTestId("medida-no-cabe-opciones");
   await expect(ventana).toBeVisible();
-  await expect(ventana).toHaveAttribute("role", "dialog");
-  await expect(page.getByTestId("medida-ajustada-razon")).toContainText(
-    /^En .+, talla .+, el ERP permite hasta .+; lo dejamos en [\d.]+ × [\d.]+ cm \(ancho × alto\) para conservar la proporción del logotipo\.$/,
+  await expect(ventana).toContainText(
+    /el ERP permite hasta .+; se puede ajustar a [\d.]+ × [\d.]+ cm \(ancho × largo\) para conservar la proporción del logotipo\./,
   );
-  await expect(page.getByTestId("medida-ajustada-pidio")).toContainText(/^60 × /);
-  await expect(page.getByTestId("medida-ajustada-aceptar")).toBeFocused();
+  expect(Number(await ancho.inputValue())).toBe(60);
+  await expect(error).toBeVisible();
+  await page.getByTestId("medida-opcion-ajustar").click();
   await expect(error).toHaveCount(0);
   await expect(generar).toBeEnabled();
-  await expect(page.getByTestId("medida-avisa-generar")).toHaveCount(0);
   const maxAncho = Number(await ancho.inputValue());
   const maxAlto = Number(await alto.inputValue());
   expect(maxAncho).toBeLessThan(60);
   expect(Math.abs(maxAncho / maxAlto - real) / real).toBeLessThan(0.05);
-  await expect(page.getByTestId("medida-ajustada-quedo")).toHaveText(`${maxAncho} × ${maxAlto} cm`);
-  info.annotations.push({
-    type: "ajustado",
-    description: `${maxAncho}x${maxAlto} · ${await page.getByTestId("medida-ajustada-razon").innerText()}`,
-  });
+  info.annotations.push({ type: "ajustado", description: `${maxAncho}x${maxAlto}` });
   await page.screenshot({
     path: process.env.CAPTURA_MEDIDA ?? info.outputPath(`medida-ajusta-${info.project.name}.png`),
   });
-  /* Escape (o «Aceptar») la cierra; se puede seguir editando. */
-  await page.keyboard.press("Escape");
-  await expect(ventana).toHaveCount(0);
-  /* Editar otra vez a algo inválido vuelve a proponer (con la pausa). */
+  /* Editar otra vez a algo inválido vuelve a proponer (con la pausa); el
+   * campo escrito no se toca y «Dejarla» lo respeta. */
   await alto.fill("80");
   await expect(ventana).toBeVisible({ timeout: 4_000 });
-  expect(Number(await ancho.inputValue())).toBe(maxAncho);
-  await page.getByTestId("medida-ajustada-aceptar").click();
+  expect(Number(await alto.inputValue())).toBe(80);
+  await page.getByTestId("medida-opcion-ajustar").click();
   await expect(ventana).toHaveCount(0);
 
   /* La rueda sobre el logotipo sigue acotada al aro: un paso hacia arriba en
