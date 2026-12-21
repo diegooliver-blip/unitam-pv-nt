@@ -1077,8 +1077,15 @@ export function MenuDeTamano({
                             style={{ minHeight: 44 }}
                             data-testid="medida-opcion-posicion"
                             onClick={() => {
+                              /* Decisión 21-dic: lleva a «Dónde va» del mismo
+                               * estudio (selector de posición) sin tocar la medida. */
                               setPropuesta(null);
-                              listaRef.current?.scrollIntoView({ block: "nearest" });
+                              const donde =
+                                document.querySelector<HTMLElement>(
+                                  '[data-testid="selector-de-posicion"]',
+                                ) ?? listaRef.current;
+                              donde?.scrollIntoView({ block: "center", behavior: "smooth" });
+                              donde?.querySelector<HTMLElement>("button, [tabindex]")?.focus();
                             }}
                           >
                             Cambiar de posición

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { redondearMedida } from "@/lib/medida-del-logotipo-cm";
 import { usePedido } from "@/lib/pedido-erp";
 import { huellaCorta } from "@/lib/personalizacion/grupos-de-piezas";
 import {
@@ -139,14 +140,22 @@ export function ArregloDelLogotipo({
   /* La medida sigue a la del pedido cuando cambia por fuera (un recorte la
    * recalcula): sin esto, «Guardar cambios» se encendía solo. */
   const medidaDelPedido = useRef({ anchoCm, altoCm });
+  /* C46 (2026-12-21): lo que se está escribiendo no se pisa. Se resincroniza
+   * sólo si ningún campo tiene foco y no hay edición pendiente (lo escrito
+   * sigue igual a la medida anterior del pedido). */
+  const conFocoMedida = useRef(false);
   useEffect(() => {
     /* Sólo cuando CAMBIA la del pedido: al abrir con una medida a medias
      * manda la que se dejó escrita. */
-    if (medidaDelPedido.current.anchoCm === anchoCm && medidaDelPedido.current.altoCm === altoCm)
-      return;
+    const previa = medidaDelPedido.current;
+    if (previa.anchoCm === anchoCm && previa.altoCm === altoCm) return;
+    const txt = (v: number | null | undefined) => (v != null ? String(v) : "");
+    const pendiente = ancho !== txt(previa.anchoCm) || alto !== txt(previa.altoCm);
+    if (conFocoMedida.current || pendiente) return;
     medidaDelPedido.current = { anchoCm, altoCm };
     setAncho(anchoCm != null ? String(anchoCm) : "");
     setAlto(altoCm != null ? String(altoCm) : "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- lo escrito se lee al cambiar la del pedido
   }, [anchoCm, altoCm]);
   /* EL ARTE ES EL DEL PEDIDO: sin retoques locales, lo que se ve es `base`. */
   const arte = base;
@@ -198,12 +207,12 @@ export function ArregloDelLogotipo({
   const cambiarAncho = (s: string) => {
     setAncho(s);
     const n = aNumero(s);
-    if (n != null && proporcion) setAlto(String(Math.round(n * proporcion * 10) / 10));
+    if (n != null && proporcion) setAlto(String(redondearMedida(n * proporcion)));
   };
   const cambiarAlto = (s: string) => {
     setAlto(s);
     const n = aNumero(s);
-    if (n != null && proporcion) setAncho(String(Math.round((n / proporcion) * 10) / 10));
+    if (n != null && proporcion) setAncho(String(redondearMedida(n / proporcion)));
   };
 
   const guardar = (conArte = arte) =>
@@ -326,6 +335,8 @@ export function ArregloDelLogotipo({
                 inputMode="decimal"
                 value={ancho}
                 onChange={(e) => cambiarAncho(e.target.value)}
+                onFocus={() => (conFocoMedida.current = true)}
+                onBlur={() => (conFocoMedida.current = false)}
                 aria-label="Ancho en centímetros"
                 data-testid="arreglo-ancho"
               />
@@ -334,7 +345,9 @@ export function ArregloDelLogotipo({
                 inputMode="decimal"
                 value={alto}
                 onChange={(e) => cambiarAlto(e.target.value)}
-                aria-label="Alto en centímetros"
+                onFocus={() => (conFocoMedida.current = true)}
+                onBlur={() => (conFocoMedida.current = false)}
+                aria-label="Largo en centímetros"
                 data-testid="arreglo-alto"
               />
               <span className="arreglo__unidad">cm</span>
