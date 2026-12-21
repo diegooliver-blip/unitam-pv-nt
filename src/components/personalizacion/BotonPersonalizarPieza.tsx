@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Partida } from "@/lib/calculo";
+import type { FuenteDeExistencias } from "@/lib/personalizacion/personalizar-piezas";
 import { PersonalizarPieza } from "./PersonalizarPieza";
 import "./personalizar-pieza.css";
 
@@ -9,8 +10,11 @@ import "./personalizar-pieza.css";
 export function BotonPersonalizarPieza({
   partida,
   onBordado,
+  existencia,
 }: {
   partida: Partida;
+  /** La existencia viva de la prenda; sin ella la ventana dice «sin verificar». */
+  existencia?: FuenteDeExistencias | undefined;
   onBordado?: (partidaId: string) => void;
 }) {
   const [abierta, setAbierta] = useState(false);
@@ -28,6 +32,7 @@ export function BotonPersonalizarPieza({
         <PersonalizarPieza
           partida={partida}
           onCerrar={() => setAbierta(false)}
+          {...(existencia ? { existencia } : {})}
           {...(onBordado
             ? {
                 onBordado: (id: string) => {

@@ -48,6 +48,11 @@ import { arteConHilos, useArtesConHilos } from "@/lib/arte-con-hilos";
 import "./hoja-del-pedido.css";
 import "./recalibrar-prenda.css";
 import { BotonRecalibrar, RecalibrarPrenda } from "./RecalibrarPrenda";
+import { AgregarAlResumen } from "./AgregarAlResumen";
+import { fuenteDeExistenciasDe } from "@/lib/agregar-en-el-resumen";
+import { useArticuloDelErp } from "@/lib/erp/bridge-cliente";
+import { listaValida } from "@/lib/precios";
+import type { Partida } from "@/lib/calculo";
 
 /* Probador de telas (Diego, 2026-11-06): su código sólo baja al abrirlo. */
 const ProbadorDeTelas = lazy(() =>
@@ -465,7 +470,10 @@ export function HojaDelPedido() {
                         />
                         <EstadoDelLogotipo partida={v.partida} />
                         {/* Comentario 17 (2026-12-21): personalizar sólo algunas piezas. */}
-                        <BotonPersonalizarPieza partida={v.partida} onBordado={setEstudioDe} />
+                        <PersonalizarPiezaConExistencias
+                          partida={v.partida}
+                          onBordado={setEstudioDe}
+                        />
                         {/* «ELIMINAR PRENDA» EN CADA FICHA (Diego, 2026-12-04): a la
                          * vista, no dentro de «Editar esta prenda». Quita la prenda
                          * y todo lo que se le personalizó; pregunta antes. */}
@@ -563,6 +571,11 @@ export function HojaDelPedido() {
           />
         );
       })()}
+
+      {/* «AGREGAR» DESDE EL RESUMEN (comentario 6 de sucursal, 2026-12-21): una
+       * prenda o una digitalización sin salir de la hoja. Lo ya capturado no se
+       * mueve; la franja dice qué cambió y deja deshacerlo. */}
+      {editable && <AgregarAlResumen onAbrirEstudio={setEstudioDe} />}
 
       {/* ── RESUMEN DEL PEDIDO (la tabla final de la hoja) ─────── */}
       <section
@@ -770,6 +783,24 @@ export function HojaDelPedido() {
       </section>
     </article>
   );
+}
+
+/* «PERSONALIZAR PIEZA» CON LA EXISTENCIA VIVA (2026-12-21): la misma fuente
+ * que la ficha y el editor (`/erp/articulo` + `estadoDeCapturaDeTalla`). Sin ERP
+ * en vivo no se pasa nada y la ventana lo dice («sin verificar»). */
+function PersonalizarPiezaConExistencias({
+  partida,
+  onBordado,
+}: {
+  partida: Partida;
+  onBordado: (partidaId: string) => void;
+}) {
+  const articulo = useArticuloDelErp(partida.modelo).r?.datos ?? null;
+  const existencia = useMemo(
+    () => fuenteDeExistenciasDe(partida.modelo, articulo, listaValida(partida.lista)),
+    [partida.modelo, partida.lista, articulo],
+  );
+  return <BotonPersonalizarPieza partida={partida} onBordado={onBordado} existencia={existencia} />;
 }
 
 /* LA CANTIDAD DE UNA TALLA, EN SU RENGLÓN: − / + como en el carrito. Escribe en
@@ -982,6 +1013,12 @@ function VerLogotipo({
                 ? `${logo.anchoCm} × ${logo.altoCm} cm`
                 : "—"}
             </dd>
+          </div>
+          {/* La clave de tamaño que se cobra, igual que el menú del estudio y
+           * el PDF (2026-12-21). Sin clave en el catálogo, no se inventa. */}
+          <div>
+            <dt>Clave de tamaño</dt>
+            <dd data-testid="hoja-logo-clave-de-tamano">{logo.claveDeTamano || "—"}</dd>
           </div>
         </dl>
       </div>

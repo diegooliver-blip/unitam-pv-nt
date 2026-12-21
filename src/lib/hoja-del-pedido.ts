@@ -25,7 +25,8 @@ import {
   type Eleccion,
   type Partida,
 } from "@/lib/calculo";
-import type { TextoBordado } from "@/lib/bordado";
+import { claveLogotipo, type TextoBordado } from "@/lib/bordado";
+import { escalonCobrado } from "@/lib/escalon-cobrado";
 import { nombreDeLogo, urlArteLogo } from "@/lib/logos-norte-url";
 import {
   posicionParaCliente,
@@ -55,6 +56,10 @@ export type LogoDeLaHoja = {
   mapa?: import("@/lib/hilos-mapa").MapaDeHilos | null;
   anchoCm: number | null;
   altoCm: number | null;
+  /** La CLAVE DE TAMAÑO que se cobra (2026-12-21): la misma del menú del
+   *  estudio y del PDF, `claveLogotipo(tipo, escalonCobrado(e))`. `null` si el
+   *  catálogo de servicios no trae esa técnica y tamaño (no se inventa). */
+  claveDeTamano?: string | null;
 };
 
 export type FilaDePersonalizacion = {
@@ -154,6 +159,7 @@ export function logoDe(e: Eleccion): LogoDeLaHoja {
     mapa: e.mapaHilos ?? null,
     anchoCm: e.arte?.anchoCm ?? null,
     altoCm: e.arte?.altoCm ?? null,
+    claveDeTamano: claveLogotipo(e.tipo, escalonCobrado(e)) || null,
   };
 }
 
