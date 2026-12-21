@@ -141,6 +141,17 @@ async function bridge(
   return b;
 }
 
+/* LA SOLICITUD SÓLO VIAJA DIRECTO AL BRIDGE (`transporteDelBridge`, sin buzón
+ * ni función del servidor). La suite construye en modo servidor (sin
+ * `VITE_ERP_BRIDGE_URL`): ahí la ventana no pregunta capacidades ni manda nada
+ * —cada renglón queda «pendiente: no hay conexión»—, y las pruebas que cuentan
+ * llamadas al bridge no tienen qué contar. Se corren contra un build en modo
+ * directo con el bridge simulado, como v111:
+ *   VITE_ERP_BRIDGE_URL=http://127.0.0.1:8799 npm run build && npx vite preview --port 4182
+ *   E2E_BRIDGE_SIMULADO=1 SOLO=v127 REPRO_URL=http://localhost:4182 npx playwright test -c e2e/v100.config.ts */
+const conBridge = () =>
+  test.skip(!process.env["E2E_BRIDGE_SIMULADO"], "necesita el build en modo directo (bridge simulado)");
+
 async function abrirVentana(page: Page) {
   await page.getByTestId("tarjeta-digitalizacion").click();
   const v = page.getByTestId("ventana-de-solicitudes");
@@ -168,6 +179,7 @@ test("sin prendas: la tarjeta abre la solicitud, no la pregunta de «pagar y dej
 });
 
 test("1 solicitud con nombre → una llamada y el código visible en grande", async ({ page }) => {
+  conBridge();
   const b = await bridge(page);
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
   await sembrarLote(page, [renglonAjustado(1, "LOGO UNO")]);
@@ -183,6 +195,7 @@ test("1 solicitud con nombre → una llamada y el código visible en grande", as
 });
 
 test("5 en una ventana → 5 llamadas con 5 llaves y 5 códigos", async ({ page }) => {
+  conBridge();
   const b = await bridge(page);
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
   await sembrarLote(page, [1, 2, 3, 4, 5].map((n) => renglonAjustado(n, `LOGO ${n}`)));
@@ -198,6 +211,7 @@ test("5 en una ventana → 5 llamadas con 5 llaves y 5 códigos", async ({ page 
 });
 
 test("una falla → las otras 4 entran y la fallida se reintenta con la MISMA llave", async ({ page }) => {
+  conBridge();
   const b = await bridge(page, { fallar: (llave, intento) => llave.endsWith("-3") && intento === 1 });
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
   await sembrarLote(page, [1, 2, 3, 4, 5].map((n) => renglonAjustado(n, `LOGO ${n}`)));
@@ -218,6 +232,7 @@ test("una falla → las otras 4 entran y la fallida se reintenta con la MISMA ll
 });
 
 test("nombre vacío → ese renglón dice por qué y no se manda; el otro sí", async ({ page }) => {
+  conBridge();
   const b = await bridge(page);
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
   await sembrarLote(page, [renglonAjustado(1, "LOGO UNO"), { ...renglonAjustado(2, ""), eleccion: { ...renglonAjustado(2, "").eleccion, descripcion: "" } }]);
@@ -237,6 +252,7 @@ test("nombre vacío → ese renglón dice por qué y no se manda; el otro sí", 
 });
 
 test("solicitud sin instalar → todo queda «pendiente» en la tablet, sin código y sin pedido", async ({ page }) => {
+  conBridge();
   const b = await bridge(page, { instalada: false });
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
   await sembrarLote(page, [renglonAjustado(1, "LOGO UNO"), renglonAjustado(2, "LOGO DOS")]);

@@ -49,12 +49,38 @@ async function simularNt(page: Page, nt: () => Nt): Promise<{ escrituras: () => 
       body: JSON.stringify({ ok: true, ...FOLIO, logos: [] }),
     });
   });
-  /* El buzón: ningún pedido de esta prueba se encola de verdad. */
+  /* EL BUZÓN, QUE ES EL CAMINO DE ESTE BUILD. La suite construye sin
+   * `VITE_ERP_BRIDGE_URL` (modo servidor), así que el pedido NO va directo al
+   * bridge: se encola (`encolarPedidoPv`, POST con `idempotencia`) y la tablet
+   * pregunta su estado (`estadoPedidoPv`, GET con la llave) hasta el folio.
+   * Ningún pedido se encola de verdad: el NT simulado contesta las dos. Una
+   * respuesta JSON SIN `x-tss-serialized` la función del servidor la devuelve
+   * tal cual. */
+  const encolados = new Set<string>();
   await page.route(/_serverFn|\/api\/buzon-pv/, async (r: Route) => {
-    const cuerpo = r.request().postData() ?? "";
-    if (r.request().method() === "POST" && /idempotencia/.test(cuerpo)) {
+    const req = r.request();
+    const cuerpo = req.postData() ?? "";
+    if (req.method() === "POST" && /idempotencia/.test(cuerpo)) {
       escrituras += 1;
-      return r.fulfill({ status: 500, body: "" });
+      /* El cuerpo va serializado (seroval): la llave no se lee con un JSON plano. */
+      const { retrasoMs = 300, estado = 200 } = nt();
+      await new Promise((ok) => setTimeout(ok, retrasoMs));
+      if (estado !== 200) return r.fulfill({ status: estado, body: "" });
+      encolados.add("si");
+      return r.fulfill({ json: { ok: true, id: "e2e", estado: "en-cola" } });
+    }
+    if (req.method() === "GET" && encolados.size) {
+      /* `estadoPedidoPv({ id })`: el único GET cuyo payload trae la llave «id». */
+      const url = decodeURIComponent(req.url());
+      const llave = /\["id"\][^\]]*?"s":"([^"]+)"/.exec(url)?.[1];
+      if (llave)
+        return r.fulfill({
+          json: {
+            id: llave,
+            estado: "enviado",
+            resultado: { ok: true, ...FOLIO, logos: [] },
+          },
+        });
     }
     return r.fallback();
   });
