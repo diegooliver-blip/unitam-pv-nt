@@ -25,7 +25,7 @@ import {
   renglonesDeTexto,
   revisarTexto,
 } from "@/lib/texto-bordado";
-import { cveColorDelErp } from "@/lib/catalogo-hilos";
+import { cveColorDelErp, nombreDelHilo } from "@/lib/catalogo-hilos";
 import {
   LARGO_MAX_TEXTO,
   LETRAS_PARA_TEXTO,
@@ -42,7 +42,13 @@ const HILOS_CON_CLAVE_DEL_ERP = HILOS_DISPONIBLES.filter((h) => cveColorDelErp(h
  * se lee en el renglón, clave y nombre, como el SP del ERP. */
 type HiloDeLaLista = (typeof HILOS_CON_CLAVE_DEL_ERP)[number];
 type LetraDeLaLista = (typeof LETRAS_PARA_TEXTO)[number];
-const camposDeHilo = (h: HiloDeLaLista) => ({ nombre: h.nombre, clave: h.clave });
+/* El nombre que ve la sucursal (`nombreDelHilo`, el español del ERP) y, además,
+ * el `cve_color`: lo mismo que mira `buscarHiloDeTexto`. */
+const camposDeHilo = (h: HiloDeLaLista) => ({
+  nombre: nombreDelHilo(h),
+  clave: h.clave,
+  extras: h.erp?.cveColor ? [h.erp.cveColor] : [],
+});
 const llaveDeHilo = (h: HiloDeLaLista) => h.clave;
 const camposDeLetra = (l: LetraDeLaLista) => ({ nombre: l.nombre, clave: l.cve });
 const llaveDeLetra = (l: LetraDeLaLista) => l.cve;
@@ -253,7 +259,7 @@ export function Texto({
                     valor={
                       hiloElegido ? (
                         <span className="min-w-0 truncate">
-                          {hiloElegido.clave} · {hiloElegido.nombre}
+                          {hiloElegido.clave} · {nombreDelHilo(hiloElegido)}
                         </span>
                       ) : (
                         <span className="min-w-0 truncate text-muted-foreground">
