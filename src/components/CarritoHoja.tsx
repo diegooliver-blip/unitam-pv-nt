@@ -19,6 +19,7 @@ import {
   bordadosDeRenglon,
   costoBordadoDe,
   importeDe,
+  importeDeRenglon,
   partidasConBordado,
   piezasDe,
   recodificacionesConPrecio,
@@ -186,7 +187,10 @@ export function CarritoHoja({
   return (
     <SobreLaPantalla>
       <div
-        className={`prendas-velo fixed inset-0 z-[70] flex items-end justify-center sm:p-4 sm:pb-0 ${
+        /* CENTRADO (sucursal, 2026-12-21): el pedido ya no sube pegado al borde
+         * de abajo; es un panel al centro de la pantalla, con su medida en
+         * `carrito-tabla.css` y el desplazamiento por dentro. */
+        className={`prendas-velo carrito-velo fixed inset-0 z-[70] flex items-center justify-center ${
           saliendo ? "backdrop-out pointer-events-none" : "backdrop-in"
         }`}
         /* El fondo cierra. Es el gesto que ya se aprendió con la ficha de
@@ -199,7 +203,7 @@ export function CarritoHoja({
           aria-label={TEXTOS.pedido.nombre}
           data-testid="panel-del-pedido"
           onClick={(ev) => ev.stopPropagation()}
-          className={`prendas-hoja flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-t-[28px] carrito-hoja carrito-tabla vidrio-menu ${
+          className={`prendas-hoja flex flex-col overflow-hidden carrito-hoja carrito-tabla vidrio-menu ${
             saliendo ? "sheet-down" : "sheet-up"
           }`}
         >
@@ -418,17 +422,22 @@ export function CarritoHoja({
                               </div>
 
                               {/* 7-C · sin folio, cada línea se edita aquí mismo. */}
-                              {!folio && <EditorDePartida partida={p} />}
+                              {!folio && <EditorDePartida partida={p} conImporte />}
                               {folio && (
                                 <ul className="carrito-fila__tallas-fijas tabular-nums">
                                   {conPiezas.map((r) => (
-                                    <li key={r.sku}>
-                                      <span className="font-bold text-foreground">
-                                        {r.cantidad} × {r.talla}
-                                        {r.recorte ? " · recorte a manga corta" : ""}
-                                      </span>{" "}
-                                      <span className="text-muted-foreground">
+                                    /* Las mismas cuatro columnas del pedido editable. */
+                                    <li key={r.sku} className="ep-talla">
+                                      <span className="ep-talla__nombre">{r.talla}</span>
+                                      <span className="ep-cant" data-piezas={r.cantidad}>
+                                        {r.cantidad}
+                                      </span>
+                                      <span className="ep-precio">
                                         {formatoMXN(r.precio)} c/u
+                                        {r.recorte ? " · recorte a manga corta" : ""}
+                                      </span>
+                                      <span className="ep-importe" data-testid="importe-de-talla">
+                                        {formatoMXN(importeDeRenglon(r))}
                                       </span>
                                     </li>
                                   ))}
@@ -661,7 +670,7 @@ export function CarritoHoja({
                       <dd className="font-semibold tabular-nums">{formatoMXN(c.monto ?? 0)}</dd>
                     </div>
                   ))}
-                  <div className="flex justify-between gap-3">
+                  <div className="flex justify-between gap-3" data-testid="carrito-prendas">
                     <dt className="text-muted-foreground">Prendas</dt>
                     <dd className="font-semibold tabular-nums text-foreground">
                       {formatoMXN(totales.subtotalPrendas)}
@@ -683,7 +692,13 @@ export function CarritoHoja({
                       </dd>
                     </div>
                   )}
-                  <div className="flex justify-between gap-3">
+                  <div className="flex justify-between gap-3" data-testid="carrito-subtotal">
+                    <dt className="text-muted-foreground">Subtotal</dt>
+                    <dd className="font-semibold tabular-nums text-foreground">
+                      {formatoMXN(totales.subtotal)}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-3" data-testid="carrito-iva">
                     <dt className="text-muted-foreground">
                       IVA {(totales.tasaIva * 100).toFixed(0)} %
                     </dt>
@@ -691,7 +706,10 @@ export function CarritoHoja({
                       {formatoMXN(totales.iva)}
                     </dd>
                   </div>
-                  <div className="carrito-pie__total flex items-baseline justify-between gap-3">
+                  <div
+                    className="carrito-pie__total flex items-baseline justify-between gap-3"
+                    data-testid="carrito-total"
+                  >
                     <dt className="text-sm font-bold text-foreground">Total</dt>
                     <dd className="prendas-hoja__titulo text-2xl tabular-nums">
                       <span key={totales.total} className="carrito-rueda inline-block">
