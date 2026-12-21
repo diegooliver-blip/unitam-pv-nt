@@ -207,7 +207,10 @@ comprobar(
 
 /* La pantalla: el botón vive en la hoja de la prenda, la consulta sale al abrir
  * y fresca, y la rejilla de tallas sigue sin conteos (DEFINIDO 2026-10-06). */
-const paso2 = fs.readFileSync("src/components/flujo/Paso2Prendas.tsx", "utf8");
+/* La ficha salió a su archivo el 2026-12-21 (comentario 6): se leen los dos. */
+const paso2 =
+  fs.readFileSync("src/components/flujo/Paso2Prendas.tsx", "utf8") +
+  fs.readFileSync("src/components/flujo/FichaPrenda.tsx", "utf8");
 const hoja = fs.readFileSync("src/components/flujo/ExistenciasDeLaPrenda.tsx", "utf8");
 const css = fs.readFileSync("src/components/flujo/existencias-de-la-prenda.css", "utf8");
 comprobar(

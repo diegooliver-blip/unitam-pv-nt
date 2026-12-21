@@ -29,6 +29,7 @@ import { formatoMXN } from "@/lib/datos-reales";
 import { usePedido } from "@/lib/pedido-erp";
 import { partidasConBordado } from "@/lib/calculo";
 import { renglonesPorGrupo } from "@/lib/personalizacion/grupos-de-piezas";
+import { lineasDelResumen } from "@/lib/personalizacion/personalizar-piezas";
 import { cargosDeDigitalizacion } from "@/lib/digitalizacion";
 import { presentacionDeCobro } from "@/lib/presentacion-de-cobro";
 import { RenglonesDePrenda } from "./NotaDeCobro";
@@ -290,6 +291,16 @@ const Diapositiva = memo(function Diapositiva({
               {p.modelo}
               {p.lista !== listaDelEncabezado && <> · lista {p.lista}</>}
             </p>
+            {/* Qué lleva cada grupo de piezas, en palabras (comentario 17,
+             * 2026-12-21): «8 × Camisa azul M · manga larga». */}
+            <ul
+              className="mt-1 text-xs text-muted-foreground"
+              data-testid="cierre-lineas-del-resumen"
+            >
+              {lineasDelResumen(p).map((l) => (
+                <li key={`${l.sku}|${l.manga}|${l.bordado}`}>{l.texto}</li>
+              ))}
+            </ul>
             {folio && (
               <EstadoDelBordado lleva={llevaBordado(p)} definido={tieneBordadoDefinido(p)} />
             )}
