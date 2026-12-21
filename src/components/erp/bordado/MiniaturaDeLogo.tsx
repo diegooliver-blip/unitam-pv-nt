@@ -79,7 +79,7 @@ function carga(u: string): Promise<boolean> {
 }
 
 /** La URL que sí sirve para esa clave (blob o NT), o null si ninguna. */
-function resolverMiniatura(clave: string): Promise<Fuente> {
+export function resolverMiniatura(clave: string): Promise<Fuente> {
   const c = clave.trim().toUpperCase();
   if (enMemoria.has(c)) return Promise.resolve(enMemoria.get(c)!);
   const ya = enCamino.get(c);
@@ -101,6 +101,14 @@ function resolverMiniatura(clave: string): Promise<Fuente> {
   });
   enCamino.set(c, p);
   return p;
+}
+
+/** La fuente ya resuelta de una clave: la URL, `null` si no tiene imagen, o
+ *  `undefined` si todavía no se pidió. La vista previa la reusa para abrir sin
+ *  esperar (la imagen ya está en la caché del navegador). */
+export function fuenteYaResuelta(clave: string): Fuente | undefined {
+  const c = clave.trim().toUpperCase();
+  return enMemoria.has(c) ? enMemoria.get(c) : undefined;
 }
 
 export function MiniaturaDeLogo({

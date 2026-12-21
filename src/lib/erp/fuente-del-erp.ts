@@ -62,6 +62,7 @@ export const NOMBRES_DE_SERVER_FN = {
   hojaDelPedido: ["hojaDelPedido"],
   tamanoLogo: ["tamanoLogo"],
   fichaRecodificacion: ["fichaRecodificacion"],
+  hilosDeLogotipo: ["hilosDeLogotipo"],
   logotiposEnSucursales: ["buscarLogotiposEnSucursales"],
   digitalizacionesPorSucursal: ["digitalizacionesPorSucursal"],
 } as const satisfies Record<string, readonly string[]>;

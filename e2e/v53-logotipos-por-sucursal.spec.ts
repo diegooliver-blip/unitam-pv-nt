@@ -75,6 +75,7 @@ test("buscador vivo: dueña por renglón, filtro y aviso con sólo color", async
   expect(dueña).not.toBe("");
 
   await recod.first().click();
+  await page.getByTestId("utilizar-este-logotipo").click(); /* vista previa (2026-12-21) */
   const aviso = page.getByTestId("aviso-recodificacion");
   await expect(aviso).toBeVisible({ timeout: 15_000 });
   await expect(aviso).toContainText(dueña);

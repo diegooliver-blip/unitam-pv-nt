@@ -48,6 +48,7 @@ import "./catalogo-alta-costura.css";
 import { abrirFotoDesdeLaTarjeta, recordarFotoDeLaTarjeta, volarConHilo } from "./vuelo-al-carrito";
 import { listaErp, precioDelRenglon, tablaDeLaRespuesta } from "@/server/pedidos/precio-vivo";
 import { HistorialDePedidos } from "./HistorialDePedidos";
+import { BotonBuscadorDeLogotipos } from "@/components/flujo/BotonBuscadorDeLogotipos";
 import { BotonPedidoDesdeArchivo } from "./pedido-desde-archivo/PedidoDesdeArchivo";
 import { TarjetaPrenda } from "./TarjetaPrenda";
 import { FichaPrenda } from "./FichaPrenda";
@@ -687,6 +688,7 @@ export function Paso2Prendas({
               className="tela-campo"
             />
           </label>
+          <BotonBuscadorDeLogotipos />
           <BotonPedidoDesdeArchivo
             onAgregado={(piezas) =>
               setAgregado((a) => ({

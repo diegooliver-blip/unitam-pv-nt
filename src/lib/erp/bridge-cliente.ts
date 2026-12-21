@@ -195,6 +195,7 @@ export const TIMEOUT_POR_RECURSO_MS: Record<RecursoDelErp, number> = {
   hojaDelPedido: CATALOGO,
   tamanoLogo: DETALLE,
   fichaRecodificacion: DETALLE,
+  hilosDeLogotipo: DETALLE,
   logotiposEnSucursales: CATALOGO,
   digitalizacionesPorSucursal: CATALOGO,
 };
@@ -745,6 +746,15 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
         `/erp/logotipos/${encodeURIComponent(clave)}/recodificacion?${new URLSearchParams({ sucursal }).toString()}`,
         z.unknown(),
         "fichaRecodificacion",
+        { clave },
+      ),
+    /** 2026-12-21 · Hilos de un logotipo que ya existe (`pvcatlogohil`). Un
+     *  bridge sin la ruta contesta 404 y la vista previa no enseña hilos. */
+    hilosDeLogotipo: (clave: string) =>
+      pedir(
+        `/erp/logotipos/${encodeURIComponent(clave)}/hilos`,
+        z.unknown(),
+        "hilosDeLogotipo",
         { clave },
       ),
     /** 2026-10-18 · Logotipos de todas las sucursales con su dueña
@@ -1457,6 +1467,12 @@ export function useFichaDeRecodificacion(clave: string | null, sucursal: string)
   return useConsulta(c ? `logotipo-recod:${c}:${sucursal}` : null, () =>
     bridge.fichaRecodificacion(c, sucursal),
   );
+}
+
+/** 2026-12-21 · Hilos de un logotipo existente; `null` = no consultar. */
+export function useHilosDeLogotipo(clave: string | null) {
+  const c = (clave ?? "").trim().toUpperCase();
+  return useConsulta(c ? `logotipo-hilos:${c}` : null, () => bridge.hilosDeLogotipo(c));
 }
 
 /** 2026-10-18 · Buscador de logotipos de todas las sucursales; `null` = no consultar. */

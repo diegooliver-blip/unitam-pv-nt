@@ -123,6 +123,33 @@ export const fichaRecodificacion = createServerFn({ method: "GET" })
     });
   });
 
+/** `GET /logotipos/:clave/hilos` — hilos de un logotipo que ya existe
+ *  (`pvcatlogohil`; `bridge/consultas-logotipos.ts`, sólo SELECT). 2026-12-21. */
+export const hilosDeLogotipo = createServerFn({ method: "GET" })
+  .middleware([contextoDePlataforma])
+  .inputValidator(
+    validarCon(
+      z.strictObject({
+        clave: z
+          .string()
+          .trim()
+          .regex(/^[A-Za-z0-9-]{2,15}$/),
+      }),
+    ),
+  )
+  .handler(async ({ data }) => {
+    const { llamarApi, sobre, seg, TIMEOUTS_MS } = await api();
+    return llamarApi(`/logotipos/${seg(data.clave)}/hilos`, {
+      /* Los hilos no dependen de la sucursal; viaja la fija del servidor como en toda consulta. */
+      query: consultaConSucursal("hilosDeLogotipo"),
+      esquema: sobre(
+        z.array(z.object({ num: z.number(), cveColor: z.string(), cveSucursal: z.string() })),
+      ),
+      timeoutMs: TIMEOUTS_MS.detalle,
+      nullSi404: true,
+    });
+  });
+
 /** `GET /logotipos/buscar?q=&sucursal=&alcance=` — logotipos de todas las
  *  sucursales con su dueña (réplica de `Spu_solLogObtieneLogos` acción 3;
  *  `bridge/consultas-logotipos.ts`, sólo SELECT). */
