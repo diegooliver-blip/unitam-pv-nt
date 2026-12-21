@@ -5,7 +5,12 @@ import { clienteNuevo, logotipoListo, botonCorregirLogotipo } from "./entrar";
  * (`DigitalizacionDelCatalogo.tsx`): pendiente y con logotipo, hasta el
  * resumen «¿Así va tu pedido?», sin ninguna prenda. */
 
-test("pendiente: catálogo → DIGITALIZACIÓN → resumen con «LOGOTIPO PENDIENTE» y $160.00", async ({
+/* 2026-12-21 (comentarios 12 y 7): un pedido de SOLO digitalización ya no existe
+ * —es una solicitud de logotipo— y sin prendas ya no hay «pagar y dejar
+ * pendiente». Los dos caminos de abajo quedan en `fixme`; el camino nuevo lo
+ * prueba `v127-digitalizacion-es-solicitud.spec.ts`. Para revivirlos habría que
+ * meter antes una prenda al carrito y elegir «Va con las prendas». */
+test.fixme("pendiente: catálogo → DIGITALIZACIÓN → resumen con «LOGOTIPO PENDIENTE» y $160.00", async ({
   page,
 }) => {
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
@@ -39,7 +44,7 @@ test("pendiente: catálogo → DIGITALIZACIÓN → resumen con «LOGOTIPO PENDIE
   await expect(enCierre.getByTestId("digitalizacion-planeado")).toContainText("Tamaño Grande");
 });
 
-test("con logotipo de la laptop: arreglo del arte y resumen con la imagen", async ({ page }) => {
+test.fixme("con logotipo de la laptop: arreglo del arte y resumen con la imagen", async ({ page }) => {
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
   await page.getByTestId("tarjeta-digitalizacion").click();
   await page.getByTestId("digitalizacion-con-logo").click();

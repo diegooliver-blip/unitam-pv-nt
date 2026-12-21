@@ -237,6 +237,23 @@ async function main() {
   const r501 = await mandar(cinco, t501);
   ok("501 SP_NO_INSTALADO → todos pendientes, ninguno como pedido, y se deja de insistir", r501.every((r) => r.envio.estado === "pendiente") && pedidos === 0 && llamadas501 <= 2);
 
+  /* Un renglón ya ajustado (medida, hilo, tela de muestra): pasa las faltas REALES. */
+  const ajustado = (nombre: string): RenglonDeVentana => ({
+    ...completo(nombre),
+    eleccion: {
+      modo: "imagen", logo: "ARTE", logoNombre: "data:image/png;base64,AAAA", arteDelCliente: true, tamano: "chico", tipo: "Bordado", texto: "", generado: false,
+      arte: { aro: 5.5, anchoCm: 4, altoCm: 3, vertices: [], segmentos: [], claveTamano: "", confianza: 0.9, anchoPx: 800, altoPx: 640, telaMuestra: { cve_tipotela: "TEALG100I300AMB", art: "OVIMLRCA2730C" } },
+      mapaHilos: { confirmado: true, catalogoDemo: false, areas: [{ id: "area-1", color: { r: 0, g: 0, b: 0 }, poblacion: 1, hiloClave: "1900", hiloNombre: "NEGRO", hiloRgb: "#000000", origen: "sugerido", confianza: null, deltaE: null }] },
+    } as never,
+  });
+  const mixto = [ajustado("LISTO UNO"), completo("SIN AJUSTAR"), ajustado("LISTO DOS")];
+  ok("renglón ajustado → sin faltas (reglas reales, sin atajo)", faltasDelRenglon(mixto[0]!, comunes).length === 0, JSON.stringify(faltasDelRenglon(mixto[0]!, comunes)));
+  const idas: string[] = [];
+  const rm = await enviarLote(mixto, comunes, { transporte: async (_r, cu) => { idas.push(cu.idempotencia); return { status: 200, cuerpo: { ok: true, cve_logo: "PB80" + idas.length, logo: {} } }; } });
+  ok("lote mixto con las reglas reales: los 2 ajustados entran, el que no se ajustó se queda", idas.length === 2 && !idas.includes(mixto[1]!.llave) && rm[1]!.envio.estado === "borrador" && resumenDelLote(rm).enviadas.length === 2);
+  const dichas = faltasDelRenglon(mixto[1]!, comunes).map((f) => f.que);
+  ok("lo que falta del bordado se dice en palabras de mostrador (sin tablas ni archivos del ERP)", dichas.length >= 3 && dichas.every((q) => !/pvu|Spu_|\.cs:|Cve_|Elección humana/.test(q)), dichas.join(" | "));
+
   const rep = repartirImagenes([renglonNuevo("Bordado"), { ...renglonNuevo("Bordado", "x"), nombre: "YA" }], ["a", "b", "c"], "Bordado");
   ok("varias imágenes: llenan el renglón vacío y crean los que faltan", rep.renglones.length === 4 && rep.renglones[0]!.imagen === "a" && rep.renglones[1]!.imagen === "x" && rep.renglones[3]!.imagen === "c" && rep.sobran === 0);
   ok("el reparto respeta el tope de la ventana", repartirImagenes([], Array.from({ length: 20 }, (_, i) => String(i)), "Bordado").sobran === 20 - MAXIMO_DE_RENGLONES);

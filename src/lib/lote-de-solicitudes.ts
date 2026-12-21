@@ -123,14 +123,29 @@ export function faltasDelCliente(c: ComunesDelLote): string[] {
   return out;
 }
 
+/** Las faltas del bordado llegan con el motivo técnico del alta (tabla, archivo
+ *  y línea del ERP): en el renglón se dicen en palabras de mostrador y con qué
+ *  botón se resuelven. Lo que no se reconoce pasa tal cual: nunca se calla. */
+export function enPalabrasDeMostrador(f: FaltaDeSolicitud): FaltaDeSolicitud {
+  if (f.paso !== "bordado") return f;
+  if (/tela de muestra/i.test(f.que)) return { ...f, que: "Falta confirmar la tela de muestra." };
+  if (/medida|ancho|alto|tama[nñ]o/i.test(f.que))
+    return { ...f, que: "Falta la medida del logotipo: toca «Ajustar»." };
+  if (/hilos?/i.test(f.que))
+    return { ...f, que: "Faltan los hilos (de 1 a 12): toca «Ajustar»." };
+  return f;
+}
+
 /** Lo que le falta a ESTE renglón (lo del cliente se dice una vez, abajo). */
 export function faltasDelRenglon(r: RenglonDeVentana, c: ComunesDelLote): FaltaDeSolicitud[] {
   const vistas = new Set<string>();
-  return faltasDeSolicitud(entradaDeRenglon(r, c)).filter((f) => {
-    if (f.paso === "cliente" || vistas.has(f.que)) return false;
-    vistas.add(f.que);
-    return true;
-  });
+  return faltasDeSolicitud(entradaDeRenglon(r, c))
+    .map(enPalabrasDeMostrador)
+    .filter((f) => {
+      if (f.paso === "cliente" || vistas.has(f.que)) return false;
+      vistas.add(f.que);
+      return true;
+    });
 }
 
 export type PlanDelLote = {
