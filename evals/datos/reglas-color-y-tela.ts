@@ -121,7 +121,10 @@ for (const [q, sku] of [
 
 console.log("\n5 · «Los colores pueden variar» sólo con la prenda abierta");
 const tarjeta = readFileSync("src/components/flujo/TarjetaPrenda.tsx", "utf8");
-const ficha = readFileSync("src/components/flujo/Paso2Prendas.tsx", "utf8");
+/* La ficha salió a su archivo el 2026-12-21 (comentario 6): se leen los dos. */
+const ficha =
+  readFileSync("src/components/flujo/Paso2Prendas.tsx", "utf8") +
+  readFileSync("src/components/flujo/FichaPrenda.tsx", "utf8");
 comprobar(
   "el texto es el que pidió Diego",
   AVISO_COLORES_PUEDEN_VARIAR === "Los colores pueden variar. Pregunta con el equipo.",

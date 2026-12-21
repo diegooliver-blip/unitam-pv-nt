@@ -352,7 +352,10 @@ export function AgregarAlResumen({
                           </span>
                           <span className="agregar-resumen__nombre">
                             <strong>
-                              <Resaltado texto={p.descripcion || p.sku} rangos={r.resaltes.nombre} />
+                              <Resaltado
+                                texto={p.descripcion || p.sku}
+                                rangos={r.resaltes.nombre}
+                              />
                             </strong>
                             <small>
                               {[p.color, p.sku].filter(Boolean).join(" · ")}

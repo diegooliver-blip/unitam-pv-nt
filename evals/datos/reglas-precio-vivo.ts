@@ -185,7 +185,10 @@ console.log("\nMismo precio en pantalla (Paso 2) y en cobro (servidor)");
   );
   /* La misma ruta: Paso 2 usa `usePreciosDelModelo` (→ `/api/v1/precios`) y el
    * servidor `precio-vivo.server.ts` (→ `/precios` de la API v1). */
-  const paso2 = readFileSync("src/components/flujo/Paso2Prendas.tsx", "utf8");
+  /* La ficha salió a su archivo el 2026-12-21 (comentario 6): se leen los dos. */
+  const paso2 =
+    readFileSync("src/components/flujo/Paso2Prendas.tsx", "utf8") +
+    readFileSync("src/components/flujo/FichaPrenda.tsx", "utf8");
   const cobro = readFileSync("src/server/pedidos/precio-vivo.server.ts", "utf8");
   const cliente = readFileSync("src/lib/erp/bridge-cliente.ts", "utf8");
   comprobar(
