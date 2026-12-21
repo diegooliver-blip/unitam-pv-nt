@@ -40,7 +40,7 @@ import { BotonPersonalizarPartida, EstadoDelLogotipo } from "@/components/Selecc
 import { TEXTO_PERSONALIZAR_LOGOTIPO } from "@/lib/estado-del-logotipo";
 import { CortarManga, QuitarPrenda } from "./DesglosePartidas";
 import { LogotiposPorPrenda } from "./LogotiposPorPrenda";
-import { HilosDeLaPrenda } from "./HilosDeLaPrenda";
+import { HilosDeLaPrenda, QuitarBordados } from "./HilosDeLaPrenda";
 import { AvisoHiloContraPrenda } from "@/components/flujo/paso3/AvisoHiloContraPrenda";
 import { PersonalizacionesDeLaPrenda } from "./PersonalizacionesDeLaPrenda";
 import { personalizacionesDelPedido } from "@/lib/personalizaciones-del-pedido";
@@ -529,6 +529,8 @@ export function HojaDelPedido() {
                             <CortarManga partida={v.partida} />
                           )}
                           <LogotiposPorPrenda partida={v.partida} />
+                          {/* Comentario 20: cada bordado (logo o texto) con su «Quitar». */}
+                          <QuitarBordados partida={v.partida} />
                           <HilosDeLaPrenda partida={v.partida} />
                           <div className="flex justify-end">
                             <QuitarPrenda
