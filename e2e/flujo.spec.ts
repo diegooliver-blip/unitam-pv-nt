@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar, escribirCorreo } from "./entrar";
+import { entrar, escribirCorreo, cerrarAltaDeMostrador } from "./entrar";
 
 /* El camino completo, en un iPad.
  *
@@ -160,6 +160,7 @@ async function altaRapida(page: Page, nombre: string) {
   await page.getByRole("button", { name: /es la primera vez/i }).click();
   await page.getByPlaceholder(/nombre, empresa/i).fill(nombre);
   await page.getByPlaceholder("833 123 4567").fill("8331234567");
+  await page.getByPlaceholder("833 123 4567").press("Enter");
   await escribirCorreo(page);
-  await page.getByRole("button", { name: /venta de mostrador/i }).click();
+  await cerrarAltaDeMostrador(page);
 }

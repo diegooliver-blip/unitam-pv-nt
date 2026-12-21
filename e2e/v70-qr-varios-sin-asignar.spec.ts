@@ -7,6 +7,7 @@ import {
   cruzarLosHilos,
   marcarDesdeElCarrito,
   botonUsarLogotipo,
+  usarTodosYContinuar,
 } from "./entrar";
 
 /* v70 · VARIOS LOGOTIPOS POR EL MISMO QR, Y SUBIR NO ES ASIGNAR
@@ -99,8 +100,7 @@ test("tres logotipos por un QR llegan a la bandeja sin posición; «agregar otro
   await expect(lote).toBeVisible({ timeout: 120_000 });
   await expect(lote.getByTestId("tarjeta-del-lote")).toHaveCount(3, { timeout: 60_000 });
   await expect(lote.getByTestId("lote-corregir")).toHaveCount(3);
-  await page.getByTestId("lote-usar-todos").click();
-  await expect(page.getByTestId("logotipo-para-asignar")).toHaveCount(3, { timeout: 180_000 });
+  await usarTodosYContinuar(page, 3);
 
   /* «Agregar otro» sin nada en la cola: el MISMO código, escuchando. */
   /* v46 (DEFINIDO 2026-12-01 noche): [Usar todos] lleva al estudio con todos en la

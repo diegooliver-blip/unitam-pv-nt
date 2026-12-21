@@ -58,7 +58,7 @@ test.fixme("con logotipo de la laptop: arreglo del arte y resumen con la imagen"
   await expect(resultado).toBeVisible({ timeout: 120_000 });
   await botonCorregirLogotipo(resultado).click();
   await expect(page.getByTestId("estudio-de-arreglo")).toBeVisible();
-  await page.getByTestId("arreglo-guardar").click();
+  await page.getByTestId("arreglo-continuar").click();
   await expect(page.getByTestId("hoja-digitalizacion")).toHaveAttribute("data-paso", "planeado");
   await page.getByTestId("digitalizacion-agregar").click();
 

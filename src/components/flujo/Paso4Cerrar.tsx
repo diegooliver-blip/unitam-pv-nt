@@ -536,13 +536,8 @@ export function Paso4Cerrar({
           type="button"
           onClick={() => {
             setVerObs((v) => !v);
-            /* Sin foco automático (v44 · M01): el teclado tapaba «Levantar».
-             * Al abrir, «Levantar» sigue a la vista. */
-            requestAnimationFrame(() =>
-              document
-                .querySelector("[data-levantar]")
-                ?.scrollIntoView({ block: "nearest", behavior: "auto" }),
-            );
+            /* Sin foco automático (v44 · M01) y, desde C44 (2026-12-21), sin
+             * desplazar la pantalla a «Levantar»: abrir no mueve nada. */
           }}
           aria-expanded={verObs}
           aria-controls="observaciones-del-pedido"

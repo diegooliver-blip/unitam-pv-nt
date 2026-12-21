@@ -303,10 +303,10 @@ export async function escribirCorreo(page: Page, correo = "prueba@ejemplo.com"):
 /**
  * EL ALTA RÁPIDA · desde la bienvenida hasta el catálogo, venta de mostrador.
  * El alta es un turno por escena (`momentos/BloqueCliente.tsx`): nombre →
- * WhatsApp → correo → «¿Lleva factura?». El nombre sale con Enter (también con
- * «Seguir» o 1.4 s sin teclear); el WhatsApp avanza solo al décimo dígito; el
- * correo (obligatorio desde el 2026-11-06) sale con Enter; la burbuja «Venta
- * de mostrador» abre el catálogo.
+ * WhatsApp → correo → «¿Lleva factura?». C44 (2026-12-21): SOLO «CONTINUAR»
+ * AVANZA. El nombre, el WhatsApp y el correo salen con Enter (o «Seguir»); la
+ * burbuja «Venta de mostrador» SELECCIONA y se queda: pasa con «Seguir», y el
+ * alta completa abre el catálogo con su «Continuar» final.
  */
 export async function altaRapida(
   page: Page,
@@ -328,12 +328,40 @@ export async function altaRapida(
   const tel = page.getByPlaceholder("833 123 4567");
   await expect(tel).toBeVisible();
   await tel.fill(telefono);
+  await tel.press("Enter");
   await escribirCorreo(page, correo);
+  await cerrarAltaDeMostrador(page);
+}
+
+/** C44 · «Venta de mostrador» selecciona; «Seguir» pasa el turno (y el de la
+ *  clave, si aparece); el «Continuar» final abre el catálogo. */
+export async function cerrarAltaDeMostrador(page: Page): Promise<void> {
   const mostrador = page.getByRole("button", { name: /venta de mostrador/i });
+  const seguir = page.getByRole("button", { name: "Seguir", exact: true });
+  const continuar = page.getByTestId("cliente-continuar");
   await expect(async () => {
-    if ((await mostrador.count()) > 0) await mostrador.click({ timeout: 2000 });
+    if ((await continuar.count()) > 0) await continuar.click({ timeout: 2000 });
+    else if (
+      (await mostrador.count()) > 0 &&
+      (await mostrador.getAttribute("aria-pressed")) !== "true"
+    )
+      await mostrador.click({ timeout: 2000 });
+    else if ((await seguir.count()) > 0) await seguir.first().click({ timeout: 2000 });
     await expect(buscador(page)).toBeVisible({ timeout: 2000 });
-  }).toPass({ timeout: 25_000 });
+  }).toPass({ timeout: 30_000 });
+}
+
+/** C44 · [Usar todos] ya no avanza solo: cada tarjeta lista espera su
+ *  «Continuar con el siguiente» / «Continuar al estudio». Toca hasta que la
+ *  tira del estudio tenga `cuantos` logotipos. */
+export async function usarTodosYContinuar(page: Page, cuantos: number): Promise<void> {
+  await page.getByTestId("lote-usar-todos").click();
+  const para = page.getByTestId("logotipo-para-asignar");
+  const usar = page.getByTestId("tarjeta-usar");
+  await expect(async () => {
+    if ((await usar.count()) > 0) await usar.first().click({ timeout: 2000 });
+    await expect(para).toHaveCount(cuantos, { timeout: 3000 });
+  }).toPass({ timeout: 180_000 });
 }
 
 /** Entra y da de alta un cliente nuevo de mostrador: deja el catálogo abierto. */

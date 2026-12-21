@@ -4,6 +4,7 @@ import { Aviso, ChipsOpcion, TecladoNumerico } from "@/components/ficha";
 import { BurbujaOpcion, Escena, Espera, Pregunta } from "@/components/tela";
 import type { OpcionChip } from "@/components/ficha";
 import { formatoTelefono } from "@/lib/momentos";
+import { turnoDelAlta } from "@/lib/solo-continuar";
 import type { Hueco } from "@/lib/momentos";
 import { usePedido } from "@/lib/pedido-erp";
 import { useNivelAtras, useSubNodo } from "@/lib/atras";
@@ -163,11 +164,7 @@ export function BloqueCliente({
    * teléfono de cuatro dígitos no está mal: está a medio escribir, y regañarlo
    * en el tercer dígito enseña a ignorar los avisos. */
   const [intento, setIntento] = useState<Paso | null>(null);
-  /* Presentación: la pregunta del nombre se queda mientras se teclea. */
-  const [tecleandoNombre, setTecleandoNombre] = useState(false);
-  const relojNombre = useRef(0);
   const indiceAnterior = useRef(0);
-  useEffect(() => () => window.clearTimeout(relojNombre.current), []);
 
   const nombre = e.cliente.trim();
   const nombreOk = nombre.length > 1;
@@ -215,20 +212,17 @@ export function BloqueCliente({
    * `listo` se vuelve cierto, se avisa solo. Si alguien reabrió un renglón a
    * mano para corregirlo (P7), se espera: no se le arranca la pantalla de
    * abajo de los dedos mientras sigue corrigiendo. */
-  useEffect(() => {
-    if (listo && editando === null) onListo();
-    // Solo cuando `listo` cambia de valor: `onListo` es una función nueva en
-    // cada render del padre y volver a dispararla con ella no hace nada
-    // distinto -sigue siendo el mismo aviso de "ya terminé".
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listo, editando]);
+  /* C44 (Diego, 2026-12-21): SOLO «CONTINUAR» AVANZA. El alta completa ya no
+   * avisa sola a `Armar`: el turno de cierre tiene su «Continuar» y es lo
+   * único que llama `onListo`. */
 
-  /* El turno se deduce del avance: nadie tiene que decidir dónde escribir.
-   * La clave va al final porque se propone sola y solo interrumpe si choca
-   * con una de las 4 329 que ya existen. El correo va justo después del
-   * WhatsApp: desde el 2026-11-06 es obligatorio (nombre, teléfono y correo). */
-  const paso: Paso | "cierre" =
-    editando ??
+  /* El turno SIGUIENTE se deduce del avance: nadie tiene que decidir dónde
+   * escribir. La clave va al final porque se propone sola y solo interrumpe
+   * si choca con una de las 4 329 que ya existen. El correo va justo después
+   * del WhatsApp: desde el 2026-11-06 es obligatorio (nombre, teléfono y
+   * correo). Pero el turno que SE VE es `fijo` (C44): sólo cambia cuando la
+   * persona toca «Seguir» o Enter (`salir`). */
+  const derivado: Paso | "cierre" =
     (!nombreOk
       ? "nombre"
       : !telResuelto
@@ -246,6 +240,15 @@ export function BloqueCliente({
                   : estadoClave !== "ok" && directorio !== null
                     ? "clave"
                     : "cierre");
+  const [fijo, setFijo] = useState<Paso | "cierre">(derivado);
+  const [pideAvance, setPideAvance] = useState(false);
+  if (pideAvance) {
+    /* Se resuelve en el mismo render en que «Seguir» dejó asentado el dato:
+     * `derivado` ya ve el estado nuevo y no hay un cuadro intermedio. */
+    setPideAvance(false);
+    setFijo(derivado);
+  }
+  const paso: Paso | "cierre" = turnoDelAlta(editando, fijo, derivado);
 
   /* La clave del cliente es su identidad en el ERP. Se propone sola desde el
    * nombre —lo que hoy se teclea a mano— y se comprueba contra las que ya
@@ -326,7 +329,7 @@ export function BloqueCliente({
     setFactura(quiere);
     /* Queda en el encabezado: el cobro ya no la vuelve a preguntar. */
     setEncabezado({ factura: quiere });
-    setEditando(null);
+    /* C44: escoger SELECCIONA y se queda; el turno pasa con «Seguir». */
     setIntento(null);
     if (quiere) {
       /* Uniformes es compra de mercancía: G01 va puesto, no en blanco. Por eso
@@ -348,13 +351,15 @@ export function BloqueCliente({
     }
   }
 
-  /** Salir del dato: es el gesto que dispara P8. Si el dato sirve, el turno
-   * pasa solo; si no, aparece el aviso y el cursor se queda donde está. */
+  /** Salir del dato: es el gesto que dispara P8, y sólo lo dispara «Seguir»
+   * o Enter (C44). Si el dato sirve, el turno pasa; si no, aparece el aviso
+   * —qué falta— y el cursor se queda donde está. */
   function salir(p: Paso, sirve: boolean) {
     if (sirve) {
       if (p === "correo") setCorreoDicho(true);
       setEditando(null);
       setIntento(null);
+      setPideAvance(true);
     } else {
       setIntento(p);
     }
@@ -538,12 +543,9 @@ export function BloqueCliente({
 
   /* ── La pantalla · un turno por escena ────────────────────────────────── */
 
-  /* El turno que SE VE. Es el mismo `paso` de arriba —la lógica no cambia—
-   * con una sola cortesía de presentación: mientras la colaboradora sigue
-   * tecleando el nombre, la pregunta no se le va de las manos al segundo
-   * carácter. Se va al dejar de teclear (1.4 s), con Enter o con «Seguir». */
-  const visible: Paso | "cierre" =
-    tecleandoNombre && editando === null && paso !== "nombre" && paso !== "clave" ? "nombre" : paso;
+  /* El turno que SE VE es `paso`: el nombre ya no se va solo al dejar de
+   * teclear (C44, 2026-12-21); se va con Enter o con «Seguir». */
+  const visible: Paso | "cierre" = paso;
   /* 1 · Cliente mientras se escribe el nombre; 2 · Datos del cliente después. */
   useMarcarPaso(visible === "nombre" ? "1" : "2");
   /* Cada turno del alta es un nodo de la pila de atrás (v44 · P4). */
@@ -579,8 +581,6 @@ export function BloqueCliente({
     puede: () => turnoAnterior !== null,
     volver: () => {
       if (!turnoAnterior) return;
-      window.clearTimeout(relojNombre.current);
-      setTecleandoNombre(false);
       setIntento(null);
       setEditando(turnoAnterior);
     },
@@ -588,13 +588,8 @@ export function BloqueCliente({
 
   function teclearNombre(v: string) {
     setEncabezado({ cliente: v });
-    setTecleandoNombre(true);
-    window.clearTimeout(relojNombre.current);
-    relojNombre.current = window.setTimeout(() => setTecleandoNombre(false), 1400);
   }
   function salirDelNombre() {
-    window.clearTimeout(relojNombre.current);
-    setTecleandoNombre(false);
     salir("nombre", nombreOk);
   }
 
@@ -718,18 +713,18 @@ export function BloqueCliente({
 
             {visible === "tel" && (
               <Control
-                onSeguir={() => salir("tel", telOk)}
-                puede={telOk}
+                onSeguir={() => salir("tel", telResuelto)}
+                puede={telResuelto}
                 aviso={
-                  revisando("tel") && !telOk
+                  revisando("tel") && !telResuelto
                     ? e.telefono.replace(/\D/g, "").length === 0
                       ? "Van diez dígitos. Si no tiene WhatsApp, toca «No tiene WhatsApp» y pon su correo."
                       : `Ese teléfono va con 10 dígitos — te faltan ${enLetras(10 - e.telefono.replace(/\D/g, "").length)}.`
                     : null
                 }
-                /* Diez dígitos es el único dato del alta donde el sistema sabe
-                 * con certeza que ya terminó: el teclado avanza solo. */
-                sinSeguir
+                /* C44 (2026-12-21): a los diez dígitos el turno SE QUEDA, con
+                 * el número en grande y agrupado para leerlo; pasa con «Seguir»
+                 * o Enter. Sustituye el avance solo del teclado. */
               >
                 <TecladoNumerico
                   valor={e.telefono}
@@ -737,22 +732,24 @@ export function BloqueCliente({
                     setSinWhatsApp(false);
                     setEncabezado({ telefono: v });
                   }}
-                  onCompleto={() => salir("tel", true)}
+                  onEnter={() => salir("tel", telResuelto)}
                   etiqueta="WhatsApp del cliente"
                   tecladoFisico
                 />
                 {/* Uno de los dos basta (Diego, 2026-11-13): sin WhatsApp, el
-                 * correo pasa a ser obligatorio en el turno siguiente. */}
+                 * correo pasa a ser obligatorio en el turno siguiente. C44:
+                 * el botón SELECCIONA «sin WhatsApp» y se queda. */}
                 <div className="mt-3 flex justify-center">
                   <button
                     type="button"
                     data-testid="sin-whatsapp"
+                    aria-pressed={sinWhatsApp && telVacio}
                     className="tela-boton-hilo min-w-[12rem]"
                     data-variante="suave"
                     onClick={() => {
                       setEncabezado({ telefono: "" });
                       setSinWhatsApp(true);
-                      salir("tel", true);
+                      setIntento(null);
                     }}
                   >
                     No tiene WhatsApp · usar su correo
@@ -764,28 +761,37 @@ export function BloqueCliente({
             {visible === "factura" && (
               /* Venta de mostrador va primera: es la respuesta de casi todos
                * los pedidos, y el primer lugar es el toque más barato. */
-              <div
-                role="group"
-                aria-labelledby="turno-factura"
-                className="tela-burbujas tela-burbujas--pareja"
+              <Control
+                onSeguir={() => salir("factura", factura !== null)}
+                puede={factura !== null}
+                aviso={null}
+                falta="Elige si lleva factura o es venta de mostrador."
               >
-                <BurbujaOpcion
-                  desfase={0}
-                  icono={Store}
-                  etiqueta="Sin factura"
-                  subtitulo="Venta de mostrador · sin datos fiscales"
-                  id="factura-mostrador"
-                  onElegir={() => responder(false)}
-                />
-                <BurbujaOpcion
-                  desfase={1}
-                  icono={ReceiptText}
-                  etiqueta="Con factura"
-                  subtitulo="RFC, código postal y régimen."
-                  id="factura-si"
-                  onElegir={() => responder(true)}
-                />
-              </div>
+                <div
+                  role="group"
+                  aria-labelledby="turno-factura"
+                  className="tela-burbujas tela-burbujas--pareja"
+                >
+                  <BurbujaOpcion
+                    desfase={0}
+                    icono={Store}
+                    etiqueta="Sin factura"
+                    subtitulo="Venta de mostrador · sin datos fiscales"
+                    id="factura-mostrador"
+                    aria-pressed={factura === false}
+                    onElegir={() => responder(false)}
+                  />
+                  <BurbujaOpcion
+                    desfase={1}
+                    icono={ReceiptText}
+                    etiqueta="Con factura"
+                    subtitulo="RFC, código postal y régimen."
+                    id="factura-si"
+                    aria-pressed={factura === true}
+                    onElegir={() => responder(true)}
+                  />
+                </div>
+              </Control>
             )}
 
             {visible === "rfc" && (
@@ -874,23 +880,30 @@ export function BloqueCliente({
             )}
 
             {visible === "regimen" && (
-              <div role="group" aria-labelledby="turno-regimen" className="tela-burbujas">
-                {opcionesRegimen.map((o, i) => (
-                  <BurbujaOpcion
-                    key={o.clave}
-                    desfase={i}
-                    etiqueta={o.etiqueta}
-                    {...(o.nota ? { subtitulo: o.nota } : {})}
-                    id={`regimen-${i}`}
-                    aria-pressed={e.regimenFiscal === o.clave}
-                    onElegir={() => {
-                      setEncabezado({ regimenFiscal: o.clave });
-                      setEditando(null);
-                      setIntento(null);
-                    }}
-                  />
-                ))}
-              </div>
+              <Control
+                onSeguir={() => salir("regimen", !!e.regimenFiscal)}
+                puede={!!e.regimenFiscal}
+                aviso={null}
+                falta="Elige el régimen fiscal de su constancia."
+              >
+                <div role="group" aria-labelledby="turno-regimen" className="tela-burbujas">
+                  {opcionesRegimen.map((o, i) => (
+                    <BurbujaOpcion
+                      key={o.clave}
+                      desfase={i}
+                      etiqueta={o.etiqueta}
+                      {...(o.nota ? { subtitulo: o.nota } : {})}
+                      id={`regimen-${i}`}
+                      aria-pressed={e.regimenFiscal === o.clave}
+                      onElegir={() => {
+                        /* C44: escoger selecciona y se queda. */
+                        setEncabezado({ regimenFiscal: o.clave });
+                        setIntento(null);
+                      }}
+                    />
+                  ))}
+                </div>
+              </Control>
             )}
 
             {visible === "correo" && (
@@ -930,8 +943,16 @@ export function BloqueCliente({
             {visible === "cierre" &&
               (listo ? (
                 <div className="flex justify-center">
-                  <button type="button" onClick={onListo} className="tela-boton-hilo">
-                    Elegir prendas
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (listo) onListo();
+                    }}
+                    data-testid="cliente-continuar"
+                    data-avanza="si"
+                    className="tela-boton-hilo"
+                  >
+                    Continuar
                     <ArrowRight className="size-5" strokeWidth={2.5} aria-hidden />
                   </button>
                 </div>

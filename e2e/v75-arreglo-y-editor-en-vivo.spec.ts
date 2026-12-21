@@ -144,8 +144,8 @@ test("el arreglo nuevo: logotipo completo, panel alto, editor y sus acciones", a
   expect(await tapados(arreglo), "botones tapados en el arreglo").toEqual([]);
   await expect(page.getByText("Estudio de logotipos")).toHaveCount(0);
 
-  /* Guardar escribe y sale del arreglo. */
-  await arreglo.getByTestId("arreglo-guardar").click();
+  /* «Continuar» guarda y sale del arreglo (C44). */
+  await arreglo.getByTestId("arreglo-continuar").click();
   await expect(arreglo).toHaveCount(0, { timeout: 20_000 });
 });
 

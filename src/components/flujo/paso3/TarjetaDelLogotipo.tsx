@@ -26,7 +26,11 @@ export function TarjetaDelLogotipo({
   onAgregarOtro,
   onAgregarTexto,
   onQuitar,
+  textoUsar,
 }: {
+  /** C44 (2026-12-21): en el lote la tarjeta lista ya no se usa sola; su
+   *  botón dice «Continuar con el siguiente» o «Continuar al estudio». */
+  textoUsar?: string | undefined;
   imagen: string;
   /** Lo que leyó el pipeline; `null` mientras se lee. */
   mapa: MapaDeHilos | null;
@@ -117,7 +121,7 @@ export function TarjetaDelLogotipo({
               onClick={onUsar}
             >
               <Check className="size-4" aria-hidden />
-              Usar este logotipo
+              {textoUsar ?? "Usar este logotipo"}
             </button>,
           )}
         </div>

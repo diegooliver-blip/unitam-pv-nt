@@ -616,7 +616,7 @@ export function Editor({
     encabezado,
     partidas: partidasDelPedido,
     setEleccion,
-    quitarPosicion,
+    quitarPosicion: quitarDelPedido,
     actualizarPartida,
     copiarBordadosA,
     avisosConfirmados,
@@ -773,6 +773,19 @@ export function Editor({
    * la que todavía no se tocó Logotipo · Texto sólo enseña esas dos opciones.
    * Una posición que ya trae logotipo, arte o el modo texto ya se contestó. */
   const [queVaElegido, setQueVaElegido] = useState<Record<string, true>>({});
+  /* COMENTARIO 26 (C44, Diego 2026-12-21): TODO QUITAR BORRA TAMBIÉN LO
+   * CONTESTADO EN «¿QUÉ LLEVA?». Sin esto, la elección que el efecto de
+   * `sinPosicion` recrea en la misma llave heredaba la respuesta vieja y la
+   * pestaña logo/texto saltaba sola. */
+  const quitarPosicion = (pid: string, sku: string, clave: string, soloEsta?: boolean) => {
+    quitarDelPedido(pid, sku, clave, soloEsta);
+    const llave = `${pid}:${sku}:${clave}`;
+    setQueVaElegido((m) => {
+      if (!m[llave]) return m;
+      const { [llave]: _quitada, ...resto } = m;
+      return resto;
+    });
+  };
   const llaveQueVa = `${partida.id}:${renglon?.sku ?? ""}:${enfocada}`;
   const pendienteQueVa =
     !!el && !queVaElegido[llaveQueVa] && el.modo === "imagen" && !el.logo && !el.arteDelCliente;
@@ -1347,7 +1360,8 @@ export function Editor({
         sinPosicion: undefined,
       });
     else quitarPosicion(partida.id, renglon.sku, enfocada, true);
-    irAlTamano();
+    /* C44 (2026-12-21): contestar ya no salta a «Dónde va» (sustituye el
+     * «se sigue al estudio» del 24-oct); se queda en la misma sección. */
   };
   const subpaso: SubpasoDelEstudio =
     seccion === "donde" ? "donde" : paso === 3 ? "logotipo" : "tamano";
@@ -2061,6 +2075,15 @@ export function Editor({
     const id = window.setTimeout(() => setDeshacer(null), 6000);
     return () => window.clearTimeout(id);
   }, [deshacer]);
+  /* C44 · COMENTARIO 26 (2026-12-21): quitar una posición (tachita, «Quitar»
+   * del inspector, «Cancelar» del texto vacío) guarda la elección ANTES de
+   * quitarla y ofrece «Deshacer»; no cambia de sección ni de pestaña. */
+  const quitarConDeshacer = (clave: string, nombre: string) => {
+    const e = renglon?.elecciones[clave];
+    if (!renglon || !e) return;
+    quitarPosicion(partida.id, renglon.sku, clave);
+    setDeshacer({ nombre, quitadas: [{ clave, e }] });
+  };
   /* UN LOGOTIPO SUBIDO NO SE PIERDE SIN PREGUNTAR (Diego, 2026-10-16). Toda
    * acción del estudio que dejaría el pedido sin un arte que subió el cliente
    * (apagar la única parte que lo lleva, «Eliminar», «Reemplazar archivo»,
@@ -4570,17 +4593,8 @@ export function Editor({
             setEleccion(partida.id, renglon.sku, enfocada, {
               texto: { ...el.texto, clave, texto },
             });
-            /* «Texto 1» toma el foco al elegir 1 o 2 renglones (v46, 1-dic): lo
-             * que la colaboradora teclea enseguida ya no se pierde en el botón. */
-            let intentos = 0;
-            const enfocar = () => {
-              const campo = document.querySelector<HTMLInputElement>(
-                '[data-testid="texto-renglon-1"]',
-              );
-              if (campo) campo.focus();
-              else if (++intentos < 20) requestAnimationFrame(enfocar);
-            };
-            requestAnimationFrame(enfocar);
+            /* C44 (Diego, 2026-12-21): elegir 1 o 2 renglones ya NO mueve el
+             * foco a «Texto 1» (sustituye v46, 1-dic): la persona lo toca. */
           }}
         />
         {!enEstudio &&
@@ -4742,7 +4756,7 @@ export function Editor({
             data-testid="texto-listo"
             onClick={() => {
               if (!el.texto.texto.trim()) {
-                quitarPosicion(partida.id, renglon.sku, enfocada);
+                quitarConDeshacer(enfocada, pos.nombre);
                 setUbicandoTexto(null);
               }
               setTextoEnEstudio(null);
@@ -5418,7 +5432,8 @@ export function Editor({
                   const quitarEsta = () => {
                     const hacer = () => {
                       const otra = marcadas.find((m) => m.clave !== x.clave)?.clave;
-                      quitarPosicion(partida.id, renglon.sku, x.clave);
+                      quitarConDeshacer(x.clave, x.nombre);
+                      /* Sólo si la enfocada ya no existe (C44). */
                       if (otra && enfocada === x.clave) setEnfocada(otra);
                     };
                     if (!conContenido(e)) return hacer();
@@ -5552,6 +5567,13 @@ export function Editor({
                       if (deshacer.reemplazo) quitarPosicion(partida.id, renglon.sku, q.clave);
                       setEleccion(partida.id, renglon.sku, q.clave, q.e);
                     }
+                    /* Regresa también lo contestado en «¿Qué lleva?» (C44). */
+                    setQueVaElegido((m) => {
+                      const n = { ...m };
+                      for (const q of deshacer.quitadas)
+                        n[`${partida.id}:${renglon.sku}:${q.clave}`] = true;
+                      return n;
+                    });
                     enfocar(deshacer.quitadas[0]!.clave);
                     setDeshacer(null);
                   }}
@@ -6233,7 +6255,12 @@ export function Editor({
                                   className="tela-boton-hilo"
                                   data-variante="suave"
                                   data-testid="quitar-texto"
-                                  onClick={() => quitarPosicion(partida.id, renglon.sku, enfocada)}
+                                  onClick={() =>
+                                    quitarConDeshacer(
+                                      enfocada,
+                                      filaDeClave(enfocada)?.nombre ?? nombreDePosicion(enfocada),
+                                    )
+                                  }
                                 >
                                   Quitar
                                 </button>

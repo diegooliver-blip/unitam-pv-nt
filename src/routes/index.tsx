@@ -584,14 +584,10 @@ function Flujo() {
     }
     setAbrirEnArmar((a) => ({ bloque: origen.bloque, n: (a?.n ?? 0) + 1 }));
   }
-  /* Resuelto: se deja ver un instante lo generado y se regresa al resumen. */
+  /* Resuelto: la barra dice «Resuelto» y se queda; regresa al resumen sólo
+   * con su botón «Volver al resumen» (C44, Diego 2026-12-21: ya no vuelve
+   * sola a los 1,2 s). */
   const yaResuelto = resolviendo !== null && destinoResuelto(resolviendo.destino, partidas);
-  useEffect(() => {
-    if (!yaResuelto) return;
-    const t = window.setTimeout(volverAlResumen, 1200);
-    return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [yaResuelto]);
   /* Salir del modo si ya se está en el cierre por otro camino. */
   useEffect(() => {
     if (momento === "cerrar" || momento === null) setResolviendo(null);

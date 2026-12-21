@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Delete } from "lucide-react";
 import { formatoTelefono } from "@/lib/momentos";
-import { reducido } from "@/lib/motion";
 
 /* EL TECLADO DE DIEZ DÍGITOS. Se pica, no se escribe.
  *
@@ -41,9 +40,9 @@ const TECLAS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "borrar"] 
 export function TecladoNumerico({
   valor,
   onCambio,
-  /** Cuántos dígitos son "completo". Al llegar, se avanza solo. */
+  /** Cuántos dígitos son "completo". Al llegar NO se avanza (C44). */
   largo = 10,
-  onCompleto,
+  onEnter,
   etiqueta,
   marcador = "833 123 4567",
   /** Cómo se lee lo tecleado mientras se teclea. */
@@ -53,7 +52,8 @@ export function TecladoNumerico({
   valor: string;
   onCambio: (v: string) => void;
   largo?: number;
-  onCompleto?: () => void;
+  /** Enter / «Siguiente» del teclado físico: el mismo gesto que «Seguir». */
+  onEnter?: () => void;
   /** Cómo se llama el campo para quien no ve la pantalla. */
   etiqueta?: string;
   /** El ejemplo que se lee mientras está vacío. */
@@ -73,19 +73,10 @@ export function TecladoNumerico({
    * Y si el campo ABRE ya completo —se volvió a él con atrás o tocando su
    * renglón— no avanza solo: avanzar es para quien acaba de teclear el último
    * dígito. Sin esto, atrás hasta el WhatsApp rebotaba en el acto. */
-  const yaAvanzo = useRef(digitos.length >= largo);
-  useEffect(() => {
-    if (digitos.length < largo) {
-      yaAvanzo.current = false;
-      return;
-    }
-    if (yaAvanzo.current) return;
-    yaAvanzo.current = true;
-    /* Un respiro antes de saltar. Sin él, el décimo dígito nunca se ve escrito
-     * y el cambio de pregunta parece un salto que nadie pidió. */
-    const t = setTimeout(() => onCompleto?.(), reducido() ? 0 : 420);
-    return () => clearTimeout(t);
-  }, [digitos, largo, onCompleto]);
+  /* C44 (Diego, 2026-12-21): SOLO «CONTINUAR» AVANZA. Sustituye el avance
+   * solo a los diez dígitos: el teclado ya no sabe salir de su turno. El
+   * número se queda a la vista, en grande y agrupado, hasta que la persona
+   * toca «Seguir» o la tecla Enter/«Siguiente» (`onEnter`). */
 
   const campo = useRef<HTMLInputElement>(null);
   const ultimo = useRef({ digitos, onCambio });
@@ -149,8 +140,15 @@ export function TecladoNumerico({
         aria-label={etiqueta}
         placeholder={marcador}
         value={digitos.length > 0 ? formato(digitos) : ""}
+        enterKeyHint="next"
+        data-testid="teclado-visor"
         onChange={(ev) => onCambio(ev.target.value.replace(/\D/g, "").slice(0, largo))}
-        className="min-h-14 w-full rounded-xl bg-muted px-4 text-center font-display text-3xl font-semibold tracking-wide text-foreground tabular-nums placeholder:text-2xl placeholder:font-normal placeholder:text-muted-foreground"
+        onKeyDown={(ev) => {
+          if (ev.key !== "Enter" || !onEnter) return;
+          ev.preventDefault();
+          onEnter();
+        }}
+        className="min-h-16 w-full rounded-xl bg-muted px-4 text-center font-display text-4xl font-semibold tracking-wider text-foreground tabular-nums placeholder:text-2xl placeholder:font-normal placeholder:text-muted-foreground"
       />
 
       {/* Los huecos que faltan, a la vista. Dice cuánto falta sin escribir

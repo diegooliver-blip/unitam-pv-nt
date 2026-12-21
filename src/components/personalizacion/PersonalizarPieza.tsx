@@ -165,8 +165,8 @@ export function PersonalizarPieza({ partida: inicial, onCerrar, existencia, onBo
                   className="pieza-boton"
                   data-testid={s === SALIDA_DEJAR_IGUAL ? "pieza-dejar-igual" : "pieza-otra-salida"}
                   onClick={() => {
+                    /* C44 (2026-12-21): ya no mueve el foco al color. */
                     setBloqueo(null);
-                    if (s !== SALIDA_DEJAR_IGUAL) colorRef.current?.focus();
                   }}
                 >
                   {s}

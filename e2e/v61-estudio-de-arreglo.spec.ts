@@ -149,7 +149,7 @@ test("regresar a 4.1 abre el arreglo; el fondo se elige en los hilos y se queda"
   await page.getByTestId("arreglo-salir").click();
   await expect(page.getByTestId("confirmar-salir-arreglo")).toBeVisible();
   await page.getByTestId("seguir-arreglando").click();
-  await page.getByTestId("arreglo-guardar").click();
+  await page.getByTestId("arreglo-continuar").click();
   await esperarPaso(page, "4.2");
   const guardado = await eleccion(page);
   expect(guardado.fondo).toBe("claro");

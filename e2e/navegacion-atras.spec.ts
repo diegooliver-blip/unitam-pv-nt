@@ -1,5 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
-import { alCarrito, clienteNuevo, cruzarUmbral, elegirCamino, entrar } from "./entrar";
+import {
+  alCarrito,
+  clienteNuevo,
+  cruzarUmbral,
+  elegirCamino,
+  entrar,
+  cerrarAltaDeMostrador,
+} from "./entrar";
 
 /* ATRÁS ES UN PASO, Y ES EL MISMO POR LOS DOS LADOS.
  *
@@ -62,7 +69,7 @@ test("atrás y avanzar conserva el carrito", async ({ page }) => {
   await alCarrito(page, SKU, 1);
   await flecha(page).click();
   await expect(pregunta(page, /lleva factura/i)).toBeVisible();
-  await page.getByRole("button", { name: /venta de mostrador/i }).click();
+  await cerrarAltaDeMostrador(page);
   await expect(buscador(page)).toBeVisible();
   expect(await partidasGuardadas(page)).toBe(1);
 });

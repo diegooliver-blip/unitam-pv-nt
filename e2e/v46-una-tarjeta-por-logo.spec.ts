@@ -6,6 +6,7 @@ import {
   cruzarElMarcado,
   cruzarLosHilos,
   marcarDesdeElCarrito,
+  usarTodosYContinuar,
 } from "./entrar";
 
 /* v46 · UNA SOLA TARJETA POR LOGOTIPO (Diego, 2026-12-01 noche).
@@ -129,7 +130,7 @@ test("dos logotipos a la vez: rejilla, [Usar todos] y los dos en la tira del est
   await page.waitForTimeout(600);
   await aLaVistaSinDesplazar(page, "lote-usar-todos");
   if (CAPS) await page.screenshot({ path: `${CAPS}/lote-${info.project.name}.png` });
-  await page.getByTestId("lote-usar-todos").click();
+  await usarTodosYContinuar(page, 2);
   await expect(
     page.getByTestId("subpasos-del-estudio").locator('[aria-current="step"]'),
   ).toContainText("Estudio de bordado", { timeout: 180_000 });

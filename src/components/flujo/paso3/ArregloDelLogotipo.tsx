@@ -109,7 +109,8 @@ export function ArregloDelLogotipo({
   altoCm: number | null;
   mapa: MapaDeHilos | null;
   guardando: boolean;
-  onGuardar: (a: ArregloGuardado) => void;
+  /** C44 (2026-12-21): guardar NO sale; sólo «Continuar» pasa `salir`. */
+  onGuardar: (a: ArregloGuardado, salir: boolean) => void;
   /** «Convertir en una imagen nueva»: vuelve a trabajar la foto del cliente. */
   onReconstruir?: (() => void) | undefined;
   onSubirOtro: () => void;
@@ -182,6 +183,8 @@ export function ArregloDelLogotipo({
   };
   const [escala, setEscala] = useState<number>(ESCALA_INICIAL);
   const [preguntar, setPreguntar] = useState<null | "salir">(null);
+  /* «Guardado ✓» tras guardar sin salir (C44); se apaga al volver a cambiar. */
+  const [recienGuardado, setRecienGuardado] = useState(false);
 
   const anchoNuevo = aNumero(ancho);
   const altoNuevo = aNumero(alto);
@@ -206,13 +209,16 @@ export function ArregloDelLogotipo({
     if (n != null && proporcion) setAncho(String(Math.round((n / proporcion) * 10) / 10));
   };
 
-  const guardar = (conArte = arte) =>
-    onGuardar({
-      fondo,
-      anchoCm: anchoNuevo ?? anchoCm,
-      altoCm: altoNuevo ?? altoCm,
-      ...(conArte !== base ? { arte: conArte } : {}),
-    });
+  const guardar = (conArte = arte, salir = false) =>
+    onGuardar(
+      {
+        fondo,
+        anchoCm: anchoNuevo ?? anchoCm,
+        altoCm: altoNuevo ?? altoCm,
+        ...(conArte !== base ? { arte: conArte } : {}),
+      },
+      salir,
+    );
 
   const paso = (d: 1 | -1) => {
     const i = ESCALAS.findIndex((s) => s >= escala - 1e-6);
@@ -377,15 +383,34 @@ export function ArregloDelLogotipo({
         </div>
 
         <div className="arreglo__acciones">
+          {/* C44 (Diego, 2026-12-21): SOLO «CONTINUAR» AVANZA. «Guardar
+           * cambios» guarda, dice «Guardado ✓» y se queda; «Continuar» guarda
+           * y sale. Sustituye «Guardar cambios y volver al estudio» (23-oct) y
+           * «Así está bien, seguir». */}
           <button
             type="button"
             className="arreglo__guardar"
-            data-testid="arreglo-guardar"
+            data-testid="arreglo-continuar"
+            data-avanza="si"
             disabled={guardando || recortando}
-            onClick={() => guardar()}
+            onClick={() => guardar(arte, true)}
           >
-            {hayCambios ? <Save className="size-5" /> : <Check className="size-5" />}
-            {guardando ? "Guardando…" : hayCambios ? "Guardar cambios" : "Así está bien, seguir"}
+            <Check className="size-5" />
+            {guardando ? "Guardando…" : "Continuar"}
+          </button>
+          <button
+            type="button"
+            className="arreglo__secundario"
+            data-testid="arreglo-guardar"
+            data-guardado={recienGuardado && !hayCambios ? "si" : "no"}
+            disabled={guardando || recortando || !hayCambios}
+            onClick={() => {
+              guardar();
+              setRecienGuardado(true);
+            }}
+          >
+            <Save className="size-4" />
+            {recienGuardado && !hayCambios ? "Guardado ✓" : "Guardar cambios"}
           </button>
           <div className="arreglo__trio">
             {onHilosYFondo && (
@@ -421,7 +446,11 @@ export function ArregloDelLogotipo({
                 className="arreglo__secundario"
                 data-testid="arreglo-imagen-del-cliente"
                 disabled={guardando}
-                onClick={() => guardar(original)}
+                onClick={() => {
+                  /* C44: usa la imagen del cliente y se queda aquí. */
+                  guardar(original);
+                  setRecienGuardado(true);
+                }}
               >
                 <Scan className="size-4" />
                 Usar la imagen del cliente
@@ -465,7 +494,7 @@ export function ArregloDelLogotipo({
               setPreguntar(null);
               /* La medida escrita se guarda como con «Guardar cambios»; el
                * rectángulo sin aplicar se queda en el borrador del pedido. */
-              if (hayCambios) guardar();
+              if (hayCambios) guardar(arte, true);
               else void guardarAhora().then(onSalir);
             },
           }}
