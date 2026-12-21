@@ -167,6 +167,7 @@ import {
   escalaDelCm,
 } from "./vistas";
 import { escenaDeLasVistas, type BordadoDeEscena, type ItemDeEscena } from "@/lib/escena-de-prenda";
+import { encimadosDelRenglon, motivoEncimado } from "@/lib/bordados-sin-encimar";
 import { LogoBordadoHD } from "./LogoBordadoHD";
 import { arteConHilos, useArtesConHilos } from "@/lib/arte-con-hilos";
 import { coloresQueSeVen } from "@/lib/hilo-por-prenda";
@@ -2039,7 +2040,20 @@ export function Editor({
     /** Todas las posiciones que se quitaron juntas (la «Espalda» quita todas
      *  las de atrás de un toque); la primera es la que vuelve al foco. */
     quitadas: { clave: string; e: Eleccion }[];
+    /** C47 · «Reemplazar logo»: la franja dice «se reemplazó» y devuelve el anterior. */
+    reemplazo?: boolean;
   } | null>(null);
+  /* C47 · los encimados a tamaño real de esta talla (misma escena que la previa). */
+  const encimadosAqui = useMemo(
+    () =>
+      encimadosDelRenglon({
+        sku: renglon.sku,
+        talla: renglon.talla,
+        modelo: partida.modelo,
+        elecciones: renglon.elecciones,
+      }),
+    [renglon.sku, renglon.talla, partida.modelo, renglon.elecciones],
+  );
   useEffect(() => {
     if (!deshacer) return;
     const id = window.setTimeout(() => setDeshacer(null), 6000);
@@ -4403,6 +4417,13 @@ export function Editor({
         setMismoLogo(false);
         setAvisoMismoLogo(true);
       }
+      /* C47 · «Reemplazar logo» (comentario 18, 2026-12-21): el anterior se
+       * guarda para la franja «Deshacer». */
+      const anterior = fila.k && fila.ocupada ? renglon.elecciones[fila.k] : undefined;
+      const conDeshacer = () => {
+        if (fila.k && anterior)
+          setDeshacer({ nombre: fila.p.nombre, quitadas: [{ clave: fila.k, e: anterior }], reemplazo: true });
+      };
       if (fila.k && fila.ocupada) {
         const k = fila.k;
         if (subidosQueSePierden([k]).length > 0) {
@@ -4414,6 +4435,7 @@ export function Editor({
             abrirLogotipoEn(k);
             setSelector(null);
             setPorReemplazar(null);
+            conDeshacer();
           });
           return;
         }
@@ -4428,6 +4450,7 @@ export function Editor({
         setEleccion(partida.id, renglon.sku, clave, { ...eleccionInicialDe(partida) });
         setVistaAMano(null);
       }
+      conDeshacer();
       marcarComoLogotipo(clave);
       abrirLogotipoEn(clave);
     } else {
@@ -5486,17 +5509,47 @@ export function Editor({
               destruirTestId="si-perder-logotipo"
             />
           )}
+          {/* C47 · UNA POSICIÓN, UN BORDADO (comentario 18, 2026-12-21): dos
+           * bordados que se enciman a tamaño real se dicen aquí, con las salidas
+           * del menú del punto (reducir o mover al tocarlo; otra posición con el
+           * selector de mover). No avanza nada solo (C44). */}
+          {encimadosAqui.length > 0 && (
+            <div role="alert" className="estudio-deshacer" data-testid="aviso-encimado">
+              <span>{motivoEncimado(encimadosAqui[0]!)}</span>
+              <button
+                type="button"
+                className="estudio-deshacer__boton"
+                data-testid="encimado-reducir-o-mover"
+                onClick={() => enfocar(encimadosAqui[0]!.b)}
+              >
+                Reducir o mover
+              </button>
+              <button
+                type="button"
+                className="estudio-deshacer__boton"
+                data-testid="encimado-otra-posicion"
+                onClick={() => setSelector({ modo: "mover", desde: encimadosAqui[0]!.b })}
+              >
+                Otra posición
+              </button>
+            </div>
+          )}
           {deshacer && (
             <SobreLaPantalla>
               <div role="status" className="estudio-deshacer" data-testid="deshacer-posicion">
                 <span>
-                  Se quitó el bordado de <b>{deshacer.nombre.toLowerCase()}</b>.
+                  Se {deshacer.reemplazo ? "reemplazó" : "quitó"} el bordado de{" "}
+                  <b>{deshacer.nombre.toLowerCase()}</b>.
                 </span>
                 <button
                   type="button"
                   onClick={() => {
-                    for (const q of deshacer.quitadas)
+                    for (const q of deshacer.quitadas) {
+                      /* Un reemplazo vuelve EXACTO: se quita el nuevo antes de
+                       * devolver el anterior (setEleccion mezcla). */
+                      if (deshacer.reemplazo) quitarPosicion(partida.id, renglon.sku, q.clave);
                       setEleccion(partida.id, renglon.sku, q.clave, q.e);
+                    }
                     enfocar(deshacer.quitadas[0]!.clave);
                     setDeshacer(null);
                   }}
@@ -5841,7 +5894,7 @@ export function Editor({
                                     ? f.bloqueo.chip
                                     : f.ocupada
                                       ? porReemplazar === f.p.clave
-                                        ? "Toca otra vez para reemplazar su logotipo"
+                                        ? `«Reemplazar logo»: toca otra vez y ${f.logoNombre} sale (con Deshacer)`
                                         : `Ya lleva: ${f.logoNombre}`
                                       : "Libre"}
                                 </span>
