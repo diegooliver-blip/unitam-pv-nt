@@ -8,12 +8,31 @@ import {
 import { esSoloDigitalizacion, JsonPedidoPvZ } from "../../bridge/pedido-pv";
 import { MENSAJE_DIGITALIZACION_SOLA } from "@/lib/digitalizacion-suelta";
 import {
+  armarSolicitud,
   enviarSolicitud,
   estadoDeLaRespuesta,
+  faltasDeSolicitud,
   MOTIVO_SP_NO_INSTALADO,
   type SolicitudArmada,
   type Transporte,
 } from "@/lib/solicitud-sin-pedido";
+
+import {
+  enviarLote,
+  entradaDeRenglon,
+  faltasDelCliente,
+  faltasDelRenglon,
+  MAXIMO_DE_RENGLONES,
+  nombreAcotado,
+  planDelLote,
+  renglonNuevo,
+  repartirImagenes,
+  resumenDelLote,
+  solicitudInstalada,
+  textoDeEnviar,
+  type ComunesDelLote,
+  type RenglonDeVentana,
+} from "@/lib/lote-de-solicitudes";
 
 /* REGLAS DE LA SOLICITUD DE LOGOTIPO SIN PEDIDO (comentario 12, 2026-12-21).
  * Corre con `npx tsx evals/datos/reglas-solicitud-sin-pedido.ts`. Sin ERP. */
@@ -139,6 +158,109 @@ async function main() {
   ok("422 → rechazada con el motivo", estadoDeLaRespuesta({ status: 422, cuerpo: { ok: false, error: { mensaje: "x", detalles: ["a"] } } }).estado === "rechazada");
   const e4 = await enviarSolicitud(sol, { llave: "llave-0013", transporte: async () => { throw new Error("red"); } });
   ok("sin conexión → pendiente", e4.estado === "pendiente");
+
+  console.log("\nVentana · el lote de solicitudes (comentarios 12 y 7)");
+  const comunes: ComunesDelLote = {
+    cliente: { clave: "C0001", nombre: "CLIENTE UNO", esMostrador: false },
+    celular: "8331234567", correo: "", sucursal: "PRUEBAS", agente: "AGENTE1", usuario: "USUARIO1",
+  };
+  /* Un renglón «completo» para el lote: las faltas de bordado/imagen dependen del
+   * estudio; aquí se mide el LOTE, así que se parte de lo que el módulo acepte. */
+  const completo = (nombre: string): RenglonDeVentana => ({
+    ...renglonNuevo("Bordado", "data:image/png;base64,AAAA"),
+    nombre,
+    jpg: { mime: "image/jpeg", base64: "AAAA", anchoPx: 350, altoPx: 200, origen: { anchoPx: 700, altoPx: 400 } } as never,
+  });
+  const cinco = ["UNO", "DOS", "TRES", "CUATRO", "CINCO"].map(completo);
+  ok("5 renglones → 5 llaves distintas", new Set(cinco.map((r) => r.llave)).size === 5);
+  const faltasBase = faltasDelRenglon(cinco[0]!, comunes).map((f) => f.que);
+  /* Sin estudio faltan medida/hilos/tela: el renglón lo dice y no se manda. */
+  ok("renglón sin ajustar dice qué le falta (texto de faltasDeSolicitud)", faltasBase.length > 0 && faltasBase.every((q) => q.length > 5), faltasBase.join(" | "));
+  ok("armarSolicitud del renglón: nombre → descripcion, sin importe, nota de cobro pendiente", (() => {
+    const a = armarSolicitud(entradaDeRenglon(cinco[0]!, comunes));
+    return a.json.logotipos[0].descripcion === "UNO" && a.cobro.pendiente === true && !/\$|\d+\.\d{2}/.test(a.cobro.nota) &&
+      a.json.general.cve_cte === "C0001" && a.json.logotipos[0].autorizacion.Celular === "8331234567";
+  })());
+  ok("nombre vacío → faltasDeSolicitud lo dice en el paso «nombre»", faltasDeSolicitud(entradaDeRenglon({ ...cinco[0]!, nombre: "  " }, comunes)).some((f) => f.paso === "nombre"));
+  ok("nombre de 61 → falta", faltasDeSolicitud(entradaDeRenglon({ ...cinco[0]!, nombre: "X".repeat(61) }, comunes)).some((f) => f.paso === "nombre"));
+  ok("nombreAcotado corta a 60", nombreAcotado("X".repeat(80)).length === 60);
+  ok("sin imagen → falta la imagen", faltasDelRenglon({ ...cinco[0]!, imagen: null, jpg: null }, comunes).some((f) => f.paso === "imagen"));
+  const mostrador = { ...comunes, cliente: { clave: "MOSTRADOR", nombre: "", esMostrador: true } };
+  ok("cliente de mostrador → pide datos y no se manda ninguno", faltasDelCliente(mostrador).length > 0 && planDelLote(cinco, mostrador).seMandan.length === 0);
+  ok("sin celular ni correo → pide el contacto", faltasDelCliente({ ...comunes, celular: "833" }).length === 1 && faltasDelCliente({ ...comunes, celular: "", correo: "a@b.mx" }).length === 0);
+  ok("lo del cliente no se repite en cada renglón", faltasDelRenglon(cinco[0]!, mostrador).every((f) => f.paso !== "cliente"));
+
+  /* El envío se mide sobre `enviarLote` con las faltas de nombre e imagen: las
+   * del estudio (medida, hilos, tela) tienen sus propias reglas. */
+  const soloLote = (r: RenglonDeVentana) => faltasDelRenglon(r, comunes).filter((f) => f.paso === "nombre" || f.paso === "imagen");
+  const mandar = (rs: RenglonDeVentana[], tr: Transporte, instalada?: boolean, solo?: string) =>
+    enviarLote(rs, comunes, { transporte: tr, instalada, soloLlave: solo, faltasDe: soloLote });
+  const vistas: string[] = [];
+  let n = 0;
+  const bueno: Transporte = async (_r, cuerpo) => {
+    vistas.push(cuerpo.idempotencia);
+    return { status: 200, cuerpo: { ok: true, cve_logo: `PB${500 + ++n}`, logo: { imagen: "subida" } } };
+  };
+  const r5x = await mandar(cinco, bueno);
+  ok("5 en una ventana → 5 llamadas, 5 llaves, 5 códigos distintos", vistas.length === 5 && new Set(vistas).size === 5 && new Set(resumenDelLote(r5x).enviadas.map((e) => e.codigo)).size === 5);
+  ok("cada llamada lleva la llave de SU renglón", cinco.every((r) => vistas.includes(r.llave)));
+
+  const llaveMala = cinco[2]!.llave;
+  const llamadasMala: string[] = [];
+  let falla = true;
+  const unoFalla: Transporte = async (_r, cuerpo) => {
+    if (cuerpo.idempotencia === llaveMala) {
+      llamadasMala.push(cuerpo.idempotencia);
+      if (falla) throw new Error("red");
+    }
+    return { status: 200, cuerpo: { ok: true, cve_logo: `PB6${cuerpo.idempotencia.slice(0, 4)}`, logo: {} } };
+  };
+  const conFalla = await mandar(cinco, unoFalla);
+  ok("uno falla → 4 entran y el fallido queda pendiente y reintentable", resumenDelLote(conFalla).enviadas.length === 4 && conFalla[2]!.envio.estado === "pendiente");
+  falla = false;
+  const reintento = await mandar(conFalla, unoFalla, undefined, llaveMala);
+  ok("el reintento usa la MISMA llave y entra; los otros 4 no se vuelven a mandar", llamadasMala.length === 2 && llamadasMala[0] === llamadasMala[1] && reintento[2]!.envio.estado === "enviada" && resumenDelLote(reintento).enviadas.length === 5);
+
+  const conVacio = cinco.map((r, i) => (i === 1 ? { ...r, nombre: "" } : r));
+  const vistas2: string[] = [];
+  const cuenta: Transporte = async (_r, cuerpo) => { vistas2.push(cuerpo.idempotencia); return { status: 200, cuerpo: { ok: true, cve_logo: "PB700" + vistas2.length, logo: {} } }; };
+  const rv = await mandar(conVacio, cuenta);
+  ok("nombre vacío → ese no se manda, sigue en borrador y dice por qué; los demás sí", !vistas2.includes(conVacio[1]!.llave) && rv[1]!.envio.estado === "borrador" && vistas2.length === 4 &&
+    planDelLote(conVacio, comunes, soloLote).seQuedan.some((q) => q.llave === conVacio[1]!.llave && q.faltas.some((f) => f.paso === "nombre")));
+
+  let tocado = 0;
+  const noDebe: Transporte = async () => { tocado++; return { status: 200, cuerpo: { ok: true, cve_logo: "NO" } }; };
+  const sinSp = await mandar(cinco, noDebe, false);
+  ok("SP no instalado (capacidades) → todos «pendiente», sin llamadas, sin código", tocado === 0 && sinSp.every((r) => r.envio.estado === "pendiente" && r.envio.motivo === MOTIVO_SP_NO_INSTALADO) && !resumenDelLote(sinSp).hayCodigos);
+  let llamadas501 = 0;
+  const t501: Transporte = async (ruta) => { llamadas501++; if (ruta !== "/erp/solicitud-logotipo") pedidos++; return { status: 501, cuerpo: { ok: false, error: { codigo: "SP_NO_INSTALADO" } } }; };
+  const r501 = await mandar(cinco, t501);
+  ok("501 SP_NO_INSTALADO → todos pendientes, ninguno como pedido, y se deja de insistir", r501.every((r) => r.envio.estado === "pendiente") && pedidos === 0 && llamadas501 <= 2);
+
+  /* Un renglón ya ajustado (medida, hilo, tela de muestra): pasa las faltas REALES. */
+  const ajustado = (nombre: string): RenglonDeVentana => ({
+    ...completo(nombre),
+    eleccion: {
+      modo: "imagen", logo: "ARTE", logoNombre: "data:image/png;base64,AAAA", arteDelCliente: true, tamano: "chico", tipo: "Bordado", texto: "", generado: false,
+      arte: { aro: 5.5, anchoCm: 4, altoCm: 3, vertices: [], segmentos: [], claveTamano: "", confianza: 0.9, anchoPx: 800, altoPx: 640, telaMuestra: { cve_tipotela: "TEALG100I300AMB", art: "OVIMLRCA2730C" } },
+      mapaHilos: { confirmado: true, catalogoDemo: false, areas: [{ id: "area-1", color: { r: 0, g: 0, b: 0 }, poblacion: 1, hiloClave: "1900", hiloNombre: "NEGRO", hiloRgb: "#000000", origen: "sugerido", confianza: null, deltaE: null }] },
+    } as never,
+  });
+  const mixto = [ajustado("LISTO UNO"), completo("SIN AJUSTAR"), ajustado("LISTO DOS")];
+  ok("renglón ajustado → sin faltas (reglas reales, sin atajo)", faltasDelRenglon(mixto[0]!, comunes).length === 0, JSON.stringify(faltasDelRenglon(mixto[0]!, comunes)));
+  const idas: string[] = [];
+  const rm = await enviarLote(mixto, comunes, { transporte: async (_r, cu) => { idas.push(cu.idempotencia); return { status: 200, cuerpo: { ok: true, cve_logo: "PB80" + idas.length, logo: {} } }; } });
+  ok("lote mixto con las reglas reales: los 2 ajustados entran, el que no se ajustó se queda", idas.length === 2 && !idas.includes(mixto[1]!.llave) && rm[1]!.envio.estado === "borrador" && resumenDelLote(rm).enviadas.length === 2);
+  const dichas = faltasDelRenglon(mixto[1]!, comunes).map((f) => f.que);
+  ok("lo que falta del bordado se dice en palabras de mostrador (sin tablas ni archivos del ERP)", dichas.length >= 3 && dichas.every((q) => !/pvu|Spu_|\.cs:|Cve_|Elección humana/.test(q)), dichas.join(" | "));
+
+  const rep = repartirImagenes([renglonNuevo("Bordado"), { ...renglonNuevo("Bordado", "x"), nombre: "YA" }], ["a", "b", "c"], "Bordado");
+  ok("varias imágenes: llenan el renglón vacío y crean los que faltan", rep.renglones.length === 4 && rep.renglones[0]!.imagen === "a" && rep.renglones[1]!.imagen === "x" && rep.renglones[3]!.imagen === "c" && rep.sobran === 0);
+  ok("el reparto respeta el tope de la ventana", repartirImagenes([], Array.from({ length: 20 }, (_, i) => String(i)), "Bordado").sobran === 20 - MAXIMO_DE_RENGLONES);
+  ok("el botón dice cuántas", textoDeEnviar(1) === "Enviar solicitud" && textoDeEnviar(5) === "Enviar 5 solicitudes");
+  ok("capacidades: sólo un booleano cuenta", solicitudInstalada({ solicitudDeLogotipo: false }) === false && solicitudInstalada({ envioReal: true }) === undefined && solicitudInstalada(null) === undefined);
+  const ventana = readFileSync("src/components/solicitudes/VentanaDeSolicitudes.tsx", "utf8");
+  ok("la ventana manda por enviarLote y no agrega nada al pedido", ventana.includes("enviarLote(") && !ventana.includes("agregarDigitalizacion"));
 
   console.log("\nSP entregable");
   const sql = readFileSync("docs/erp/Usp_InsSolicitudLogoPv.v1.sql", "utf8");

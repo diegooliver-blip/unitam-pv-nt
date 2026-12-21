@@ -97,7 +97,7 @@ import { useCarretes } from "./useCarretes";
 import { piezasDe, usePedido, type Manga, type RenglonTalla } from "@/lib/pedido-erp";
 import { EstadoVacio } from "../estados/EstadoVacio";
 import {
-  HojaDigitalizacion,
+  DigitalizacionDesdeElCatalogo,
   TarjetaDigitalizacion,
   precioDeLaDigitalizacion,
 } from "./DigitalizacionDelCatalogo";
@@ -136,7 +136,7 @@ export function Paso2Prendas({
   onVerCarrito?: (() => void) | undefined;
   onAtras: () => void;
 }) {
-  const { encabezado, partidas, agregarPartida, digitalizaciones } = usePedido();
+  const { encabezado, partidas, agregarPartida } = usePedido();
   /* LA DIGITALIZACIÓN COMO PRODUCTO (Diego, 2026-11-04): su hoja ocupa el paso
    * como la de una prenda (`DigitalizacionDelCatalogo.tsx`). */
   const [digiAbierta, setDigiAbierta] = useState(false);
@@ -568,7 +568,7 @@ export function Paso2Prendas({
   if (digiAbierta) {
     return (
       <div className="mx-auto w-full max-w-6xl min-[1600px]:max-w-[1720px]">
-        <HojaDigitalizacion
+        <DigitalizacionDesdeElCatalogo
           onCerrar={() => setDigiAbierta(false)}
           onListo={() => setDigiAbierta(false)}
         />
@@ -938,7 +938,7 @@ export function Paso2Prendas({
         <button
           type="button"
           onClick={() => (onVerCarrito ? onVerCarrito() : onContinuar())}
-          disabled={partidas.length === 0 && digitalizaciones.length === 0}
+          disabled={partidas.length === 0}
           data-avanza="si"
           data-testid="ver-pedido-y-continuar"
           className="tela-boton-hilo ml-auto"
