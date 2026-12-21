@@ -288,7 +288,7 @@ comprobar("nada mutó el pedido", hash(nuevoSin) === antes2);
 /* ── 3 · 100 piezas, 2 combinaciones por talla ────────────────────────── */
 console.log("\n— 3. 100 piezas / 2 combinaciones por talla —");
 const c1 = C.crearCombinacion({}, LOGO, "Marino", con(hiloMarino));
-let tabla = c1.tabla;
+const tabla = c1.tabla;
 const foto = { partidas: nuevoSin, combinaciones: {} as typeof tabla };
 const fotoHash = hash(foto);
 /* Toques: [Nueva combinación → guardar] ya hecho; «por talla» · 44 · Marino · Aplicar. */
