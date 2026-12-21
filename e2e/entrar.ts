@@ -338,15 +338,8 @@ export async function altaRapida(
   telefono = "8331234567",
   correo = "prueba@ejemplo.com",
 ): Promise<void> {
-  await elegirCamino(page, "nuevo");
+  await abrirAltaClasica(page);
   const campoNombre = page.getByPlaceholder(/nombre, empresa/i);
-  /* Desde el 2026-12-21 (comentario 14) el cliente nuevo arranca directo al
-   * catálogo y sus datos se piden al final. Las pruebas de siempre siguen
-   * capturándolo AL INICIO, que sigue valiendo: la flecha «Atrás» desde el
-   * catálogo abre el alta. El camino nuevo lo prueba v123. */
-  await expect(buscador(page)).toBeVisible({ timeout: 25_000 });
-  await page.getByRole("button", { name: "Atrás", exact: true }).first().click();
-  await expect(campoNombre).toBeVisible();
   await campoNombre.fill(nombre);
   await campoNombre.press("Enter");
   const tel = page.getByPlaceholder("833 123 4567");
@@ -355,6 +348,21 @@ export async function altaRapida(
   await tel.press("Enter");
   await escribirCorreo(page, correo);
   await cerrarAltaDeMostrador(page);
+}
+
+/** Comentario 14 (2026-12-21): el cliente nuevo arranca directo al catálogo y
+ *  sus datos se piden al final. Las pruebas de siempre siguen capturándolo AL
+ *  INICIO, que sigue valiendo: la flecha «Atrás» desde el catálogo abre el
+ *  alta. Deja el campo del nombre a la vista. El camino nuevo lo prueba v123. */
+export async function abrirAltaClasica(page: Page): Promise<void> {
+  await elegirCamino(page, "nuevo");
+  const campoNombre = page.getByPlaceholder(/nombre, empresa/i);
+  await expect(buscador(page)).toBeVisible({ timeout: 25_000 });
+  await expect(async () => {
+    if ((await campoNombre.count()) === 0)
+      await page.getByRole("button", { name: "Atrás", exact: true }).first().click({ timeout: 2000 });
+    await expect(campoNombre).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20_000 });
 }
 
 /** C44 · «Venta de mostrador» selecciona; «Seguir» pasa el turno (y el de la

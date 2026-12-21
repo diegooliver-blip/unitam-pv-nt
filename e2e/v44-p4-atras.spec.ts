@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  abrirAltaClasica,
   TITULO_DEL_COMPROBANTE,
   personalizarDelCarrito,
   alCarrito,
@@ -111,7 +112,7 @@ test("bienvenida: no hay Atrás y el navegador no sale de la app", async ({ page
 
 test("alta: cada turno regresa al inmediato anterior con las tres formas", async ({ page }) => {
   await entrar(page);
-  await elegirCamino(page, "nuevo");
+  await abrirAltaClasica(page); // comentario 14: el alta se abre con «Atrás» desde el catálogo
   const nombre = page.getByPlaceholder(/nombre, empresa/i);
   await nombre.fill("CLIENTE P4");
   await nombre.press("Enter");
