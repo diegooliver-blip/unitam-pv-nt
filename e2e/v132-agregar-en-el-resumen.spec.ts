@@ -1,5 +1,13 @@
-import { expect, test } from "@playwright/test";
-import { alCarrito, elegirCamino, entrar, irAlCierre } from "./entrar";
+import { expect, test, type Page } from "@playwright/test";
+import { alCarrito, clienteNuevo } from "./entrar";
+
+/* Carrito → «Pagar ahora» → la hoja del pedido (el camino de v58). */
+async function hastaLaHoja(page: Page, piezas: number) {
+  await clienteNuevo(page, "CLIENTE V132");
+  await alCarrito(page, SKU, piezas);
+  await page.getByTestId("ver-pedido-y-continuar").click();
+  await page.getByTestId("panel-del-pedido").getByRole("button", { name: "Pagar ahora" }).click();
+}
 
 /* v132 · AGREGAR EN EL RESUMEN (comentario 6 de la retroalimentación de
  * sucursal, 2026-12-21): desde la hoja del pedido se agrega otra prenda con el
@@ -8,14 +16,11 @@ import { alCarrito, elegirCamino, entrar, irAlCierre } from "./entrar";
  *   SOLO=v132-agregar REPRO_URL=http://localhost:8094 npx playwright test -c e2e/v100.config.ts
  * ESCRITA SIN CORRER el 2026-12-21: la primera corrida puede pedir ajustar el
  * camino hasta la hoja del pedido y los SKU (necesitan tallas vivas en el ERP). */
-const SKU = process.env["V132_SKU"] ?? "BAISTCBA6840U34";
+const SKU = process.env["V132_SKU"] ?? "BAISTCBA6840U";
 const OTRA = process.env["V132_OTRA"] ?? "BAISTCBA6830U";
 
 test("agregar una prenda desde el resumen, con Deshacer", async ({ page }) => {
-  await entrar(page);
-  await elegirCamino(page, "nuevo");
-  await alCarrito(page, SKU, 4);
-  await irAlCierre(page, "pedido");
+  await hastaLaHoja(page, 4);
 
   const hoja = page.getByTestId("hoja-del-pedido");
   await expect(hoja).toBeVisible({ timeout: 30_000 });
@@ -70,10 +75,7 @@ test("agregar una prenda desde el resumen, con Deshacer", async ({ page }) => {
 });
 
 test("el filtro «Digitalización» abre el servicio dentro del pedido", async ({ page }) => {
-  await entrar(page);
-  await elegirCamino(page, "nuevo");
-  await alCarrito(page, SKU, 2);
-  await irAlCierre(page, "pedido");
+  await hastaLaHoja(page, 2);
   const hoja = page.getByTestId("hoja-del-pedido");
   await hoja.getByTestId("hoja-agregar").click();
   const ventana = page.getByTestId("resumen-agregar");
