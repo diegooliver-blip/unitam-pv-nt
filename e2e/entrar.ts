@@ -121,6 +121,28 @@ export async function cruzarLosHilos(page: Page, espera = 4000): Promise<boolean
   return true;
 }
 
+/** «TU LOGO» (comentario 22, 2026-12-21): tras [Usar] de la tarjeta sale
+ *  «Tu logo» (nombre obligatorio, Ancho × Largo, recorte). Escribe el nombre
+ *  si viene vacío y toca «Continuar», que abre los hilos. Si no sale (lote,
+ *  logotipo del índice), no hace nada. Devuelve si lo cruzó. */
+export async function pasarTuLogo(
+  page: Page,
+  nombre = "LOGOTIPO DE PRUEBA",
+  espera = 4000,
+): Promise<boolean> {
+  const tu = page.getByTestId("tu-logo");
+  const sale = await tu
+    .waitFor({ state: "visible", timeout: espera })
+    .then(() => true)
+    .catch(() => false);
+  if (!sale) return false;
+  const campo = page.getByTestId("tu-logo-nombre");
+  if (!(await campo.inputValue()).trim()) await campo.fill(nombre);
+  await page.getByTestId("tu-logo-continuar").click();
+  await expect(tu).toHaveCount(0, { timeout: 15_000 });
+  return true;
+}
+
 /** Toca [Usar] y llega al estudio. Si el camino de excepción abre el «Estudio
  *  de hilos» de antes, lo cruza con su «Siguiente: dónde va». */
 export async function aceptarLogotipo(
@@ -133,6 +155,8 @@ export async function aceptarLogotipo(
   await usar.click();
   if (eraTarjeta) {
     await expect(page.getByTestId("tarjeta-del-logotipo")).toHaveCount(0, { timeout: 15_000 });
+    /* C22: antes de los hilos, «Tu logo» (nombre + Continuar). */
+    await pasarTuLogo(page);
     /* LOS HILOS, EN EL MISMO PROCESO (Diego, 2026-12-14): [Usar] abre el
      * estudio de hilos de ese logotipo; «Elegir después» sigue sin tocarlos.
      * En lote ([Usar todos]) no aparece: por eso se espera sin exigirlo. */

@@ -10,8 +10,7 @@ import {
   entrar,
   logotipoListo,
   personalizarDelCarrito,
-  ubicarElTexto,
-} from "./entrar";
+  ubicarElTexto, pasarTuLogo } from "./entrar";
 
 /* v100 · LOS COMENTARIOS DEL SERVIDOR (Diego, 2026-12-04), a 1536×730:
  *  1. quitar logotipos en el estudio NO saca del estudio;
@@ -165,6 +164,7 @@ test("2 y 3 · atrás regresa a la tarjeta; tocar un punto pregunta la posición
   await page.screenshot({ path: `${CAP}/2-tarjeta-de-regreso.png` });
   /* [Usar] regresa al estudio con el logotipo donde estaba. */
   await page.getByTestId("tarjeta-usar").click();
+  await pasarTuLogo(page);
   await cruzarLosHilos(page);
   await page.waitForTimeout(800);
   expect(await pasoActual(page)).toContain("Estudio de bordado");

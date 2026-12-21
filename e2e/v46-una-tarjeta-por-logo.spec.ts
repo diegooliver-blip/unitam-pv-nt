@@ -6,8 +6,7 @@ import {
   cruzarElMarcado,
   cruzarLosHilos,
   marcarDesdeElCarrito,
-  usarTodosYContinuar,
-} from "./entrar";
+  usarTodosYContinuar, pasarTuLogo } from "./entrar";
 
 /* v46 · UNA SOLA TARJETA POR LOGOTIPO (Diego, 2026-12-01 noche).
  *
@@ -65,6 +64,7 @@ test("llega el logotipo: una tarjeta y [Usar] lleva al estudio en 1 toque", asyn
   let toques = 0;
   /* [Usar] vive en la barra única de abajo (DEFINIDO 2026-12-01 noche). */
   await page.getByTestId("tarjeta-usar").click();
+  await pasarTuLogo(page);
   toques++;
   /* 2026-12-14: [Usar] encadena los hilos; «Elegir después» es un toque más. */
   if (await cruzarLosHilos(page)) toques++;
