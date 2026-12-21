@@ -38,7 +38,7 @@ import type { EntradaPedidoPv, Pendiente, Seccion, TipoDePendiente } from "./tip
 import { sucursalDelEnvio } from "@/lib/erp/identidad";
 import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
 import { recodificacionAlArmar } from "@/lib/erp/recodificacion";
-import { sufijosDeSubpartida } from "@/lib/personalizacion/grupos-de-piezas";
+import { sufijosDeSubpartida, variantesDeManga } from "@/lib/personalizacion/grupos-de-piezas";
 
 /* PARTIDAS DEL PEDIDO PARA `Usp_InsPedidoPv` · pvpedmod[] + pvPedKitLog[] + pvpeddigit[].
  *
@@ -442,9 +442,26 @@ export function seccionPartidas(
   /* GRUPOS DE PIEZAS (2026-12-09): la misma SKU repetida en una partida son
    * grupos con otra personalización; cada una va en su `num_part`
    * (`sufijosDeSubpartida`). Sin SKU repetida el sufijo es "": nada cambia. */
+  /* MANGA POR GRUPO (comentario 17, 2026-12-21): dos grupos de la misma SKU
+   * que sólo difieren en la manga tampoco comparten `num_part`
+   * (`variantesDeManga`: "" si la SKU no viaja con mangas distintas, así que
+   * un pedido sin manga por grupo conserva sus sufijos byte a byte). */
+  const renDe = (rc: { partidaOrdinal: number; renglonOrdinal: number }) =>
+    sol.partidas[rc.partidaOrdinal - 1]?.renglones[rc.renglonOrdinal - 1];
+  const conManga = registro.calculado.renglones.map((rc) => ({
+    partidaOrdinal: rc.partidaOrdinal,
+    sku: rc.sku,
+    manga: renDe(rc)?.manga ?? "Original",
+    recorte: renDe(rc)?.recorte ?? false,
+  }));
+  const varianteDe = variantesDeManga(conManga);
   const subpartida = sufijosDeSubpartida(
     registro.calculado.renglones,
-    (rc) => sol.partidas[rc.partidaOrdinal - 1]?.renglones[rc.renglonOrdinal - 1]?.bordados ?? [],
+    (rc) => renDe(rc)?.bordados ?? [],
+    (rc) => {
+      const i = registro.calculado.renglones.indexOf(rc);
+      return i >= 0 ? varianteDe(conManga[i]!) : "";
+    },
   );
   const llavePartida = (rc: (typeof registro.calculado.renglones)[number]) =>
     `${rc.modelo}|${r2(rc.precioUnitario)}|${listaDelErp(rc.lista)}${subpartida(rc)}`;
