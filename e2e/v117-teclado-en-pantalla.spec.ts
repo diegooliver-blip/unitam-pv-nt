@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clienteNuevo, elegirCamino, entrar } from "./entrar";
+import { abrirAltaClasica, clienteNuevo, elegirCamino, entrar } from "./entrar";
 
 /* EL TECLADO EN PANTALLA (Diego, 2026-12-16: «un teclado digital siempre que le
  * den click a un buscador o alguna sección que requiera escribir algo»).
@@ -120,7 +120,7 @@ test("el alta: Enter avanza, el WhatsApp sale con el numérico y sigue abierto",
 }) => {
   await conTecladoSiempre(page);
   await entrar(page);
-  await elegirCamino(page, "nuevo");
+  await abrirAltaClasica(page); // comentario 14: el alta se abre con «Atrás» desde el catálogo
   const nombre = page.getByPlaceholder(/nombre, empresa/i);
   await nombre.click();
   await expect(teclado(page)).toBeVisible();

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { abrirTalla, clienteNuevo, elegirCamino, entrar } from "./entrar";
+import { abrirAltaClasica, abrirTalla, clienteNuevo, elegirCamino, entrar } from "./entrar";
 
 /* v44 · AVISO DE RECODIFICACIÓN Y CONTRASTE (lote 5).
  *
@@ -106,7 +106,7 @@ test("R4 · el botón rojo del aviso pasa el contraste de axe", async ({ page })
 test("R4 · «N pendientes» del alta pasa el contraste de axe", async ({ page }) => {
   test.slow();
   await entrar(page);
-  await elegirCamino(page, "nuevo");
+  await abrirAltaClasica(page); // comentario 14: el alta se abre con «Atrás» desde el catálogo
   const campoNombre = page.getByPlaceholder(/nombre, empresa/i);
   await campoNombre.fill("CLIENTE CONTRASTE");
   await campoNombre.press("Enter");

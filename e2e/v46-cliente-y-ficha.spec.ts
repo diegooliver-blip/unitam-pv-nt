@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { elegirCamino, entrar, escribirCorreo } from "./entrar";
+import { abrirAltaClasica, elegirCamino, entrar, escribirCorreo } from "./entrar";
 
 /* Diego, 2026-10-09 — su mismo camino: «Ya es cliente» → buscar → tocarlo.
  *
@@ -82,7 +82,7 @@ test("cliente registrado: búsqueda y tarjeta en una pantalla antes del catálog
  * obligatorio del 2026-11-06. */
 test("cliente nuevo: con WhatsApp el correo se puede dejar vacío", async ({ page }) => {
   await entrar(page);
-  await elegirCamino(page, "nuevo");
+  await abrirAltaClasica(page); // comentario 14: el alta se abre con «Atrás» desde el catálogo
 
   /* Nombre: «Seguir» apagado con el motivo a la vista. */
   const seguir = page.getByRole("button", { name: "Seguir" });
@@ -109,7 +109,7 @@ test("cliente nuevo: con WhatsApp el correo se puede dejar vacío", async ({ pag
 
 test("cliente nuevo: sin WhatsApp el correo es obligatorio", async ({ page }) => {
   await entrar(page);
-  await elegirCamino(page, "nuevo");
+  await abrirAltaClasica(page); // comentario 14: el alta se abre con «Atrás» desde el catálogo
   const nombre = page.getByPlaceholder(/nombre, empresa/i);
   await nombre.fill("CLIENTE SIN WHATSAPP");
   await nombre.press("Enter");

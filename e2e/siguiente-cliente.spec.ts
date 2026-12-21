@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  abrirAltaClasica,
   TITULO_DEL_COMPROBANTE,
   clienteNuevo,
   cobrarLoDeHoy,
@@ -80,7 +81,7 @@ test("y el pedido siguiente arranca en blanco, sin nada del anterior", async ({ 
   /* Se espera la bienvenida: `elegirCamino` da por hecho que la burbuja ya
    * está, y tocarla antes de que la pantalla regrese no elegía nada. */
   await expect(page.getByRole("button", { name: /es la primera vez/i })).toBeVisible();
-  await elegirCamino(page, "nuevo");
+  await abrirAltaClasica(page); // comentario 14: el alta se abre con «Atrás» desde el catálogo
 
   await expect(page.getByPlaceholder(/nombre, empresa/i)).toHaveValue("");
   await expect(page.getByText("CLIENTE DE PRUEBA")).toHaveCount(0);

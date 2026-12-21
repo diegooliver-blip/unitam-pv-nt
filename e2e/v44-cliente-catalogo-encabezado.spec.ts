@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { abrirTalla, alCarrito, altaRapida, elegirCamino, entrar, escribirCorreo } from "./entrar";
+import { abrirAltaClasica, abrirTalla, alCarrito, altaRapida, elegirCamino, entrar, escribirCorreo } from "./entrar";
 
 /* v44 · Lote 4 — Cliente, catálogo y encabezado. Una prueba por hallazgo;
  * cada una se vio fallar antes del arreglo. */
@@ -12,7 +12,7 @@ const buscador = (page: Page) => page.getByPlaceholder(/buscar: playera/i);
 
 async function altaHastaFactura(page: Page, nombre: string) {
   await entrar(page);
-  await elegirCamino(page, "nuevo");
+  await abrirAltaClasica(page); // comentario 14: el alta se abre con «Atrás» desde el catálogo
   const campo = page.getByPlaceholder(/nombre, empresa/i);
   await campo.fill(nombre);
   await campo.press("Enter");

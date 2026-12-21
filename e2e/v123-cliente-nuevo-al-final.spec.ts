@@ -26,7 +26,7 @@ const EXISTENTE = {
   listaPreferida: null,
   tipo: "Menudeo",
 };
-const SKU = process.env["V123_SKU"] ?? "CACSML0A2238C34";
+const SKU = process.env["V123_SKU"] ?? "CACSML0A2238C";
 
 type Mandado = { clienteNuevo?: { idcliente?: string; nombre?: string; tel1?: string } };
 

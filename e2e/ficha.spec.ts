@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar, escribirCorreo, cerrarAltaDeMostrador } from "./entrar";
+import { abrirAltaClasica, entrar, escribirCorreo, cerrarAltaDeMostrador } from "./entrar";
 
 /* LA FICHA VIVA · que el pedido diga lo que le falta MIENTRAS se captura.
  *
@@ -46,12 +46,8 @@ async function altaAbierta(page: Page) {
    * `toPass` reintenta el bloque completo. Un clic de mas no hace dano -el
    * boton es idempotente, lleva al mismo sitio- y uno de menos cuesta 45
    * segundos de espera y una prueba roja que no lo esta. */
-  await expect(async () => {
-    await page.getByRole("button", { name: /es la primera vez/i }).click();
-    await expect(page.getByPlaceholder(/nombre, empresa o escuela/i)).toBeVisible({
-      timeout: 2000,
-    });
-  }).toPass({ timeout: 20000 });
+  /* Comentario 14 (2026-12-21): el alta se abre con «Atrás» desde el catálogo. */
+  await abrirAltaClasica(page);
 }
 
 /* LA FICHA SE VOLVIÓ EL HILO DEL PEDIDO (reescritas 2026-11-24).
@@ -68,6 +64,8 @@ const hilo = (page: Page) => page.getByRole("navigation", { name: "Lo que lleva 
 test("el pedido dice qué le falta desde el primer momento, no al cerrar", async ({ page }) => {
   await altaAbierta(page);
   await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE DE PRUEBA");
+  /* C44: el nombre sale con Enter, nada avanza solo. */
+  await page.getByPlaceholder(/nombre, empresa/i).press("Enter");
   await page.getByPlaceholder("833 123 4567").fill("8331234567");
   await page.getByPlaceholder("833 123 4567").press("Enter");
   await escribirCorreo(page);
@@ -91,6 +89,8 @@ test("lo que falta se va llenando renglón por renglón, conforme se captura", a
   /* Nombre: queda escrito en «Lo que ya contestó» y el turno pasa al WhatsApp,
    * pedido con su porqué. */
   await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE DE PRUEBA");
+  /* C44: el nombre sale con Enter, nada avanza solo. */
+  await page.getByPlaceholder(/nombre, empresa/i).press("Enter");
   const contesto = page.getByRole("list", { name: "Lo que ya contestó" });
   await expect(page.getByRole("heading", { name: /whatsapp/i })).toBeVisible();
   await expect(contesto).toContainText("CLIENTE DE PRUEBA");
@@ -129,6 +129,7 @@ test("una clave que el ERP rechazaría no deja cerrar el alta", async ({ page })
    * mano la identidad del cliente en el ERP. Por ahí se comprueban las dos
    * reglas que el ERP aplica al insertar. */
   await page.getByPlaceholder(/nombre, empresa/i).fill("??");
+  await page.getByPlaceholder(/nombre, empresa/i).press("Enter");
   await page.getByPlaceholder("833 123 4567").fill("8331234567");
   await page.getByPlaceholder("833 123 4567").press("Enter");
   await escribirCorreo(page);

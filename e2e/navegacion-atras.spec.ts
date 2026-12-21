@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  abrirAltaClasica,
   alCarrito,
   clienteNuevo,
   cruzarUmbral,
@@ -32,7 +33,7 @@ test.beforeEach(() => {
 
 test("atrás en el alta retrocede un turno sin borrar lo capturado", async ({ page }) => {
   await entrar(page);
-  await elegirCamino(page, "nuevo");
+  await abrirAltaClasica(page); // comentario 14: el alta se abre con «Atrás» desde el catálogo
   const nombre = page.getByPlaceholder(/nombre, empresa/i);
   await nombre.fill("CLIENTE ATRAS");
   await nombre.press("Enter");
