@@ -29,6 +29,14 @@ import { escalaDelTorso } from "../../src/lib/calibracion-de-dibujo";
 import { PCT_POR_CM_FRENTE } from "../../src/lib/mapa-de-posiciones";
 import { MEDIDAS_POR_FOTO } from "../../src/lib/calibracion-por-modelo.generado";
 import { FOTOS } from "../../src/lib/fotos";
+import { telaDe } from "./tela";
+import {
+  BORDE_DE_SOLAPA_MEDIDO,
+  MEDIO_LOGO_AL_COSTADO_CM,
+  TIPOS_PESCADOR,
+  leerPosicionDeEspaldaPescador,
+  pctDeAltoPorCmPescador,
+} from "../../src/lib/calibracion/espalda-pescador";
 import { PUNTOS_POR_CLAVE as PREVIOS } from "../../src/lib/calibracion-por-clave.generado";
 
 const raiz = fileURLToPath(new URL("../../", import.meta.url));
@@ -532,6 +540,77 @@ for (const p of puntos) {
   contar("solapa:borde-medido");
 }
 
+/* ESPALDA DE PESCADOR (retro de sucursal 2026-12-21, comentario 15). SÓLO tipos 19 y 82, vista
+ * espalda: la lectura general dejaba 08013T («a 6 cm del cuello … sin sellar la bata») colgada
+ * de la bata, 0801JF («a 5 cm del costado y a 10 de la bastilla») a 5 cm y en el eje, 0801PG /
+ * 08037E («en la solapa a 1 cm de la bastilla») en la bastilla de la blusa, y el borde de la
+ * solapa 2–3 puntos arriba del real en tres fotos. Aquí se releen con
+ * src/lib/calibracion/espalda-pescador.ts: borde medido en la foto y escala vertical de esta
+ * familia (largo ESTIMADO, declarado allá). Ninguna otra familia pasa por este bloque. */
+const pescador: string[] = [];
+{
+  const deEstaVista = (p: PuntoClave) =>
+    p.vista === "espalda" &&
+    p.x != null &&
+    p.y != null &&
+    !p.origen.startsWith("heredado") &&
+    TIPOS_PESCADOR.includes(String(TIPO_DE_SKU_PADRE[p.modelo.slice(0, 10)]));
+  const alCostado: [PuntoClave, "der" | "izq"][] = [];
+  for (const p of puntos) {
+    if (!deEstaVista(p)) continue;
+    const tipo = String(TIPO_DE_SKU_PADRE[p.modelo.slice(0, 10)]);
+    const n = NIVEL.get(`${REG.get(p.regionErp)?.Id_Clase}|${p.clave}`);
+    const foto = FOT[`${p.modelo}-espalda`];
+    const borde = BORDE_DE_SOLAPA_MEDIDO[p.modelo];
+    const cuello = foto?.cuelloAbajo?.p?.y;
+    const bastilla = foto?.bastillaCentro?.p?.y;
+    if (!n || !foto || borde == null || cuello == null || bastilla == null) continue;
+    const l = leerPosicionDeEspaldaPescador(n.descr);
+    if (!l) continue;
+    const cmY = pctDeAltoPorCmPescador(tipo, cuello, bastilla);
+    const linea = l.ancla === "cuello" ? cuello : l.ancla === "bastilla" ? bastilla : borde;
+    const y = Math.round((linea + l.borde * l.cm * cmY) * 10) / 10;
+    const conLado = n.lado === "izq" || n.lado === "der";
+    const x = conLado ? p.x! : (foto.eje ?? p.x!);
+    if (l.alCostado) alCostado.push([p, l.alCostado]);
+    if (y === p.y && x === p.x && p.ancla === l.ancla && p.cm === l.cm) continue;
+    p.x = x;
+    p.y = y;
+    p.borde = l.borde;
+    p.cm = l.cm;
+    p.ancla = l.ancla;
+    p.marco =
+      l.ancla === "solapa"
+        ? "borde de la solapa medido en la foto (2026-12-21)"
+        : `${l.ancla} leído en la foto; escala de la espalda pescador (largo estimado)`;
+    p.origen = "nt-traducido+cm";
+    pescador.push(`${p.modelo} ${p.clave} (${p.x}, ${p.y})`);
+    contar("pescador-espalda:releida");
+  }
+  /* «Lado derecho … a 5 cm del costado y a 10 de la bastilla» (0801JF): el costado se lee en la
+   * TELA de la foto a la altura del logo (tela.ts, la misma silueta de la auditoría de choques) y
+   * el centro va a 5 cm del costado más medio logotipo (MEDIO_LOGO_AL_COSTADO_CM) hacia adentro.
+   * La x del «lado derecho» de la solapa (08012V) lo sacaba de la tela: abajo el torso es más
+   * angosto que el canesú. En tres fotos quedaba en el eje. */
+  for (const [p, lado] of alCostado) {
+    const foto = FOT[`${p.modelo}-espalda`]!;
+    const tipo = String(TIPO_DE_SKU_PADRE[p.modelo.slice(0, 10)]);
+    const cmX =
+      pctDeAltoPorCmPescador(tipo, foto.cuelloAbajo!.p!.y, foto.bastillaCentro!.p!.y) / 0.75;
+    const tela = await telaDe(`${p.modelo}-espalda`);
+    const s = lado === "der" ? 1 : -1;
+    const yLogo = p.y! - 4;
+    let costado = foto.eje!;
+    while (costado > 0 && costado < 100 && tela.es(costado + s * 0.25, yLogo)) costado += s * 0.25;
+    /* Manga pegada al cuerpo (CACSPMLB5546C): la tela sigue hasta la manga y el costado no se
+     * lee; se usa el medio torso leído en su gemela de encuadre CACSPMLB5502C (27.75). */
+    if (Math.abs(costado - foto.eje!) > 30) costado = foto.eje! + s * 27.75;
+    p.x = Math.round((costado - s * (5 + MEDIO_LOGO_AL_COSTADO_CM) * cmX) * 10) / 10;
+    contar("pescador-espalda:al-costado");
+    console.log(`  0801JF ${p.modelo}: costado ${costado} → x ${p.x}`);
+  }
+}
+
 /* Herencia declarada: una clave sin punto porque la FOTO no deja leer cuello y hombros toma
  * el punto de la misma clave y vista del modelo hermano (mismo tipo del ERP) cuyo SKU comparte
  * el prefijo más largo (misma prenda, otro color o manga). Origen «heredado-de:<modelo>». */
@@ -712,6 +791,7 @@ console.log(`diferencias > 6 % contra la medición manual: ${diferencias.length}
 console.log(
   `espaldas en el borde de la solapa: ${bordeDeSolapa.length} — ${bordeDeSolapa.join(", ")}`,
 );
+console.log(`espalda de pescador releída: ${pescador.length}`);
 console.log(
   `pechos con cm sin escala fiable (quedan en su región): ${cmSinEscala.length} — ${cmSinEscala.slice(0, 20).join(", ")}`,
 );
