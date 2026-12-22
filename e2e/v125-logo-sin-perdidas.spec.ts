@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  sinAtajoTuLogo,
+  asignarPosicion,
   aceptarLogotipo,
   alCarrito,
   clienteNuevo,
@@ -9,6 +11,11 @@ import {
   personalizarDelCarrito,
 } from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
+
+/* Esta prueba ES de «Tu logo»: sin el atajo que lo cruza solo (e2e/entrar.ts). */
+test.beforeEach(async ({ page }) => {
+  await sinAtajoTuLogo(page);
+});
 
 /* v125 · EL CAMINO DEL LOGOTIPO NUEVO SIN PÉRDIDAS (comentario 16 de la
  * retroalimentación de sucursal, 2026-12-21).
@@ -101,6 +108,9 @@ test("la barra de pasos acompaña el logotipo nuevo de punta a punta", async ({ 
   await page.getByTestId("pasos-del-logo-continuar").click();
   await expect.poll(() => pasoActual(page)).toBe("bordado");
   await guardado(page);
+  /* «Generar» sólo se ofrece con el logotipo en su lugar: se pone en una
+   * posición (el estudio lo pide: «Elige en qué lugar de la prenda va»). */
+  await asignarPosicion(page);
   /* «Listo» lleva a donde está «Generar»: no lo presiona. */
   await page.getByTestId("paso-del-logo-listo").click();
   await expect(page.getByTestId("generar-bordado")).toBeVisible();

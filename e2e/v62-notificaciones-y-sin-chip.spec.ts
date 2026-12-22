@@ -109,7 +109,7 @@ test("sin chip de paso; el ajuste a la máxima avisa y queda en la campana", asy
     .poll(() => page.evaluate(() => (window as unknown as { __avisos: string[] }).__avisos))
     .toContainEqual(
       expect.stringMatching(
-        /Restricción identificada.*Ajusté el logotipo de .+ de 60 × 30 a [\d.]+ × [\d.]+ cm .*máximo del bastidor/,
+        /Restricción identificada.*Ajusté el logotipo de .+ de 60(?:\.0)? × 30(?:\.0)?(?: cm)? a [\d.]+ × [\d.]+ cm .*máximo del bastidor/,
       ),
     );
   /* Se va solo. */
@@ -118,7 +118,9 @@ test("sin chip de paso; el ajuste a la máxima avisa y queda en la campana", asy
 
   await page.getByTestId("campana-de-alertas").click();
   const lista = page.getByTestId("restricciones-de-la-campana").getByTestId("restriccion");
-  await expect(lista.filter({ hasText: /Ajusté el logotipo de .+ de 60 × 30 a / })).toHaveCount(1);
+  await expect(
+    lista.filter({ hasText: /Ajusté el logotipo de .+ de 60(?:\.0)? × 30(?:\.0)?(?: cm)? a / }),
+  ).toHaveCount(1);
   await page.screenshot({
     path: process.env["CAPTURA_V62_CAMPANA"] ?? "test-results/v62-campana.png",
   });

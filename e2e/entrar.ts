@@ -99,8 +99,42 @@ export async function elegirTexto(
 export const logotipoListo = (page: Page | Locator) =>
   page.getByTestId("tarjeta-del-logotipo").or(page.getByTestId("resultado-del-logotipo")).first();
 /** El botón que acepta el logotipo: [Usar] de la tarjeta, o «Listo, seguir». */
-export const botonUsarLogotipo = (page: Page | Locator) =>
-  page.getByTestId("tarjeta-usar").or(page.getByTestId("resultado-seguir")).first();
+export const botonUsarLogotipo = (page: Page | Locator) => {
+  atajoTuLogo("page" in page && typeof page.page === "function" ? page.page() : (page as Page));
+  return page.getByTestId("tarjeta-usar").or(page.getByTestId("resultado-seguir")).first();
+};
+
+/* «TU LOGO» EN LAS PRUEBAS QUE NO LO PRUEBAN (comentario 22, 2026-12-21).
+ * El paso nuevo sale entre [Usar] y los hilos. Las pruebas de antes cruzan el
+ * logotipo con su propio camino y no lo conocen: un manejador de Playwright,
+ * puesto una vez por página, escribe el nombre si viene vacío y toca
+ * «Continuar» cada vez que «Tu logo» aparece. Lo pone cualquier ayuda de este
+ * archivo que lleve al camino del logotipo. Las pruebas DE «Tu logo» (v125,
+ * v126, v138) lo quitan con `sinAtajoTuLogo(page)` antes de subir. */
+const TU_LOGO_CONTINUAR = "tu-logo-continuar";
+const conAtajo = new WeakSet<Page>();
+const sinAtajo = new WeakSet<Page>();
+function atajoTuLogo(page: Page): void {
+  if (conAtajo.has(page) || sinAtajo.has(page)) return;
+  conAtajo.add(page);
+  void page
+    .addLocatorHandler(page.getByTestId(TU_LOGO_CONTINUAR), async (continuar) => {
+      const campo = page.getByTestId("tu-logo-nombre");
+      if ((await campo.count()) > 0 && !(await campo.inputValue()).trim())
+        await campo.fill("LOGOTIPO DE PRUEBA");
+      await continuar.click();
+    })
+    .catch(() => {
+      /* la página ya se cerró */
+    });
+}
+export async function sinAtajoTuLogo(page: Page): Promise<void> {
+  sinAtajo.add(page);
+  if (conAtajo.has(page)) {
+    conAtajo.delete(page);
+    await page.removeLocatorHandler(page.getByTestId(TU_LOGO_CONTINUAR));
+  }
+}
 /** El botón que abre el arreglo: [Corregir] de la tarjeta o del resultado. */
 export const botonCorregirLogotipo = (page: Page | Locator) =>
   page.getByTestId("tarjeta-corregir").or(page.getByTestId("resultado-corregir")).first();
@@ -110,6 +144,7 @@ export const botonCorregirLogotipo = (page: Page | Locator) =>
  *  (en lote, o con un logotipo del índice, no sale: por eso no se exige).
  *  Devuelve si lo cruzó. */
 export async function cruzarLosHilos(page: Page, espera = 4000): Promise<boolean> {
+  atajoTuLogo(page);
   const despues = page.getByTestId("hilos-despues");
   const encadenado = await despues
     .waitFor({ state: "visible", timeout: espera })
@@ -268,6 +303,7 @@ export async function sembrarSesion(page: Page): Promise<void> {
 
 /** Abre la tablet en la bienvenida. Es el `goto("/")` de esta suite. */
 export async function entrar(page: Page): Promise<void> {
+  atajoTuLogo(page);
   await sembrarSesion(page);
   /* QUIÉN ATIENDE YA BLOQUEA (auditoría UX, punto 1: el ERP rechaza el pedido
    * sin vendedor, `UscVentaMostrador.cs:699`). La tablet de mostrador lo
@@ -360,7 +396,10 @@ export async function abrirAltaClasica(page: Page): Promise<void> {
   await expect(buscador(page)).toBeVisible({ timeout: 25_000 });
   await expect(async () => {
     if ((await campoNombre.count()) === 0)
-      await page.getByRole("button", { name: "Atrás", exact: true }).first().click({ timeout: 2000 });
+      await page
+        .getByRole("button", { name: "Atrás", exact: true })
+        .first()
+        .click({ timeout: 2000 });
     await expect(campoNombre).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 20_000 });
 }

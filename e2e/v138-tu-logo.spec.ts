@@ -1,5 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { abrirTalla, clienteNuevo, cruzarElMarcado } from "./entrar";
+import { sinAtajoTuLogo, abrirTalla, clienteNuevo, cruzarElMarcado } from "./entrar";
+
+/* Esta prueba ES de «Tu logo»: sin el atajo que lo cruza solo (e2e/entrar.ts). */
+test.beforeEach(async ({ page }) => {
+  await sinAtajoTuLogo(page);
+});
 
 /* C22 · «TU LOGO» (tanda 2 de sucursal, 2026-12-21): vista previa del logo
  * recortado con su nombre y su medida ANTES de los hilos.

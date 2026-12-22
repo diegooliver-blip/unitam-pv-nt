@@ -156,10 +156,15 @@ for (const s of servidores) {
 /* Resumen: cuántas pasan, fallan y se saltan por proyecto, y la lista de fallas. */
 const resumen = [];
 for (const proyecto of ["ipad", "horizontal-1920x1080"]) {
-  let pasan = 0, fallan = 0, saltan = 0;
+  let pasan = 0,
+    fallan = 0,
+    saltan = 0;
   const fallas = [];
   for (const p of PARTES.filter((x) => x.proyecto === proyecto)) {
-    const log = readFileSync(join(salida, `e2e-${proyecto}-${p.shard.replace("/", "de")}.log`), "utf8");
+    const log = readFileSync(
+      join(salida, `e2e-${proyecto}-${p.shard.replace("/", "de")}.log`),
+      "utf8",
+    );
     pasan += Number(/(\d+) passed/.exec(log)?.[1] ?? 0);
     fallan += Number(/(\d+) failed/.exec(log)?.[1] ?? 0);
     saltan += Number(/(\d+) skipped/.exec(log)?.[1] ?? 0);

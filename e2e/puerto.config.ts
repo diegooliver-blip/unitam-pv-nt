@@ -18,16 +18,16 @@ export default {
   webServer: process.env["SERVIDOR_LISTO"]
     ? undefined
     : servidor
-    ? {
-        ...servidor,
-        command: `npm run build && npx vite preview --port ${puerto}`,
-        port: puerto,
-        /* El webServer corre por omisión en la carpeta de esta config (e2e/),
-         * donde `vite preview` no encuentra el build: se corre en la raíz. */
-        cwd: fileURLToPath(new URL("..", import.meta.url)),
-        /* REUSAR=1 usa un `vite preview` ya levantado en ese puerto. */
-        reuseExistingServer: process.env["REUSAR"] === "1",
-      }
-    : undefined,
+      ? {
+          ...servidor,
+          command: `npm run build && npx vite preview --port ${puerto}`,
+          port: puerto,
+          /* El webServer corre por omisión en la carpeta de esta config (e2e/),
+           * donde `vite preview` no encuentra el build: se corre en la raíz. */
+          cwd: fileURLToPath(new URL("..", import.meta.url)),
+          /* REUSAR=1 usa un `vite preview` ya levantado en ese puerto. */
+          reuseExistingServer: process.env["REUSAR"] === "1",
+        }
+      : undefined,
   use: { ...base.use, baseURL: `http://localhost:${puerto}` },
 };

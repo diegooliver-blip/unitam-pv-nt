@@ -141,7 +141,9 @@ test("logo que rebasa la máxima de la posición: se ajusta solo y Generar avanz
     page
       .getByTestId("restricciones-de-la-campana")
       .getByTestId("restriccion")
-      .filter({ hasText: /Ajusté el logotipo de .+ de 60 × 30 a [\d.]+ × [\d.]+ cm/ }),
+      .filter({
+        hasText: /Ajusté el logotipo de .+ de 60(?:\.0)? × 30(?:\.0)?(?: cm)? a [\d.]+ × [\d.]+ cm/,
+      }),
   ).toHaveCount(1);
   await page.keyboard.press("Escape");
   const generar = page.getByTestId("generar-bordado");

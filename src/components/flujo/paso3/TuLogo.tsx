@@ -12,6 +12,8 @@ import {
 } from "@/lib/tu-logo";
 import { CamposDeMedida } from "./CamposDeMedida";
 import { RecorteDelLogotipo } from "./RecorteDelLogotipo";
+import { usePedido } from "@/lib/pedido-erp";
+import { huellaCorta } from "@/lib/personalizacion/grupos-de-piezas";
 import "./arreglo-del-logotipo.css";
 
 /* «TU LOGO» (comentario 22, tanda 2 de sucursal · 2026-12-21). Entre el
@@ -58,7 +60,14 @@ export function TuLogo({
   const [ancho, setAncho] = useState(txt(anchoCm));
   const [largo, setLargo] = useState(txt(altoCm));
   const [sobrePrenda, setSobrePrenda] = useState(false);
-  const [recortando, setRecortando] = useState(false);
+  /* EL RECORTE A MEDIAS SE REABRE SOLO (C16 + C22, 2026-12-21): como en el
+   * arreglo, si hay un rectángulo sin aplicar de esta imagen en el borrador
+   * (`RecorteDelLogotipo` lo guarda en `recorte:<huella>`), al volver —una
+   * recarga incluida— se abre donde se dejó. */
+  const { borradorDeEstudio } = usePedido();
+  const [recortando, setRecortando] = useState(
+    () => borradorDeEstudio(`recorte:${huellaCorta(recorte.src)}`) !== undefined,
+  );
   const [aplicando, setAplicando] = useState(false);
   const [errorRecorte, setErrorRecorte] = useState<string | null>(null);
   const [falta, setFalta] = useState<string | null>(null);
@@ -118,11 +127,7 @@ export function TuLogo({
   };
 
   return (
-    <section
-      className="arreglo vidrio entra-escena"
-      data-testid="tu-logo"
-      aria-label="Tu logo"
-    >
+    <section className="arreglo vidrio entra-escena" data-testid="tu-logo" aria-label="Tu logo">
       <div className="arreglo__escenario">
         <header className="arreglo__cabeza">
           <div>
@@ -232,7 +237,12 @@ export function TuLogo({
         </div>
 
         {falta && (
-          <p id="tu-logo-falta" role="alert" data-testid="tu-logo-falta" className="text-[13px] font-bold text-destructive">
+          <p
+            id="tu-logo-falta"
+            role="alert"
+            data-testid="tu-logo-falta"
+            className="text-[13px] font-bold text-destructive"
+          >
             {falta}
           </p>
         )}
