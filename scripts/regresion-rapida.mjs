@@ -12,7 +12,7 @@
  * Las variables del build y de los servidores son las del `webServer` de
  * playwright.config.ts: si cambian allá, cambian aquí. */
 import { spawn } from "node:child_process";
-import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
+import { mkdirSync, writeFileSync, readFileSync, openSync } from "node:fs";
 import { join } from "node:path";
 import net from "node:net";
 
@@ -109,12 +109,18 @@ if (!sinBuild) {
   }
 }
 
-const servidores = PARTES.map((p) =>
-  spawn("npx", ["vite", "preview", "--port", String(p.puerto), "--strictPort"], {
+/* LA SALIDA DE CADA SERVIDOR VA A SU ARCHIVO. Con la tubería sin leer, al
+ * llenarse el búfer el servidor se queda esperando para escribir su próxima
+ * línea y deja de contestar (21-dic: CPU en cero, todas las pruebas de esa
+ * parte en tiempo agotado). */
+const servidores = PARTES.map((p) => {
+  const log = openSync(join(salida, `servidor-${p.puerto}.log`), "w");
+  return spawn("npx", ["vite", "preview", "--port", String(p.puerto), "--strictPort"], {
     shell: true,
     env: ENV_PRUEBAS,
-  }),
-);
+    stdio: ["ignore", log, log],
+  });
+});
 await Promise.all(PARTES.map((p) => esperarPuerto(p.puerto)));
 anotar("servidores arriba");
 
