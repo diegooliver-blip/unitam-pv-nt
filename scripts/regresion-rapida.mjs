@@ -23,6 +23,8 @@ if (!salida) {
 }
 mkdirSync(salida, { recursive: true });
 const sinBuild = process.argv.includes("--sin-build");
+/* --solo-e2e: sin batería ni RENO (ya corridos), sólo build y pantallas. */
+const soloE2e = process.argv.includes("--solo-e2e");
 
 const ENV_PRUEBAS = {
   ...process.env,
@@ -90,11 +92,13 @@ for (const p of PARTES) {
 /* Memoria: con 4 partes de e2e a 3 navegadores más la batería a 8 procesos,
  * una laptop de 32 GB con el editor abierto se quedó sin memoria (21-dic). Por
  * omisión: 2 navegadores por parte y la batería a 3. */
-const bateria = correr("bateria", "npm", ["run", "datos:probar:todo"], {
-  ...process.env,
-  BATERIA_PARALELO: process.env["BATERIA_PARALELO"] ?? "3",
-});
-const reno = correr("reno", "npm", ["run", "evals:reno"]);
+const bateria = soloE2e
+  ? Promise.resolve(0)
+  : correr("bateria", "npm", ["run", "datos:probar:todo"], {
+      ...process.env,
+      BATERIA_PARALELO: process.env["BATERIA_PARALELO"] ?? "3",
+    });
+const reno = soloE2e ? Promise.resolve(0) : correr("reno", "npm", ["run", "evals:reno"]);
 
 if (!sinBuild) {
   const b = await correr("build", "npm", ["run", "build"], ENV_PRUEBAS);
