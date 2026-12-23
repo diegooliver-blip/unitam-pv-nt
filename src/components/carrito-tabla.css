@@ -95,6 +95,69 @@
 .carrito-pie__acciones > [data-testid="pagar-ahora"] {
   flex: 1 1 auto;
 }
+/* iPad acostado (1080 × 810), 2026-12-23. Con el renglón por talla (comentario
+ * 1) la tarjeta a 760 px mandaba el logotipo y «Más opciones» a un renglón
+ * propio (174 px) y sólo se veía UNA de nueve prendas. El panel se ensancha a
+ * lo que da el iPad para que quepan en el renglón de la talla, y el resumen se
+ * parte en dos columnas (la cuenta a la izquierda; «Personalizar logotipo», que
+ * sigue de 64 px y azure, y las acciones a la derecha), para dejarle el alto a
+ * la lista. A 1200 o más manda la regla de abajo; en vertical, nada cambia. */
+@media (min-width: 900px) and (max-width: 1199px) {
+  .prendas-hoja.carrito-hoja.carrito-tabla {
+    width: min(94vw, 1000px);
+    max-height: min(94vh, 900px);
+    max-height: min(94dvh, 900px);
+  }
+  .carrito-pie {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-areas:
+      "cuenta boton"
+      "cuenta acciones";
+    align-items: end;
+    gap: var(--space-2) var(--space-6);
+  }
+  .carrito-pie > .carrito-pie__cuenta {
+    grid-area: cuenta;
+    gap: var(--space-1);
+  }
+  .carrito-pie > .carrito-pie__personalizar,
+  .carrito-pie > .carrito-pie__logotipo {
+    grid-area: boton;
+  }
+  .carrito-pie > .carrito-pie__acciones {
+    grid-area: acciones;
+    flex-wrap: nowrap;
+  }
+  .carrito-pie__cuenta > .carrito-pie__total {
+    margin-top: 0;
+    padding-top: var(--space-2);
+  }
+  .carrito-pie .boton-personalizar,
+  .carrito-pie .boton-logotipo-nuevo {
+    width: 100%;
+  }
+  /* Nueve prendas en dos pantallas de desplazamiento: la tarjeta, más ceñida. */
+  .carrito-tabla .carrito-tabla__cuerpo {
+    padding-block: var(--space-2) var(--space-3);
+  }
+  .carrito-tabla .carrito-fila__cuerpo {
+    padding: var(--space-2) var(--space-3);
+  }
+  .carrito-tabla .carrito-fila__centro {
+    row-gap: var(--space-1);
+  }
+  .carrito-tabla .carrito-fila__datos {
+    line-height: 1.25;
+  }
+}
+/* PC de 1600 o más (la de 1920): la columna de la lista se ensancha para que el
+ * logotipo y «Más opciones» quepan en el renglón de la talla (2026-12-23). */
+@media (min-width: 1600px) {
+  .prendas-velo .prendas-hoja.carrito-hoja.carrito-tabla:has(.carrito-plano[data-con-resumen="si"]) {
+    width: min(92vw, 1420px);
+  }
+}
 /* En pantalla ancha (la PC de mostrador, 1536 y 1920) el resumen se queda a la
  * derecha, como se definió el 14-dic; el panel se ensancha lo justo para las
  * dos columnas y sigue centrado. En iPad, en las dos orientaciones, es una
