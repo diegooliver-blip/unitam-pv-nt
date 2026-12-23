@@ -67,6 +67,7 @@ test("la imagen elegida es la que llega al envío del NT", async ({ page }) => {
   await page.waitForTimeout(700);
   await page.screenshot({ path: "test-results/eleccion/2-bordar-elegida.png", fullPage: true });
   const srcBordar = await bordar.locator("img").getAttribute("src");
+  const srcDejamos = await dejamos.locator("img").getAttribute("src");
 
   // Teclado: flecha regresa a «Así lo dejamos» y vuelve.
   await bordar.press("ArrowLeft");
@@ -77,8 +78,11 @@ test("la imagen elegida es la que llega al envío del NT", async ({ page }) => {
 
   // Al envío llega ESA imagen.
   await botonUsarLogotipo(page).click();
-  /* Defecto de Diego: después de «Listo, seguir» se ve LA ELEGIDA. */
-  await expect(page.locator(".hl-img")).toHaveAttribute("src", srcBordar!);
+  /* Defecto de Diego: después de «Listo, seguir» se ve LA ELEGIDA. Desde el
+   * comentario 23 (P23-R3) la previa del estudio es esa imagen YA recoloreada
+   * con los hilos sugeridos, así que su `src` no es el de la elegida tal cual:
+   * lo que prueba que viaja la elegida es el aro y el envío, abajo. */
+  await expect(page.locator(".hl-img:not(.hl-img--saliente)")).toBeVisible();
   // «Continuar» abre la sección de hilos (Diego, 2026-10-07); su «Continuar» sigue.
   await page.getByTestId("hilos-continuar").click();
   const aro = page.locator("[data-testid='lt-mesa'], .lt-mesa").getByTestId("logo-en-el-aro");
@@ -97,14 +101,15 @@ test("la imagen elegida es la que llega al envío del NT", async ({ page }) => {
   await botonUsarLogotipo(page).click();
   /* EL REPORTE DE DIEGO: «Así lo dejamos» elegida y «Listo, seguir» enseñaba
    * la vista con puntada. Hilos y aro enseñan la elegida, sin puntada. */
-  const hilos = page.locator(".hl-img");
+  const hilos = page.locator(".hl-img:not(.hl-img--saliente)");
   await expect(hilos).toBeVisible();
   const srcHilos = await hilos.getAttribute("src");
   expect(srcHilos).not.toBe(srcBordar);
   await page.getByTestId("hilos-continuar").click();
   await expect(aro).toHaveAttribute("data-bordado", "no");
   expect(await aro.getAttribute("src")).not.toBe(srcBordar);
-  expect(await aro.getAttribute("src")).toBe(srcHilos);
+  /* La previa de los hilos va recoloreada (P23-R3); al aro llega la elegida. */
+  expect(await aro.getAttribute("src")).toBe(srcDejamos);
   await expect(envio).not.toHaveAttribute("data-huella-del-arte", huellaDe(srcBordar!));
   await expect(envio).not.toHaveAttribute("data-huella-del-arte", "");
 });

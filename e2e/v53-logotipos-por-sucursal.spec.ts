@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { abrirTalla, clienteNuevo } from "./entrar";
+import { abrirTalla, clienteNuevo, sinTodasLasSucursalesPorOmision } from "./entrar";
 
 /* v53 · DE QUÉ SUCURSAL ES CADA LOGOTIPO (Diego, 2026-10-18).
  *
@@ -48,6 +48,9 @@ test("digitalizaciones por sucursal: la propia, la tabla y elegir otra sucursal"
 });
 
 test("buscador vivo: dueña por renglón, filtro y aviso con sólo color", async ({ page }) => {
+  /* Esta prueba mira el alcance por omisión y toca ella el interruptor: sin el
+   * «todas las sucursales» automático de `entrar.ts`. */
+  await sinTodasLasSucursalesPorOmision(page);
   await abrirIndice(page);
   await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
   const lista = page.getByTestId("logotipos-en-vivo");

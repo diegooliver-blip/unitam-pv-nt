@@ -5,7 +5,8 @@ import {
   TITULO_DEL_COMPROBANTE,
   personalizarDelCarrito,
   alCarrito,
-  elegirCamino,
+  abrirAltaClasica,
+  cerrarAltaDeMostrador,
   entrar,
   escribirCorreo,
   sinCompuertaPorOmision,
@@ -68,8 +69,12 @@ async function revisarPantalla(page: Page, pantalla: string): Promise<void> {
   fs.mkdirSync(SALIDA, { recursive: true });
   fs.writeFileSync(path.join(SALIDA, `${pantalla}.txt`), texto, "utf8");
 
+  /* «Tu logo» es el nombre del paso tal como lo dictó Diego (comentario 22,
+   * V12): excepción declarada a la regla de vocabulario en DEFINIDO-POR-DIEGO.
+   * Sólo ese nombre exacto; cualquier otro «logo» sigue contando. */
+  const aRevisar = texto.replace(/\bTu logo\b/g, "");
   for (const t of TERMINOS_OBSOLETOS) {
-    const m = texto.match(t.patron);
+    const m = aRevisar.match(t.patron);
     if (m) {
       const h: Hallazgo = { pantalla, tipo: "obsoleto", detalle: `«${m[0]}» → ${t.usar}` };
       HALLAZGOS.push(h);
@@ -134,7 +139,9 @@ test("el recorrido completo habla con el vocabulario de hoy y cada botón se lla
   await entrar(page);
   await revisarPantalla(page, "bienvenida");
 
-  await elegirCamino(page, "nuevo");
+  /* Comentario 14 (V12): el cliente nuevo abre en el catálogo; «Atrás» abre el
+   * alta, que sigue valiendo al inicio. */
+  await abrirAltaClasica(page);
   const nombre = page.getByPlaceholder(/nombre, empresa/i);
   await expect(nombre).toBeVisible();
   await revisarPantalla(page, "alta-nombre");
@@ -144,15 +151,16 @@ test("el recorrido completo habla con el vocabulario de hoy y cada botón se lla
   await expect(tel).toBeVisible();
   await revisarPantalla(page, "alta-whatsapp");
   await tel.fill("8331234567");
+  /* C44: 10 dígitos ya no avanzan solos; sale con Enter. */
+  await tel.press("Enter");
   await escribirCorreo(page);
   const mostrador = page.getByRole("button", { name: /venta de mostrador/i });
   await expect(mostrador).toBeVisible();
   await revisarPantalla(page, "alta-factura");
   const buscador = page.getByPlaceholder(/Buscar: playera, polo/i);
-  await expect(async () => {
-    if ((await mostrador.count()) > 0) await mostrador.click({ timeout: 2000 });
-    await expect(buscador).toBeVisible({ timeout: 2000 });
-  }).toPass({ timeout: 25_000 });
+  /* C44: la burbuja selecciona; «Seguir» y el «Continuar» del alta avanzan. */
+  await cerrarAltaDeMostrador(page);
+  await expect(buscador).toBeVisible();
   await revisarPantalla(page, "catalogo");
 
   /* Hoja de la prenda abierta, con una talla capturada. */

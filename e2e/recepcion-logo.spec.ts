@@ -333,10 +333,10 @@ test("escribir ancho y alto dice solo en qué tamaño entra el logotipo", async 
    * rojo de «mientras se escribe» (24-nov, vuelta 3) ya no llega a pintarse y
    * «Generar» no se queda apagado por la medida. Lo que sigue igual: la mini
    * ventana «Pediste → Quedó». */
-  await ancho.fill("16");
-  await expect(page.getByTestId("generar-bordado")).toBeEnabled();
   /* C46 (2026-12-21): tras la pausa NO se ajusta solo: sale el aviso con
-   * opciones y la medida escrita se queda en el campo. */
+   * opciones y la medida escrita se queda en el campo. Mientras no cabe,
+   * «Generar» no se ofrece habilitado (`fueraDelBastidor`); al ajustar, sí. */
+  await ancho.fill("16");
   const ajuste = page.getByTestId("medida-no-cabe-opciones");
   await expect(ajuste).toBeVisible();
   await expect(ajuste).toContainText("16.0 ×");
@@ -347,6 +347,7 @@ test("escribir ancho y alto dice solo en qué tamaño entra el logotipo", async 
   await expect(ajuste).toHaveCount(0);
   await expect.poll(() => cm(ancho)).toBeLessThanOrEqual(13);
   expect(await cm(ancho)).toBeGreaterThan(10);
+  await expect(page.getByTestId("generar-bordado")).toBeEnabled();
   /* Con Enter, sin esperar la pausa, igual sale el aviso; «Dejarla» no la toca. */
   for (let k = 0; k < 3; k++) {
     await ancho.fill("16");

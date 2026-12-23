@@ -48,7 +48,7 @@ test("4.1: una sola imagen; el fondo elegido es el que continúa, sin volver a c
   await page.getByTestId("tarjeta-corregir").click();
   await page.getByTestId("arreglo-hilos-y-fondo").click();
   const estudio = page.getByTestId("seccion-de-hilos-paso3");
-  const hilos = estudio.locator(".hl-img");
+  const hilos = estudio.locator(".hl-img:not(.hl-img--saliente)");
   await expect(hilos).toBeVisible({ timeout: 30_000 });
   await expect(estudio.getByTestId("hilos-fondos")).toHaveAttribute(
     "data-fondo-final",
@@ -62,14 +62,29 @@ test("4.1: una sola imagen; el fondo elegido es el que continúa, sin volver a c
   await expect(estudio.getByTestId("hilos-fondos")).toHaveAttribute("data-fondo-final", "oscuro");
   await expect(page.getByTestId("estacion-de-bordado")).toHaveCount(0);
   await expect.poll(async () => hilos.getAttribute("src")).not.toBe(srcSinFondo);
-  const srcOscuro = await hilos.getAttribute("src");
   await page.getByTestId("hilos-continuar").click();
   /* LOGOTIPO PRIMERO (2026-10-15): tras los hilos viene 4.2 «Dónde va»; el
    * logotipo se pinta en la prenda en cuanto tiene posición. */
   await asignarPosicion(page, "Pecho izquierdo");
   const enPrenda = page.getByTestId("logo-sobre-la-prenda");
   await expect(enPrenda).toBeVisible({ timeout: 30_000 });
-  expect(await enPrenda.getAttribute("src")).toBe(srcOscuro);
+  /* Desde el comentario 23 (P23-R3) la previa del estudio va recoloreada con
+   * los hilos sugeridos, así que su `src` ya no es literalmente el de la
+   * prenda: se mide el FONDO que llegó a la prenda, en sus pixeles. La
+   * esquina del arte es el fondo: oscuro (marino) y opaco, no transparente. */
+  const esquina = await enPrenda.evaluate(async (img: HTMLImageElement) => {
+    const i = new Image();
+    i.src = img.src;
+    await i.decode();
+    const c = document.createElement("canvas");
+    c.width = i.naturalWidth;
+    c.height = i.naturalHeight;
+    const x = c.getContext("2d")!;
+    x.drawImage(i, 0, 0);
+    return [...x.getImageData(2, 2, 1, 1).data];
+  });
+  expect(esquina[3], "fondo opaco").toBeGreaterThan(200);
+  expect(esquina[0]! + esquina[1]! + esquina[2]!, "fondo oscuro").toBeLessThan(300);
 });
 
 /* «Marca tu logotipo» se cruza con «Usar toda la imagen» (imagen intacta). */

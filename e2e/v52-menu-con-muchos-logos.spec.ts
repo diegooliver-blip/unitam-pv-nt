@@ -1,7 +1,7 @@
 /* v52 (Diego, 2026-12-03): con 5 logotipos, Alto/Ancho siempre a la vista y la página sin desbordar a lo ancho. */
 import { expect, test } from "@playwright/test";
 import { pngDeLogo } from "./logo-de-prueba";
-import { abrirTalla, clienteNuevo, cruzarElMarcado } from "./entrar";
+import { abrirTalla, clienteNuevo, cruzarElMarcado, usarTodosYContinuar } from "./entrar";
 const S =
   "C:/Users/SISTEM~1/AppData/Local/Temp/claude/8b89d31a2f6aa6e0/72756d8b-5277-4716-9cbb-a30ea587c5d4/scratchpad";
 test.beforeEach(({ page }) => cruzarElMarcado(page));
@@ -39,7 +39,8 @@ for (const [W, H] of [
     await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', files);
     const usarTodos = page.getByRole("button", { name: /Usar todos/i }).first();
     await expect(usarTodos).toBeVisible({ timeout: 180_000 });
-    await usarTodos.click();
+    /* C44: tras [Usar todos] cada tarjeta espera su «Continuar». */
+    await usarTodosYContinuar(page, 5);
     const logos = page.getByTestId("logotipo-para-asignar");
     await expect(logos.first()).toBeVisible({ timeout: 30_000 });
     for (let i = 0; i < 5; i++) {

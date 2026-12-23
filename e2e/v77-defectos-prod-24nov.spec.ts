@@ -163,8 +163,16 @@ test("1536×730: menú del logotipo puesto, Tamaño y ajustes completo, nombre l
     });
   });
   await page.getByTestId("medida-libre-ancho").fill("30");
-  await expect(page.getByTestId("medida-ajustada-pidio")).toContainText(/^30 × /);
+  /* C46 (2026-12-21): lo escrito se queda y se avisa con opciones («Escribiste
+   * 30.0 × … cm»; C45: Ancho × Largo con un decimal); sustituye «Pediste →
+   * Quedó». Ajustar lo baja a lo que cabe: pecho → Chico. */
+  const opciones = page.getByTestId("medida-no-cabe-opciones");
+  await expect(opciones).toContainText(/Escribiste 30\.0 × \d+(\.\d)? cm/);
+  await expect(page.getByTestId("medida-libre-ancho")).toHaveValue("30");
+  await expect(page.getByTestId("medida-libre-clase")).not.toHaveText(/Entra en/);
+  await opciones.getByTestId("medida-opcion-ajustar").click();
   await expect(page.getByTestId("medida-libre-clase")).toHaveText(/Entra en Chico/);
+  await expect(page.getByTestId("medida-libre-ancho")).not.toHaveValue("30");
   const rotulos = await page.evaluate(() => (window as unknown as { __clase: string[] }).__clase);
   expect(
     rotulos.filter((r) => /^30\|Entra en/.test(r)),

@@ -147,6 +147,12 @@ test("la CAMPANA va al paso exacto y regresa a donde estaba", async ({ page }) =
   /* Al estudio de ESA prenda (no al paso general), con la barra de regreso. */
   await expect(page.getByTestId("barra-resolviendo")).toContainText(/Resolviendo/);
   await generarAqui(page);
+  /* C44 (V12, 2026-12-21: «nada avanza solo»): generar ya no regresa solo; la
+   * barra dice «Resuelto» y su «Volver al resumen» regresa a la firma. */
+  await expect(page.getByTestId("barra-resolviendo")).toContainText(/Resuelto/, {
+    timeout: 20_000,
+  });
+  await page.getByTestId("volver-al-resumen").click();
   await expect(subPasoDelCierre(page, "firma")).toBeVisible({
     timeout: 20_000,
   });

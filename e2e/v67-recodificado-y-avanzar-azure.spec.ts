@@ -198,12 +198,16 @@ test("posición marcada sin logotipo: pregunta y «Sí» se la asigna", async ({
   /* Al volver, el 4.1 enfoca la primera posición (ya con logotipo); tocar la
    * vacía en «Posiciones del bordado» —«Todavía sin logotipo»— abre su 4.1 y
    * pregunta. */
-  await page
+  const pregunta = page.getByTestId("posicion-sin-logotipo");
+  const vacia = page
     .getByRole("navigation", { name: "Posiciones del bordado" })
     .getByRole("button")
-    .filter({ hasText: "Todavía sin logotipo" })
-    .click();
-  const pregunta = page.getByTestId("posicion-sin-logotipo");
+    .filter({ hasText: "Todavía sin logotipo" });
+  /* V12: si al volver ya queda enfocada la vacía (aria-pressed), la pregunta
+   * sale sola con su velo encima; si no, se toca. */
+  await expect(vacia).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(800);
+  if (!(await pregunta.isVisible())) await vacia.click();
   await expect(pregunta).toBeVisible();
   await expect(pregunta).toContainText("¿Se lo quieres asignar?");
   await page.screenshot({ path: test.info().outputPath("v67-pregunta.png") });

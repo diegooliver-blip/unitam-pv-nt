@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   abrirTalla,
+  aceptarConsentimiento,
+  alTamanoEnLaPrenda,
+  claveDelTextoSiFalta,
   clienteNuevo,
   elegirCamino,
   elegirLogotipo,
@@ -8,6 +11,8 @@ import {
   entrar,
   escribirCorreo,
   irAlCierre,
+  letraYColorDelTexto,
+  sinCompuertaPorOmision,
 } from "./entrar";
 
 const buscador = (page: Page) => page.getByPlaceholder(/Buscar: playera, polo/i);
@@ -103,6 +108,9 @@ test("alta: la burbuja de factura selecciona; el alta completa espera «Continua
 });
 
 async function alEstudio(page: Page) {
+  /* Estas pruebas contestan «¿Qué lleva?» ellas mismas (`elegirTexto` /
+   * `elegirLogotipo`): sin el «Logotipo» automático de `entrar.ts`. */
+  await sinCompuertaPorOmision(page);
   await clienteNuevo(page, "CLIENTE C44");
   await buscador(page).fill("CAMISA");
   await page.locator("img[src*='/prendas/']").first().click();
@@ -177,21 +185,33 @@ test("arreglo del logotipo: «Guardar cambios» guarda y se queda; «Continuar»
 });
 
 test("firma: firmar no desplaza la pantalla ni mueve el foco", async ({ page }) => {
+  test.slow();
   await alEstudio(page);
-  test.skip(!(await irAlCierre(page, "firma")), "sin firma en este pedido");
-  const lienzo = page.locator("canvas").first();
-  const caja = await lienzo.boundingBox();
-  test.skip(!caja, "sin lienzo de firma");
-  await page.mouse.move(caja!.x + 20, caja!.y + 20);
+  /* Un bordado de texto definido (sin generar: es opcional) y al cierre. */
+  await elegirTexto(page, null);
+  await claveDelTextoSiFalta(page);
+  await page.getByLabel("Texto que va bordado").fill("C44");
+  await letraYColorDelTexto(page);
+  await alTamanoEnLaPrenda(page, "Pecho izquierdo");
+  await page.getByTestId("abrir-pedido").click();
+  await page.getByTestId("panel-del-pedido").getByRole("button", { name: "Pagar ahora" }).click();
+  expect(await irAlCierre(page, "firma"), "con bordado el cierre trae la firma").toBe(true);
+  await aceptarConsentimiento(page);
+  await page.getByTestId("firmar-el-pedido").click();
+  const lienzo = page.locator("canvas.touch-none").first();
+  await expect(lienzo).toBeVisible({ timeout: 20_000 });
+  await lienzo.scrollIntoViewIfNeeded();
+  const caja = (await lienzo.boundingBox())!;
+  await page.mouse.move(caja.x + 20, caja.y + 20);
   await page.mouse.down();
-  await page.mouse.move(caja!.x + 120, caja!.y + 60);
+  await page.mouse.move(caja.x + 120, caja.y + 60, { steps: 8 });
   await page.mouse.up();
   const scroll = await page.evaluate(
     () => document.querySelector(".armazon__momento")?.scrollTop ?? window.scrollY,
   );
   const antes = await dondeEsta(page);
-  const listo = page.getByRole("button", { name: /^listo$/i });
-  if ((await listo.count()) > 0) await listo.first().click();
+  await page.getByTestId("firma-lista").click();
+  await expect(page.getByText(/bordado firmado por el cliente/i)).toBeVisible();
   await page.waitForTimeout(600);
   const despues = await dondeEsta(page);
   expect(despues.ruta).toBe(antes.ruta);

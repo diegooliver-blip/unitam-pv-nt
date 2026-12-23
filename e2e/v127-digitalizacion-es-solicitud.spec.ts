@@ -25,7 +25,13 @@ const renglonAjustado = (n: number, nombre: string) => ({
   nombre,
   imagen: PNG,
   tecnica: "Bordado",
-  jpg: { mime: "image/jpeg", base64: "AAAA", anchoPx: 350, altoPx: 200, origen: { anchoPx: 700, altoPx: 400 } },
+  jpg: {
+    mime: "image/jpeg",
+    base64: "AAAA",
+    anchoPx: 350,
+    altoPx: 200,
+    origen: { anchoPx: 700, altoPx: 400 },
+  },
   eleccion: {
     modo: "imagen",
     logo: "ARTE",
@@ -127,15 +133,27 @@ async function bridge(
       return r.fulfill({
         status: 501,
         contentType: "application/json",
-        body: JSON.stringify({ ok: false, error: { codigo: "SP_NO_INSTALADO", mensaje: "Falta instalar" } }),
+        body: JSON.stringify({
+          ok: false,
+          error: { codigo: "SP_NO_INSTALADO", mensaje: "Falta instalar" },
+        }),
       });
     if (op.fallar?.(cuerpo.idempotencia, n))
-      return r.fulfill({ status: 502, contentType: "application/json", body: JSON.stringify({ ok: false }) });
+      return r.fulfill({
+        status: 502,
+        contentType: "application/json",
+        body: JSON.stringify({ ok: false }),
+      });
     const k = Number(cuerpo.idempotencia.split("-").pop());
     await r.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ ok: true, repetido: n > 1, cve_logo: `PB90${k}`, logo: { imagen: "subida" } }),
+      body: JSON.stringify({
+        ok: true,
+        repetido: n > 1,
+        cve_logo: `PB90${k}`,
+        logo: { imagen: "subida" },
+      }),
     });
   });
   return b;
@@ -150,7 +168,10 @@ async function bridge(
  *   VITE_ERP_BRIDGE_URL=http://127.0.0.1:8799 npm run build && npx vite preview --port 4182
  *   E2E_BRIDGE_SIMULADO=1 SOLO=v127 REPRO_URL=http://localhost:4182 npx playwright test -c e2e/v100.config.ts */
 const conBridge = () =>
-  test.skip(!process.env["E2E_BRIDGE_SIMULADO"], "necesita el build en modo directo (bridge simulado)");
+  test.skip(
+    !process.env["E2E_BRIDGE_SIMULADO"],
+    "necesita el build en modo directo (bridge simulado)",
+  );
 
 async function abrirVentana(page: Page) {
   await page.getByTestId("tarjeta-digitalizacion").click();
@@ -159,7 +180,9 @@ async function abrirVentana(page: Page) {
   return v;
 }
 
-test("sin prendas: la tarjeta abre la solicitud, no la pregunta de «pagar y dejar pendiente»", async ({ page }) => {
+test("sin prendas: la tarjeta abre la solicitud, no la pregunta de «pagar y dejar pendiente»", async ({
+  page,
+}) => {
   await bridge(page);
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
   const v = await abrirVentana(page);
@@ -198,7 +221,10 @@ test("5 en una ventana → 5 llamadas con 5 llaves y 5 códigos", async ({ page 
   conBridge();
   const b = await bridge(page);
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
-  await sembrarLote(page, [1, 2, 3, 4, 5].map((n) => renglonAjustado(n, `LOGO ${n}`)));
+  await sembrarLote(
+    page,
+    [1, 2, 3, 4, 5].map((n) => renglonAjustado(n, `LOGO ${n}`)),
+  );
   const v = await abrirVentana(page);
   await expect(v.getByTestId("solicitud-renglon")).toHaveCount(5);
   await expect(v.getByTestId("solicitudes-enviar")).toHaveText(/Enviar 5 solicitudes/);
@@ -210,11 +236,18 @@ test("5 en una ventana → 5 llamadas con 5 llaves y 5 códigos", async ({ page 
   expect(b.pedidos).toBe(0);
 });
 
-test("una falla → las otras 4 entran y la fallida se reintenta con la MISMA llave", async ({ page }) => {
+test("una falla → las otras 4 entran y la fallida se reintenta con la MISMA llave", async ({
+  page,
+}) => {
   conBridge();
-  const b = await bridge(page, { fallar: (llave, intento) => llave.endsWith("-3") && intento === 1 });
+  const b = await bridge(page, {
+    fallar: (llave, intento) => llave.endsWith("-3") && intento === 1,
+  });
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
-  await sembrarLote(page, [1, 2, 3, 4, 5].map((n) => renglonAjustado(n, `LOGO ${n}`)));
+  await sembrarLote(
+    page,
+    [1, 2, 3, 4, 5].map((n) => renglonAjustado(n, `LOGO ${n}`)),
+  );
   const v = await abrirVentana(page);
   await v.getByTestId("solicitudes-enviar").click();
   const fin = page.getByTestId("solicitudes-confirmacion");
@@ -224,9 +257,9 @@ test("una falla → las otras 4 entran y la fallida se reintenta con la MISMA ll
   await expect(queda).toHaveCount(1);
   await expect(queda).toHaveAttribute("data-estado", "pendiente");
   await queda.getByTestId("solicitud-reintentar").click();
-  await expect(page.getByTestId("solicitudes-confirmacion").getByTestId("solicitud-codigo-grande")).toHaveText(
-    "PB903",
-  );
+  await expect(
+    page.getByTestId("solicitudes-confirmacion").getByTestId("solicitud-codigo-grande"),
+  ).toHaveText("PB903");
   expect(b.llaves.filter((l) => l === "llave-e2e-v127-3")).toHaveLength(2);
   expect(b.llaves).toHaveLength(6);
 });
@@ -235,15 +268,23 @@ test("nombre vacío → ese renglón dice por qué y no se manda; el otro sí", 
   conBridge();
   const b = await bridge(page);
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
-  await sembrarLote(page, [renglonAjustado(1, "LOGO UNO"), { ...renglonAjustado(2, ""), eleccion: { ...renglonAjustado(2, "").eleccion, descripcion: "" } }]);
+  await sembrarLote(page, [
+    renglonAjustado(1, "LOGO UNO"),
+    {
+      ...renglonAjustado(2, ""),
+      eleccion: { ...renglonAjustado(2, "").eleccion, descripcion: "" },
+    },
+  ]);
   const v = await abrirVentana(page);
   const vacio = v.getByTestId("solicitud-renglon").nth(1);
   await expect(vacio).toHaveAttribute("data-completo", "no");
-  await expect(vacio.getByTestId("solicitud-falta")).toContainText("Escribe el nombre del logotipo.");
-  await v.getByTestId("solicitudes-enviar").click();
-  await expect(page.getByTestId("solicitudes-confirmacion").getByTestId("solicitud-codigo-grande")).toHaveText(
-    "PB901",
+  await expect(vacio.getByTestId("solicitud-falta")).toContainText(
+    "Escribe el nombre del logotipo.",
   );
+  await v.getByTestId("solicitudes-enviar").click();
+  await expect(
+    page.getByTestId("solicitudes-confirmacion").getByTestId("solicitud-codigo-grande"),
+  ).toHaveText("PB901");
   expect(b.llaves).toEqual(["llave-e2e-v127-1"]);
   /* El incompleto sigue en la ventana. */
   await page.getByTestId("solicitudes-otra").click();
@@ -251,7 +292,9 @@ test("nombre vacío → ese renglón dice por qué y no se manda; el otro sí", 
   await expect(v.getByTestId("solicitud-nombre")).toHaveValue("");
 });
 
-test("solicitud sin instalar → todo queda «pendiente» en la tablet, sin código y sin pedido", async ({ page }) => {
+test("solicitud sin instalar → todo queda «pendiente» en la tablet, sin código y sin pedido", async ({
+  page,
+}) => {
   conBridge();
   const b = await bridge(page, { instalada: false });
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
@@ -276,13 +319,18 @@ test("solicitud sin instalar → todo queda «pendiente» en la tablet, sin cód
   await expect(page.getByTestId("solicitud-pendiente")).toHaveCount(2);
 });
 
-test("con prendas en el carrito pregunta UNA vez: solo el logotipo o con las prendas", async ({ page }) => {
+test("con prendas en el carrito pregunta UNA vez: solo el logotipo o con las prendas", async ({
+  page,
+}) => {
   await bridge(page);
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
-  await alCarrito(page, "PB10680", 2);
+  /* Una prenda real del catálogo (PB10680 no es un SKU del catálogo). */
+  await alCarrito(page, "CACSML0A2203C", 2);
   await page.getByTestId("tarjeta-digitalizacion").click();
   const pregunta = page.getByTestId("digitalizacion-camino");
-  await expect(pregunta).toContainText("¿Solo el logotipo (solicitud), o va con las prendas de este pedido?");
+  await expect(pregunta).toContainText(
+    "¿Solo el logotipo (solicitud), o va con las prendas de este pedido?",
+  );
   await pregunta.getByTestId("digitalizacion-con-las-prendas").click();
   /* El camino de hoy: el servicio dentro del pedido. */
   await expect(page.getByTestId("hoja-digitalizacion")).toBeVisible();

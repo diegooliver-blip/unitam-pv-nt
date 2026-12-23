@@ -75,7 +75,7 @@ test("[Usar] abre los hilos enseguida y «Elegir después» no bloquea", async (
 const franjas = (page: Page) =>
   page.evaluate(async () => {
     const img = new Image();
-    img.src = document.querySelector<HTMLImageElement>(".hl-img")!.src;
+    img.src = document.querySelector<HTMLImageElement>(".hl-img:not(.hl-img--saliente)")!.src;
     await img.decode();
     const c = document.createElement("canvas");
     c.width = img.naturalWidth;
@@ -107,24 +107,52 @@ test("tocar un color enfoca su ficha y cambiarlo se ve en la previa", async ({ p
   await expect(page.getByTestId("hilos-soltar")).toHaveCount(0);
   await expect(page.getByTestId("hilos-estados")).toContainText("3 sugeridos");
   await foto(page, "3-color-tocado");
-  /* La alternativa cuyo color se aleja MÁS del que hoy pinta la franja: con
-   * una del mismo tono el cambio no se distinguiría. */
-  const colores = await enfocada
-    .locator(".hl-alternativa .hl-carrete__hilo")
-    .evaluateAll((ls) =>
-      ls.map((l) =>
-        (getComputedStyle(l).backgroundColor.match(/\d+/g) ?? []).slice(0, 3).map(Number),
-      ),
-    );
-  const cual = colores
-    .map((c, i) => ({ i, d: c.length === 3 ? lejos(c, antes[0]!) : -1 }))
+  /* Comentario 23 (P23-R3): tocar el color abre además el selector único de
+   * esa zona; ahí se cambia. Se elige el hilo cuyo color se aleja MÁS del que
+   * hoy pinta la franja (con uno del mismo tono el cambio no se distinguiría),
+   * entre los más parecidos y la carta del buscador, sin los que ya están en
+   * el logotipo. */
+  const selector = page.getByTestId("selector-de-hilo");
+  await expect(selector).toBeVisible();
+  const candidatos = await selector.evaluate((sel) => {
+    const aRgb = (v: string) => {
+      const d = document.createElement("div");
+      d.style.color = v;
+      document.body.appendChild(d);
+      const c = getComputedStyle(d).color;
+      d.remove();
+      return (c.match(/\d+/g) ?? []).slice(0, 3).map(Number);
+    };
+    const parecidos = [
+      ...sel.querySelectorAll<HTMLButtonElement>("button[data-testid^='selector-opcion-']"),
+    ]
+      .filter((b) => !b.disabled)
+      .map((b) => ({
+        testid: b.dataset["testid"]!,
+        clave: b.dataset["testid"]!.replace("selector-opcion-", ""),
+        rgb: aRgb(
+          getComputedStyle(b.querySelector(".hl-muestra__hilo")!).getPropertyValue("--hebra"),
+        ),
+      }));
+    const carta = [...sel.querySelectorAll<HTMLElement>("[data-testid^='hilo-catalogo-']")]
+      .filter((li) => !li.querySelector(".hl-sello--ok") && li.querySelector(".hl-carrete__hilo"))
+      .map((li) => ({
+        testid: li.dataset["testid"]!,
+        clave: li.dataset["testid"]!.replace("hilo-catalogo-", ""),
+        rgb: aRgb(getComputedStyle(li.querySelector(".hl-carrete__hilo")!).backgroundColor),
+      }));
+    return [...parecidos, ...carta];
+  });
+  const cual = candidatos
+    .map((c) => ({ ...c, d: c.rgb.length === 3 ? lejos(c.rgb, antes[0]!) : -1 }))
     .sort((a, b) => b.d - a.d)[0]!;
-  expect(cual.d, "hay una alternativa de otro color").toBeGreaterThan(15);
-  const hilo = colores[cual.i]!;
-  const otro = enfocada.locator(".hl-alternativa").nth(cual.i);
-  await expect(otro.locator(".hl-alternativa__nombre")).not.toBeEmpty();
-  const clave = (await otro.locator(".hl-mono").textContent())!.trim();
-  await otro.click();
+  expect(cual.d, "hay un hilo de otro color").toBeGreaterThan(15);
+  const hilo = cual.rgb;
+  const clave = cual.clave;
+  /* Con clave y nombre del catálogo. */
+  await expect(selector.getByTestId(cual.testid).locator(".hl-opcion__nombre")).not.toBeEmpty();
+  await selector.getByTestId(cual.testid).click();
+  await expect(selector).toBeHidden();
   await expect(page.getByTestId(`hilo-${clave}`)).toHaveAttribute("data-estado", "elegido");
   await expect(page.getByTestId("hilos-estados")).toContainText("1 elegido");
   await expect(page.getByTestId("hilos-estados")).toContainText("2 sugeridos");

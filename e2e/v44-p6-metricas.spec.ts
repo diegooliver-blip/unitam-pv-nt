@@ -11,6 +11,8 @@ import {
   tocarPunto,
   botonUsarLogotipo,
   logotipoListo,
+  pasarTuLogo,
+  cruzarLosHilos,
 } from "./entrar";
 
 /* v44 · P6 · ESTUDIO LIMPIO · MÉTRICAS (Diego, 30-nov-2026: «Que se recorte la
@@ -220,8 +222,21 @@ test("tarea 2 · logotipo nuevo en dos posiciones", async ({ page }) => {
   await expect(logotipoListo(page)).toBeVisible({ timeout: 60_000 });
   await medir(page, "t2", "2-resultado");
   await botonUsarLogotipo(page).click();
+  /* V12 · tras [Usar] van «Tu logo» (C22) y el estudio de hilos encadenado,
+   * que se cruza con «Elegir después»; el camino viejo («hilos-continuar»)
+   * sigue aceptado. */
+  await pasarTuLogo(page);
+  const despues = page.getByTestId("hilos-despues");
   const hilos = page.getByTestId("hilos-continuar");
-  if (await hilos.isVisible().catch(() => false)) {
+  await despues
+    .or(hilos)
+    .first()
+    .waitFor({ state: "visible", timeout: 8000 })
+    .catch(() => {});
+  if (await despues.isVisible().catch(() => false)) {
+    await medir(page, "t2", "3-hilos");
+    await cruzarLosHilos(page);
+  } else if (await hilos.isVisible().catch(() => false)) {
     await medir(page, "t2", "3-hilos");
     await expect(hilos).toBeEnabled({ timeout: 15_000 });
     await hilos.click();
