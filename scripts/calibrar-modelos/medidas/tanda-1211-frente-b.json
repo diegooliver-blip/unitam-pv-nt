@@ -348,53 +348,53 @@
   "PLCSDFLS6410D-frente": {
     "manga": "corta",
     "cuelloDer": {
-      "x": 43.8,
-      "y": 23,
+      "x": 38,
+      "y": 14.5,
       "ancho": 3.5,
-      "giro": -30
+      "giro": -15
     },
     "cuelloIzq": {
-      "x": 56,
-      "y": 22.5,
+      "x": 62,
+      "y": 14.5,
       "ancho": 3.5,
-      "giro": 30
+      "giro": 15
     },
     "mangaDer": {
-      "x": 13.5,
-      "y": 33,
+      "x": 13,
+      "y": 31,
       "ancho": 9
     },
     "mangaIzq": {
-      "x": 85.5,
-      "y": 33,
+      "x": 87,
+      "y": 31,
       "ancho": 9
     },
     "punoDer": null,
     "punoIzq": null,
     "zonas": {
       "pecho-derecho": {
-        "x": 30,
-        "y": 35,
+        "x": 34,
+        "y": 36,
         "ancho": 11
       },
       "pecho-izquierdo": {
-        "x": 70,
-        "y": 35,
+        "x": 66,
+        "y": 36,
         "ancho": 11
       },
       "frente-centrado": {
         "x": 50,
-        "y": 50,
+        "y": 52,
         "ancho": 20
       },
       "parte-baja-derecha": {
-        "x": 33,
-        "y": 77,
+        "x": 35,
+        "y": 78,
         "ancho": 12
       },
       "parte-baja-izquierda": {
-        "x": 67,
-        "y": 77,
+        "x": 65,
+        "y": 78,
         "ancho": 12
       }
     },
@@ -402,26 +402,26 @@
       {
         "tipo": "botones",
         "x0": 47.5,
-        "y0": 24,
+        "y0": 18,
         "x1": 52.5,
-        "y1": 41
-      },
-      {
-        "tipo": "etiqueta",
-        "x0": 58.5,
-        "y0": 33,
-        "x1": 64,
-        "y1": 38
+        "y1": 36.5
       },
       {
         "tipo": "etiqueta",
         "x0": 46,
-        "y0": 19.5,
-        "x1": 52.5,
-        "y1": 23
+        "y0": 11,
+        "x1": 54,
+        "y1": 15.5
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 65.5,
+        "y0": 26.5,
+        "x1": 69.5,
+        "y1": 31
       }
     ],
-    "nota": "prenda tendida, manga corta tipo casquillo; LOGO DE FÁBRICA (FL) en el pecho izquierdo en x≈61 y≈35.5 (va como etiqueta): el pecho izquierdo se midió a su lado (x 70) y el derecho en espejo"
+    "nota": "2026-12-23: re-medida sobre el render «4 lados» (antes foto de tienda tendida); LOGO DE FÁBRICA (FL) en el pecho izquierdo x 65.5–69.5, y 26.5–31 (va como etiqueta): los pechos van abajo de él, en espejo"
   },
   "PLCSDPPJ6201D-frente": {
     "manga": "corta",

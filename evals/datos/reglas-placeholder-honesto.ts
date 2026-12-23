@@ -87,8 +87,9 @@ const sinFoto = p.filter((x) => !x.foto);
  * (2 del respaldo original de mercadotecnia y 25 fotos de frente de tienda): 209 de 608. */
 /* 2026-12-23 · tanda «4 lados» de diciembre (renders de mercadotecnia): 16 modelos estrenan
  * foto con sus 4 vistas (Fort Lauder: King Ranch, pescador MC/ML y Ultra Light) y las 2 polos
- * PLCSCFLS64 pasan de frente de tienda a 4 vistas: 193 de 608. */
-comprobar("193 modelos sin foto", sinFoto.length === 193, String(sinFoto.length));
+ * PLCSCFLS64 pasan de frente de tienda a 4 vistas: 193 de 608. Ese mismo día, decididas contra IV00101
+ * (orden de Diego: decidir sin esperar), entran CACSMCID0311C (la «-A» azul rey, única pescador MC azul rey) y PLCSDFLS6401D, y PLCSDFLS6410D pasa a 4 vistas (los «juegos quirúrgicos» JQH son la polo dama Fort Lauder: etiqueta y emblema FL): 191. */
+comprobar("191 modelos sin foto", sinFoto.length === 191, String(sinFoto.length));
 comprobar(
   "y su campo queda VACIO, no con una imagen de relleno",
   sinFoto.every((x) => x.foto === ""),

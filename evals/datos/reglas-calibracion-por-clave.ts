@@ -103,7 +103,10 @@ const porFamilia = (malos: string[]) => {
  * CACSMCID0301C ← 08011O): el ERP no les da ninguna espalda de LOGOTIPO a nivel centro; la única
  * clave de ese nivel es de texto (080738 «BORDAR TEXTO CENTRADO A 9 CM DEL CUELLO») o no es de
  * bordado, y el traductor, bien, no pone un logotipo en una posición de texto. */
-const TOPE = { I1b: 37, I3: 6435, I6a: 47, I8: 2, I9a: 375, I9b: 604 } as const;
+/* 2026-12-23 (tarde): I3 6 435 → 6 438 e I6a 47 → 49 por CACSMCID0311C y las polos dama PLCSDFLS6401D/
+ * 6410D (decididas contra IV00101): los mismos pares y la misma espalda sin logotipo a nivel centro
+ * que sus hermanas de la tanda. */
+const TOPE = { I1b: 37, I3: 6438, I6a: 49, I8: 2, I9a: 375, I9b: 604 } as const;
 
 function invariante(id: string, que: string, malos: string[], total: number, tope = 0) {
   const ok = malos.length <= tope;

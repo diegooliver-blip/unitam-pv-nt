@@ -1430,6 +1430,17 @@ export const FOTOS: Readonly<Record<string, FotoModelo>> = {
     ],
     origen: "drive-tanda",
   },
+  CACSMCID0311C: {
+    principal: "/prendas/CACSMCID0311C-frente.webp",
+    mini: "/prendas/CACSMCID0311C-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/CACSMCID0311C-frente.webp"],
+      ["Espalda", "/prendas/CACSMCID0311C-espalda.webp"],
+      ["Lateral derecho", "/prendas/CACSMCID0311C-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/CACSMCID0311C-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
+  },
   CACSML0A2003C: {
     principal: "/prendas/CACSML0A2003C-frente.webp",
     mini: "/prendas/CACSML0A2003C-mini.webp",
@@ -4033,13 +4044,27 @@ export const FOTOS: Readonly<Record<string, FotoModelo>> = {
     ],
     origen: "drive-tanda",
   },
+  PLCSDFLS6401D: {
+    principal: "/prendas/PLCSDFLS6401D-frente.webp",
+    mini: "/prendas/PLCSDFLS6401D-mini.webp",
+    vistas: [
+      ["Frente", "/prendas/PLCSDFLS6401D-frente.webp"],
+      ["Espalda", "/prendas/PLCSDFLS6401D-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSDFLS6401D-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSDFLS6401D-lado-izq.webp"],
+    ],
+    origen: "drive-tanda",
+  },
   PLCSDFLS6410D: {
     principal: "/prendas/PLCSDFLS6410D-frente.webp",
     mini: "/prendas/PLCSDFLS6410D-mini.webp",
     vistas: [
       ["Frente", "/prendas/PLCSDFLS6410D-frente.webp"],
+      ["Espalda", "/prendas/PLCSDFLS6410D-espalda.webp"],
+      ["Lateral derecho", "/prendas/PLCSDFLS6410D-lado-der.webp"],
+      ["Lateral izquierdo", "/prendas/PLCSDFLS6410D-lado-izq.webp"],
     ],
-    origen: "tienda-frente",
+    origen: "drive-tanda",
   },
   PLCSDPPJ6201D: {
     principal: "/prendas/PLCSDPPJ6201D-frente.webp",
@@ -4770,7 +4795,7 @@ export const FOTOS: Readonly<Record<string, FotoModelo>> = {
   },
 };
 
-export const MODELOS_CON_FOTO = 415;
+export const MODELOS_CON_FOTO = 417;
 
 export function fotoDe(modelo: string): FotoModelo | null {
   return FOTOS[modelo] ?? null;

@@ -55,8 +55,11 @@ const TRINQUETE_HORIZONTAL_CANESU = 0;
  * que nunca llevan cajas). Ese mismo día, 89 → 91: CACSMLID0301C y CACSMLID0316C-espalda
  * estaban en el grupo King Ranch (capa en y≈31); llevan medida propia con su capa real (y≈48.5–50)
  * y el emblema redondo, y su 0801VC «SELLANDO LA SOLAPA» lo toca como en sus hermanas. */
-const TRINQUETE_CUADRADO = 91;
-const TRINQUETE_SIN_CAJAS = 793;
+/* 2026-12-23 (tarde), decididas contra IV00101: CACSMCID0311C (la «-A» azul rey) y las polos dama
+ * PLCSDFLS6401D/6410D con render de 4 lados. Cuadrado 91 → 92 (el emblema de fábrica de la 0311C bajo
+ * 08013R, igual que su hermana 0301C); sin cajas 793 → 799 (las mangas de sus laterales). */
+const TRINQUETE_CUADRADO = 92;
+const TRINQUETE_SIN_CAJAS = 799;
 
 const linea = (c: Caso) =>
   `${c.foto} ${c.clave} (${c.caja.cx.toFixed(1)},${c.caja.cy.toFixed(1)}) ${c.choques

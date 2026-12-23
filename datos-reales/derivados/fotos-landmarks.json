@@ -63,28 +63,28 @@
   },
   "CA": {
    "espalda": {
-    "fotos": 99,
+    "fotos": 100,
     "confiables": 96,
-    "pct": 97,
+    "pct": 96,
     "conAxilas": 29,
     "pctAxilas": 29
    },
    "frente": {
-    "fotos": 99,
-    "confiables": 98,
+    "fotos": 100,
+    "confiables": 99,
     "pct": 99,
     "conAxilas": 11,
     "pctAxilas": 11
    },
    "lado-der": {
-    "fotos": 99,
+    "fotos": 100,
     "confiables": 0,
     "pct": 0,
     "conAxilas": 0,
     "pctAxilas": 0
    },
    "lado-izq": {
-    "fotos": 99,
+    "fotos": 100,
     "confiables": 0,
     "pct": 0,
     "conAxilas": 0,
@@ -291,28 +291,28 @@
   },
   "PL": {
    "espalda": {
-    "fotos": 90,
-    "confiables": 78,
+    "fotos": 92,
+    "confiables": 80,
     "pct": 87,
-    "conAxilas": 67,
-    "pctAxilas": 74
+    "conAxilas": 69,
+    "pctAxilas": 75
    },
    "frente": {
-    "fotos": 113,
-    "confiables": 80,
+    "fotos": 114,
+    "confiables": 81,
     "pct": 71,
     "conAxilas": 57,
     "pctAxilas": 50
    },
    "lado-der": {
-    "fotos": 90,
+    "fotos": 92,
     "confiables": 0,
     "pct": 0,
     "conAxilas": 0,
     "pctAxilas": 0
    },
    "lado-izq": {
-    "fotos": 90,
+    "fotos": 92,
     "confiables": 0,
     "pct": 0,
     "conAxilas": 0,
@@ -35651,14 +35651,16 @@
      "x": 13.5,
      "y": 30.4
     },
-    "conf": "alta"
+    "conf": "baja",
+    "motivo": "hombros incoherentes con su hermano CACSMCID0311C-espalda (altura relativa 0.24/0.15)"
    },
    "hombroImgDer": {
     "p": {
      "x": 84.8,
      "y": 28.1
     },
-    "conf": "alta"
+    "conf": "baja",
+    "motivo": "hombros incoherentes con su hermano CACSMCID0311C-espalda (altura relativa 0.24/0.15)"
    },
    "axilaImgIzq": {
     "p": null,
@@ -35692,10 +35694,11 @@
     "conf": "alta"
    },
    "anchoTorsoAxilas": null,
-   "confiable": true,
+   "confiable": false,
    "axilasConfiables": false,
    "avisos": [
-    "axila tapada: la manga cae pegada al cuerpo y el hueco aparece hasta el puño; axilas y ancho bajo axilas no se leen"
+    "axila tapada: la manga cae pegada al cuerpo y el hueco aparece hasta el puño; axilas y ancho bajo axilas no se leen",
+    "hombros incoherentes con su hermano CACSMCID0311C-espalda (altura relativa 0.24/0.15)"
    ]
   },
   "CACSMCID0301C-frente": {
@@ -35896,6 +35899,299 @@
     "p": {
      "x": 65.3,
      "y": 22.3
+    },
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso: axila = punto más angosto del costado; axila no queda abajo del hombro; vista lateral: el detector de hombro/axila supone frente o espalda"
+   },
+   "bastillaCentro": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa; bastilla no leída"
+   },
+   "puntaMangaImgIzq": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa; bastilla no leída"
+   },
+   "puntaMangaImgDer": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa; bastilla no leída"
+   },
+   "anchoTorsoAxilas": 29.6,
+   "confiable": false,
+   "axilasConfiables": false,
+   "avisos": [
+    "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa",
+    "bastilla no leída",
+    "vista lateral: sin detector de referencias de lado (PENDIENTE)"
+   ]
+  },
+  "CACSMCID0311C-espalda": {
+   "modelo": "CACSMCID0311C",
+   "familia": "CA",
+   "vista": "espalda",
+   "forma": "torso-sin-hueco-de-manga",
+   "eje": 51.3,
+   "cuelloArriba": {
+    "p": {
+     "x": 51.3,
+     "y": 9.9
+    },
+    "conf": "alta"
+   },
+   "cuelloAbajo": {
+    "p": {
+     "x": 51.3,
+     "y": 16.9
+    },
+    "conf": "alta"
+   },
+   "hombroImgIzq": {
+    "p": {
+     "x": 27.2,
+     "y": 21
+    },
+    "conf": "alta"
+   },
+   "hombroImgDer": {
+    "p": {
+     "x": 79.7,
+     "y": 22.2
+    },
+    "conf": "alta"
+   },
+   "axilaImgIzq": {
+    "p": {
+     "x": 27.6,
+     "y": 53.2
+    },
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso: axila = punto más angosto del costado; el hueco abre abajo de la axila real: manga caída pegada al costado (caída/hombros 0.8)"
+   },
+   "axilaImgDer": {
+    "p": {
+     "x": 74.7,
+     "y": 53.2
+    },
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso: axila = punto más angosto del costado"
+   },
+   "bastillaCentro": {
+    "p": {
+     "x": 51.3,
+     "y": 89.6
+    },
+    "conf": "alta"
+   },
+   "puntaMangaImgIzq": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa"
+   },
+   "puntaMangaImgDer": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa"
+   },
+   "anchoTorsoAxilas": 46.3,
+   "confiable": true,
+   "axilasConfiables": false,
+   "avisos": [
+    "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa"
+   ]
+  },
+  "CACSMCID0311C-frente": {
+   "modelo": "CACSMCID0311C",
+   "familia": "CA",
+   "vista": "frente",
+   "forma": "torso-sin-hueco-de-manga",
+   "eje": 50.2,
+   "cuelloArriba": {
+    "p": {
+     "x": 50.2,
+     "y": 10.5
+    },
+    "conf": "alta"
+   },
+   "cuelloAbajo": {
+    "p": {
+     "x": 50.2,
+     "y": 18.5
+    },
+    "conf": "alta"
+   },
+   "hombroImgIzq": {
+    "p": {
+     "x": 16.1,
+     "y": 24.4
+    },
+    "conf": "alta"
+   },
+   "hombroImgDer": {
+    "p": {
+     "x": 82.4,
+     "y": 23.6
+    },
+    "conf": "alta"
+   },
+   "axilaImgIzq": {
+    "p": {
+     "x": 26.8,
+     "y": 54.4
+    },
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso: axila = punto más angosto del costado"
+   },
+   "axilaImgDer": {
+    "p": {
+     "x": 73.7,
+     "y": 54.4
+    },
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso: axila = punto más angosto del costado"
+   },
+   "bastillaCentro": {
+    "p": {
+     "x": 50.2,
+     "y": 90.8
+    },
+    "conf": "alta"
+   },
+   "puntaMangaImgIzq": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa"
+   },
+   "puntaMangaImgDer": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa"
+   },
+   "anchoTorsoAxilas": 46.9,
+   "confiable": true,
+   "axilasConfiables": false,
+   "avisos": [
+    "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa"
+   ]
+  },
+  "CACSMCID0311C-lado-der": {
+   "modelo": "CACSMCID0311C",
+   "familia": "CA",
+   "vista": "lado-der",
+   "forma": "torso-sin-hueco-de-manga",
+   "eje": 48.3,
+   "cuelloArriba": {
+    "p": {
+     "x": 48.3,
+     "y": 11.3
+    },
+    "conf": "alta"
+   },
+   "cuelloAbajo": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa; base del cuello no leída; bastilla no leída"
+   },
+   "hombroImgIzq": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa; base del cuello no leída; bastilla no leída"
+   },
+   "hombroImgDer": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa; base del cuello no leída; bastilla no leída"
+   },
+   "axilaImgIzq": {
+    "p": {
+     "x": 32.1,
+     "y": 22.5
+    },
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso: axila = punto más angosto del costado; vista lateral: el detector de hombro/axila supone frente o espalda"
+   },
+   "axilaImgDer": {
+    "p": {
+     "x": 59.3,
+     "y": 22.5
+    },
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso: axila = punto más angosto del costado; vista lateral: el detector de hombro/axila supone frente o espalda"
+   },
+   "bastillaCentro": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa; base del cuello no leída; bastilla no leída"
+   },
+   "puntaMangaImgIzq": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa; base del cuello no leída; bastilla no leída"
+   },
+   "puntaMangaImgDer": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa; base del cuello no leída; bastilla no leída"
+   },
+   "anchoTorsoAxilas": 29.6,
+   "confiable": false,
+   "axilasConfiables": false,
+   "avisos": [
+    "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa",
+    "base del cuello no leída",
+    "bastilla no leída",
+    "vista lateral: sin detector de referencias de lado (PENDIENTE)"
+   ]
+  },
+  "CACSMCID0311C-lado-izq": {
+   "modelo": "CACSMCID0311C",
+   "familia": "CA",
+   "vista": "lado-izq",
+   "forma": "torso-sin-hueco-de-manga",
+   "eje": 48.5,
+   "cuelloArriba": {
+    "p": {
+     "x": 48.5,
+     "y": 9.9
+    },
+    "conf": "alta"
+   },
+   "cuelloAbajo": {
+    "p": {
+     "x": 48.5,
+     "y": 13
+    },
+    "conf": "alta"
+   },
+   "hombroImgIzq": {
+    "p": {
+     "x": 38.3,
+     "y": 14.4
+    },
+    "conf": "baja",
+    "motivo": "vista lateral: el detector de hombro/axila supone frente o espalda"
+   },
+   "hombroImgDer": {
+    "p": {
+     "x": 67,
+     "y": 24.1
+    },
+    "conf": "baja",
+    "motivo": "vista lateral: el detector de hombro/axila supone frente o espalda"
+   },
+   "axilaImgIzq": {
+    "p": {
+     "x": 37.7,
+     "y": 21.7
+    },
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso: axila = punto más angosto del costado; vista lateral: el detector de hombro/axila supone frente o espalda"
+   },
+   "axilaImgDer": {
+    "p": {
+     "x": 65.1,
+     "y": 21.7
     },
     "conf": "baja",
     "motivo": "sin hueco entre manga y torso: axila = punto más angosto del costado; axila no queda abajo del hombro; vista lateral: el detector de hombro/axila supone frente o espalda"
@@ -100269,20 +100565,166 @@
     "vista lateral: sin detector de referencias de lado (PENDIENTE)"
    ]
   },
-  "PLCSDFLS6410D-frente": {
-   "modelo": "PLCSDFLS6410D",
+  "PLCSDFLS6401D-espalda": {
+   "modelo": "PLCSDFLS6401D",
+   "familia": "PL",
+   "vista": "espalda",
+   "forma": "torso-con-mangas",
+   "eje": 48.4,
+   "cuelloArriba": {
+    "p": {
+     "x": 48.4,
+     "y": 4.5
+    },
+    "conf": "alta"
+   },
+   "cuelloAbajo": {
+    "p": {
+     "x": 48.4,
+     "y": 12.8
+    },
+    "conf": "alta"
+   },
+   "hombroImgIzq": {
+    "p": {
+     "x": 12.8,
+     "y": 18.1
+    },
+    "conf": "alta"
+   },
+   "hombroImgDer": {
+    "p": {
+     "x": 80.1,
+     "y": 15.5
+    },
+    "conf": "alta"
+   },
+   "axilaImgIzq": {
+    "p": {
+     "x": 20.6,
+     "y": 44.3
+    },
+    "conf": "alta"
+   },
+   "axilaImgDer": {
+    "p": {
+     "x": 77.1,
+     "y": 44.3
+    },
+    "conf": "alta"
+   },
+   "bastillaCentro": {
+    "p": {
+     "x": 48.4,
+     "y": 95.7
+    },
+    "conf": "alta"
+   },
+   "puntaMangaImgIzq": {
+    "p": {
+     "x": 16.1,
+     "y": 43.9
+    },
+    "conf": "alta"
+   },
+   "puntaMangaImgDer": {
+    "p": {
+     "x": 83.1,
+     "y": 43.4
+    },
+    "conf": "alta"
+   },
+   "anchoTorsoAxilas": 54.6,
+   "confiable": true,
+   "axilasConfiables": true,
+   "avisos": []
+  },
+  "PLCSDFLS6401D-frente": {
+   "modelo": "PLCSDFLS6401D",
    "familia": "PL",
    "vista": "frente",
    "forma": "torso-sin-hueco-de-manga",
-   "eje": 49.9,
+   "eje": 50.2,
    "cuelloArriba": {
     "p": {
-     "x": 49.9,
-     "y": -6.3
+     "x": 50.2,
+     "y": 4
+    },
+    "conf": "alta"
+   },
+   "cuelloAbajo": {
+    "p": {
+     "x": 50.2,
+     "y": 13.5
+    },
+    "conf": "alta"
+   },
+   "hombroImgIzq": {
+    "p": {
+     "x": 24.2,
+     "y": 15.9
+    },
+    "conf": "alta"
+   },
+   "hombroImgDer": {
+    "p": {
+     "x": 85,
+     "y": 21.7
+    },
+    "conf": "alta"
+   },
+   "axilaImgIzq": {
+    "p": {
+     "x": 26.3,
+     "y": 52.2
     },
     "conf": "baja",
-    "fueraDeCaja": true,
-    "motivo": "la prenda toca el borde de arriba de la foto: cuello cortado"
+    "motivo": "sin hueco entre manga y torso: axila = punto más angosto del costado"
+   },
+   "axilaImgDer": {
+    "p": {
+     "x": 74.5,
+     "y": 52.2
+    },
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso: axila = punto más angosto del costado"
+   },
+   "bastillaCentro": {
+    "p": {
+     "x": 50.2,
+     "y": 95.7
+    },
+    "conf": "alta"
+   },
+   "puntaMangaImgIzq": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa"
+   },
+   "puntaMangaImgDer": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa"
+   },
+   "anchoTorsoAxilas": 48.2,
+   "confiable": true,
+   "axilasConfiables": false,
+   "avisos": [
+    "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa"
+   ]
+  },
+  "PLCSDFLS6401D-lado-der": {
+   "modelo": "PLCSDFLS6401D",
+   "familia": "PL",
+   "vista": "lado-der",
+   "forma": "torso-sin-hueco-de-manga",
+   "eje": 51.1,
+   "cuelloArriba": {
+    "p": {
+     "x": 51.1,
+     "y": 1.5
+    },
+    "conf": "alta"
    },
    "cuelloAbajo": {
     "p": null,
@@ -100301,26 +100743,27 @@
    },
    "axilaImgIzq": {
     "p": {
-     "x": 0,
-     "y": 9.9
+     "x": 24.4,
+     "y": 12.2
     },
     "conf": "baja",
-    "motivo": "sin hueco entre manga y torso: axila = punto más angosto del costado"
+    "motivo": "sin hueco entre manga y torso: axila = punto más angosto del costado; vista lateral: el detector de hombro/axila supone frente o espalda"
    },
    "axilaImgDer": {
     "p": {
-     "x": 99.8,
-     "y": 9.9
+     "x": 60.8,
+     "y": 12.2
     },
     "conf": "baja",
-    "motivo": "sin hueco entre manga y torso: axila = punto más angosto del costado"
+    "motivo": "sin hueco entre manga y torso: axila = punto más angosto del costado; vista lateral: el detector de hombro/axila supone frente o espalda"
    },
    "bastillaCentro": {
     "p": {
-     "x": 49.9,
-     "y": 91
+     "x": 51.1,
+     "y": 103.1
     },
-    "conf": "alta"
+    "conf": "alta",
+    "fueraDeCaja": true
    },
    "puntaMangaImgIzq": {
     "p": null,
@@ -100332,12 +100775,372 @@
     "conf": "baja",
     "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa; base del cuello no leída"
    },
-   "anchoTorsoAxilas": 99.8,
+   "anchoTorsoAxilas": 38.8,
    "confiable": false,
    "axilasConfiables": false,
    "avisos": [
     "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa",
-    "base del cuello no leída"
+    "base del cuello no leída",
+    "vista lateral: sin detector de referencias de lado (PENDIENTE)"
+   ]
+  },
+  "PLCSDFLS6401D-lado-izq": {
+   "modelo": "PLCSDFLS6401D",
+   "familia": "PL",
+   "vista": "lado-izq",
+   "forma": "torso-sin-hueco-de-manga",
+   "eje": 48,
+   "cuelloArriba": {
+    "p": {
+     "x": 48,
+     "y": 1.5
+    },
+    "conf": "alta"
+   },
+   "cuelloAbajo": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa; base del cuello no leída"
+   },
+   "hombroImgIzq": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa; base del cuello no leída"
+   },
+   "hombroImgDer": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa; base del cuello no leída"
+   },
+   "axilaImgIzq": {
+    "p": {
+     "x": 38.1,
+     "y": 12.4
+    },
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso: axila = punto más angosto del costado; vista lateral: el detector de hombro/axila supone frente o espalda"
+   },
+   "axilaImgDer": {
+    "p": {
+     "x": 74.7,
+     "y": 12.4
+    },
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso: axila = punto más angosto del costado; vista lateral: el detector de hombro/axila supone frente o espalda"
+   },
+   "bastillaCentro": {
+    "p": {
+     "x": 48,
+     "y": 103.2
+    },
+    "conf": "alta",
+    "fueraDeCaja": true
+   },
+   "puntaMangaImgIzq": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa; base del cuello no leída"
+   },
+   "puntaMangaImgDer": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa; base del cuello no leída"
+   },
+   "anchoTorsoAxilas": 38.8,
+   "confiable": false,
+   "axilasConfiables": false,
+   "avisos": [
+    "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa",
+    "base del cuello no leída",
+    "vista lateral: sin detector de referencias de lado (PENDIENTE)"
+   ]
+  },
+  "PLCSDFLS6410D-espalda": {
+   "modelo": "PLCSDFLS6410D",
+   "familia": "PL",
+   "vista": "espalda",
+   "forma": "torso-con-mangas",
+   "eje": 48.6,
+   "cuelloArriba": {
+    "p": {
+     "x": 48.6,
+     "y": 4.6
+    },
+    "conf": "alta"
+   },
+   "cuelloAbajo": {
+    "p": {
+     "x": 48.6,
+     "y": 12.7
+    },
+    "conf": "alta"
+   },
+   "hombroImgIzq": {
+    "p": {
+     "x": 9.2,
+     "y": 21.9
+    },
+    "conf": "alta"
+   },
+   "hombroImgDer": {
+    "p": {
+     "x": 84.8,
+     "y": 17.7
+    },
+    "conf": "alta"
+   },
+   "axilaImgIzq": {
+    "p": {
+     "x": 21.2,
+     "y": 43.5
+    },
+    "conf": "alta"
+   },
+   "axilaImgDer": {
+    "p": {
+     "x": 77.3,
+     "y": 43.5
+    },
+    "conf": "alta"
+   },
+   "bastillaCentro": {
+    "p": {
+     "x": 48.6,
+     "y": 95.5
+    },
+    "conf": "alta"
+   },
+   "puntaMangaImgIzq": {
+    "p": {
+     "x": 17.9,
+     "y": 43.1
+    },
+    "conf": "alta"
+   },
+   "puntaMangaImgDer": {
+    "p": {
+     "x": 81.7,
+     "y": 42.6
+    },
+    "conf": "alta"
+   },
+   "anchoTorsoAxilas": 54,
+   "confiable": true,
+   "axilasConfiables": true,
+   "avisos": []
+  },
+  "PLCSDFLS6410D-frente": {
+   "modelo": "PLCSDFLS6410D",
+   "familia": "PL",
+   "vista": "frente",
+   "forma": "torso-sin-hueco-de-manga",
+   "eje": 50.1,
+   "cuelloArriba": {
+    "p": {
+     "x": 50.1,
+     "y": 4
+    },
+    "conf": "alta"
+   },
+   "cuelloAbajo": {
+    "p": {
+     "x": 50.1,
+     "y": 14
+    },
+    "conf": "alta"
+   },
+   "hombroImgIzq": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa"
+   },
+   "hombroImgDer": {
+    "p": {
+     "x": 75.6,
+     "y": 15.2
+    },
+    "conf": "alta"
+   },
+   "axilaImgIzq": {
+    "p": {
+     "x": 25.5,
+     "y": 53.4
+    },
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso: axila = punto más angosto del costado"
+   },
+   "axilaImgDer": {
+    "p": {
+     "x": 75.4,
+     "y": 53.4
+    },
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso: axila = punto más angosto del costado"
+   },
+   "bastillaCentro": {
+    "p": {
+     "x": 50.1,
+     "y": 95.7
+    },
+    "conf": "alta"
+   },
+   "puntaMangaImgIzq": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa"
+   },
+   "puntaMangaImgDer": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa"
+   },
+   "anchoTorsoAxilas": 49.7,
+   "confiable": false,
+   "axilasConfiables": false,
+   "avisos": [
+    "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa"
+   ]
+  },
+  "PLCSDFLS6410D-lado-der": {
+   "modelo": "PLCSDFLS6410D",
+   "familia": "PL",
+   "vista": "lado-der",
+   "forma": "torso-sin-hueco-de-manga",
+   "eje": 50,
+   "cuelloArriba": {
+    "p": {
+     "x": 50,
+     "y": 1.3
+    },
+    "conf": "alta"
+   },
+   "cuelloAbajo": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa; base del cuello no leída"
+   },
+   "hombroImgIzq": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa; base del cuello no leída"
+   },
+   "hombroImgDer": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa; base del cuello no leída"
+   },
+   "axilaImgIzq": {
+    "p": {
+     "x": 24,
+     "y": 12.2
+    },
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso: axila = punto más angosto del costado; vista lateral: el detector de hombro/axila supone frente o espalda"
+   },
+   "axilaImgDer": {
+    "p": {
+     "x": 58.5,
+     "y": 12.2
+    },
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso: axila = punto más angosto del costado; vista lateral: el detector de hombro/axila supone frente o espalda"
+   },
+   "bastillaCentro": {
+    "p": {
+     "x": 50,
+     "y": 103.7
+    },
+    "conf": "alta",
+    "fueraDeCaja": true
+   },
+   "puntaMangaImgIzq": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa; base del cuello no leída"
+   },
+   "puntaMangaImgDer": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa; base del cuello no leída"
+   },
+   "anchoTorsoAxilas": 36.8,
+   "confiable": false,
+   "axilasConfiables": false,
+   "avisos": [
+    "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa",
+    "base del cuello no leída",
+    "vista lateral: sin detector de referencias de lado (PENDIENTE)"
+   ]
+  },
+  "PLCSDFLS6410D-lado-izq": {
+   "modelo": "PLCSDFLS6410D",
+   "familia": "PL",
+   "vista": "lado-izq",
+   "forma": "torso-sin-hueco-de-manga",
+   "eje": 49.7,
+   "cuelloArriba": {
+    "p": {
+     "x": 49.7,
+     "y": 1.5
+    },
+    "conf": "alta"
+   },
+   "cuelloAbajo": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa; base del cuello no leída"
+   },
+   "hombroImgIzq": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa; base del cuello no leída"
+   },
+   "hombroImgDer": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa; base del cuello no leída"
+   },
+   "axilaImgIzq": {
+    "p": {
+     "x": 41.3,
+     "y": 12.4
+    },
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso: axila = punto más angosto del costado; vista lateral: el detector de hombro/axila supone frente o espalda"
+   },
+   "axilaImgDer": {
+    "p": {
+     "x": 75.8,
+     "y": 12.4
+    },
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso: axila = punto más angosto del costado; vista lateral: el detector de hombro/axila supone frente o espalda"
+   },
+   "bastillaCentro": {
+    "p": {
+     "x": 49.7,
+     "y": 103.7
+    },
+    "conf": "alta",
+    "fueraDeCaja": true
+   },
+   "puntaMangaImgIzq": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa; base del cuello no leída"
+   },
+   "puntaMangaImgDer": {
+    "p": null,
+    "conf": "baja",
+    "motivo": "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa; base del cuello no leída"
+   },
+   "anchoTorsoAxilas": 37,
+   "confiable": false,
+   "axilasConfiables": false,
+   "avisos": [
+    "sin hueco entre manga y torso (no tiene mangas, o la manga larga cae pegada al cuerpo): axila = punto más angosto del costado entre 15 y 55 % del alto, dudosa",
+    "base del cuello no leída",
+    "vista lateral: sin detector de referencias de lado (PENDIENTE)"
    ]
   },
   "PLCSDPPJ6201D-frente": {

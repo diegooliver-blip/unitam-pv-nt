@@ -114,6 +114,17 @@
         "PLCSCFLS6410C"
       ],
       "sinAsignar": []
+    },
+    {
+      "nombre": "tanda-23dic-decididas",
+      "fotos": 12,
+      "origen": "drive-tanda",
+      "modelos": [
+        "CACSMCID0311C",
+        "PLCSDFLS6401D",
+        "PLCSDFLS6410D"
+      ],
+      "sinAsignar": []
     }
   ]
 }

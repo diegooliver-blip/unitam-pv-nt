@@ -136,5 +136,15 @@
   },
   "puno": null,
   "nota": "polo negra; costura del hombro ~y11.5, bastilla ~y51 (pespunte y44-46), manga x26-65"
+ },
+ "PLCSDFLS6401D-lado-der": {
+  "manga": "corta",
+  "manga_pt": {
+   "x": 44,
+   "y": 30,
+   "ancho": 22
+  },
+  "puno": null,
+  "nota": "polo dama Fort Lauder (render rotulado JQHSDPAS65L8D); costura del hombro ~y15, bastilla y42–47, manga x26–58"
  }
 }
