@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { alCarrito, elegirCamino, entrar, escribirCorreo } from "./entrar";
+import {
+  abrirAltaClasica,
+  alCarrito,
+  cerrarAltaDeMostrador,
+  entrar,
+  escribirCorreo,
+} from "./entrar";
 
 /* v46 · GUÍA Y TRAMPAS DEL FLUJO (hallazgos 8, 9, 17 y «Qué sigue»).
  * CAPTURAS=<dir> guarda las fotos. */
@@ -18,7 +24,7 @@ for (const [ancho, alto] of [
     test.slow();
     await page.setViewportSize({ width: ancho, height: alto });
     await entrar(page);
-    await elegirCamino(page, "nuevo");
+    await abrirAltaClasica(page); // comentario 14: el alta se abre con «Atrás» desde el catálogo
 
     /* 17 · La campana no arranca con alertas al elegir «cliente nuevo». */
     const campana = page.getByTestId("campana-de-alertas");
@@ -41,14 +47,12 @@ for (const [ancho, alto] of [
     await foto(page, `${ancho}-1-whatsapp-teclado`);
     await tel.evaluate((el) => (el as HTMLInputElement).blur());
     await page.keyboard.type("34567", { delay: 30 });
+    /* C44: a los 10 dígitos el teléfono se queda; «Seguir» avanza. */
+    await page.getByRole("button", { name: "Seguir", exact: true }).click();
 
     await escribirCorreo(page);
-    const mostrador = page.getByRole("button", { name: /venta de mostrador/i });
-    const buscador = page.getByPlaceholder(/Buscar: playera, polo/i);
-    await expect(async () => {
-      if ((await mostrador.count()) > 0) await mostrador.click({ timeout: 2000 });
-      await expect(buscador).toBeVisible({ timeout: 2000 });
-    }).toPass({ timeout: 25_000 });
+    /* C44: «Venta de mostrador» selecciona y «Seguir» avanza. */
+    await cerrarAltaDeMostrador(page);
 
     await alCarrito(page, "CACSMC0A2979C", 2);
     /* v48 (Diego 2026-12-02): sin el renglón «Siguiente: …» arriba. */

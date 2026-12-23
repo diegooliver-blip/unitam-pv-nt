@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar, escribirCorreo, cerrarAltaDeMostrador } from "./entrar";
+import { abrirAltaClasica, entrar, escribirCorreo, cerrarAltaDeMostrador } from "./entrar";
 
 /* El camino completo, en un iPad.
  *
@@ -129,7 +129,7 @@ test("el catálogo muestra prendas con precio y la de 4 vistas primero", async (
 
 test("ningún control interactivo baja de 44 px", async ({ page }) => {
   await bienvenidaLista(page);
-  await page.getByRole("button", { name: /es la primera vez/i }).click();
+  await abrirAltaClasica(page); // comentario 14
   /* El alta ya no es una pantalla con título: es la primera pregunta de la
    * ficha, así que se espera a esa antes de medir. */
   await expect(page.getByPlaceholder(/nombre, empresa o escuela/i)).toBeVisible();
@@ -157,8 +157,9 @@ test("ningún control interactivo baja de 44 px", async ({ page }) => {
  * ese orden, y al contestar la del comprobante el catalogo se abre solo: no
  * hay boton intermedio que oprimir. */
 async function altaRapida(page: Page, nombre: string) {
-  await page.getByRole("button", { name: /es la primera vez/i }).click();
+  await abrirAltaClasica(page); // comentario 14: el alta se abre con «Atrás» desde el catálogo
   await page.getByPlaceholder(/nombre, empresa/i).fill(nombre);
+  await page.getByPlaceholder(/nombre, empresa/i).press("Enter");
   await page.getByPlaceholder("833 123 4567").fill("8331234567");
   await page.getByPlaceholder("833 123 4567").press("Enter");
   await escribirCorreo(page);

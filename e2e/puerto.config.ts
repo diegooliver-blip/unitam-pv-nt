@@ -20,7 +20,11 @@ export default {
     : servidor
       ? {
           ...servidor,
-          command: `npm run build && npx vite preview --port ${puerto}`,
+          /* SIN_BUILD=1: sirve el build que ya está (para repetir pruebas sin
+           * reconstruir). */
+          command: process.env["SIN_BUILD"]
+            ? `npx vite preview --port ${puerto}`
+            : `npm run build && npx vite preview --port ${puerto}`,
           port: puerto,
           /* El webServer corre por omisión en la carpeta de esta config (e2e/),
            * donde `vite preview` no encuentra el build: se corre en la raíz. */

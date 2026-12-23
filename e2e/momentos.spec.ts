@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar } from "./entrar";
+import { abrirAltaClasica, entrar } from "./entrar";
 
 /* Los dos momentos, en un iPad.
  *
@@ -35,8 +35,8 @@ const hilo = (page: Page) => page.getByRole("navigation", { name: "Lo que lleva 
 
 async function primerDato(page: Page) {
   await bienvenida(page);
-  await page.getByRole("button", { name: /es la primera vez/i }).click();
-  await page.getByRole("textbox").first().fill("TALLER DIEGO");
+  await abrirAltaClasica(page); // comentario 14: el alta se abre con «Atrás» desde el catálogo
+  await page.getByPlaceholder(/nombre, empresa/i).fill("TALLER DIEGO");
   await page.keyboard.press("Enter");
 }
 

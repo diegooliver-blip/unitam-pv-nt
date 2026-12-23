@@ -395,6 +395,10 @@ export async function abrirAltaClasica(page: Page): Promise<void> {
   const campoNombre = page.getByPlaceholder(/nombre, empresa/i);
   await expect(buscador(page)).toBeVisible({ timeout: 25_000 });
   await expect(async () => {
+    /* Con el teclado en pantalla abierto (Touch), tapa la barra de abajo:
+     * Escape lo cierra primero. */
+    if ((await page.getByTestId("teclado-en-pantalla").count()) > 0)
+      await page.keyboard.press("Escape");
     if ((await campoNombre.count()) === 0)
       await page
         .getByRole("button", { name: "Atrás", exact: true })

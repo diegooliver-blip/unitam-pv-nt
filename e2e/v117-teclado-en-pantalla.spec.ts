@@ -139,8 +139,11 @@ test("el alta: Enter avanza, el WhatsApp sale con el numérico y sigue abierto",
   expect((await tel.inputValue()).replace(/\D/g, "")).toBe("83");
   await expect(tel).toBeFocused();
 
-  /* Al décimo dígito el alta pasa sola al correo: el teclado sigue, ya completo. */
+  /* C44 (2026-12-21): al décimo dígito el teléfono SE QUEDA; el Enter del
+   * teclado avanza al correo y el teclado sigue. */
   await teclear(page, "31234567");
+  await expect(tel).toBeVisible();
+  await tecla(page, "enter").click();
   const correo = page.getByPlaceholder("correo@delcliente.com");
   await expect(correo).toBeVisible();
   await correo.click();

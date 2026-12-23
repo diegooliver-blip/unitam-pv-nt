@@ -1,5 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
-import { abrirAltaClasica, abrirTalla, alCarrito, altaRapida, elegirCamino, entrar, escribirCorreo } from "./entrar";
+import {
+  abrirAltaClasica,
+  abrirTalla,
+  alCarrito,
+  altaRapida,
+  elegirCamino,
+  entrar,
+  escribirCorreo,
+} from "./entrar";
 
 /* v44 · Lote 4 — Cliente, catálogo y encabezado. Una prueba por hallazgo;
  * cada una se vio fallar antes del arreglo. */
@@ -17,6 +25,7 @@ async function altaHastaFactura(page: Page, nombre: string) {
   await campo.fill(nombre);
   await campo.press("Enter");
   await page.getByPlaceholder("833 123 4567").fill("8331234567");
+  await page.getByPlaceholder("833 123 4567").press("Enter"); // C44
   await escribirCorreo(page);
   await expect(page.getByRole("button", { name: /venta de mostrador/i })).toBeVisible();
 }

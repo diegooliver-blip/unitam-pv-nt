@@ -94,6 +94,7 @@ test("cliente nuevo: con WhatsApp el correo se puede dejar vacío", async ({ pag
   await nombre.press("Enter");
 
   await page.getByPlaceholder("833 123 4567").fill("8331234567");
+  await page.getByPlaceholder("833 123 4567").press("Enter"); // C44: sólo «Seguir»/Enter avanza
 
   /* Correo vacío: ya puede seguir. Mal escrito, no. */
   const correo = page.getByPlaceholder("correo@delcliente.com");
@@ -116,6 +117,9 @@ test("cliente nuevo: sin WhatsApp el correo es obligatorio", async ({ page }) =>
 
   await page.getByTestId("sin-whatsapp").click();
   const seguir = page.getByRole("button", { name: "Seguir" });
+  /* C44: la burbuja selecciona y se queda; «Seguir» pasa al correo. */
+  await expect(page.getByTestId("sin-whatsapp")).toHaveAttribute("aria-pressed", "true");
+  await seguir.click();
   const correo = page.getByPlaceholder("correo@delcliente.com");
   await expect(correo).toBeVisible();
   await expect(seguir).toBeDisabled();

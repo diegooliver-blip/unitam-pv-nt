@@ -109,52 +109,35 @@ test("lo que falta se va llenando renglón por renglón, conforme se captura", a
   ).toBeVisible();
 });
 
-test("la clave del cliente se propone sola y no repite ninguna de las reales", async ({ page }) => {
+/* COMENTARIO 14 (2026-12-21, DEFINIDO): la clave del cliente nuevo ya NO se
+ * decide en la tablet. Aquí sólo sale la BASE desde el nombre; el sufijo libre
+ * (AMARINESERVICIO → AMARINESERVIC-2), el tope de 15 y la base inválida los
+ * resuelve el bridge contra el ERP al dar de alta, y los prueba
+ * `evals/datos/reglas-cliente-nuevo-al-final.ts` («La clave libre la resuelve
+ * el ERP»). Estas dos pruebas fijan lo que queda en pantalla. */
+test("la clave del cliente sale sola del nombre y no se pregunta", async ({ page }) => {
   await altaAbierta(page);
-
-  /* "AMARINESERVICIOS" compacta a AMARINESERVICIO, que es la clave real del
-   * cliente "A MARINE SERVICIOS". Si la propuesta saliera sin consultar las
-   * 4 329 claves del ERP, aquí se vería esa misma clave y el alta se
-   * rechazaría al insertar. Lo que se espera es la clave con sufijo. */
   await page.getByPlaceholder(/nombre, empresa/i).fill("AMARINESERVICIOS");
-
-  await expect(page.getByText(/AMARINESERVICIOS · AMARINESERVIC-2/)).toBeVisible();
+  await page.getByPlaceholder(/nombre, empresa/i).press("Enter");
+  await expect(page.getByPlaceholder("833 123 4567")).toBeVisible();
+  /* La base, sin sufijo: el sufijo sólo lo sabe el ERP. */
+  await expect(
+    page.getByRole("button", { name: /A nombre de AMARINESERVICIOS · AMARINESERVICIO$/ }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Clave del cliente")).toHaveCount(0);
 });
 
-test("una clave que el ERP rechazaría no deja cerrar el alta", async ({ page }) => {
+test("un nombre sin letras ni números no traba el alta: la clave base es CLIENTE", async ({
+  page,
+}) => {
   await altaAbierta(page);
-
-  /* De un nombre sin letras ni números no sale ninguna clave, y entonces la
-   * plataforma sí la pregunta: es la única puerta por la que hoy se teclea a
-   * mano la identidad del cliente en el ERP. Por ahí se comprueban las dos
-   * reglas que el ERP aplica al insertar. */
   await page.getByPlaceholder(/nombre, empresa/i).fill("??");
   await page.getByPlaceholder(/nombre, empresa/i).press("Enter");
+  await expect(page.getByRole("button", { name: /A nombre de \?\? · CLIENTE$/ })).toBeVisible();
   await page.getByPlaceholder("833 123 4567").fill("8331234567");
   await page.getByPlaceholder("833 123 4567").press("Enter");
   await escribirCorreo(page);
   await cerrarAltaDeMostrador(page);
-
-  const clave = page.getByLabel("Clave del cliente");
-  await expect(clave).toBeVisible();
-
-  /* Repetida: se rechaza diciendo cuál es la que choca. El aviso se ve dos
-   * veces a propósito -pegado al control que se está llenando y en el
-   * renglón "A nombre de" de la hoja, que no se oculta mientras se captura
-   * (misma razón que el resto de los huecos vivos)-, así que se comprueba
-   * que esté a la vista, no que sea único. */
-  await clave.fill("1-SSA4");
-  await expect(page.getByText(/ya existe un cliente con la clave 1-SSA4/i).first()).toBeVisible();
-
-  // Con espacio: el ERP solo admite letras, números, guion y guion bajo.
-  await clave.fill("CON ESPACIO");
-  await expect(page.getByText(/solo admite letras, n[úu]meros/i).first()).toBeVisible();
-
-  /* Y con una clave que sí sirve, el alta queda completa y pasa sola a
-   * prendas -igual que cuando la clave se propone sola (P9: nadie busca un
-   * botón para confirmar lo que la ficha ya sabe que terminó)-, así que la
-   * prueba de que "todo listo" es justo que el catálogo se abre. */
-  await clave.fill("CLAVEDEPRUEBA");
-  await expect(page.getByText(/solo admite letras, n[úu]meros/i)).toHaveCount(0);
+  await expect(page.getByLabel("Clave del cliente")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /qué (prendas )?lleva/i })).toBeVisible();
 });

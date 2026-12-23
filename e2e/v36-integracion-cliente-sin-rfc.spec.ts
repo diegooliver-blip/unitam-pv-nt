@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar } from "./entrar";
+import { entrar, abrirAltaClasica } from "./entrar";
 
 /* EL CLIENTE, DESPUÉS DE QUE EL RFC SALIÓ DEL REPOSITORIO.
  *
@@ -91,33 +91,18 @@ test("la clave del cliente no se escribe en el renglón del RFC", async ({ page 
   await expect(tarjeta).not.toContainText("RFC");
 });
 
-test("la clave propuesta avisa que el directorio ya no está completo", async ({ page }) => {
+/* COMENTARIO 14 (2026-12-21, DEFINIDO): el aviso «Revisa en el ERP que el
+ * cliente no exista ya» existía porque la tablet comparaba la clave contra un
+ * directorio incompleto (sin las 2 725 claves que eran el RFC). Hoy la clave la
+ * resuelve el bridge contra el ERP mismo, así que el hueco ya no existe y el
+ * aviso no debe salir; y el alta nunca se frena por eso. */
+test("la clave ya no avisa del directorio incompleto: la comprueba el ERP", async ({ page }) => {
   await entrar(page);
-  /* Sin la pantalla en reposo (C1), el primer toque puede caer antes de que
-   * React hidrate: se reintenta hasta que la pantalla cambie. */
-  const nombre = page.getByRole("textbox").first();
-  await expect(async () => {
-    await page.getByRole("button", { name: /es la primera vez/i }).click();
-    await expect(nombre).toBeVisible({ timeout: 2000 });
-  }).toPass({ timeout: 20000 });
+  await abrirAltaClasica(page);
+  const nombre = page.getByPlaceholder(/nombre, empresa/i);
   await nombre.fill("TALLERES DEL GOLFO SA DE CV");
-
-  /* La propuesta de clave llega con el catálogo de claves, que se trae en
-   * diferido: se espera al hecho —la clave escrita en el renglón—, no a un
-   * reloj. Desde el lote 4 de v44 (8fbd3d88, «alta sin leyenda interna») el
-   * aviso bajo el nombre ya no dice «Clave sin comprobar contra todo el ERP:
-   * confírmala ahí» sino lo que la vendedora tiene que hacer. */
-  await expect(page.getByText(/revisa en el erp que el cliente no exista ya/i)).toBeVisible({
-    timeout: 20000,
-  });
-
-  /* Y el aviso es una NOTA, no un freno: el alta sigue su curso. Si algún día
-   * esto bloquea, la vendedora se queda sin poder dar de alta a nadie por un
-   * hueco que no es suyo. */
+  await nombre.press("Enter");
+  await expect(page.getByPlaceholder("833 123 4567")).toBeVisible();
+  await expect(page.getByText(/revisa en el erp que el cliente no exista ya/i)).toHaveCount(0);
   await expect(page.getByText(/no se puede dar de alta/i)).toHaveCount(0);
-
-  await page.screenshot({
-    path: "test-results/capturas/clave-propuesta-con-aviso.png",
-    fullPage: true,
-  });
 });
