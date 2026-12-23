@@ -88,6 +88,32 @@
         "PLCSTPCJ6302C"
       ],
       "sinAsignar": []
+    },
+    {
+      "nombre": "tanda-2026-12-23-4-lados",
+      "fotos": 72,
+      "origen": "drive-tanda",
+      "modelos": [
+        "BLCSKR0D0316D",
+        "BLCSKR0D03U1D",
+        "BLCSMCID0310D",
+        "BLCSMLID0301D",
+        "BLCSMLID0316D",
+        "CACSKR0D0316C",
+        "CACSKR0D03L8C",
+        "CACSKR0D03U1C",
+        "CACSKR0D03V2C",
+        "CACSMCID0301C",
+        "CACSMLID0301C",
+        "CACSMLID0310C",
+        "CACSMLID0316C",
+        "CACSMLID03U1C",
+        "CACSPULD0301C",
+        "CACSPULD0310C",
+        "PLCSCFLS6401C",
+        "PLCSCFLS6410C"
+      ],
+      "sinAsignar": []
     }
   ]
 }

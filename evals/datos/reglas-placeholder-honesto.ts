@@ -85,7 +85,10 @@ const sinFoto = p.filter((x) => !x.foto);
 /* 2026-12-11 · tanda de 30 modelos: 236 de 608 (las fotos cubren 372). */
 /* 2026-12-11 (tarde) · auditoría contra el Excel de septiembre: 27 modelos más con foto real
  * (2 del respaldo original de mercadotecnia y 25 fotos de frente de tienda): 209 de 608. */
-comprobar("209 modelos sin foto", sinFoto.length === 209, String(sinFoto.length));
+/* 2026-12-23 · tanda «4 lados» de diciembre (renders de mercadotecnia): 16 modelos estrenan
+ * foto con sus 4 vistas (Fort Lauder: King Ranch, pescador MC/ML y Ultra Light) y las 2 polos
+ * PLCSCFLS64 pasan de frente de tienda a 4 vistas: 193 de 608. */
+comprobar("193 modelos sin foto", sinFoto.length === 193, String(sinFoto.length));
 comprobar(
   "y su campo queda VACIO, no con una imagen de relleno",
   sinFoto.every((x) => x.foto === ""),
