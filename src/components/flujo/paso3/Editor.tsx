@@ -3185,7 +3185,19 @@ export function Editor({
     if (quitadas.some((q) => q.clave === enfocada)) {
       const fuera = new Set(quitadas.map((q) => q.clave));
       const resto = marcadas.filter((x) => !fuera.has(x.clave));
-      setEnfocada(resto[0]?.clave ?? POSICION_DEFAULT.clave);
+      const siguiente = resto[0]?.clave ?? POSICION_DEFAULT.clave;
+      setEnfocada(siguiente);
+      /* Quitar no saca del estudio (v100, comentario del servidor): si la
+       * posición que recibe el foco ya lleva su bordado, se queda en el estudio
+       * aunque en esta visita no haya pasado por «Tamaño» (2026-12-23). */
+      const sigue = renglon.elecciones[siguiente];
+      if (resto.length && sigue && conContenido(sigue))
+        setAlTamano((m) => ({ ...m, [siguiente]: true }));
+      /* Sin ningún bordado que quede, «Dónde va» con los puntos libres, no
+       * «¿Qué logotipo lleva?». */ else if (
+        !resto.some((x) => conContenido(renglon.elecciones[x.clave]))
+      )
+        setSeccion("donde");
     }
     setAMano(null);
   };
@@ -4384,7 +4396,19 @@ export function Editor({
     if (quitadas.some((q) => q.clave === enfocada)) {
       const fuera = new Set(quitadas.map((q) => q.clave));
       const resto = marcadas.filter((x) => !fuera.has(x.clave));
-      setEnfocada(resto[0]?.clave ?? POSICION_DEFAULT.clave);
+      const siguiente = resto[0]?.clave ?? POSICION_DEFAULT.clave;
+      setEnfocada(siguiente);
+      /* Quitar no saca del estudio (v100, comentario del servidor): si la
+       * posición que recibe el foco ya lleva su bordado, se queda en el estudio
+       * aunque en esta visita no haya pasado por «Tamaño» (2026-12-23). */
+      const sigue = renglon.elecciones[siguiente];
+      if (resto.length && sigue && conContenido(sigue))
+        setAlTamano((m) => ({ ...m, [siguiente]: true }));
+      /* Sin ningún bordado que quede, «Dónde va» con los puntos libres, no
+       * «¿Qué logotipo lleva?». */ else if (
+        !resto.some((x) => conContenido(renglon.elecciones[x.clave]))
+      )
+        setSeccion("donde");
     }
     setAMano(null);
     setPorQuitar(null);
