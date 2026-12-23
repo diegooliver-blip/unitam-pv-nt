@@ -25,6 +25,15 @@ mkdirSync(salida, { recursive: true });
 const sinBuild = process.argv.includes("--sin-build");
 /* --solo-e2e: sin batería ni RENO (ya corridos), sólo build y pantallas. */
 const soloE2e = process.argv.includes("--solo-e2e");
+/* --archivos=<lista.txt>: sólo esos specs (uno por renglón), repartidos igual
+ * en las 4 partes. Para repetir lo que falló sin correr todo. */
+const lista = process.argv.find((a) => a.startsWith("--archivos="))?.slice("--archivos=".length);
+const archivos = lista
+  ? readFileSync(lista, "utf8")
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean)
+  : [];
 
 const ENV_PRUEBAS = {
   ...process.env,
@@ -135,6 +144,7 @@ const e2e = PARTES.map((p) =>
       "e2e/puerto.config.ts",
       `--project=${p.proyecto}`,
       `--shard=${p.shard}`,
+      ...archivos.map((a) => `"${a}"`),
       `--output="${join(salida, `pw-${p.proyecto}-${p.shard.replace("/", "de")}`)}"`,
     ],
     {
