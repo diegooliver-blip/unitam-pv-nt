@@ -122,6 +122,9 @@ test("cierre24: resumen y firma en una pantalla, sin «Sí, así va»", async ({
   console.log(
     `TOQUES cierre24 ${vp.width}x${vp.height}: recorrido=${total + 1} cierre=${total - antesDelCierre + 1}`,
   );
-  /* Del Modelado al levantar: «Revisar y firmar», casilla, firmar, trazo, levantar. */
-  expect(total - antesDelCierre + 1).toBeLessThanOrEqual(5);
+  /* Del Modelado al levantar: «Revisar y firmar», casilla, firmar, trazo, «Listo»,
+   * levantar. El sexto es «Listo» de la firma de varios trazos (comentario 10,
+   * DEFINIDO-POR-DIEGO.md: «Levantar el dedo no termina la firma: "Listo" la da
+   * por buena»; «Listo» es parte del tap «firmar»). Antes eran 5. */
+  expect(total - antesDelCierre + 1).toBeLessThanOrEqual(6);
 });

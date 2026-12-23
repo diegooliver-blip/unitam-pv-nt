@@ -226,6 +226,11 @@ export function MenuDeTamano({
   const pendienteAjuste = useRef<{ t: ReturnType<typeof setTimeout>; aplicar: () => void } | null>(
     null,
   );
+  /* LA MEDIDA QUE NO CABE SIGUE SIN CABER (C46, 2026-12-23): «Dejarla» cierra el
+   * aviso pero la medida escrita sigue fuera del bastidor. Si la persona la
+   * confirma otra vez con Enter (el mismo número no dispara `onChange`), el
+   * aviso con opciones vuelve a salir. Se suelta al escribir una que sí cabe. */
+  const propuestaVigente = useRef<(PropuestaDeLogo & { id: string }) | null>(null);
   const cancelarAjuste = () => {
     if (pendienteAjuste.current) clearTimeout(pendienteAjuste.current.t);
     pendienteAjuste.current = null;
@@ -900,11 +905,15 @@ export function MenuDeTamano({
                       /* Tras la pausa (o al salir del campo) sólo se ENSEÑA el
                        * aviso con opciones; no se reescribe nada. */
                       const t = setTimeout(ajustarYa, PAUSA_AJUSTE_MS);
+                      propuestaVigente.current = { ...prop, id: fila.id };
                       pendienteAjuste.current = {
                         t,
                         aplicar: () => setPropuesta({ ...prop, id: fila.id }),
                       };
-                    } else setPropuesta(null);
+                    } else {
+                      propuestaVigente.current = null;
+                      setPropuesta(null);
+                    }
                   }
                   setEscrito({ id: fila.id, alto: a, ancho: w, de });
                 };
@@ -934,7 +943,10 @@ export function MenuDeTamano({
                           data-resalte={resalte === campo || undefined}
                           style={
                             resalte === campo
-                              ? { outline: "2px solid var(--tela-tinta)", borderRadius: "var(--tela-radio-m)" }
+                              ? {
+                                  outline: "2px solid var(--tela-tinta)",
+                                  borderRadius: "var(--tela-radio-m)",
+                                }
                               : undefined
                           }
                         >
@@ -970,7 +982,9 @@ export function MenuDeTamano({
                                * (3 de 3 en recepcion-logo, 24-nov). */
                               ev.preventDefault();
                               ev.stopPropagation();
-                              ajustarYa();
+                              if (pendienteAjuste.current) ajustarYa();
+                              else if (propuestaVigente.current?.id === fila.id)
+                                setPropuesta(propuestaVigente.current);
                             }}
                           />
                         </label>

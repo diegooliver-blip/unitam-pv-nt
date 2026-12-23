@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Image as IconoImagen, TriangleAlert, X } from "lucide-react";
-import { anotarLugarDelCamino, tomarEstudioDelLogo } from "@/lib/lugar-del-camino";
+import {
+  anotarLugarDelCamino,
+  tomarEstudioDelLogo,
+  verEstudioDelLogo,
+} from "@/lib/lugar-del-camino";
 import { alPedirPaso } from "@/lib/pasos-del-logo";
 import { motivoNoSePudoLeer } from "@/lib/formato-para-el-erp";
 import { genericoDeSku, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
@@ -446,7 +450,12 @@ export function Logo({
         });
       if (cambiaMedida)
         /* Lo escrito en el arreglo es medida ESCRITA (C46): nada la baja en silencio. */
-        Object.assign(parche, { anchoCm: a.anchoCm, altoCm: a.altoCm, medidaFijada: true, medidaEscrita: true });
+        Object.assign(parche, {
+          anchoCm: a.anchoCm,
+          altoCm: a.altoCm,
+          medidaFijada: true,
+          medidaEscrita: true,
+        });
       try {
         const { ajustarLogotipo } = await import("@/lib/logo-imagen");
         const r = await ajustarLogotipo(base, {
@@ -648,7 +657,7 @@ export function Logo({
    * lo de siempre. «¿Así está bien?» no se retoma: el resultado de la
    * estación vive en memoria; el arte que dejó sí está en el pedido. */
   const [delLugar] = useState(() =>
-    el.logo && el.arteDelCliente ? tomarEstudioDelLogo(lugarElegido) : undefined,
+    el.logo && el.arteDelCliente ? verEstudioDelLogo(lugarElegido) : undefined,
   );
   const [seccionHilos, setSeccionHilos] = useState(delLugar === "hilos");
   /* DE DÓNDE SE ABRIERON LOS HILOS (2026-11-13): desde el arreglo («Hilos y
@@ -729,16 +738,30 @@ export function Logo({
   /* «TU LOGO» (comentario 22): entre la tarjeta del recorte automático y los
    * hilos. Una recarga en esta pantalla vuelve a ella (lugar «tu-logo»). */
   const [tuLogo, setTuLogo] = useState(delLugar === "tu-logo");
+  /* LA POSICIÓN SE RESTAURA DESPUÉS (2026-12-23, v125): al recargar, `Logo`
+   * se monta con la posición de omisión y la del lugar guardado llega un
+   * render después; el arte del cliente, igual. Tomar el estudio sólo al
+   * montar lo perdía y recargar en Hilos regresaba a «Tu logo». Se sigue
+   * intentando mientras dura el arranque (`tomarEstudioDelLogo` sólo entrega a
+   * ESE logotipo y una vez); pasado el arranque, ya no reabre nada. */
+  const arranque = useRef(Date.now());
+  useEffect(() => {
+    /* Lo que el render sólo LEYÓ se entrega aquí, ya montado. */
+    if (delLugar) {
+      tomarEstudioDelLogo(lugarElegido);
+      return;
+    }
+    if (!el.logo || !el.arteDelCliente || !lugarElegido) return;
+    if (Date.now() - arranque.current > 5000) return;
+    const tardio = tomarEstudioDelLogo(lugarElegido);
+    if (tardio === "hilos") setSeccionHilos(true);
+    else if (tardio === "editar") setEditando(true);
+    else if (tardio === "tu-logo") setTuLogo(true);
+  }, [delLugar, el.logo, el.arteDelCliente, lugarElegido]);
   /* El lugar se anota al abrir y se borra al cerrar (sólo quien lo anotó). */
   const anoteElLugar = useRef(false);
   useEffect(() => {
-    const abierto = seccionHilos
-      ? "hilos"
-      : editando
-        ? "editar"
-        : tuLogo
-          ? "tu-logo"
-          : undefined;
+    const abierto = seccionHilos ? "hilos" : editando ? "editar" : tuLogo ? "tu-logo" : undefined;
     if (abierto && lugarElegido) {
       anoteElLugar.current = true;
       anotarLugarDelCamino({ logoAbierto: abierto, logoEn: lugarElegido });

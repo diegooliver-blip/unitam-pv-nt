@@ -435,6 +435,11 @@ function Flujo() {
   function abrirLugar(lugar: LugarDelFlujo) {
     setModo(lugar.modo);
     if (lugar.momento === "armar") {
+      /* El bloque se pone YA (comentario 16, 2026-12-23): si se esperaba a que
+       * Armar lo reportara, el primer guardado tras la recarga escribía el
+       * «cliente» inicial y `guardarLugar` soltaba el lugar del estudio
+       * (hilos, recorte): recargar en Hilos regresaba a «Tu logo». */
+      setBloque(lugar.bloque);
       setAbrirEnArmar((a) => ({ bloque: lugar.bloque, n: (a?.n ?? 0) + 1 }));
     }
     irA(lugar.momento);

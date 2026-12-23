@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { reducido } from "@/lib/motion";
 import { Check } from "lucide-react";
 import { BotonAtras } from "../BotonAtras";
@@ -241,9 +241,21 @@ export function FaltaPorGenerar({
  *  «Falta en Firma: …» del levantar, con cada motivo tocable. */
 export function FaltaEnFirma({ impedimentos }: { impedimentos: readonly BloqueoConPaso[] }) {
   const deFirma = impedimentos.filter((m) => m.paso === "firma");
-  if (deFirma.length === 0) return null;
+  /* FIRMAR NO MUEVE NADA (C44, 2026-12-23): al quedar firmado la alarma se va y
+   * todo lo de abajo subía su alto (143 px en iPad). Se queda su hueco, vacío,
+   * mientras este paso siga montado. */
+  const caja = useRef<HTMLDivElement>(null);
+  const [alto, setAlto] = useState(0);
+  useLayoutEffect(() => {
+    if (deFirma.length > 0 && caja.current) setAlto(caja.current.offsetHeight);
+  }, [deFirma.length]);
+  if (deFirma.length === 0)
+    return alto > 0 ? (
+      <div aria-hidden data-testid="hueco-de-la-alarma" className="mb-3" style={{ height: alto }} />
+    ) : null;
   return (
     <div
+      ref={caja}
       role="status"
       data-testid="alarmas-de-la-firma"
       className="mb-3 text-center text-xs text-[var(--tela-texto-2)]"

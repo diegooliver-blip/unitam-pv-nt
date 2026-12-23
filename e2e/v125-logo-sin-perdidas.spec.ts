@@ -49,7 +49,11 @@ const huella = (page: Page) =>
 async function recargar(page: Page) {
   page.once("dialog", (d) => void d.accept());
   await page.reload();
-  await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible({ timeout: 30_000 });
+  /* Con arte del cliente la barra del logotipo (C16) sustituye a la tira del
+   * estudio en «Bordado»: cualquiera de las dos dice que el estudio volvió. */
+  await expect(
+    page.getByTestId("pasos-del-logo").or(page.getByTestId("subpasos-del-estudio")).first(),
+  ).toBeVisible({ timeout: 30_000 });
 }
 
 /** C22: «Recortar» vive dentro de «Tu logo»: se toca el paso y luego su recorte. */

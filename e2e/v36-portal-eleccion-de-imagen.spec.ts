@@ -108,10 +108,15 @@ test("la imagen elegida es la que llega al envío del NT", async ({ page }) => {
   await page.getByTestId("hilos-continuar").click();
   await expect(aro).toHaveAttribute("data-bordado", "no");
   expect(await aro.getAttribute("src")).not.toBe(srcBordar);
-  /* La previa de los hilos va recoloreada (P23-R3); al aro llega la elegida. */
-  expect(await aro.getAttribute("src")).toBe(srcDejamos);
+  /* La previa de los hilos va recoloreada (P23-R3); al aro llega la elegida
+   * con el recorte de «Tu logo» (comentario 22: la caja del logotipo, no el
+   * lienzo entero), así que ya no es el `src` de la miniatura: lo que se exige
+   * es que el aro enseñe EXACTAMENTE lo que viaja al NT. */
+  const srcAro = await aro.getAttribute("src");
+  expect(srcAro).not.toBe(srcBordar);
+  expect(srcDejamos).toBeTruthy();
   await expect(envio).not.toHaveAttribute("data-huella-del-arte", huellaDe(srcBordar!));
-  await expect(envio).not.toHaveAttribute("data-huella-del-arte", "");
+  await expect(envio).toHaveAttribute("data-huella-del-arte", huellaDe(srcAro!));
 });
 
 /* «Marca tu logotipo» se cruza con «Usar toda la imagen» (imagen intacta). */

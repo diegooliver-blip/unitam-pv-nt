@@ -133,6 +133,16 @@ export function tomarEstudioDelLogo(lugar: string): "hilos" | "editar" | "tu-log
   return alCargar.logoAbierto;
 }
 
+/** Lo mismo que `tomarEstudioDelLogo` pero SIN entregarlo: para leerlo dentro
+ *  de un render (React puede descartar ese render; marcar ahí perdía la entrega
+ *  y recargar en Hilos regresaba a «Tu logo», 2026-12-23). Se entrega con
+ *  `tomarEstudioDelLogo` desde un efecto. */
+export function verEstudioDelLogo(lugar: string): "hilos" | "editar" | "tu-logo" | undefined {
+  if (alCargar === null) alCargar = leerLugarDelCamino();
+  if (!lugar || alCargar.logoEn !== lugar || entregados.has("logo")) return undefined;
+  return alCargar.logoAbierto;
+}
+
 /** Sólo para pruebas: como si la página se cargara otra vez. */
 export function olvidarLugarAlCargar(): void {
   alCargar = null;
