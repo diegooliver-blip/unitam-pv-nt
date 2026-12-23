@@ -1,0 +1,365 @@
+{
+  "BLCSKR0D0316D-espalda": {
+    "cuelloAtras": {
+      "x": 50,
+      "y": 13.5,
+      "ancho": 10
+    },
+    "zonas": {
+      "espalda-alta": {
+        "x": 50,
+        "y": 21.5,
+        "ancho": 22
+      },
+      "espalda-baja": {
+        "x": 50,
+        "y": 78,
+        "ancho": 18
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "costura",
+        "x0": 34.5,
+        "y0": 9,
+        "x1": 65,
+        "y1": 11
+      },
+      {
+        "tipo": "costura",
+        "x0": 14,
+        "y0": 30.5,
+        "x1": 76,
+        "y1": 34
+      }
+    ],
+    "nota": "blusa King Ranch manga larga; costura = pegue del cuello y orilla de la capa ventilada (y≈32): la alta va sobre la capa, arriba de su orilla"
+  },
+  "BLCSMCID0310D-espalda": {
+    "cuelloAtras": {
+      "x": 50,
+      "y": 16,
+      "ancho": 10
+    },
+    "zonas": {
+      "espalda-alta": {
+        "x": 50,
+        "y": 30,
+        "ancho": 22
+      },
+      "espalda-baja": {
+        "x": 50,
+        "y": 80,
+        "ancho": 18
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "costura",
+        "x0": 33,
+        "y0": 11.5,
+        "x1": 65,
+        "y1": 13.5
+      },
+      {
+        "tipo": "costura",
+        "x0": 23,
+        "y0": 49,
+        "x1": 75,
+        "y1": 51.5
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 45.5,
+        "y0": 43.5,
+        "x1": 51.5,
+        "y1": 48
+      }
+    ],
+    "nota": "blusa pescador manga corta; capa ventilada larga hasta y≈50 con emblema redondo de marca encima (x45.5-51.5, y43.5-48); la alta sobre la capa"
+  },
+  "CACSKR0D0316C-espalda": {
+    "cuelloAtras": {
+      "x": 49.5,
+      "y": 13,
+      "ancho": 10
+    },
+    "zonas": {
+      "espalda-alta": {
+        "x": 50,
+        "y": 20.5,
+        "ancho": 16
+      },
+      "espalda": {
+        "x": 50,
+        "y": 21.5,
+        "ancho": 18
+      },
+      "espalda-baja": {
+        "x": 50,
+        "y": 85,
+        "ancho": 20
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "costura",
+        "x0": 35,
+        "y0": 9,
+        "x1": 63,
+        "y1": 11
+      },
+      {
+        "tipo": "costura",
+        "x0": 14,
+        "y0": 29.5,
+        "x1": 84,
+        "y1": 33.5
+      }
+    ],
+    "nota": "camisa King Ranch manga larga; capa ventilada corta (orilla y≈30.5): alta y espalda quedan apretadas entre el pegue del cuello y la capa"
+  },
+  "CACSMCID0301C-espalda": {
+    "cuelloAtras": {
+      "x": 49.5,
+      "y": 18,
+      "ancho": 10
+    },
+    "zonas": {
+      "espalda-alta": {
+        "x": 50,
+        "y": 26,
+        "ancho": 20
+      },
+      "espalda": {
+        "x": 50,
+        "y": 34,
+        "ancho": 26
+      },
+      "espalda-baja": {
+        "x": 50,
+        "y": 80,
+        "ancho": 20
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "costura",
+        "x0": 38,
+        "y0": 14,
+        "x1": 60.5,
+        "y1": 16
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 47.5,
+        "y0": 44.5,
+        "x1": 52,
+        "y1": 48.5
+      }
+    ],
+    "nota": "camisa pescador manga corta NEGRA: no se distingue la orilla de la capa (por el emblema, en y≈49 como su blusa); pegue del cuello poco visible, medido con poca certeza"
+  },
+  "CACSPULD0301C-espalda": {
+    "cuelloAtras": {
+      "x": 49.5,
+      "y": 13.5,
+      "ancho": 10
+    },
+    "zonas": {
+      "espalda-alta": {
+        "x": 50,
+        "y": 20,
+        "ancho": 20
+      },
+      "espalda": {
+        "x": 50,
+        "y": 25,
+        "ancho": 22
+      },
+      "espalda-baja": {
+        "x": 50,
+        "y": 84,
+        "ancho": 20
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "costura",
+        "x0": 33,
+        "y0": 9.5,
+        "x1": 61,
+        "y1": 11.5
+      },
+      {
+        "tipo": "costura",
+        "x0": 15,
+        "y0": 35,
+        "x1": 80,
+        "y1": 40
+      }
+    ],
+    "nota": "camisa Ultra Light manga corta, marino oscuro; capa ventilada con orilla en y≈39 (pespunte en y≈35.5): espalda arriba de ella"
+  },
+  "BLCSKR0D03U1D-espalda": {
+    "zonas": {
+      "espalda-alta": {
+        "x": 50,
+        "y": 21.5,
+        "ancho": 22
+      },
+      "espalda-baja": {
+        "x": 50,
+        "y": 78,
+        "ancho": 18
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "costura",
+        "x0": 35,
+        "y0": 9.5,
+        "x1": 66,
+        "y1": 11.5
+      },
+      {
+        "tipo": "costura",
+        "x0": 17,
+        "y0": 31.5,
+        "x1": 83,
+        "y1": 36
+      }
+    ],
+    "nota": "medida propia 2026-12-23: heredaba del grupo BLCSPMLB5501D una capa en y≈43 y un emblema que esta blusa King Ranch no tiene; su capa ventilada termina en y≈32.5 (curva hasta 36 en los costados), sin emblema"
+  },
+  "BLCSMLID0301D-espalda": {
+    "obstaculos": [
+      {
+        "tipo": "costura",
+        "x0": 34.5,
+        "y0": 9.5,
+        "x1": 66,
+        "y1": 11.5
+      },
+      {
+        "tipo": "costura",
+        "x0": 24,
+        "y0": 49,
+        "x1": 75,
+        "y1": 51
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 45.5,
+        "y0": 43,
+        "x1": 51.5,
+        "y1": 48.5
+      }
+    ],
+    "nota": "medida propia 2026-12-23: heredaba del grupo BLCSPMLB5501D la orilla de la capa en y≈43; aquí la capa termina en y≈50 y el emblema redondo está en 45.5-51.5, 43-48.5"
+  },
+  "CACSMLID0310C-espalda": {
+    "obstaculos": [
+      {
+        "tipo": "costura",
+        "x0": 34,
+        "y0": 9.5,
+        "x1": 63,
+        "y1": 11.5
+      },
+      {
+        "tipo": "costura",
+        "x0": 22,
+        "y0": 48,
+        "x1": 77,
+        "y1": 50.5
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 45.5,
+        "y0": 43,
+        "x1": 51.5,
+        "y1": 48
+      }
+    ],
+    "nota": "medida propia 2026-12-23: heredaba del grupo CACSPMLB5546C la orilla de la capa en y≈42; aquí termina en y≈49 y el emblema redondo está en 45.5-51.5, 43-48"
+  },
+  "CACSMLID03U1C-espalda": {
+    "obstaculos": [
+      {
+        "tipo": "costura",
+        "x0": 35,
+        "y0": 9.5,
+        "x1": 62,
+        "y1": 11.5
+      },
+      {
+        "tipo": "costura",
+        "x0": 18,
+        "y0": 48.5,
+        "x1": 80,
+        "y1": 50.5
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 46.5,
+        "y0": 43,
+        "x1": 52.5,
+        "y1": 48.5
+      }
+    ],
+    "nota": "medida propia 2026-12-23: como CACSMLID0310C (capa en y≈49.5, emblema 46.5-52.5, 43-48.5)"
+  },
+  "CACSMLID0316C-espalda": {
+    "obstaculos": [
+      {
+        "tipo": "costura",
+        "x0": 35,
+        "y0": 9.5,
+        "x1": 62,
+        "y1": 11.5
+      },
+      {
+        "tipo": "costura",
+        "x0": 17,
+        "y0": 48.5,
+        "x1": 83,
+        "y1": 50.5
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 45.5,
+        "y0": 44,
+        "x1": 51.5,
+        "y1": 48
+      }
+    ],
+    "nota": "medida propia 2026-12-23: el grupo King Ranch le daba la capa en y≈31; esta pescador ML la tiene en y≈49.5 (costura 17–83) con el emblema redondo en 45.5–51.5, 44–48, como CACSMLID0310C"
+  },
+  "CACSMLID0301C-espalda": {
+    "obstaculos": [
+      {
+        "tipo": "costura",
+        "x0": 35,
+        "y0": 9.5,
+        "x1": 62,
+        "y1": 11.5
+      },
+      {
+        "tipo": "costura",
+        "x0": 19.5,
+        "y0": 47.5,
+        "x1": 75,
+        "y1": 49.5
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 46,
+        "y0": 43,
+        "x1": 51.5,
+        "y1": 47.5
+      }
+    ],
+    "nota": "medida propia 2026-12-23: el grupo King Ranch le daba la capa en y≈31; negra, la capa termina en y≈48.4 (rejilla al 1 %) con el emblema en 46–51.5, 43–47.5, como sus hermanas pescador ML"
+  }
+}

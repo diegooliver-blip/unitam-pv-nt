@@ -50,6 +50,9 @@ const corre = (nombre: string, texto: string) =>
 export const TIPOS = [
   1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 24, 29, 34, 35, 36, 37, 39,
   40, 46, 53, 54, 66, 74, 79, 82, 83, 84, 86, 87, 89, 91, 92, 93, 95, 97, 118, 119,
+  /* 2026-12-23 · tanda «4 lados»: camisas y blusas Fort Lauder (King Ranch, pescador MC/ML,
+   * Ultra Light), tipos de `tipo-de-prenda-por-sku.generado.ts`. */
+  98, 99, 102, 103, 111, 117,
 ];
 const EN = TIPOS.join(",");
 /* `--sumar 83,84,118,119`: calcula SÓLO esos tipos y los agrega al archivo; los que ya estaban

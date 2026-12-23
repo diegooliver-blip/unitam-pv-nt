@@ -46,8 +46,17 @@ const TRINQUETE_HORIZONTAL_CANESU = 0;
  * foto queda 2.4 % más arriba que en sus hermanas y el cuadrado al máximo lo roza); sin cajas
  * 695 → 759 (los de antes bajan a 693; +66 son las mangas principales en las fotos LATERALES
  * de los 33 modelos nuevos con laterales, que nunca llevan cajas de obstáculos). */
-const TRINQUETE_CUADRADO = 86;
-const TRINQUETE_SIN_CAJAS = 759;
+/* 2026-12-23 (subir topes con motivo), tanda «4 lados» de 16 Fort Lauder + fotos nuevas de las
+ * polos PLCSCFLS6401C/6410C: cuadrado 86 → 89, por emblemas de fábrica donde el ERP pone la
+ * posición: CACSMCID0301C-frente 08013R «1 CM ARRIBA DE LA ETIQUETA» (el cuadrado al máximo roza
+ * la banderita 0.9 %) y CACSMLID0310C/CACSMLID03U1C-espalda 0801VC «SELLANDO LA SOLAPA» (el
+ * emblema redondo está cosido justo sobre la orilla de la capa, y≈43–48.5). Sin cajas 759 → 793
+ * (+34: las mangas principales de las fotos LATERALES de 15 modelos de la tanda y de las 2 polos,
+ * que nunca llevan cajas). Ese mismo día, 89 → 91: CACSMLID0301C y CACSMLID0316C-espalda
+ * estaban en el grupo King Ranch (capa en y≈31); llevan medida propia con su capa real (y≈48.5–50)
+ * y el emblema redondo, y su 0801VC «SELLANDO LA SOLAPA» lo toca como en sus hermanas. */
+const TRINQUETE_CUADRADO = 91;
+const TRINQUETE_SIN_CAJAS = 793;
 
 const linea = (c: Caso) =>
   `${c.foto} ${c.clave} (${c.caja.cx.toFixed(1)},${c.caja.cy.toFixed(1)}) ${c.choques

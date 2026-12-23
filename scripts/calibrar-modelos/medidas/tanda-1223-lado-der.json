@@ -1,0 +1,140 @@
+{
+ "BLCSKR0D0316D-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 36.5,
+   "y": 31,
+   "ancho": 24
+  },
+  "puno": {
+   "x": 62,
+   "y": 96.5,
+   "ancho": 9
+  },
+  "nota": "costura del hombro ~y14, manga x23-50; puño inclinado (costura x53y97-x65y90.5), orilla inferior cortada por el encuadre"
+ },
+ "BLCSKR0D03U1D-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 40,
+   "y": 31,
+   "ancho": 24
+  },
+  "puno": {
+   "x": 66,
+   "y": 96.5,
+   "ancho": 9
+  },
+  "nota": "costura del hombro ~y14, manga x25-55; puño inclinado (costura x57y97-x70y91), casi al borde inferior"
+ },
+ "BLCSMCID0310D-lado-der": {
+  "manga": "corta",
+  "manga_pt": {
+   "x": 42.5,
+   "y": 39.5,
+   "ancho": 28
+  },
+  "puno": null,
+  "nota": "costura del hombro ~y17, bastilla ~y62 (abertura x40y52-58 abajo del punto)"
+ },
+ "BLCSMLID0301D-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 38.5,
+   "y": 30,
+   "ancho": 24
+  },
+  "puno": {
+   "x": 60,
+   "y": 96.5,
+   "ancho": 10
+  },
+  "nota": "negra sin contraste; costura del hombro ~y13, manga x25-52; puño (costura x50y95-x65y90) cortado abajo, botón x54y99"
+ },
+ "CACSKR0D0316C-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 42,
+   "y": 29,
+   "ancho": 24
+  },
+  "puno": {
+   "x": 62,
+   "y": 97.5,
+   "ancho": 10
+  },
+  "nota": "costura del hombro ~y11, manga x24-60 (perforado x40-50 es textura); puño (costura x53y96-x68y93.5) cortado abajo"
+ },
+ "CACSMCID0301C-lado-der": {
+  "manga": "corta",
+  "manga_pt": {
+   "x": 47,
+   "y": 40,
+   "ancho": 26
+  },
+  "puno": null,
+  "nota": "negra; costura del hombro ~y23, bastilla ~y57, manga x30-64"
+ },
+ "CACSMLID0301C-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 46,
+   "y": 32,
+   "ancho": 26
+  },
+  "puno": {
+   "x": 63,
+   "y": 97.5,
+   "ancho": 10
+  },
+  "nota": "negra; costura del hombro ~y15, manga x28-64, presilla ~y49; puño (costura x55y97-x70y93) cortado abajo"
+ },
+ "CACSMLID0310C-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 41,
+   "y": 30,
+   "ancho": 24
+  },
+  "puno": {
+   "x": 50,
+   "y": 97.5,
+   "ancho": 9
+  },
+  "nota": "costura del hombro ~y13, manga x25-59, presilla ~y48; puño x39-56 (costura y93-95) cortado abajo, botón x43y98.5"
+ },
+ "CACSMLID0316C-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 41.5,
+   "y": 30,
+   "ancho": 26
+  },
+  "puno": {
+   "x": 61,
+   "y": 97,
+   "ancho": 10
+  },
+  "nota": "costura del hombro ~y13, manga x24-59, presilla ~y49; puño (costura x52y95.5-x66y92) cortado abajo, botón x54y98.5"
+ },
+ "CACSPULD0301C-lado-der": {
+  "manga": "corta",
+  "manga_pt": {
+   "x": 45,
+   "y": 37,
+   "ancho": 30
+  },
+  "puno": null,
+  "nota": "negra; costura del hombro ~y13.5, bastilla ~y60 (pespunte y53-56), manga x25-66"
+ },
+ "PLCSCFLS6401C-lado-der": {
+  "manga": "corta",
+  "manga_pt": {
+   "x": 45,
+   "y": 31,
+   "ancho": 28
+  },
+  "puno": null,
+  "nota": "polo negra; costura del hombro ~y11.5, bastilla ~y51 (pespunte y44-46), manga x26-65"
+ }
+}

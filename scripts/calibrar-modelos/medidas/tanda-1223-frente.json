@@ -1,0 +1,530 @@
+{
+ "BLCSKR0D0316D-frente": {
+  "manga": "larga",
+  "cuelloDer": {
+   "x": 40.5,
+   "y": 13.5,
+   "ancho": 4,
+   "giro": -20
+  },
+  "cuelloIzq": {
+   "x": 58,
+   "y": 13.5,
+   "ancho": 4,
+   "giro": 20
+  },
+  "mangaDer": {
+   "x": 16,
+   "y": 35,
+   "ancho": 8
+  },
+  "mangaIzq": {
+   "x": 83,
+   "y": 34,
+   "ancho": 8
+  },
+  "punoDer": {
+   "x": 13.5,
+   "y": 90.5,
+   "ancho": 6
+  },
+  "punoIzq": {
+   "x": 86,
+   "y": 90.5,
+   "ancho": 6
+  },
+  "zonas": {
+   "pecho-derecho": {
+    "x": 32,
+    "y": 24.5,
+    "ancho": 10
+   },
+   "pecho-izquierdo": {
+    "x": 66,
+    "y": 24.5,
+    "ancho": 10
+   },
+   "bajo-la-bolsa": {
+    "x": 66,
+    "y": 60,
+    "ancho": 12
+   },
+   "parte-baja-derecha": {
+    "x": 34,
+    "y": 75,
+    "ancho": 14
+   }
+  },
+  "obstaculos": [
+   {
+    "tipo": "bolsa",
+    "x0": 24,
+    "y0": 29.5,
+    "x1": 39.5,
+    "y1": 49
+   },
+   {
+    "tipo": "bolsa",
+    "x0": 57.5,
+    "y0": 29.5,
+    "x1": 75,
+    "y1": 49
+   },
+   {
+    "tipo": "botones",
+    "x0": 46.5,
+    "y0": 9,
+    "x1": 51.5,
+    "y1": 96
+   },
+   {
+    "tipo": "botones",
+    "x0": 52.5,
+    "y0": 9.5,
+    "x1": 55,
+    "y1": 12
+   },
+   {
+    "tipo": "etiqueta",
+    "x0": 32.5,
+    "y0": 29,
+    "x1": 38.5,
+    "y1": 31.5
+   }
+  ],
+  "nota": "blusa King Ranch manga larga, render 3D; costura del hombro x≈15/80 y≈19; puño y 86-95; dos bolsas de cartera, pecho arriba de ellas; botón del cuello en la hoja izquierda (x≈53.5)"
+ },
+ "BLCSMCID0310D-frente": {
+  "manga": "corta",
+  "cuelloDer": {
+   "x": 41,
+   "y": 14,
+   "ancho": 4,
+   "giro": -20
+  },
+  "cuelloIzq": {
+   "x": 60,
+   "y": 14.5,
+   "ancho": 4,
+   "giro": 20
+  },
+  "mangaDer": {
+   "x": 16.5,
+   "y": 33.5,
+   "ancho": 10
+  },
+  "mangaIzq": {
+   "x": 84.5,
+   "y": 33,
+   "ancho": 10
+  },
+  "punoDer": null,
+  "punoIzq": null,
+  "zonas": {
+   "pecho-derecho": {
+    "x": 35,
+    "y": 35,
+    "ancho": 12
+   },
+   "pecho-izquierdo": {
+    "x": 65,
+    "y": 36,
+    "ancho": 10
+   },
+   "bajo-la-bolsa": null,
+   "parte-baja-derecha": {
+    "x": 35,
+    "y": 75,
+    "ancho": 14
+   }
+  },
+  "obstaculos": [
+   {
+    "tipo": "botones",
+    "x0": 48,
+    "y0": 9,
+    "x1": 53,
+    "y1": 94
+   },
+   {
+    "tipo": "botones",
+    "x0": 56,
+    "y0": 11,
+    "x1": 58.5,
+    "y1": 13.5
+   },
+   {
+    "tipo": "etiqueta",
+    "x0": 66.5,
+    "y0": 25,
+    "x1": 75.5,
+    "y1": 31.5
+   }
+  ],
+  "nota": "blusa pescador manga corta sin bolsas (bajo-la-bolsa null); costura del hombro x≈19/81 y≈18, bastilla de manga y≈46-51; banderita de marca en el pecho izquierdo (x66.5-75.5, y25-31.5), el pecho va debajo"
+ },
+ "CACSMCID0301C-frente": {
+  "manga": "corta",
+  "cuelloDer": {
+   "x": 43.5,
+   "y": 18.5,
+   "ancho": 4,
+   "giro": -15
+  },
+  "cuelloIzq": {
+   "x": 57,
+   "y": 18.5,
+   "ancho": 4,
+   "giro": 15
+  },
+  "mangaDer": {
+   "x": 17,
+   "y": 36.5,
+   "ancho": 10
+  },
+  "mangaIzq": {
+   "x": 83.5,
+   "y": 36,
+   "ancho": 10
+  },
+  "punoDer": null,
+  "punoIzq": null,
+  "zonas": {
+   "pecho-derecho": {
+    "x": 35,
+    "y": 24.5,
+    "ancho": 8
+   },
+   "pecho-izquierdo": {
+    "x": 63.5,
+    "y": 24.5,
+    "ancho": 8
+   },
+   "bolsa-izquierda": {
+    "x": 67,
+    "y": 40,
+    "ancho": 12
+   },
+   "bajo-la-bolsa": {
+    "x": 67,
+    "y": 60,
+    "ancho": 12
+   },
+   "parte-baja-derecha": {
+    "x": 35,
+    "y": 75,
+    "ancho": 14
+   }
+  },
+  "obstaculos": [
+   {
+    "tipo": "bolsa",
+    "x0": 22.5,
+    "y0": 28,
+    "x1": 44,
+    "y1": 49
+   },
+   {
+    "tipo": "bolsa",
+    "x0": 56,
+    "y0": 28,
+    "x1": 78,
+    "y1": 49
+   },
+   {
+    "tipo": "botones",
+    "x0": 48,
+    "y0": 15,
+    "x1": 53,
+    "y1": 91
+   },
+   {
+    "tipo": "botones",
+    "x0": 45,
+    "y0": 15,
+    "x1": 47.5,
+    "y1": 17.5
+   },
+   {
+    "tipo": "botones",
+    "x0": 54,
+    "y0": 14.5,
+    "x1": 56.5,
+    "y1": 16.5
+   },
+   {
+    "tipo": "botones",
+    "x0": 66.5,
+    "y0": 29.5,
+    "x1": 68.5,
+    "y1": 31.5
+   },
+   {
+    "tipo": "etiqueta",
+    "x0": 68.5,
+    "y0": 26.5,
+    "x1": 76,
+    "y1": 29.5
+   }
+  ],
+  "nota": "camisa pescador manga corta NEGRA: hojas del cuello (button-down) y orillas de las bolsas apenas se distinguen, medidas con poca certeza; costura del hombro x≈16/84 y≈24, bastilla de manga y≈46-50"
+ },
+ "PLCSCFLS6401C-frente": {
+  "manga": "corta",
+  "cuelloDer": {
+   "x": 38.5,
+   "y": 13.5,
+   "ancho": 4,
+   "giro": -25
+  },
+  "cuelloIzq": {
+   "x": 62,
+   "y": 13.5,
+   "ancho": 4,
+   "giro": 25
+  },
+  "mangaDer": {
+   "x": 13,
+   "y": 33,
+   "ancho": 10
+  },
+  "mangaIzq": {
+   "x": 87,
+   "y": 33,
+   "ancho": 10
+  },
+  "punoDer": null,
+  "punoIzq": null,
+  "zonas": {
+   "pecho-derecho": {
+    "x": 35,
+    "y": 33,
+    "ancho": 12
+   },
+   "pecho-izquierdo": {
+    "x": 66,
+    "y": 35,
+    "ancho": 10
+   },
+   "frente-centrado": {
+    "x": 50,
+    "y": 46,
+    "ancho": 20
+   },
+   "parte-baja-derecha": {
+    "x": 35,
+    "y": 76,
+    "ancho": 12
+   },
+   "parte-baja-izquierda": {
+    "x": 65,
+    "y": 76,
+    "ancho": 12
+   }
+  },
+  "obstaculos": [
+   {
+    "tipo": "botones",
+    "x0": 46,
+    "y0": 16,
+    "x1": 51.5,
+    "y1": 32.5
+   },
+   {
+    "tipo": "etiqueta",
+    "x0": 46.5,
+    "y0": 11.5,
+    "x1": 52.5,
+    "y1": 14
+   },
+   {
+    "tipo": "etiqueta",
+    "x0": 63.5,
+    "y0": 25,
+    "x1": 67,
+    "y1": 28.5
+   }
+  ],
+  "nota": "render 3D de mercadotecnia (sustituye la foto de tienda del 11-dic); negra; hojas del cuello 33–47 y 54–69, y 9–16; tapeta 46–51.5 hasta y32.5; emblema FL redondo de fábrica 63.5–67, 25–28.5 (etiqueta): el pecho izquierdo va debajo"
+ },
+ "PLCSCRGB05T6U-frente": {
+  "manga": "corta",
+  "cuelloDer": {
+   "x": 45.5,
+   "y": 25.5,
+   "ancho": 4,
+   "giro": -30
+  },
+  "cuelloIzq": {
+   "x": 54.5,
+   "y": 25.5,
+   "ancho": 4,
+   "giro": 30
+  },
+  "mangaDer": {
+   "x": 13,
+   "y": 36,
+   "ancho": 10
+  },
+  "mangaIzq": {
+   "x": 87,
+   "y": 36,
+   "ancho": 10
+  },
+  "punoDer": null,
+  "punoIzq": null,
+  "zonas": {
+   "pecho-derecho": {
+    "x": 34,
+    "y": 35,
+    "ancho": 12
+   },
+   "pecho-izquierdo": {
+    "x": 68,
+    "y": 35,
+    "ancho": 9
+   },
+   "frente-centrado": {
+    "x": 50.5,
+    "y": 48.5,
+    "ancho": 20
+   },
+   "parte-baja-derecha": {
+    "x": 35,
+    "y": 72.5,
+    "ancho": 12
+   },
+   "parte-baja-izquierda": {
+    "x": 66,
+    "y": 72.5,
+    "ancho": 12
+   }
+  },
+  "obstaculos": [
+   {
+    "tipo": "botones",
+    "x0": 48.5,
+    "y0": 26.5,
+    "x1": 52.5,
+    "y1": 40.5
+   },
+   {
+    "tipo": "etiqueta",
+    "x0": 48,
+    "y0": 22,
+    "x1": 52.5,
+    "y1": 24.5
+   },
+   {
+    "tipo": "etiqueta",
+    "x0": 58,
+    "y0": 33.3,
+    "x1": 61.5,
+    "y1": 37
+   }
+  ],
+  "nota": "2026-12-23: su representante era PLCSCFLS6401C, cuya foto de tienda se sustituyó por un render; para que no se mueva, queda como representante de sí mismo con los valores que ya tenía entregados (transferidos el 14-dic desde aquella foto)"
+ },
+ "BLCSMLID0316D-frente": {
+  "zonas": {
+   "pecho-derecho": {
+    "x": 34,
+    "y": 35,
+    "ancho": 10
+   },
+   "pecho-izquierdo": {
+    "x": 69,
+    "y": 35,
+    "ancho": 10
+   },
+   "bajo-la-bolsa": null,
+   "parte-baja-derecha": {
+    "x": 35,
+    "y": 73.5,
+    "ancho": 14
+   }
+  },
+  "obstaculos": [
+   {
+    "tipo": "botones",
+    "x0": 47,
+    "y0": 15,
+    "x1": 51.5,
+    "y1": 96
+   },
+   {
+    "tipo": "botones",
+    "x0": 52.5,
+    "y0": 9.5,
+    "x1": 54.5,
+    "y1": 11.5
+   },
+   {
+    "tipo": "etiqueta",
+    "x0": 46,
+    "y0": 9.5,
+    "x1": 50.5,
+    "y1": 14
+   },
+   {
+    "tipo": "etiqueta",
+    "x0": 63,
+    "y0": 23.5,
+    "x1": 75,
+    "y1": 28.5
+   }
+  ],
+  "nota": "medida propia 2026-12-23: su grupo (BLCSPMLB5501D) trae dos bolsas que esta blusa pescador ML no tiene; sin bolsas (bajo-la-bolsa null); banderita de marca 63-75, 23.5-28.5: el pecho va debajo, los dos pechos a la misma altura"
+ },
+ "BLCSMLID0301D-frente": {
+  "zonas": {
+   "pecho-derecho": {
+    "x": 32,
+    "y": 37,
+    "ancho": 10
+   },
+   "pecho-izquierdo": {
+    "x": 70,
+    "y": 37,
+    "ancho": 10
+   },
+   "bajo-la-bolsa": null,
+   "parte-baja-derecha": {
+    "x": 33,
+    "y": 75,
+    "ancho": 14
+   }
+  },
+  "obstaculos": [
+   {
+    "tipo": "botones",
+    "x0": 47.5,
+    "y0": 15,
+    "x1": 51.5,
+    "y1": 96
+   },
+   {
+    "tipo": "botones",
+    "x0": 56.5,
+    "y0": 9.5,
+    "x1": 58.5,
+    "y1": 11.5
+   },
+   {
+    "tipo": "etiqueta",
+    "x0": 47,
+    "y0": 10.5,
+    "x1": 53,
+    "y1": 17.5
+   },
+   {
+    "tipo": "etiqueta",
+    "x0": 68,
+    "y0": 24.5,
+    "x1": 77.5,
+    "y1": 30
+   }
+  ],
+  "nota": "medida propia 2026-12-23: su grupo (BLCSKR0D0316D) trae dos bolsas que esta blusa pescador ML negra no tiene; banderita de marca 68-77.5, 24.5-30: el pecho va debajo"
+ }
+}

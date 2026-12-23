@@ -94,12 +94,16 @@ const porFamilia = (malos: string[]) => {
  * mueven. Ese mismo día el ERP ya traía cambiadas tres descripciones (espalda baja de blusa
  * 0803R8 y de camisa 0801UD: de 10 a 5 cm de la bastilla; chamarra 08017K: de lado izquierdo a
  * derecho) y sus 121 puntos siguen al ERP. */
-/* 2026-12-23: I3 6 425 → 6 675. La tanda «4 lados» de diciembre dio foto a 16 camisas y blusas
- * Fort Lauder (King Ranch, pescador MC/ML, Ultra Light) que no tenían: sus pares en el mismo punto
- * suman 272 (CA +251, BL +21; medido contra el fotos.ts de antes, 6 403). Ningún modelo de antes
- * cambia. Son modelos sin calibrar sobre su foto nueva (pendiente: agrupar --sumar, landmarks y
- * medir los representantes, como se hizo el 14-dic con la tanda del 11-dic). */
-const TOPE = { I1b: 37, I3: 6675, I6a: 33, I8: 2, I9a: 375, I9b: 604 } as const;
+/* 2026-12-23: I3 6 425 → 6 435. La tanda «4 lados» de diciembre dio foto a 16 camisas y blusas
+ * Fort Lauder (King Ranch, pescador MC/ML, Ultra Light) que no tenían. Ya calibradas (agrupar
+ * --sumar, landmarks, representantes medidos en medidas/tanda-1223-*.json y medida propia donde el
+ * grupo heredaba bolsas o capa que la foto no tiene) sus pares en el mismo punto suman 32 (los de
+ * antes, 6 403). Ningún modelo de antes cambia.
+ * I6a 33 → 47 (+14: 11 camisas y 3 blusas de la tanda, p. ej. BLCSMCID0310D, BLCSMLID0316D,
+ * CACSMCID0301C ← 08011O): el ERP no les da ninguna espalda de LOGOTIPO a nivel centro; la única
+ * clave de ese nivel es de texto (080738 «BORDAR TEXTO CENTRADO A 9 CM DEL CUELLO») o no es de
+ * bordado, y el traductor, bien, no pone un logotipo en una posición de texto. */
+const TOPE = { I1b: 37, I3: 6435, I6a: 47, I8: 2, I9a: 375, I9b: 604 } as const;
 
 function invariante(id: string, que: string, malos: string[], total: number, tope = 0) {
   const ok = malos.length <= tope;
