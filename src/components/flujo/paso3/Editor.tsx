@@ -1878,8 +1878,9 @@ export function Editor({
     const bajo =
       cuantosBordados < vistoAntes.n || (vistoAntes.bajo && cuantosBordados === vistoAntes.n);
     setVistoAntes({ subpaso, n: cuantosBordados, bajo });
-    if (vistoAntes.subpaso !== "logotipo" && subpaso === "logotipo" && bajo && ventanaLogo === null)
-      setSeccion("donde");
+    /* Comentario 26 (2026-12-21): «Quitar posición» no cambia de pestaña. Antes,
+     * al quitar la última se saltaba a «Dónde va»; ahora la sección se queda
+     * donde estaba (en «Qué lleva» queda la pregunta de la posición vacía). */
   }
   useEffect(() => {
     if (!vistoAntes.bajo) return;
@@ -2138,9 +2139,7 @@ export function Editor({
       if (esMedidaEscrita(e.arte)) {
         const modelo = genericoDeSku(renglon.sku);
         const hayVivo = tallasDeLaPartida.some((t) => medidaDe(t) != null);
-        const deTalla = hayVivo
-          ? medidaDe
-          : (t: string) => medidaDelCatalogo(p.clave, t, modelo);
+        const deTalla = hayVivo ? medidaDe : (t: string) => medidaDelCatalogo(p.clave, t, modelo);
         const bastidor = veredictoDelBastidor(
           logo,
           e.tipo,
@@ -4475,7 +4474,11 @@ export function Editor({
       const anterior = fila.k && fila.ocupada ? renglon.elecciones[fila.k] : undefined;
       const conDeshacer = () => {
         if (fila.k && anterior)
-          setDeshacer({ nombre: fila.p.nombre, quitadas: [{ clave: fila.k, e: anterior }], reemplazo: true });
+          setDeshacer({
+            nombre: fila.p.nombre,
+            quitadas: [{ clave: fila.k, e: anterior }],
+            reemplazo: true,
+          });
       };
       if (fila.k && fila.ocupada) {
         const k = fila.k;

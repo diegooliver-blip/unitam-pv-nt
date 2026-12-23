@@ -340,7 +340,9 @@
   gap: var(--space-2) var(--space-3);
   /* Plegada y con lugar (la PC), el logotipo y las acciones caben a su derecha
    * y la tarjeta sigue compacta; si no, bajan enteros al renglón siguiente. */
-  flex: 1 1 29.5rem;
+  /* 2026-12-22: la base es lo que de verdad miden los renglones (no 29.5rem
+   * fijos, que con el renglón por talla mandaban siempre el pie abajo). */
+  flex: 1 1 auto;
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -510,7 +512,7 @@
 /* ── Logotipo y acciones: a la derecha de las tallas, en su misma fila ─── */
 .carrito-fila__pie {
   display: flex;
-  flex: 1 1 15rem;
+  flex: 1 1 auto;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2) var(--space-3);
