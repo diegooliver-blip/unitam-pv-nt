@@ -712,7 +712,10 @@
     /* 2026-12-23: el alto REAL hasta la barra (lo mide el editor) cuando lo hay; la
      * cuenta fija dejaba ~66 px vacíos sobre la barra a 1536×730 y el panel se
      * desplazaba por dentro (v110-5, v52, v73). */
-    max-height: var(--hasta-la-barra, calc(var(--alto-estudio) - var(--bajo-la-barra, 0px) - 132px));
+    max-height: var(
+      --hasta-la-barra,
+      calc(var(--alto-estudio) - var(--bajo-la-barra, 0px) - 132px)
+    );
   }
 }
 /* 1536×730: la prenda no crece bajo la barra (≥ 462 de alto, como antes). */
@@ -800,7 +803,10 @@
     /* 2026-12-23: el alto REAL hasta la barra (lo mide el editor) cuando lo hay; la
      * cuenta fija dejaba ~66 px vacíos sobre la barra a 1536×730 y el panel se
      * desplazaba por dentro (v110-5, v52, v73). */
-    max-height: var(--hasta-la-barra, calc(var(--alto-estudio) - var(--bajo-la-barra, 0px) - 112px));
+    max-height: var(
+      --hasta-la-barra,
+      calc(var(--alto-estudio) - var(--bajo-la-barra, 0px) - 112px)
+    );
   }
 }
 @media (min-width: 1600px) {
@@ -1216,5 +1222,36 @@
   .estudio-editor.estudio-editor[data-estudio="si"][data-con-prenda="si"] > .estudio-prenda-grande {
     max-height: var(--prenda-hasta-la-barra, none);
     align-self: start;
+  }
+}
+
+/* 1536×730 (2026-12-28): la V12 sumó renglones arriba del estudio («Prenda /
+ * Lleva / Personalizar por grupos» y la tira Subir…Listo) y a esta altura la
+ * prenda quedaba 4 px bajo la barra (v73) y el «Largo» 5 px fuera de la hoja
+ * (v52). Se recuperan sin achicar nada visible: el margen de arriba del «+ Texto
+ * en el pecho» (primero de la hoja) y 8 px más de pie para la prenda. */
+@media (min-width: 1200px) and (max-height: 899px) {
+  .estudio-editor.estudio-editor[data-estudio="si"]
+    [data-testid="paso-4"]
+    > [data-testid="texto-junto-al-logotipo"]:first-child {
+    margin-top: 0;
+  }
+  /* …y el aire de la hoja del tamaño (8+10 px de relleno y 10 px entre
+   * bloques) se reduce a la mitad: el «Largo» entra entero (v52). */
+  .estudio-editor.estudio-editor[data-estudio="si"] [data-testid="paso-4"] .menu-tam {
+    padding-top: 2px;
+    row-gap: 6px;
+  }
+  .estudio-editor.estudio-editor[data-estudio="si"] [data-testid="paso-4"] .menu-tam__inspector {
+    padding-top: 4px;
+  }
+  .estudio-editor.estudio-editor[data-estudio="si"]
+    [data-testid="paso-4"]
+    .menu-tam__inspector-izq {
+    row-gap: 6px;
+  }
+  .estudio-editor.estudio-editor[data-estudio="si"][data-subpaso][data-con-prenda="si"]
+    > .estudio-prenda-grande {
+    padding-bottom: 70px;
   }
 }

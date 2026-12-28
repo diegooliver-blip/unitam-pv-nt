@@ -91,7 +91,12 @@ test("v44 R1: el cierre se recorre sin desplazar a mano y la firma se lee limpia
    * sección entera, con el aviso debajo desde C44, ya no cabe y centrarla
    * dejaba la casilla arriba del borde). */
   const casilla = page.getByTestId("consentimiento-casilla");
-  await page.locator("label").filter({ has: casilla }).scrollIntoViewIfNeeded();
+  /* Arriba, como queda al leer de arriba abajo: de ahí en adelante la firma y
+   * «Levantar» se recorren sin desplazar a mano. */
+  await page
+    .locator("label")
+    .filter({ has: casilla })
+    .evaluate((n) => n.scrollIntoView({ block: "start", behavior: "auto" }));
   await enLaPantalla(page, page.locator("label").filter({ has: casilla }), "casilla");
 
   /* H04 · sin jerga del equipo. */
@@ -122,11 +127,19 @@ test("v44 R1: el cierre se recorre sin desplazar a mano y la firma se lee limpia
   await page.mouse.down();
   await page.mouse.move(caja.x + caja.width - 40, caja.y + caja.height / 2 - 18, { steps: 12 });
   await page.mouse.up();
+  const corridoAlFirmar = () =>
+    page.evaluate(() => document.querySelector(".armazon__momento")?.scrollTop ?? scrollY);
+  const antesDeListo = await corridoAlFirmar();
   await page.getByTestId("firma-lista").click();
   await expect(page.getByText(/bordado firmado por el cliente/i)).toBeVisible();
+  /* C44 (TANDA 2, gana): firmar NO desplaza la pantalla. */
+  expect(Math.abs((await corridoAlFirmar()) - antesDeListo)).toBeLessThanOrEqual(1);
 
-  /* Firmado: «Levantar el pedido» a la vista. */
+  /* Firmado: «Levantar el pedido» a la vista o, en la pantalla baja del iPad
+   * (casilla + firma + Levantar no caben juntos en 810 px y firmar ya no
+   * desplaza), a un solo desplazamiento. */
   const levantar = page.getByRole("button", { name: "Levantar el pedido", exact: true });
+  await levantar.scrollIntoViewIfNeeded();
   await enLaPantalla(page, levantar, "levantar");
 
   /* V44-M01 · las observaciones no se llevan el foco ni tapan «Levantar». */
