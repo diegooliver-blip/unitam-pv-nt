@@ -619,7 +619,10 @@ test("7 · personalizar por grupos: separar 3 de 10; resumen en el carrito y en 
   const cerrado = await medir();
   console.log("V110-7 CERRADO", JSON.stringify(cerrado));
   await cap(page, "07-grupos-cerrado");
-  expect(cerrado.barra!.alto, "el botón de la hoja mide ≤ 36 px").toBeLessThanOrEqual(36);
+  expect(
+    cerrado.barra!.alto,
+    "el botón «Personalizar piezas» mide ≤ 44 px (mínimo de toque)",
+  ).toBeLessThanOrEqual(44);
 
   /* Abierto: la hoja flota encima; el estudio no se mueve. */
   await abrirGrupos();

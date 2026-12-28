@@ -1,6 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { elegirCamino, entrar } from "./entrar";
 
+/* Como v123: la búsqueda sólo llama al bridge en la compilación con bridge simulado.
+ *   E2E_BRIDGE_SIMULADO=1 npm run build ; vite preview --port 8094
+ *   E2E_BRIDGE_SIMULADO=1 SOLO=v14x REPRO_URL=http://localhost:8094 npx playwright test -c e2e/v100.config.ts */
+test.skip(!process.env["E2E_BRIDGE_SIMULADO"], "necesita la compilación con bridge simulado");
+
 /* RECONOCER AL CLIENTE (Diego, 2026-12-28): «quiero que se agregue dónde fue
  * registrado el cliente, el nombre de la sucursal; también, al encontrar al
  * cliente, que jale más información: información fiscal tipo código postal,
