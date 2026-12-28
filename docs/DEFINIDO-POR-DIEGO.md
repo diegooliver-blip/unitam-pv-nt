@@ -3972,3 +3972,21 @@ Reglas nuevas: **C44** sólo «Continuar» avanza; **C45** Ancho × Largo siempr
   tanda (sustituye la prohibición del v25 en ese punto): modelo IS-Net (Apache-2.0) local, revisión automática y
   ninguna foto entra al carrusel sin aprobación de Diego en la galería de revisión.
 - **26 · «Quitar posición» no cambia de pestaña.**
+
+## 2026-12-28 · Distribuidor por sus compras de 6 meses (comentario 15)
+
+- **Orden de Diego:** «Sigue sin dejar que se levante un pedido que tenga lista de precio de DISTRIBUIDOR… debe de
+  dejarme levantar el pedido si ese cliente SÍ es distribuidor, con base en sus compras de los últimos 6 meses.»
+- **Causa raíz (medida en el ERP vivo):** `fncClasifCli` no suma compras cuando el RFC es el genérico
+  XAXX010101000; devuelve la prioridad tal cual. Clientes reales con más de $50,000 propios en 6 meses (p. ej. un
+  instituto tecnológico con $52,083) salían con prioridad 0: la hoja «Ventas acumuladas» decía «ya alcanza
+  DISTRIBUIDOR» y pantalla, servidor y bridge rechazaban la lista. `Usp_InsPedidoPv` no tiene candado de lista.
+- **Regla:** además de `fncClasifCli`, cuentan las compras PROPIAS de esa clave en 6 meses (la misma fórmula del ERP:
+  notas de crédito restan, sin facturas G ni I) más el subtotal del pedido: ≥ $50,000 → DISTRIBUIDOR (20), ≥ $35,000
+  → MAYOREO (19). Sólo sube; nunca baja lo que diga el ERP. Se aplica igual en las tres capas (selector de listas,
+  servidor al levantar —ya con el subtotal del pedido— y bridge al escribir). El candado de RFC autorizado de Torreón
+  sigue. `prioridadPorCompras`, `bridge/consultas-clientes.ts`.
+- **Las cuentas genéricas de mostrador no suben** («CLIENTE MOSTRADOR …», claves `1-…`, «CLIENTE GENÉRICO», «SIN
+  RFC», «CLIENTES NUEVOS», «A QUIEN CORRESPONDA», nombre igual a la clave): juntan a cientos de clientes de paso
+  (1-EJE: 3 028 ventas, $2 M). `esCuentaDeMostrador`. Eval `reglas-distribuidor-por-compras`.
+- Necesita el bridge nuevo en el servidor de la sucursal para valer allá (el servidor actual juzga como antes).

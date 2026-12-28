@@ -39,12 +39,15 @@ export async function prioridadDelCliente(
 export type ConsultaDePrioridadViva = (
   clave: string,
   sucursal?: string | null,
+  /** Subtotal del pedido (2026-12-28): cuenta con sus compras de 6 meses. */
+  monto?: number,
 ) => Promise<number | null>;
 
 export async function prioridadParaLevantar(
   clave: string | null | undefined,
   consultarVivo: ConsultaDePrioridadViva,
   sucursal?: string | null,
+  monto?: number,
 ): Promise<{
   prioridad: PrioridadDeCliente;
   distribuidorAutorizado: boolean;
@@ -55,7 +58,7 @@ export async function prioridadParaLevantar(
   if (!c) return { ...copia, origen: "copia" };
   let viva: number | null = null;
   try {
-    viva = await consultarVivo(c, sucursal);
+    viva = await consultarVivo(c, sucursal, monto);
   } catch {
     viva = null;
   }
@@ -82,7 +85,7 @@ export function consultorDePrioridadViva(
   firma?: string | null,
   dep: import("@/server/erp/bridge-interno.server").DependenciasDelBridgeInterno = {},
 ): ConsultaDePrioridadViva {
-  return async (clave, sucursal) => {
+  return async (clave, sucursal, monto) => {
     const [{ sobre, seg, TIMEOUTS_MS }, { listasDelCliente }, { sucursalEnForma }, B] =
       await Promise.all([
         import("@/server/erp/cliente-api.server"),
@@ -95,7 +98,12 @@ export function consultorDePrioridadViva(
     if (!suc) return null;
     const ruta = `/clientes/${seg(clave)}/listas`;
     const op = {
-      query: { sucursal: suc },
+      query: {
+        sucursal: suc,
+        ...(monto && Number.isFinite(monto) && monto > 0
+          ? { monto: String(Math.floor(monto)) }
+          : {}),
+      },
       esquema: sobre(listasDelCliente),
       timeoutMs: TIMEOUTS_MS.detalle,
       nullSi404: true,

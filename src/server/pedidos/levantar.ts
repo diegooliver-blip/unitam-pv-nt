@@ -44,6 +44,7 @@ export const levantarPedido = createServerFn({ method: "POST" })
       { prioridadParaLevantar, consultorDePrioridadViva },
       { juzgarListasAlLevantar },
       S,
+      { calcularPedido },
     ] = await Promise.all([
       import("./repositorio"),
       import("./servicio"),
@@ -53,6 +54,7 @@ export const levantarPedido = createServerFn({ method: "POST" })
       import("@/server/clientes/prioridad-del-cliente.server"),
       import("./listas-al-levantar"),
       import("@/lib/erp/sesion-firmada"),
+      import("./calcular"),
     ]);
     const ctx = (context ?? {}) as ContextoLeido;
     /* LA CUENTA MANDA (seguridad, 2026-12-14). Sin sesión validada no se
@@ -86,10 +88,31 @@ export const levantarPedido = createServerFn({ method: "POST" })
     } catch {
       firma = null;
     }
+    /* EL PRECIO VIVO DEL ERP (IV00108), leído aquí y nunca del navegador.
+     * Si el ERP no contesta: con camino al ERP en este servidor el pedido se
+     * FRENA (2026-12-14); sin camino (la tablet le habla directo al bridge) la
+     * copia del 2026-09-10 entra DECLARADA y el bridge recalcula al escribir. */
+    const precios = await vivo.cargarPreciosVivos(
+      data.partidas,
+      adaptador.consultorDePreciosDelErp(firma),
+    );
+    /* Con camino al ERP y sin respuesta, no se cobra con la lista del 10-sep. */
+    if (cierra && S.hayPrecioSinConfirmar(precios))
+      return bloqueado(S.MENSAJE_ERP_SIN_CONFIRMAR_PRECIO);
+    /* 2026-12-28 · el subtotal del pedido cuenta con sus compras de 6 meses
+     * (`fncClasifCli(cliente, subtotal, …)` y `prioridadPorCompras`): un cliente
+     * con $40,000 comprados y un pedido de $12,000 ya es distribuidor. */
+    let subtotal = 0;
+    try {
+      subtotal = calcularPedido(data, precios).totales.subtotal;
+    } catch {
+      subtotal = 0;
+    }
     const viva = await prioridadParaLevantar(
       data.cliente.clave,
       consultorDePrioridadViva(firma),
       data.sucursal,
+      subtotal,
     );
     const listas = juzgarListasAlLevantar(data, viva, cierra);
     if (listas.conCopia)
@@ -109,17 +132,6 @@ export const levantarPedido = createServerFn({ method: "POST" })
       };
     }
     const repos = await abrirRepositorios();
-    /* EL PRECIO VIVO DEL ERP (IV00108), leído aquí y nunca del navegador.
-     * Si el ERP no contesta: con camino al ERP en este servidor el pedido se
-     * FRENA (2026-12-14); sin camino (la tablet le habla directo al bridge) la
-     * copia del 2026-09-10 entra DECLARADA y el bridge recalcula al escribir. */
-    const precios = await vivo.cargarPreciosVivos(
-      data.partidas,
-      adaptador.consultorDePreciosDelErp(firma),
-    );
-    /* Con camino al ERP y sin respuesta, no se cobra con la lista del 10-sep. */
-    if (cierra && S.hayPrecioSinConfirmar(precios))
-      return bloqueado(S.MENSAJE_ERP_SIN_CONFIRMAR_PRECIO);
     const r = await levantarCon(data, repos, {
       requestId: ctx.requestId ?? null,
       usuarioId: sesion.usuario,

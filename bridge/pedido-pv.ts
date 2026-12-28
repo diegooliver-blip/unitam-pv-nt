@@ -9,7 +9,11 @@ import { cveIvaDeSucursal, tasaIvaDeSucursal } from "@/lib/erp/sucursales-del-er
 import { TOPE_DE_PUNTOS_DEL_NT } from "@/lib/erp/contorno-nt";
 import { listasFueraDelPedido, type PrioridadDeCliente } from "@/lib/erp/listas-del-cliente";
 import { ID_DE_LISTA_EN_ERP, listaValida } from "@/lib/precios";
-import { SQL_CLASIFICACION } from "./consultas-clientes";
+import {
+  SQL_CLASIFICACION_CON_MONTO,
+  esCuentaDeMostrador,
+  prioridadPorCompras,
+} from "./consultas-clientes";
 import { sanearMensaje, type ConfigSql } from "./config";
 import { poolFirmeSql, type PoolFirme } from "./pool-firme";
 import {
@@ -495,17 +499,15 @@ export type ClasificacionDelCliente = {
 };
 /** `SQL_CLASIFICACION` con el subtotal del pedido en `fncClasifCli` (la de las
  *  listas del selector lo llama con 0: todavía no hay pedido). */
-export const SQL_CLASIFICACION_DEL_PEDIDO = SQL_CLASIFICACION.replace(
-  "fncClasifCli(r.CUSTNMBR, 0, r.CUSTPRIORITY)",
-  "fncClasifCli(r.CUSTNMBR, @monto, r.CUSTPRIORITY)",
-);
+export const SQL_CLASIFICACION_DEL_PEDIDO = SQL_CLASIFICACION_CON_MONTO;
 /** La prioridad del guardado: lo que diga `fncClasifCli`, que sólo sube; si no
  *  contestó, CUSTPRIORITY. Nunca menos que CUSTPRIORITY. */
 export function prioridadDelGuardado(
   gp: number | null | undefined,
   clasif: number | null | undefined,
+  porCompras?: number | null,
 ): PrioridadDeCliente {
-  const n = [gp, clasif]
+  const n = [gp, clasif, porCompras]
     .map((x) => (x == null ? null : Number(x)))
     .filter((x): x is number => x != null && Number.isFinite(x));
   return n.length ? Math.max(...n) : null;
@@ -853,12 +855,20 @@ export class AccesoPedidoPvSql implements AccesoPedidoPv {
           prioridadGp: number | null;
           prioridadClasif: number | null;
           rfcAutorizados: number | null;
+          ventasPropias: number | null;
+          claveGp: string | null;
+          nombreGp: string | null;
         }>(SQL_CLASIFICACION_DEL_PEDIDO),
     );
     const f = r.recordset[0];
     if (!f) return { prioridad: null, distribuidorAutorizado: false };
+    /* 2026-12-28 · también por sus compras propias de 6 meses + este pedido
+     * (`prioridadPorCompras`): con RFC genérico `fncClasifCli` no las cuenta. */
+    const porCompras = esCuentaDeMostrador(f.claveGp, f.nombreGp)
+      ? 0
+      : prioridadPorCompras(f.ventasPropias, monto);
     return {
-      prioridad: prioridadDelGuardado(f.prioridadGp, f.prioridadClasif),
+      prioridad: prioridadDelGuardado(f.prioridadGp, f.prioridadClasif, porCompras || null),
       distribuidorAutorizado: Number(f.rfcAutorizados ?? 0) > 0,
     };
   }

@@ -193,14 +193,74 @@ export async function detalleCliente(clave: string) {
 // ─── Listas del cliente ─────────────────────────────────────────────────────
 
 export const SQL_CLASIFICACION = `SELECT TOP 1 r.CUSTPRIORITY AS prioridadGp, c.TipoCliente AS prioridadClasif,
+  RTRIM(r.CUSTNMBR) AS claveGp, RTRIM(r.CUSTNAME) AS nombreGp,
   (SELECT COUNT(a.DexDist) FROM pvDistRFCs a INNER JOIN pvDistribuidor b
      ON b.DexDist = a.DexDist AND b.qAutoriza = 'X' WHERE a.Clave = r.CUSTNMBR) AS rfcAutorizados,
   d.ListaPrecio AS listaPreferida,
-  (SELECT COUNT(p.Sucursal) FROM pvListaPrecioPla p WHERE p.Sucursal = @suc) AS sucursalPla
+  (SELECT COUNT(p.Sucursal) FROM pvListaPrecioPla p WHERE p.Sucursal = @suc) AS sucursalPla,
+  (SELECT SUM(CASE WHEN v.tipo_docto = 'N' THEN v.subtotal * -1 ELSE v.subtotal END) FROM pvventas v WITH (NOLOCK)
+     WHERE v.id_cte = r.CUSTNMBR AND v.fecha BETWEEN DATEADD(MM, -6, GETDATE()) AND GETDATE()
+       AND v.tipo_fac NOT IN ('G', 'I')) AS ventasPropias
 FROM UNITA..RM00101 r
 LEFT JOIN pvcatclientes d ON d.id_cte = r.CUSTNMBR
 OUTER APPLY dbo.fncClasifCli(r.CUSTNMBR, 0, r.CUSTPRIORITY) c
 WHERE r.CUSTNMBR = @clave`;
+
+/** La misma clasificación con el subtotal del pedido en `fncClasifCli` (como
+ *  `spu_Pedidos_Ins_Upd:180-182` al guardar). `@monto` = 0 cuando aún no hay pedido. */
+export const SQL_CLASIFICACION_CON_MONTO = SQL_CLASIFICACION.replace(
+  "fncClasifCli(r.CUSTNMBR, 0, r.CUSTPRIORITY)",
+  "fncClasifCli(r.CUSTNMBR, @monto, r.CUSTPRIORITY)",
+);
+
+/* DISTRIBUIDOR POR SUS COMPRAS (Diego, 2026-12-28: «debe de dejarme levantar el
+ * pedido si ese cliente SÍ es distribuidor, con base en sus compras de los
+ * últimos 6 meses, así de fácil»).
+ *
+ * Causa raíz medida en vivo el 28-dic: `fncClasifCli` devuelve la prioridad tal
+ * cual, SIN contar compras, cuando el RFC es el genérico XAXX010101000. Ocho de
+ * los diez primeros clientes con más de $50,000 propios en 6 meses tenían RFC
+ * genérico y salían con prioridad 0: la hoja «Ventas acumuladas» decía «ya
+ * alcanza DISTRIBUIDOR» y los tres candados (pantalla, servidor, bridge) lo
+ * rechazaban. `Usp_InsPedidoPv` no tiene candado de lista: sólo los nuestros.
+ *
+ * Regla: además de `fncClasifCli`, cuentan las compras PROPIAS de esa clave en 6
+ * meses (misma fórmula: notas de crédito restan, sin facturas G ni I) más el
+ * subtotal del pedido: ≥ 50 000 → 20, ≥ 35 000 → 19. Sólo sube; nunca baja lo que
+ * diga el ERP. El candado de RFC autorizado de Torreón se sigue aplicando. */
+/* Las cuentas GENÉRICAS de mostrador no suben por compras: juntan a cientos de
+ * clientes de paso (medido el 28-dic: 1-EJE «CLIENTE MOSTRADOR EJERCITO» 3 028
+ * ventas y $2 M en 6 meses; así las ~80 de las sucursales). Por eso el ERP no
+ * suma compras con RFC genérico. Se reconocen por cómo las nombra el ERP: clave
+ * «1-…» o «MOST…», nombre con MOSTRADOR / GENERICO / SIN RFC / CLIENTES NUEVOS /
+ * A QUIEN CORRESPONDA, o nombre igual a la clave (CLIENTEPRV, 1-CUE). */
+export function esCuentaDeMostrador(
+  clave: string | null | undefined,
+  nombre: string | null | undefined,
+): boolean {
+  const c = (clave ?? "").trim().toUpperCase();
+  const n = (nombre ?? "")
+    .trim()
+    .toUpperCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  if (!c) return true;
+  if (/^1-/.test(c) || /^MOST/.test(c)) return true;
+  if (!n || n === c) return true;
+  return /MOSTRADOR|GENERICO|SIN RFC|^CLIENTES? NUEVOS?|^A QUIEN CORRESPONDA|PUBLICO EN GENERAL/.test(
+    n,
+  );
+}
+
+export const UMBRAL_DISTRIBUIDOR = 50_000;
+export const UMBRAL_MAYOREO = 35_000;
+export function prioridadPorCompras(
+  ventasPropias: number | null | undefined,
+  monto = 0,
+): 0 | 19 | 20 {
+  const total = (Number(ventasPropias) || 0) + (Number.isFinite(monto) && monto > 0 ? monto : 0);
+  return total >= UMBRAL_DISTRIBUIDOR ? 20 : total >= UMBRAL_MAYOREO ? 19 : 0;
+}
 
 /** Las listas con precio en IV00108 (lo que `spu_ListaPrecio_Lkp` recorre con
  *  DISTINCT), resuelto sobre IV40800 con EXISTS para no barrer IV00108. */
@@ -223,12 +283,21 @@ export type EntradaDecision = {
   prioridadClasif: number | null;
   rfcAutorizados: number;
   listaPreferida: string | null;
+  /** Compras propias de 6 meses (ver `prioridadPorCompras`); null = sin dato. */
+  ventasPropias?: number | null;
+  /** Subtotal del pedido en curso; 0 si aún no hay. */
+  monto?: number;
+  /** Cuenta genérica de mostrador (`esCuentaDeMostrador`): no sube por compras. */
+  cuentaDeMostrador?: boolean;
 };
 
 /** La regla pura: combo de la sucursal ∩ candados del guardado. */
 export function decidirListas(e: EntradaDecision): ListasDelCliente {
   const suc = e.sucursal.trim().toUpperCase();
-  let p = e.prioridadClasif ?? e.prioridadGp; // :173-175
+  let p: number = Math.max(
+    e.prioridadClasif ?? e.prioridadGp, // :173-175
+    e.cuentaDeMostrador ? 0 : prioridadPorCompras(e.ventasPropias, e.monto),
+  );
   if (SUCURSALES_RFC_AUTORIZADO.includes(suc) && p === 20 && e.rfcAutorizados === 0) p = 19; // :177-181
   if (suc === "CATALOGO") p = 20; // :183-184
   const motivos: Record<string, string> = {};
@@ -270,14 +339,19 @@ async function leerListas(): Promise<FilaSql[]> {
   return q({ nombre: "listas_catalogo", texto: SQL_LISTAS, parametros: [], timeoutMs: TIMEOUT_MS });
 }
 
-export async function listasDeCliente(clave: string, sucursal: string) {
+export async function listasDeCliente(clave: string, sucursal: string, montoCrudo?: string | null) {
   const c = claveDeCliente.parse(clave);
+  const m = Number(montoCrudo);
+  /* Pesos enteros hacia abajo (el consultor sólo maneja varchar e int): nunca
+   * sube a nadie por centavos. */
+  const monto = Number.isFinite(m) && m > 0 && m < 100_000_000 ? Math.floor(m) : 0;
   const [f] = await q({
     nombre: "clientes_clasificacion",
-    texto: SQL_CLASIFICACION,
+    texto: SQL_CLASIFICACION_CON_MONTO,
     parametros: [
       { nombre: "clave", tipo: "varchar", largo: 15, valor: c },
       { nombre: "suc", tipo: "varchar", largo: 20, valor: sucursal },
+      { nombre: "monto", tipo: "int", valor: monto },
     ],
     timeoutMs: TIMEOUT_MS,
   });
@@ -291,6 +365,9 @@ export async function listasDeCliente(clave: string, sucursal: string) {
     prioridadClasif: f["prioridadClasif"] == null ? null : num(f["prioridadClasif"]),
     rfcAutorizados: num(f["rfcAutorizados"]),
     listaPreferida: txtONull(f["listaPreferida"]),
+    ventasPropias: f["ventasPropias"] == null ? null : num(f["ventasPropias"]),
+    monto,
+    cuentaDeMostrador: esCuentaDeMostrador(txtONull(f["claveGp"]), txtONull(f["nombreGp"])),
   });
 }
 
@@ -373,7 +450,8 @@ export const rutas: Ruta[] = [
     plantilla: "/clientes/:clave/listas",
     scope: "listas:leer",
     ttlMs: 0,
-    manejar: (ctx) => listasDeCliente(ctx.params["clave"] ?? "", ctx.sucursal),
+    manejar: (ctx) =>
+      listasDeCliente(ctx.params["clave"] ?? "", ctx.sucursal, ctx.query.get("monto")),
   },
   {
     plantilla: "/listas",
