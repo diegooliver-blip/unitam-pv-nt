@@ -4,6 +4,7 @@ import {
   aceptarRecodificacionSiAparece,
   alTamanoEnLaPrenda,
   clienteNuevo,
+  elegirAlSoltar,
 } from "./entrar";
 
 /* v63 · LOS PUNTOS NO SE ESCONDEN Y EL LOGOTIPO PUESTO SE MUEVE (Diego,
@@ -93,6 +94,8 @@ test("espalda con logo sigue mostrando sus 3 puntos y el logo se arrastra de un 
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 12 });
   await expect(destino).toHaveAttribute("data-soltar-sobre", "si");
   await page.mouse.up();
+  /* 2026-12-28 (C10): mover un bordado puesto SIEMPRE pregunta la posición exacta. */
+  await elegirAlSoltar(page, null, clave2);
   await expect.poll(() => elecciones(page)).toContain(clave2);
   expect(await elecciones(page)).not.toContain(clave1);
   await expect(ocupados).toHaveCount(1);

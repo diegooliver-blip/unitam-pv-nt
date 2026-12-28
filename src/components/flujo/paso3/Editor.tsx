@@ -7599,16 +7599,26 @@ export function Editor({
             })}
           </div>
         )}
-        {/* «CALIBRAR» CON LA FOTO DE ESTA VISTA (Diego, 2026-12-28, comentario 13). */}
-        {foto && renglonEnLaPrenda && (
-          <CalibrarConFoto foto={foto} vista={vistaMostrada} renglon={renglonEnLaPrenda} />
-        )}
-        {/* LA LUPA, APAGADA POR OMISIÓN (Diego, 2026-12-28, comentario 7): este botón
-         * la enciende; también sigue en el clic derecho. */}
-        {foto && subpaso === "tamano" && (
-          <div className="mt-2 flex justify-center">
-            <BotonDeLupa encendida={lupaEncendida} onAlternar={alternarLupa} />
-          </div>
+        {/* «CALIBRAR» CON LA FOTO DE ESTA VISTA (comentario 13) y, en la misma fila, LA
+         * LUPA apagada por omisión (comentario 7): una sola fila, la prenda no se achica. */}
+        {foto && renglonEnLaPrenda ? (
+          <CalibrarConFoto
+            foto={foto}
+            vista={vistaMostrada}
+            renglon={renglonEnLaPrenda}
+            junto={
+              subpaso === "tamano" ? (
+                <BotonDeLupa encendida={lupaEncendida} onAlternar={alternarLupa} />
+              ) : null
+            }
+          />
+        ) : (
+          foto &&
+          subpaso === "tamano" && (
+            <div className="mt-2 flex justify-center">
+              <BotonDeLupa encendida={lupaEncendida} onAlternar={alternarLupa} />
+            </div>
+          )
         )}
         <p className="mt-2 text-center text-[11px] leading-snug text-muted-foreground">
           {el && !seVeDesdeAqui && enLaPrenda.length > 0 ? (

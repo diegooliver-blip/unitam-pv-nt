@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type React from "react";
 import { ScanLine } from "lucide-react";
 import "@/components/flujo/cierre/recalibrar-prenda.css";
 import { RecalibrarPrenda } from "@/components/flujo/cierre/RecalibrarPrenda";
@@ -69,10 +70,13 @@ export function CalibrarConFoto({
   foto,
   vista,
   renglon,
+  junto,
 }: {
   foto: Foto;
   vista: string;
   renglon: Renglon;
+  /** Lo que va en la misma fila del botón (la lupa): no le quita alto a la prenda. */
+  junto?: React.ReactNode;
 }) {
   const modelo = modeloDeLaFoto(renglon.sku);
   const [estado, setEstado] = useState<"" | "analizando" | "error">("");
@@ -164,6 +168,7 @@ export function CalibrarConFoto({
           <ScanLine aria-hidden className="size-4" />
           {estado === "analizando" ? "Analizando la foto…" : "Calibrar"}
         </button>
+        {junto}
         {aplicado && (
           <>
             <span className="recalibrar-marca" data-testid="calibrar-aplicado">
