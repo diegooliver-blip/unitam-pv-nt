@@ -13,7 +13,14 @@ function comprobar(que: string, ok: boolean, detalle = "") {
 console.log("\nFecha de entrega · UscFechaEntregaEdit del ERP");
 comprobar("sábado se rechaza", fechaEntregaInvalida("2026-09-12").includes("sábado"));
 comprobar("domingo se rechaza", fechaEntregaInvalida("2026-09-13").includes("domingo"));
-comprobar("un día hábil futuro pasa", fechaEntregaInvalida("2026-12-24") === "");
+/* Fecha relativa (28-dic): la fija «2026-12-24» se volvió pasada y la prueba caducó. */
+const habilFuturo = (() => {
+  const d = new Date();
+  d.setDate(d.getDate() + 14);
+  while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+})();
+comprobar("un día hábil futuro pasa", fechaEntregaInvalida(habilFuturo) === "");
 comprobar("una fecha pasada se rechaza", fechaEntregaInvalida("2020-01-02").includes("pasó"));
 comprobar("sin fecha no se acusa", fechaEntregaInvalida("") === "");
 

@@ -277,6 +277,8 @@ console.log("— LAS PANTALLAS LO USAN —");
     "src/lib/svg-seguro.ts": "el saneador: sólo lo nombra en su comentario",
     "src/components/flujo/vuelo-al-carrito.ts":
       "marcado propio: sólo números de getBoundingClientRect y un id al azar",
+  "src/lib/touch/useMantenerPresionado.ts":
+    "marcado propio: una cadena literal fija (el anillo de la presión larga), sin datos",
   };
   const conMarcado: string[] = [];
   const andar = (dir: string) => {
