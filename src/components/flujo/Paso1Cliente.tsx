@@ -1,5 +1,28 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, CircleCheck, Mail, Phone, RotateCcw, Search, UserPlus, X } from "lucide-react";
+import {
+  ArrowRight,
+  CircleCheck,
+  Hash,
+  Landmark,
+  Mail,
+  MapPin,
+  Phone,
+  RotateCcw,
+  Search,
+  Store,
+  UserPlus,
+  X,
+} from "lucide-react";
+import {
+  reconocerCliente,
+  SIN_CONSULTAR,
+  SIN_DATO,
+  textoDeSucursal,
+  type ReconocimientoDelCliente,
+} from "@/lib/erp/reconocer-cliente";
+
+/** El renglón del índice local no sabe dónde se registró el cliente. */
+const SUCURSAL_SIN_CONSULTAR = "Sucursal sin consultar";
 import { Espera, Pregunta } from "@/components/tela";
 import { usePedido } from "@/lib/pedido-erp";
 import { buscarClientesDelERP, type FilaCliente } from "@/server/clientes/directorio";
@@ -10,11 +33,7 @@ import { encabezadoDesdeFicha, encabezadoSinCliente } from "@/lib/erp/ficha-del-
 import { listasDelCliente as FormaListasDelCliente } from "@/lib/erp/api-v1/clientes";
 import type { ClienteDelErp } from "@/lib/erp/contrato-bridge";
 import { listaInicialDelCliente, listasDelCliente } from "@/lib/erp/listas-del-cliente";
-import {
-  fichaSinPisarListas,
-  parcheDeListasVivas,
-  type ListasVivas,
-} from "@/lib/erp/listas-vivas";
+import { fichaSinPisarListas, parcheDeListasVivas, type ListasVivas } from "@/lib/erp/listas-vivas";
 import { useNivelAtras } from "@/lib/atras";
 import { useMarcarPaso } from "./navegacion";
 import { PrecargaDelCliente } from "./ComprasAnteriores";
@@ -28,7 +47,14 @@ const ESPERA_DEL_ERP_MS = 3000;
 const TOPE_DEL_DIRECTORIO_MS = 8000;
 
 /** Una coincidencia como la pinta la pantalla, venga del ERP o del índice. */
-type Coincidencia = { nombre: string; clave: string; etiqueta: string | null; elegir: () => void };
+type Coincidencia = {
+  nombre: string;
+  clave: string;
+  etiqueta: string | null;
+  /** Sucursal donde se registró, legible (2026-12-28); null = la fuente no la trae. */
+  sucursal: string | null;
+  elegir: () => void;
+};
 
 /* El índice real (`indice.server.ts`) no trae lista de precios por cliente:
  * nunca se inventa una —se dice que está por confirmar, que es la verdad—.
@@ -62,6 +88,13 @@ type Coincidencia = { nombre: string; clave: string; etiqueta: string | null; el
 const fichaPedida: { current: string | null } = { current: null };
 /** Las listas vivas (`fncClasifCli`) del cliente elegido: la ficha no las pisa. */
 const listasVivas: { current: ListasVivas | null } = { current: null };
+/** 2026-12-28 · Lo que la tarjeta enseña para reconocer al cliente (sucursal
+ *  del alta, RFC, C.P. fiscal, régimen, direcciones). De módulo por la misma
+ *  razón que `fichaPedida`: al volver con la flecha el componente se remonta. */
+const reconocimiento: { clave: string | null; vista: ReconocimientoDelCliente | null } = {
+  clave: null,
+  vista: null,
+};
 
 /** La ayuda de «¿A nombre de quién?» mientras se busca. */
 const AYUDA_BUSQUEDA =
@@ -85,6 +118,14 @@ export function Paso1Cliente({
   /* La ficha no se pudo leer: la tarjeta dice «no pude consultar», no «sin
    * correo registrado» (eso afirmaría que el ERP no lo tiene). */
   const [fichaFallo, setFichaFallo] = useState<ClienteDelErp | null>(null);
+  const [vista, setVista] = useState<ReconocimientoDelCliente | null>(() =>
+    reconocimiento.clave && reconocimiento.clave === e.clienteClave ? reconocimiento.vista : null,
+  );
+  const ponerVista = (clave: string | null, v: ReconocimientoDelCliente | null) => {
+    reconocimiento.clave = clave;
+    reconocimiento.vista = v;
+    setVista(v);
+  };
   /* La búsqueda en el servidor falló: no es «no está en la base». */
   const [errorBusqueda, setErrorBusqueda] = useState(false);
   const [reintento, setReintento] = useState(0);
@@ -121,12 +162,15 @@ export function Paso1Cliente({
         nombre: c.nombre,
         clave: c.clave,
         etiqueta: c.tipo,
+        sucursal: textoDeSucursal(c.sucursalAlta),
         elegir: () => elegirDelErp(c),
       }))
     : sugerencias.map((c) => ({
         nombre: c[0],
         clave: c[1],
         etiqueta: null,
+        /* La copia local no sabe la sucursal: se dice, no se omite. */
+        sucursal: SUCURSAL_SIN_CONSULTAR,
         elegir: () => elegir(c),
       }));
   /* EL ESQUELETO TIENE TOPE (auditoría 2026-11-14): con el bridge colgado,
@@ -246,6 +290,7 @@ export function Paso1Cliente({
     const sucursal = e.sucursal;
     setFichaFallo(null);
     setFichaEnCamino(true);
+    ponerVista(null, null);
     void bridge
       .cliente(c.clave)
       .then((r) => {
@@ -254,6 +299,7 @@ export function Paso1Cliente({
           setFichaFallo(c);
           return;
         }
+        ponerVista(c.clave, reconocerCliente(r.datos));
         setEncabezado({
           ...fichaSinPisarListas(
             encabezadoDesdeFicha(r.datos, sucursal),
@@ -304,6 +350,7 @@ export function Paso1Cliente({
   function elegir(c: FilaCliente) {
     fichaPedida.current = null;
     setFichaFallo(null);
+    ponerVista(null, null);
     /* Sin clave en la copia local no se puede colgar el pedido de nadie:
      * antes se quedaba la clave del cliente anterior (o vacía, y el envío
      * quedaba pendiente hasta el final). */
@@ -340,6 +387,7 @@ export function Paso1Cliente({
     fichaPedida.current = null;
     setFichaEnCamino(false);
     setFichaFallo(null);
+    ponerVista(null, null);
   }
 
   function limpiarCliente() {
@@ -462,6 +510,25 @@ export function Paso1Cliente({
                           >
                             {lista ?? "Lista por confirmar"}
                           </span>
+                          {/* 2026-12-28 (Diego): dónde se registró el cliente. */}
+                          {c.sucursal && (
+                            <span
+                              className="cliente-resultado__chip"
+                              data-tipo="sucursal"
+                              data-falta={
+                                c.sucursal === SIN_DATO || c.sucursal === SUCURSAL_SIN_CONSULTAR
+                                  ? ""
+                                  : undefined
+                              }
+                            >
+                              <Store className="size-3" aria-hidden />
+                              {c.sucursal === SIN_DATO
+                                ? "Sucursal: sin dato en el ERP"
+                                : c.sucursal === SUCURSAL_SIN_CONSULTAR
+                                  ? c.sucursal
+                                  : `Registrado en ${c.sucursal}`}
+                            </span>
+                          )}
                         </span>
                       </span>
                       <span className="cliente-resultado__ir" aria-hidden>
@@ -605,6 +672,9 @@ export function Paso1Cliente({
               telefono={e.telefono}
               enCamino={fichaEnCamino}
               sinConsultar={fichaFallo !== null}
+              reconocimiento={vista}
+              /* Del índice local no hay ficha que leer: se dice. */
+              sinFicha={!fichaEnCamino && fichaFallo === null && vista === null}
             />
           )}
           {/* v49 (Diego 2026-12-02): aquí ya no se enseña la última compra ni
@@ -660,6 +730,8 @@ function TarjetaDelCliente({
   telefono,
   enCamino,
   sinConsultar = false,
+  reconocimiento = null,
+  sinFicha = false,
 }: {
   nombre: string;
   clave: string;
@@ -669,6 +741,10 @@ function TarjetaDelCliente({
   enCamino: boolean;
   /** La ficha del ERP no se pudo leer: lo que falta no es «sin registrar». */
   sinConsultar?: boolean;
+  /** 2026-12-28 · Sucursal del alta, RFC, C.P. fiscal, régimen y direcciones. */
+  reconocimiento?: ReconocimientoDelCliente | null;
+  /** No hay ficha del ERP que leer (cliente del índice local). */
+  sinFicha?: boolean;
 }) {
   const correoLimpio = correo.trim();
   const correoOk = correoLimpio !== "" && correoValido(correoLimpio);
@@ -695,7 +771,7 @@ function TarjetaDelCliente({
     <article
       data-testid="tarjeta-del-cliente"
       aria-label="Datos del cliente"
-      className="cliente-ficha mx-auto mt-2 w-full max-w-xl"
+      className="cliente-ficha mx-auto mt-2 w-full max-w-2xl"
     >
       <div className="cliente-ficha__cabeza">
         <p data-testid="cliente-identificado" role="status" className="cliente-ficha__identificado">
@@ -723,6 +799,10 @@ function TarjetaDelCliente({
           </div>
         ))}
       </dl>
+      <ReconocerCliente
+        vista={reconocimiento}
+        estado={enCamino ? "en-camino" : sinConsultar || sinFicha ? "sin-consultar" : "listo"}
+      />
       {/* 2026-12-09 (Diego): «Ventas acumuladas», sólo con cliente del ERP. */}
       {clave.trim() !== "" && (
         <div className="flex border-t border-[var(--tela-borde)] py-2 pl-7 pr-5">
@@ -730,5 +810,123 @@ function TarjetaDelCliente({
         </div>
       )}
     </article>
+  );
+}
+
+/** 2026-12-28 (Diego: «para que las compañeras en sucursal puedan ver si ese sí
+ *  es su cliente o no, antes de armar el pedido»). Dónde se registró, RFC, C.P.
+ *  fiscal, régimen y las direcciones registradas (`reconocer-cliente.ts`). Lo
+ *  que el ERP no trae dice «Sin dato en el ERP»; si la ficha no se pudo leer,
+ *  dice eso. La primera dirección se ve; las demás, al tocar «Ver …». */
+function ReconocerCliente({
+  vista,
+  estado,
+}: {
+  vista: ReconocimientoDelCliente | null;
+  estado: "en-camino" | "sin-consultar" | "listo";
+}) {
+  const hueco = estado === "en-camino" ? "Consultando el ERP…" : SIN_CONSULTAR;
+  const valor = (v: string | undefined) => (vista ? (v ?? null) : null);
+  const datos = [
+    {
+      Icono: Store,
+      rotulo: "Registrado en",
+      valor: valor(vista ? vista.sucursal + (vista.desde ? ` · desde ${vista.desde}` : "") : ""),
+      falta: vista?.sucursal === SIN_DATO,
+    },
+    { Icono: Hash, rotulo: "RFC", valor: valor(vista?.rfc), falta: vista?.rfc === SIN_DATO },
+    {
+      Icono: MapPin,
+      rotulo: "C.P. fiscal",
+      valor: valor(vista?.codigoPostal),
+      falta: vista?.codigoPostal === SIN_DATO,
+    },
+    {
+      Icono: Landmark,
+      rotulo: "Régimen fiscal",
+      valor: valor(vista?.regimen),
+      falta: vista?.regimen === SIN_DATO,
+    },
+  ];
+  const domicilios = vista?.domicilios ?? null;
+  const [primera, ...resto] = domicilios ?? [];
+  return (
+    <section
+      data-testid="reconocer-cliente"
+      aria-label="¿Es su cliente?"
+      className="cliente-reconoce"
+    >
+      <dl className="cliente-reconoce__datos">
+        {datos.map(({ Icono, rotulo, valor: v, falta }) => (
+          <div key={rotulo} className="cliente-reconoce__dato">
+            <Icono className="cliente-ficha__icono" aria-hidden />
+            <div className="min-w-0 flex-1">
+              <dt className="cliente-ficha__rotulo">{rotulo}</dt>
+              <dd
+                className="cliente-reconoce__valor"
+                data-falta={v === null || falta ? "" : undefined}
+                title={v ?? undefined}
+              >
+                {v ?? hueco}
+              </dd>
+            </div>
+          </div>
+        ))}
+      </dl>
+      <div data-testid="domicilios-del-cliente" className="cliente-reconoce__domicilios">
+        <p className="cliente-ficha__rotulo">
+          Direcciones registradas
+          {domicilios && domicilios.length > 0 && (
+            <span className="cliente-reconoce__cuenta">
+              {domicilios.length}
+              {vista?.masDomicilios ? "+" : ""}
+            </span>
+          )}
+        </p>
+        {!domicilios ? (
+          <p className="cliente-reconoce__valor" data-falta="">
+            {vista ? "No pude leer sus direcciones en el ERP" : hueco}
+          </p>
+        ) : !primera ? (
+          <p className="cliente-reconoce__valor" data-falta="">
+            Sin direcciones registradas en el ERP
+          </p>
+        ) : (
+          <>
+            <Domicilio d={primera} />
+            {resto.length > 0 && (
+              <details className="cliente-reconoce__mas">
+                <summary className="press">
+                  Ver {resto.length === 1 ? "la otra dirección" : `las otras ${resto.length}`}
+                  {vista?.masDomicilios ? " (hay más en el ERP)" : ""}
+                </summary>
+                <ul>
+                  {resto.map((d) => (
+                    <li key={d.alias}>
+                      <Domicilio d={d} />
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Domicilio({ d }: { d: NonNullable<ReconocimientoDelCliente["domicilios"]>[number] }) {
+  return (
+    <div className="cliente-reconoce__domicilio">
+      <span className="cliente-reconoce__alias" data-principal={d.principal ? "" : undefined}>
+        {d.principal ? "Fiscal · PRINCIPAL" : d.alias}
+      </span>
+      <span className="cliente-reconoce__linea">{d.renglon1}</span>
+      <span className="cliente-reconoce__linea cliente-reconoce__linea--tenue">
+        {d.renglon2}
+        {d.sucursal && d.sucursal !== SIN_DATO ? ` · capturada en ${d.sucursal}` : ""}
+      </span>
+    </div>
   );
 }

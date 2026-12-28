@@ -4,6 +4,7 @@ import { registrarSecreto } from "./config";
 import type {
   ArticuloDelErp,
   ClienteDelErp,
+  DomicilioDelCliente,
   FichaClienteDelErp,
   FamiliaDelErp,
   MedidaDelErp,
@@ -73,6 +74,32 @@ export function adaptarCliente(f: Fila): ClienteDelErp {
     // MED MAYORE, FLDISTRIBU…): `listaValida` lo traduce. Vacía = sin preferida.
     listaPreferida: lista ? listaValida(lista) : null,
     tipo: distribuidor ? "Distribuidor" : mayoreo ? "Mayoreo" : "Menudeo",
+    sucursalAlta: sucursalDelAlta(f),
+  };
+}
+
+/* 2026-12-28 · La sucursal donde se dio de alta (`SucursalAlta` =
+ * RM00101.SALSTERR, `SucursalAltaNombre` = pvcatsucursal.sucursal). Sin esas
+ * columnas (el SP `_Lkp` del modo simulado) se usa su `Sucursal`, que el SP
+ * enmascara con '' fuera de la sucursal consultada: vacía → null, no se adivina. */
+export function sucursalDelAlta(f: Fila): { clave: string; nombre: string | null } | null {
+  const clave = textoONulo(f["SucursalAlta"]) ?? textoONulo(f["Sucursal"]);
+  if (!clave) return null;
+  return { clave, nombre: textoONulo(f["SucursalAltaNombre"]) };
+}
+
+/** 2026-12-28 · Una fila de `SQL_DOMICILIOS_DEL_CLIENTE` (RM00102). */
+export function adaptarDomicilio(f: Fila): DomicilioDelCliente {
+  return {
+    alias: texto(f["ADRSCODE"]),
+    calle: texto(f["ADDRESS1"]),
+    colonia: texto(f["ADDRESS2"]),
+    municipio: texto(f["ADDRESS3"]),
+    ciudad: texto(f["CITY"]),
+    estado: texto(f["STATE"]),
+    codigoPostal: texto(f["ZIP"]),
+    sucursal: textoONulo(f["SALSTERR"]),
+    sucursalNombre: textoONulo(f["SucursalNombre"]),
   };
 }
 
@@ -129,6 +156,9 @@ export function adaptarFichaCliente(sel: Fila, lkp: Fila | null): FichaClienteDe
     correo: lkp ? textoONulo(lkp["Correo1"]) : null,
     telefono: lkp ? textoONulo(lkp["PHONE1"]) : null,
     direccion: dir && Object.values(dir).some(Boolean) ? dir : null,
+    sucursalAlta: lkp ? sucursalDelAlta(lkp) : null,
+    fechaAlta: lkp ? textoONulo(lkp["FechaAlta"]) : null,
+    codigoPostalFiscal: lkp ? textoONulo(lkp["ZIP"]) : null,
   };
 }
 

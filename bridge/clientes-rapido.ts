@@ -23,16 +23,27 @@ const BASE_LISTA = `r1.CUSTNMBR, CASE WHEN d.Nombre IS NULL THEN r1.CUSTNAME ELS
   r1.txrgnnum, d.ListaPrecio,
   Distribuidor = CONVERT(bit, CASE WHEN r1.CUSTPRIORITY = 20 THEN 1 ELSE 0 END),
   Mayoreo = CONVERT(bit, CASE WHEN r1.CUSTPRIORITY IN (19, 20) THEN 1 ELSE 0 END),
-  CASE WHEN r1.SALSTERR = @suc THEN 1 ELSE 0 END AS propia`;
+  CASE WHEN r1.SALSTERR = @suc THEN 1 ELSE 0 END AS propia,
+  r1.SALSTERR AS SucursalAlta, sa.sucursal AS SucursalAltaNombre`;
+
+/* 2026-12-28 (Diego: «que se agregue dónde fue registrado el cliente, el nombre
+ * de la sucursal»). `RM00101.SALSTERR` es la sucursal del alta: `spu_GuardaCliente`
+ * la escribe con `@sucursal` de quien registra (también en CUSTCLAS) y su rama
+ * de edición NO la vuelve a tocar en RM00101 (definición viva leída el
+ * 2026-12-28). `pvcatclientes.Sucursal` existe pero viene vacía (50 000 de los
+ * 50 000 clientes más recientes): no sirve. El nombre, de `pvcatsucursal` (PK). */
+const JOIN_SUCURSAL_ALTA = `LEFT OUTER JOIN pvcatsucursal sa ON sa.cve_sucursal = r1.SALSTERR`;
 
 export const SQL_CLIENTES_PREFIJO = `SELECT TOP 50 ${BASE_LISTA},
   CASE WHEN r1.CUSTNMBR = @q THEN 0 ELSE 1 END AS rango
 FROM UNITA..RM00101 r1 LEFT OUTER JOIN pvcatclientes d ON d.id_cte = r1.CUSTNMBR
+${JOIN_SUCURSAL_ALTA}
 WHERE r1.HOLD = 0 AND (r1.CUSTNMBR = @q OR r1.CUSTNAME LIKE @prefijo)
 ORDER BY rango, propia DESC, r1.CUSTNAME`;
 
 export const SQL_CLIENTES_CONTIENE = `SELECT TOP 50 ${BASE_LISTA}
 FROM UNITA..RM00101 r1 LEFT OUTER JOIN pvcatclientes d ON d.id_cte = r1.CUSTNMBR
+${JOIN_SUCURSAL_ALTA}
 WHERE r1.HOLD = 0 AND (r1.CUSTNAME LIKE @contiene OR r1.CUSTNMBR LIKE @contiene)
   AND r1.CUSTNAME NOT LIKE @prefijo AND r1.CUSTNMBR <> @q
 ORDER BY propia DESC, r1.CUSTNAME`;
@@ -53,8 +64,20 @@ export const SQL_CLIENTE_LKP_POR_CLAVE = `SELECT TOP 1
   Distribuidor = CONVERT(bit, CASE WHEN r1.CUSTPRIORITY = 20 THEN 1 ELSE 0 END),
   Mayoreo = CONVERT(bit, CASE WHEN r1.CUSTPRIORITY = 19 OR r1.CUSTPRIORITY = 20 THEN 1 ELSE 0 END),
   ISNULL(d.regimen, 0) regimen,
-  DistribuidorED = CONVERT(bit, CASE WHEN (SELECT COUNT(y.idCliente) FROM pvDistribuidor y WHERE y.idCliente = r1.CUSTNMBR) > 0 THEN 1 ELSE 0 END)
+  DistribuidorED = CONVERT(bit, CASE WHEN (SELECT COUNT(y.idCliente) FROM pvDistribuidor y WHERE y.idCliente = r1.CUSTNMBR) > 0 THEN 1 ELSE 0 END),
+  r1.SALSTERR AS SucursalAlta, sa.sucursal AS SucursalAltaNombre,
+  CONVERT(varchar(10), r1.CREATDDT, 23) AS FechaAlta
 FROM UNITA..RM00101 r1 LEFT OUTER JOIN pvcatclientes d ON d.id_cte = r1.CUSTNMBR
+${JOIN_SUCURSAL_ALTA}
 WHERE r1.HOLD = 0 AND r1.CUSTNMBR = @clave`;
+
+/** 2026-12-28 · Las direcciones registradas del cliente, PRINCIPAL primero.
+ *  `RM00102` por su PK (`PKRM00102`, CUSTNMBR primero). TOP 21 para saber si
+ *  hay más de las 20 que se enseñan (el que más tiene, 58; casi todos, una). */
+export const SQL_DOMICILIOS_DEL_CLIENTE = `SELECT TOP 21 a.ADRSCODE, a.ADDRESS1, a.ADDRESS2, a.ADDRESS3,
+  a.CITY, a.[STATE], a.ZIP, a.SALSTERR, s.sucursal AS SucursalNombre
+FROM UNITA..RM00102 a LEFT OUTER JOIN pvcatsucursal s ON s.cve_sucursal = a.SALSTERR
+WHERE a.CUSTNMBR = @clave
+ORDER BY CASE WHEN a.ADRSCODE = 'PRINCIPAL' THEN 0 ELSE 1 END, a.ADRSCODE`;
 
 export const escaparLikeCliente = (s: string): string => s.replace(/[[%_]/g, (m) => `[${m}]`);

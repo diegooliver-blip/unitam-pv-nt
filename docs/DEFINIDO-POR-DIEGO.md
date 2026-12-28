@@ -3972,3 +3972,18 @@ Reglas nuevas: **C44** sólo «Continuar» avanza; **C45** Ancho × Largo siempr
   tanda (sustituye la prohibición del v25 en ese punto): modelo IS-Net (Apache-2.0) local, revisión automática y
   ninguna foto entra al carrusel sin aprobación de Diego en la galería de revisión.
 - **26 · «Quitar posición» no cambia de pestaña.**
+
+- **2026-12-28 · Búsqueda de cliente: dónde se registró y sus datos para reconocerlo.** «Búsqueda de
+  cliente: quiero que se agregue dónde fue registrado el cliente, el nombre de la sucursal; también,
+  al encontrar al cliente, que jale más información: información fiscal tipo código postal,
+  direcciones registradas, etc., para que las compañeras en sucursal puedan ver si ese sí es su
+  cliente o no, antes de armar el pedido.» Cada resultado de «¿A nombre de quién?» lleva el chip
+  «Registrado en <sucursal>» (`RM00101.SALSTERR`, la sucursal que `spu_GuardaCliente` graba al dar
+  de alta y que la edición no cambia; nombre de `pvcatsucursal.sucursal`). Al tocarlo, la tarjeta
+  del cliente agrega, bajo correo y teléfono, «Registrado en · desde <fecha del alta>», RFC (sólo del
+  cliente elegido; la búsqueda sigue sin indexarlo), C.P. fiscal (`RM00101.ZIP`), régimen fiscal
+  (`pvcatclientes.regimen`, con su nombre del catálogo SAT) y las direcciones registradas
+  (`RM00102`, PRINCIPAL primero; las demás tras «Ver …»). Lo que el ERP no trae dice «Sin dato en el
+  ERP»; si la ficha no se pudo leer, «No pude consultarlo en el ERP». **Sustituye el «nombre, correo
+  y teléfono, SOLO ESO» de la tarjeta (2026-11-06 y 2026-11-23).** `Paso1Cliente.tsx`,
+  `cliente-tela.css`, `src/lib/erp/reconocer-cliente.ts`, `bridge/clientes-rapido.ts`.

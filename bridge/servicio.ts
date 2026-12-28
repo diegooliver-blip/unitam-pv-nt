@@ -29,6 +29,7 @@ import {
   adaptarArticulo,
   adaptarCliente,
   adaptarClienteSel,
+  adaptarDomicilio,
   adaptarFichaCliente,
   adaptarFamilia,
   adaptarPosiciones,
@@ -62,6 +63,7 @@ import {
   SQL_CLIENTE_LKP_POR_CLAVE,
   SQL_CLIENTES_CONTIENE,
   SQL_CLIENTES_PREFIJO,
+  SQL_DOMICILIOS_DEL_CLIENTE,
   escaparLikeCliente,
 } from "./clientes-rapido";
 import { Circuito, Metricas, ejecutorResiliente } from "./resiliencia";
@@ -772,7 +774,25 @@ export function crearServicio(op: Opciones) {
                 );
           const igual =
             lkp.find((f) => String(f["CUSTNMBR"]).trim().toUpperCase() === clave) ?? null;
-          return adaptarFichaCliente(fila, igual);
+          const ficha = adaptarFichaCliente(fila, igual);
+          /* 2026-12-28 (Diego) · Las direcciones registradas (RM00102), para
+           * que la colaboradora reconozca a su cliente. Si la consulta falla,
+           * `null` («no pude leerlas»), nunca [] («no tiene»): la ficha sigue. */
+          if (op.clientesRapido && !op.simulado) {
+            try {
+              const filas = await (op.consultor ?? (await consultorCatalogo()))({
+                nombre: "cliente_domicilios",
+                texto: SQL_DOMICILIOS_DEL_CLIENTE,
+                parametros: [{ nombre: "clave", tipo: "varchar", largo: 15, valor: clave }],
+                timeoutMs: 5_000,
+              });
+              ficha.domicilios = filas.slice(0, 20).map(adaptarDomicilio);
+              ficha.masDomicilios = filas.length > 20;
+            } catch {
+              ficha.domicilios = null;
+            }
+          }
+          return ficha;
         },
         fresco,
       );

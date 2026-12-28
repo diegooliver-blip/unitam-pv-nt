@@ -44,8 +44,18 @@ test("cliente registrado: búsqueda y tarjeta en una pantalla antes del catálog
   await page.waitForTimeout(2500);
   await expect(tarjeta).toBeVisible();
   await expect(page.getByTestId("tarjeta-nombre")).toContainText(/DIEGO CARTAGENA/i);
-  await expect(tarjeta.locator("dt")).toHaveText(["Correo electrónico", "Teléfono"]);
-  await expect(tarjeta).not.toContainText("RFC");
+  await expect(tarjeta.locator(".cliente-ficha__datos dt")).toHaveText([
+    "Correo electrónico",
+    "Teléfono",
+  ]);
+  /* 2026-12-28 (Diego): debajo, para reconocerlo, dónde se registró, RFC,
+   * C.P. fiscal, régimen y sus direcciones (sustituye «SOLO ESO» del 2026-11-06). */
+  await expect(page.getByTestId("reconocer-cliente").locator("dt")).toHaveText([
+    "Registrado en",
+    "RFC",
+    "C.P. fiscal",
+    "Régimen fiscal",
+  ]);
   await expect(tarjeta).not.toContainText(/consultando el erp/i, { timeout: 15_000 });
   await expect(page.getByRole("heading", { name: "¿Son sus datos?" })).toHaveCount(0);
   /* v49 (Diego 2026-12-02): la tarjeta confirma «Cliente identificado» y la
