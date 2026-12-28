@@ -4038,3 +4038,23 @@ resumen del pedido.»
   «Levantar el pedido» se apaga y dice por qué y qué hacer (quitar el Super Fast).
 - **Si la consulta falla, avisa y NO bloquea** (criterio del agente, a confirmar por Diego): el ERP lo vuelve a
   revisar al facturar (`spValidaSF`) y, si ya no cabe, lo recorre al siguiente día con lugar.
+
+## 2026-12-28 · V13 · comentario 8: existencias a nivel nacional
+
+- **La hoja «Existencias» es una ventana con dos pestañas: «En mi sucursal» y «A nivel nacional».** «Existencias:
+  reestructura esa parte, una ventana mucho más completa, una tablita súper bonita y bien estructurada para ver a
+  nivel nacional dónde está la prenda que busca… "estas son las sucursales con disponibilidad de esa prenda"».
+  «En mi sucursal» es la tabla del 2026-12-14, intacta. «A nivel nacional»: contador «N sucursales con
+  disponibilidad», filtro rápido por talla (Todas · cada talla), y una fila por sucursal con Sucursal · Ciudad ·
+  Teléfono · existencia por talla (o la de la talla filtrada) · Total; la sucursal propia arriba marcada «Tu
+  sucursal», luego de más a menos piezas. Todo del ERP: `Spu_ExistenciaxSuc` (`/existencias/:sku13`),
+  `pvcatsucursal.telefono1/2` (`/sucursales/contacto`) y `pvcatsucursal.ciudadyedo` (ruta nueva
+  `/sucursales/ubicacion`; sin ella la columna dice «Sin dato del ERP»). Se abre desde el botón «Existencias» de la
+  hoja de la prenda. `ExistenciasNacionales.tsx`, `lib/erp/existencias-nacionales.ts`,
+  `server/erp/existencias-nacionales.ts`, `reglas-existencias-nacionales`.
+- **«Solicitar traspaso» por fila: visible, «Próximamente», sin integrar.** «Con un botón "SOLICITAR TRASPASO" que
+  abriría una ventanita para levantar la solicitud… y a ESA sucursal le llegaría una alarma que no se quita… ESO de
+  la comunicación entre tiendas y la solicitud de traspaso AÚN NO se integra, sólo dejarlo indicado para el futuro».
+  Al tocarlo explica lo que hará, con el texto del aviso «Hola XXXX, la sucursal XXX está solicitando un traspaso,
+  favor de revisar la solicitud en el ERP». No envía nada ni crea alarmas (`TRASPASO_INTEGRADO = false`). Diseño:
+  `docs/futuro/traspasos-entre-sucursales.md`.

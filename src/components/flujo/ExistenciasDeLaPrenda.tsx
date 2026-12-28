@@ -7,6 +7,7 @@ import {
   type EstadoDeLaConsulta,
   type RespuestaDeExistencias,
 } from "@/lib/erp/existencias-de-la-prenda";
+import { ExistenciasNacionales } from "./ExistenciasNacionales";
 import "./existencias-de-la-prenda.css";
 
 /* EXISTENCIAS DE LA PRENDA (orden de Diego, 2026-12-14): un botón en la hoja de
@@ -17,7 +18,14 @@ import "./existencias-de-la-prenda.css";
  * La consulta sale AL ABRIR la hoja y salta la caché del bridge (`?fresco=1`):
  * es «cuántas hay ahora», no la copia con que se pintó la rejilla. No toca la
  * rejilla de tallas (DEFINIDO 2026-10-06: ahí no van conteos ni «En almacén»).
- * La regla pura vive en `existencias-de-la-prenda.ts`. */
+ * La regla pura vive en `existencias-de-la-prenda.ts`.
+ *
+ * 2026-12-28 (comentario 8 de Diego): la hoja se vuelve una ventana con dos
+ * pestañas: «En mi sucursal» (lo de arriba) y «A nivel nacional»
+ * (ExistenciasNacionales.tsx: todas las sucursales con disponibilidad, su
+ * ciudad, teléfono y el botón «Solicitar traspaso», aún sin integrar). */
+
+export type VistaDeExistencias = "sucursal" | "nacional";
 
 const fechaDeLlegada = (iso: string): string =>
   new Date(`${iso}T12:00:00`).toLocaleDateString("es-MX", {
@@ -33,6 +41,9 @@ export function BotonExistencias({
   etiquetaDeTalla,
   ordenDeTalla,
   className,
+  vistaInicial = "sucursal",
+  tallaInicial = null,
+  etiqueta = "Existencias",
 }: {
   /** Modelo + color (13). */
   sku: string;
@@ -40,17 +51,23 @@ export function BotonExistencias({
   etiquetaDeTalla: (talla: string) => string | undefined;
   ordenDeTalla: (talla: string) => number | undefined;
   className?: string;
+  vistaInicial?: VistaDeExistencias;
+  /** Talla con que abre filtrada la pestaña nacional. */
+  tallaInicial?: string | null;
+  etiqueta?: string;
 }) {
   const [abierta, setAbierta] = useState(false);
   return (
     <>
       <button
         type="button"
-        data-testid="boton-existencias"
+        data-testid={
+          vistaInicial === "nacional" ? "boton-existencias-nacional" : "boton-existencias"
+        }
         onClick={() => setAbierta(true)}
         className={className}
       >
-        Existencias
+        {etiqueta}
       </button>
       {abierta && (
         <HojaDeExistencias
@@ -58,6 +75,8 @@ export function BotonExistencias({
           descripcion={descripcion}
           etiquetaDeTalla={etiquetaDeTalla}
           ordenDeTalla={ordenDeTalla}
+          vistaInicial={vistaInicial}
+          tallaInicial={tallaInicial}
           onCerrar={() => setAbierta(false)}
         />
       )}
@@ -70,14 +89,19 @@ function HojaDeExistencias({
   descripcion,
   etiquetaDeTalla,
   ordenDeTalla,
+  vistaInicial,
+  tallaInicial,
   onCerrar,
 }: {
   sku: string;
   descripcion: string;
   etiquetaDeTalla: (talla: string) => string | undefined;
   ordenDeTalla: (talla: string) => number | undefined;
+  vistaInicial: VistaDeExistencias;
+  tallaInicial: string | null;
   onCerrar: () => void;
 }) {
+  const [vista, setVista] = useState<VistaDeExistencias>(vistaInicial);
   const [consultando, setConsultando] = useState(true);
   const [respuesta, setRespuesta] = useState<RespuestaDeExistencias>(null);
   const [abiertas, setAbiertas] = useState<ReadonlySet<string>>(new Set());
@@ -130,6 +154,7 @@ function HojaDeExistencias({
         aria-modal="true"
         aria-label={`Existencias de ${descripcion}`}
         className="existencias-hoja"
+        data-vista={vista}
         onClick={(e) => e.stopPropagation()}
       >
         <header className="existencias-hoja__cabeza">
@@ -148,146 +173,195 @@ function HojaDeExistencias({
             ✕
           </button>
         </header>
-
-        {estado.fase === "consultando" && (
-          <p
-            className="existencias-hoja__estado"
-            role="status"
-            data-testid="existencias-consultando"
-          >
-            Consultando el ERP…
-          </p>
-        )}
-
-        {estado.fase === "sin-respuesta" && (
-          <div className="existencias-hoja__estado" role="alert" data-testid="existencias-sin-erp">
-            <p className="font-semibold">El ERP no respondió.</p>
-            <p>No hay cifras que enseñar: no se muestra ninguna de relleno.</p>
-            <button type="button" onClick={consultar} className="existencias-hoja__reintentar">
-              Reintentar
+        <div className="existencias-pestanas" role="tablist" aria-label="Dónde buscar">
+          {(
+            [
+              ["sucursal", "En mi sucursal"],
+              ["nacional", "A nivel nacional"],
+            ] as const
+          ).map(([v, texto]) => (
+            <button
+              key={v}
+              type="button"
+              role="tab"
+              aria-selected={vista === v}
+              data-testid={`pestana-existencias-${v}`}
+              onClick={() => setVista(v)}
+              className="existencias-pestana"
+            >
+              {texto}
             </button>
-          </div>
-        )}
+          ))}
+        </div>
 
-        {estado.fase === "sin-tallas" && (
-          <p className="existencias-hoja__estado" data-testid="existencias-sin-tallas">
-            El ERP no tiene tallas de este modelo en {estado.sucursal}.
-          </p>
-        )}
-
-        {"tabla" in estado && (
+        {vista === "nacional" ? (
+          <ExistenciasNacionales
+            sku={sku}
+            etiquetaDeTalla={etiquetaDeTalla}
+            ordenDeTalla={ordenDeTalla}
+            tallaInicial={tallaInicial}
+          />
+        ) : (
           <>
-            {estado.fase === "ultima-conocida" && (
-              <div className="existencias-hoja__aviso" role="alert" data-testid="existencias-copia">
-                <span>
-                  El ERP no respondió. Esto es lo último que dijo ({haceCuanto(estado.al)}); puede
-                  haber cambiado.
-                </span>
+            {estado.fase === "consultando" && (
+              <p
+                className="existencias-hoja__estado"
+                role="status"
+                data-testid="existencias-consultando"
+              >
+                Consultando el ERP…
+              </p>
+            )}
+
+            {estado.fase === "sin-respuesta" && (
+              <div
+                className="existencias-hoja__estado"
+                role="alert"
+                data-testid="existencias-sin-erp"
+              >
+                <p className="font-semibold">El ERP no respondió.</p>
+                <p>No hay cifras que enseñar: no se muestra ninguna de relleno.</p>
                 <button type="button" onClick={consultar} className="existencias-hoja__reintentar">
                   Reintentar
                 </button>
               </div>
             )}
-            {estado.fase === "demostracion" && (
-              <p className="existencias-hoja__aviso" data-testid="existencias-demostracion">
-                ERP simulado: estas cifras no son existencias reales.
+
+            {estado.fase === "sin-tallas" && (
+              <p className="existencias-hoja__estado" data-testid="existencias-sin-tallas">
+                El ERP no tiene tallas de este modelo en {estado.sucursal}.
               </p>
             )}
-            <div className="existencias-hoja__cuerpo">
-              <table className="existencias-tabla" data-testid="tabla-existencias">
-                <thead>
-                  <tr>
-                    <th scope="col">Talla</th>
-                    <th scope="col" className="existencias-tabla__num">
-                      En tienda ({estado.tabla.sucursal})
-                    </th>
-                    <th scope="col" className="existencias-tabla__num">
-                      En almacén
-                    </th>
-                    <th scope="col">Llega a tienda</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {estado.tabla.filas.map((f) => {
-                    const abierta = abiertas.has(f.talla);
-                    const hayLlegadas = f.llegadas.length > 0;
-                    return (
-                      <Fragment key={f.sku}>
-                        <tr data-testid={`existencia-${f.talla}`}>
-                          <th scope="row">
-                            {etiquetaDeTalla(f.talla) ?? f.talla}
-                            {f.descontinuada && (
-                              <span className="existencias-tabla__nota"> · descontinuada</span>
-                            )}
-                          </th>
-                          <td className="existencias-tabla__num tabular-nums">{f.enTienda}</td>
-                          <td className="existencias-tabla__num tabular-nums">{f.enAlmacen}</td>
-                          <td>
-                            {hayLlegadas ? (
-                              <button
-                                type="button"
-                                aria-expanded={abierta}
-                                aria-label={`${abierta ? "Ocultar" : "Ver"} cuándo llega la talla ${f.talla}`}
-                                onClick={() => alternar(f.talla)}
-                                className="existencias-tabla__mas"
-                              >
-                                <span aria-hidden="true" className="existencias-tabla__signo">
-                                  {abierta ? "−" : "+"}
-                                </span>
-                                {resumenDeLlegada(f, fechaDeLlegada)}
-                              </button>
-                            ) : (
-                              <span className="existencias-tabla__nota">
-                                {resumenDeLlegada(f, fechaDeLlegada)}
-                              </span>
-                            )}
-                          </td>
-                        </tr>
-                        {abierta && hayLlegadas && (
-                          <tr className="existencias-tabla__detalle">
-                            <td colSpan={4}>
-                              <ul data-testid={`llegadas-${f.talla}`}>
-                                {f.llegadas.map((l) => (
-                                  <li key={`${l.op}-${l.fecha ?? ""}`}>
-                                    <span className="tabular-nums">{l.cantidad} pzas</span>
-                                    <span>
-                                      {l.fecha ? fechaDeLlegada(l.fecha) : "sin fecha en el ERP"}
+
+            {"tabla" in estado && (
+              <>
+                {estado.fase === "ultima-conocida" && (
+                  <div
+                    className="existencias-hoja__aviso"
+                    role="alert"
+                    data-testid="existencias-copia"
+                  >
+                    <span>
+                      El ERP no respondió. Esto es lo último que dijo ({haceCuanto(estado.al)});
+                      puede haber cambiado.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={consultar}
+                      className="existencias-hoja__reintentar"
+                    >
+                      Reintentar
+                    </button>
+                  </div>
+                )}
+                {estado.fase === "demostracion" && (
+                  <p className="existencias-hoja__aviso" data-testid="existencias-demostracion">
+                    ERP simulado: estas cifras no son existencias reales.
+                  </p>
+                )}
+                <div className="existencias-hoja__cuerpo">
+                  <table className="existencias-tabla" data-testid="tabla-existencias">
+                    <thead>
+                      <tr>
+                        <th scope="col">Talla</th>
+                        <th scope="col" className="existencias-tabla__num">
+                          En tienda ({estado.tabla.sucursal})
+                        </th>
+                        <th scope="col" className="existencias-tabla__num">
+                          En almacén
+                        </th>
+                        <th scope="col">Llega a tienda</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {estado.tabla.filas.map((f) => {
+                        const abierta = abiertas.has(f.talla);
+                        const hayLlegadas = f.llegadas.length > 0;
+                        return (
+                          <Fragment key={f.sku}>
+                            <tr data-testid={`existencia-${f.talla}`}>
+                              <th scope="row">
+                                {etiquetaDeTalla(f.talla) ?? f.talla}
+                                {f.descontinuada && (
+                                  <span className="existencias-tabla__nota"> · descontinuada</span>
+                                )}
+                              </th>
+                              <td className="existencias-tabla__num tabular-nums">{f.enTienda}</td>
+                              <td className="existencias-tabla__num tabular-nums">{f.enAlmacen}</td>
+                              <td>
+                                {hayLlegadas ? (
+                                  <button
+                                    type="button"
+                                    aria-expanded={abierta}
+                                    aria-label={`${abierta ? "Ocultar" : "Ver"} cuándo llega la talla ${f.talla}`}
+                                    onClick={() => alternar(f.talla)}
+                                    className="existencias-tabla__mas"
+                                  >
+                                    <span aria-hidden="true" className="existencias-tabla__signo">
+                                      {abierta ? "−" : "+"}
                                     </span>
-                                    <span className="existencias-tabla__nota">{l.op}</span>
-                                  </li>
-                                ))}
-                              </ul>
-                            </td>
-                          </tr>
-                        )}
-                      </Fragment>
-                    );
-                  })}
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <th scope="row">Total</th>
-                    <td className="existencias-tabla__num tabular-nums">
-                      {estado.tabla.totalEnTienda}
-                    </td>
-                    <td className="existencias-tabla__num tabular-nums">
-                      {estado.tabla.totalEnAlmacen}
-                    </td>
-                    <td />
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-            <footer className="existencias-hoja__pie">
-              <span>
-                {estado.fase === "al-momento" ? `ERP consultado ${haceCuanto(estado.al)}` : ""} ·
-                Disponible = existencia menos lo ya comprometido. La fecha es la que el ERP tiene
-                programada para la orden de producción.
-              </span>
-              <button type="button" onClick={consultar} className="existencias-hoja__reintentar">
-                Volver a consultar
-              </button>
-            </footer>
+                                    {resumenDeLlegada(f, fechaDeLlegada)}
+                                  </button>
+                                ) : (
+                                  <span className="existencias-tabla__nota">
+                                    {resumenDeLlegada(f, fechaDeLlegada)}
+                                  </span>
+                                )}
+                              </td>
+                            </tr>
+                            {abierta && hayLlegadas && (
+                              <tr className="existencias-tabla__detalle">
+                                <td colSpan={4}>
+                                  <ul data-testid={`llegadas-${f.talla}`}>
+                                    {f.llegadas.map((l) => (
+                                      <li key={`${l.op}-${l.fecha ?? ""}`}>
+                                        <span className="tabular-nums">{l.cantidad} pzas</span>
+                                        <span>
+                                          {l.fecha
+                                            ? fechaDeLlegada(l.fecha)
+                                            : "sin fecha en el ERP"}
+                                        </span>
+                                        <span className="existencias-tabla__nota">{l.op}</span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </td>
+                              </tr>
+                            )}
+                          </Fragment>
+                        );
+                      })}
+                    </tbody>
+                    <tfoot>
+                      <tr>
+                        <th scope="row">Total</th>
+                        <td className="existencias-tabla__num tabular-nums">
+                          {estado.tabla.totalEnTienda}
+                        </td>
+                        <td className="existencias-tabla__num tabular-nums">
+                          {estado.tabla.totalEnAlmacen}
+                        </td>
+                        <td />
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+                <footer className="existencias-hoja__pie">
+                  <span>
+                    {estado.fase === "al-momento" ? `ERP consultado ${haceCuanto(estado.al)}` : ""}{" "}
+                    · Disponible = existencia menos lo ya comprometido. La fecha es la que el ERP
+                    tiene programada para la orden de producción.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={consultar}
+                    className="existencias-hoja__reintentar"
+                  >
+                    Volver a consultar
+                  </button>
+                </footer>
+              </>
+            )}
           </>
         )}
       </section>

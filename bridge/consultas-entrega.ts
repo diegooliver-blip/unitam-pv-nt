@@ -53,6 +53,13 @@ export const SQL_SUCURSALES_CONTACTO = `SELECT TOP 500 RTRIM(cve_sucursal) AS cl
   RTRIM(telefono1) AS telefono1, RTRIM(telefono2) AS telefono2
 FROM pvcatsucursal ORDER BY sucursal`;
 
+/** 2026-12-28 · Ciudad y estado de cada sucursal (pvcatsucursal.ciudadyedo,
+ *  el renglón «C.P. · ciudad, estado» de su domicilio) para la tabla de
+ *  existencias a nivel nacional. Sólo clave y ese texto: nada de la calle ni
+ *  del domicilio de paquetería. Ruta aparte para no tocar /sucursales/contacto. */
+export const SQL_SUCURSALES_UBICACION = `SELECT TOP 500 RTRIM(cve_sucursal) AS clave, RTRIM(ciudadyedo) AS ciudad
+FROM pvcatsucursal ORDER BY cve_sucursal`;
+
 type Fila = Record<string, unknown>;
 const num = (v: unknown): number => (v == null || v === "" ? 0 : Number(v));
 const txt = (v: unknown): string => (v == null ? "" : String(v).trim());
@@ -240,6 +247,13 @@ export async function contactoDeSucursales() {
     .filter((s) => s.clave.length > 0);
 }
 
+export async function ubicacionDeSucursales() {
+  const filas = await correr(consulta("sucursales-ubicacion", SQL_SUCURSALES_UBICACION));
+  return filas
+    .map((f) => ({ clave: txt(f["clave"]), ciudad: txt(f["ciudad"]).slice(0, 120) || null }))
+    .filter((s) => s.clave.length > 0);
+}
+
 export const rutas: Ruta[] = [
   {
     plantilla: "/super-fast/calendario",
@@ -266,5 +280,11 @@ export const rutas: Ruta[] = [
     scope: "sucursales:leer",
     ttlMs: 60 * MIN,
     manejar: () => contactoDeSucursales(),
+  },
+  {
+    plantilla: "/sucursales/ubicacion",
+    scope: "sucursales:leer",
+    ttlMs: 60 * MIN,
+    manejar: () => ubicacionDeSucursales(),
   },
 ];
