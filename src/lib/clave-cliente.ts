@@ -105,6 +105,24 @@ export function claveBaseDelNombre(nombre: string): string {
   return sugerirClave(nombre, []) || "CLIENTE";
 }
 
+/** LA CLAVE CON QUE VIAJA UN ENCABEZADO · una sola verdad (comentario 12,
+ *  2026-12-28). Registrado: la suya. Nuevo: la que trae o, si viene vacía, la
+ *  BASE que sale del nombre (el sufijo libre lo pone el bridge contra el ERP).
+ *  Antes el candado del cierre la sacaba del nombre y la solicitud y el JSON
+ *  copiaban `clienteClave` tal cual: si «¿A nombre de quién?» no llegaba a
+ *  escribirla (se salta cuando los datos ya están completos: borrador retomado,
+ *  nombre capturado al inicio), el cierre dejaba levantar y cobrar, y el envío
+ *  salía con `cve_cte` vacío y el alta sin clave — el pedido nunca llegaba. */
+export function claveDelEncabezado(e: {
+  cliente?: string | null;
+  clienteClave?: string | null;
+  registrado: boolean;
+}): string {
+  const propia = (e.clienteClave ?? "").trim();
+  if (e.registrado || propia) return propia;
+  return claveBaseDelNombre(e.cliente ?? "");
+}
+
 /** La primera clave libre a partir de la base: la base, o base-2, base-3…
  *  recortando la base para no pasar de 15. null = base inválida o sin hueco. */
 export async function resolverClaveLibre(

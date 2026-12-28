@@ -3990,3 +3990,22 @@ Reglas nuevas: **C44** sólo «Continuar» avanza; **C45** Ancho × Largo siempr
   RFC», «CLIENTES NUEVOS», «A QUIEN CORRESPONDA», nombre igual a la clave): juntan a cientos de clientes de paso
   (1-EJE: 3 028 ventas, $2 M). `esCuentaDeMostrador`. Eval `reglas-distribuidor-por-compras`.
 - Necesita el bridge nuevo en el servidor de la sucursal para valer allá (el servidor actual juzga como antes).
+
+## 2026-12-28 · Cliente nuevo: una sola clave de punta a punta (comentario 12)
+
+- **Orden de Diego:** «No deja levantar pedidos por el camino de CLIENTE NUEVO… analiza a profundidad qué falla,
+  soluciónalo, entiéndelo y diseña una solución definitiva.»
+- **Causas encontradas:** (1) el servidor de IIS sigue en V11.x: ahí el pedido de cliente nuevo salía sin alta y quedaba
+  colgado de una clave inexistente (18-dic, LORENASALAZAR-N: pedido 14:52, cliente dado de alta a mano 14:54); ningún
+  pedido de la plataforma ha salido con un alta suya. (2) En V12, dos verdades para la clave: el candado del cierre la
+  sacaba del nombre y la solicitud y el JSON copiaban `clienteClave`, que sólo escribe «¿A nombre de quién?» mientras
+  está en pantalla; cuando se la salta (datos ya completos: borrador retomado, nombre capturado al inicio) se cobraba y
+  firmaba y el envío salía con `cve_cte` vacío y el alta «sin clave». (3) Tras un pedido rechazado y un reinicio del
+  bridge, «Corregir pedido» chocaba con «RFC ya registrado» con el cliente que el propio bridge había dado de alta.
+- **Solución:** `claveDelEncabezado` (`src/lib/clave-cliente.ts`) es la única fuente: candado, solicitud y alta de
+  logotipos usan la misma clave (la propia o la base del nombre; el sufijo lo pone el bridge). El bridge guarda en su
+  bitácora la huella «mismo cliente» y reconoce como suyo un RFC registrado con la clave base o base-N (se reutiliza,
+  sin otro EXEC); cualquier otra clave con ese RFC sigue rechazándose.
+- **Protección:** `reglas-cliente-nuevo-de-punta-a-punta` recorre tablet → servidor → bridge (revisión y envío con alta)
+  para mostrador y para factura, con clave ocupada, reintento y bridge reiniciado. Para valer en sucursal hace falta
+  instalar el paquete nuevo (sitio + bridge) en el servidor de IIS.

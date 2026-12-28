@@ -1142,7 +1142,7 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
         const e = JSON.parse(linea) as {
           idempotencia?: string;
           resultado?: unknown;
-          alta?: { clave?: string };
+          alta?: { clave?: string; mismos?: string };
           enCurso?: boolean;
           dudoso?: string;
           error?: string;
@@ -1158,6 +1158,9 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
         if (e.idempotencia && (e.enCurso || e.dudoso)) dudosos.add(e.idempotencia);
         if (e.idempotencia && (r?.ok || e.error !== undefined)) dudosos.delete(e.idempotencia);
         if (e.idempotencia && e.alta?.clave) altasHechas.set(e.idempotencia, e.alta.clave);
+        /* La huella «mismo cliente» también (comentario 12): tras un reinicio,
+         * «Corregir pedido» con otra llave no lo da de alta otra vez. */
+        if (e.alta?.clave && e.alta.mismos) altasHechas.set(e.alta.mismos, e.alta.clave);
         if (e.idempotencia && typeof e.sucursal === "string")
           sucursalDe.set(e.idempotencia, e.sucursal);
         if (e.idempotencia && typeof e.qgenera === "string" && e.qgenera)
@@ -1433,7 +1436,11 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
         return falla(502, "sql", mensajeDelErp("El ERP no dio de alta al cliente", e, msg));
       }
       if (!a.ok) return falla(a.status, "cliente", a.mensaje, a.detalles);
-      if (a.modo === "real") anotar({ idempotencia: c.idempotencia, alta: { clave: a.clave } });
+      if (a.modo === "real" || a.modo === "repetido")
+        anotar({
+          idempotencia: c.idempotencia,
+          alta: { clave: a.clave, ...(a.mismos ? { mismos: a.mismos } : {}) },
+        });
       if (a.modo === "ensayo" && !op.ensayo)
         return falla(
           409,
