@@ -4003,3 +4003,20 @@ ERP.»
   script formal distinta (Great Vibes). Son sustitutas declaradas: «tipografía aproximada», no la de la máquina.
   Especial y Sager quedan con forma «sin confirmar» hasta tener una muestra bordada. Catálogo en
   `src/lib/fuentes-de-bordado.ts`; regla `evals/datos/reglas-fuentes-de-bordado.ts`.
+
+## 2026-12-28 · Fotos provisionales marcadas para los modelos sin foto
+
+Diego: «Busca en el ERP las fotos de los productos que nos faltan… ponlas de manera PROVISIONAL en nuestra
+plataforma para que no se queden vacíos los productos sin foto, porque eso no deja que las compañeras sigan
+usándolos (no saben dónde están poniendo el bordado).»
+
+- **Sustituye «sin foto = campo vacío»** (2026-11-06, `ESCONDER_SIN_FOTO = false` y «Foto pendiente»): un modelo
+  sin foto real enseña una imagen PROVISIONAL, siempre marcada «Foto de referencia» en la tarjeta, el carrusel y
+  el estudio (`MarcaFotoReferencia.tsx`) y con su procedencia en datos (`src/lib/fotos-provisionales.ts`).
+- **Orden:** (1) `modelo-hermano:<sku>`, otro color del mismo modelo padre (mismo corte; sus medidas de foto
+  valen, `modeloDeLaImagen`); (2) `erp-referencia`, la foto/dibujo que el NT enseña para ese tipo de prenda
+  (`GruposSolicitud\{Id_Clase}\{vista}.jpg`, tipo por `skusPadre`); (3) `modelo-mismo-tipo:<sku>`.
+- La foto real manda siempre: una tanda que la traiga la saca de la lista al volver a correr
+  `npx tsx scripts/fotos-provisionales.ts`. Nunca `fotos:generar`.
+- Quedan vacíos («Foto pendiente») los que el ERP no liga a ningún tipo de prenda con dibujo: 7 de calzado,
+  `GOCSFL0A2815U` y `PAHS000D0602D`.

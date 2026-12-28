@@ -432,12 +432,21 @@ function moduloTs(fotos) {
  * La llave es el modelo de 13 caracteres. La talla del SKU se descarta: la foto es del
  * modelo y su color, no de la talla. Una vista que no existe no se rellena.
  */
+import { FOTOS_PROVISIONALES } from "./fotos-provisionales";
+
 export type FotoModelo = {
   principal: string; // la de frente, dentro de 900x1200
   mini: string; // la de la reja del catálogo, dentro de 420x560
   vistas: ReadonlyArray<readonly [string, string]>;
   acercamiento?: string; // el acercamiento de mercadotecnia a la zona del bordado, 600x600
-  origen: "drive-360" | "drive-bordados" | "acervo" | "mixto" | "drive-tanda" | "tienda-frente";
+  origen:
+    | "drive-360"
+    | "drive-bordados"
+    | "acervo"
+    | "mixto"
+    | "drive-tanda"
+    | "tienda-frente"
+    | "provisional"; // 2026-12-28: NO es foto del modelo (fotos-provisionales.ts)
 };
 
 export const FOTOS: Readonly<Record<string, FotoModelo>> = {
@@ -446,8 +455,20 @@ ${entradas}
 
 export const MODELOS_CON_FOTO = ${fotos.length};
 
+/** La foto real del modelo y, si no la hay, la PROVISIONAL (Diego, 2026-12-28): un modelo hermano
+ *  o el dibujo de referencia del ERP, siempre con `origen: "provisional"` (ver `esFotoProvisional`). */
 export function fotoDe(modelo: string): FotoModelo | null {
-  return FOTOS[modelo] ?? null;
+  return FOTOS[modelo] ?? FOTOS_PROVISIONALES[modelo]?.foto ?? null;
+}
+
+/** ¿La imagen de este modelo es provisional (no es su foto)? La pantalla lo dice: «Foto de referencia». */
+export function esFotoProvisional(modelo: string): boolean {
+  return !FOTOS[modelo] && Boolean(FOTOS_PROVISIONALES[modelo]);
+}
+
+/** El modelo cuya FOTO se enseña (y cuyas medidas de foto valen): el mismo, o el hermano de la provisional. */
+export function modeloDeLaImagen(modelo: string): string {
+  return FOTOS[modelo] ? modelo : (FOTOS_PROVISIONALES[modelo]?.de ?? modelo);
 }
 `;
 }

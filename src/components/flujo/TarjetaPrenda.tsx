@@ -6,6 +6,7 @@ import { chipsDeRestriccion } from "@/lib/erp/restricciones-catalogo";
 import { nombreDeFamilia } from "@/lib/descripcion-breve";
 import { colorYTelaDe } from "@/lib/catalogo/color-y-tela";
 import { recordarFotoDeLaTarjeta } from "./vuelo-al-carrito";
+import { MarcaFotoReferencia } from "./MarcaFotoReferencia";
 
 /* LA TARJETA DE LA PRENDA DEL CATÁLOGO · una sola, la de la rejilla y la de
  * «Lo que suele comprar» (v44, 2026-11-30): mismo componente, mismas medidas,
@@ -96,6 +97,7 @@ export function TarjetaPrenda({
             </span>
           </span>
         )}
+        {foto && <MarcaFotoReferencia modelo={m.foto} chica />}
         {agotada && m.cotizable ? (
           <span className="prendas-tarjeta__marca" data-tono="aviso">
             Agotado en tienda y almacén

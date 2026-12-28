@@ -8,6 +8,7 @@ import {
   ScanLine,
 } from "lucide-react";
 import { fotoDe } from "@/lib/fotos";
+import { MarcaFotoReferencia } from "../MarcaFotoReferencia";
 import { fotoSinFondoDe } from "@/lib/fotos-sin-fondo";
 import { rangoPrenda, type Lista, type Prenda } from "@/lib/catalogo-oficial";
 import { formatoMXN } from "@/lib/precios";
@@ -535,6 +536,7 @@ export function CarruselDePrendas({
                           }}
                         />
                       )}
+                      <MarcaFotoReferencia modelo={m!.foto} chica={!centro} />
                     </>
                   ) : (
                     /* Sin foto el campo queda vacío y lo dice (placeholder honesto). */

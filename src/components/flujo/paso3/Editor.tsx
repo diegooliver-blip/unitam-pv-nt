@@ -107,6 +107,7 @@ import { dibujarEnSuFamilia } from "@/lib/calibracion-de-dibujo";
 import { medidasDeLaVista, zonaDeLaPosicion } from "@/lib/calibracion-por-modelo";
 import { formatoMXN, listaValida } from "@/lib/precios";
 import { fotoDe } from "@/lib/fotos";
+import { MarcaFotoReferencia } from "../MarcaFotoReferencia";
 import { SIN_COSTO_POR_AHORA } from "@/lib/calculo";
 import {
   cajonParaEstacionar,
@@ -6625,6 +6626,8 @@ export function Editor({
                * entera. Las señales (punto y flecha) se contra-escalan para
                * conservar su tamaño; el arte sí crece, que es lo que se quiere
                * ver. */}
+              {/* Foto PROVISIONAL (2026-12-28): fuera de la lente, para que no crezca al acercar. */}
+              {foto && <MarcaFotoReferencia modelo={partida.modelo} />}
               <div
                 className="prenda-lente absolute inset-0"
                 data-acercada={acercar ? "si" : undefined}
