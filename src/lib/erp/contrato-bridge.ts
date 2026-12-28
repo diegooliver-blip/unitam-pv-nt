@@ -64,8 +64,34 @@ export const ClienteDelErp = z.object({
   listaPreferida: lista.nullable(),
   /** Etiqueta corta para mostrar: «Distribuidor», «Mayoreo», «Menudeo». */
   tipo: z.string(),
+  /** 2026-12-28 (Diego) · Dónde se dio de alta: `RM00101.SALSTERR`, que
+   *  `spu_GuardaCliente` escribe con la sucursal de quien lo registra y que la
+   *  edición del cliente ya no toca; el nombre, de `pvcatsucursal.sucursal`.
+   *  `null` = el ERP no lo trae; ausente = la fuente no lo consulta. */
+  sucursalAlta: z
+    .object({ clave: z.string(), nombre: z.string().nullable() })
+    .nullable()
+    .optional(),
 });
 export type ClienteDelErp = z.infer<typeof ClienteDelErp>;
+
+/** 2026-12-28 · Una dirección registrada del cliente (`UNITA..RM00102`, lo que
+ *  escriben `spu_GuardaCliente` —la PRINCIPAL— y `spu_DireccionCliente_Ins`:
+ *  ADDRESS1 calle y núm., ADDRESS2 colonia, ADDRESS3 municipio). */
+export const DomicilioDelCliente = z.object({
+  /** `ADRSCODE`: «PRINCIPAL» o el alias de 15 que le pusieron. */
+  alias: z.string(),
+  calle: z.string(),
+  colonia: z.string(),
+  municipio: z.string(),
+  ciudad: z.string(),
+  estado: z.string(),
+  codigoPostal: z.string(),
+  /** `RM00102.SALSTERR`: la sucursal que capturó esa dirección. */
+  sucursal: z.string().nullable(),
+  sucursalNombre: z.string().nullable(),
+});
+export type DomicilioDelCliente = z.infer<typeof DomicilioDelCliente>;
 
 /** GET /erp/cliente/:clave · la ficha del cliente elegido. Sale de
  *  `spu_pvuClientes_Sel` (banderas exactas, régimen, uso CFDI, hold) más la
@@ -104,6 +130,16 @@ export const FichaClienteDelErp = ClienteDelErp.extend({
       codigoPostal: z.string(),
     })
     .nullable(),
+  /** `RM00101.CREATDDT` (AAAA-MM-DD): el día del alta. */
+  fechaAlta: z.string().nullable().optional(),
+  /** `RM00101.ZIP`: el C.P. del domicilio fiscal (PRINCIPAL), el que el alta
+   *  manda en `@cp` de `spu_GuardaCliente`. Vacío → null. */
+  codigoPostalFiscal: z.string().nullable().optional(),
+  /** Las direcciones de `RM00102`, PRINCIPAL primero, TOP 20. `null` = no se
+   *  pudieron leer (no es «no tiene»); ausente = la fuente no las consulta. */
+  domicilios: z.array(DomicilioDelCliente).nullable().optional(),
+  /** Hay más de 20 direcciones registradas. */
+  masDomicilios: z.boolean().optional(),
 });
 export type FichaClienteDelErp = z.infer<typeof FichaClienteDelErp>;
 

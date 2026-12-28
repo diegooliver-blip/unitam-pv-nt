@@ -88,7 +88,9 @@ test("la clave del cliente no se escribe en el renglón del RFC", async ({ page 
   /* LA TARJETA NO PUEDE CONTENER LA CLAVE como si fuera otro dato: sólo
    * nombre, correo y teléfono (Diego, 2026-11-06). */
   await expect(tarjeta).not.toContainText(SU_CLAVE);
-  await expect(tarjeta).not.toContainText("RFC");
+  /* 2026-12-28 (Diego): la tarjeta ya enseña el RFC del cliente elegido, pero
+   * del índice local no hay ficha: el renglón lo dice, no inventa ni pone la clave. */
+  await expect(page.getByTestId("reconocer-cliente")).toContainText(/no pude consultarlo/i);
 });
 
 /* COMENTARIO 14 (2026-12-21, DEFINIDO): el aviso «Revisa en el ERP que el
