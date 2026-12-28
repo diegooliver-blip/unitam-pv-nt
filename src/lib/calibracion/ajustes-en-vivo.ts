@@ -309,6 +309,28 @@ export function restablecerModelo(modelo: string): void {
   escribir(sinAjustes(cargar(), m));
 }
 
+/** «Deshacer» de «Calibrar» (2026-12-28): cada clave vuelve a lo que tenía guardado antes
+ *  (`previo`), o a fábrica si no tenía nada. */
+export function restaurarAjustes(
+  claves: ReadonlyArray<{ modelo: string; vista: string; clave: string }>,
+  previos: ReadonlyArray<AjusteDeCalibracion | null>,
+): void {
+  let nuevo = cargar();
+  claves.forEach((k, i) => {
+    const p = previos[i];
+    nuevo = p ? conAjuste(nuevo, p) : sinAjustes(nuevo, k.modelo, k.vista, k.clave);
+    borrador.delete(llaveDeAjuste(k.modelo, k.vista, k.clave));
+  });
+  escribir(nuevo);
+}
+
+/** Lo guardado (sin borrador) para ese modelo × vista × clave. */
+export const ajusteGuardado = (
+  modelo: string,
+  vista: string,
+  clave: string,
+): AjusteDeCalibracion | null => ajusteDe(cargar(), modelo, vista, clave);
+
 /** Los ajustes de este equipo, listos para mandar a consolidar. */
 export const exportarAjustesVivos = (): string => exportarJson(cargar());
 

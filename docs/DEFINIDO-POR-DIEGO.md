@@ -4090,3 +4090,21 @@ resumen del pedido.»
   ERP»; si la ficha no se pudo leer, «No pude consultarlo en el ERP». **Sustituye el «nombre, correo
   y teléfono, SOLO ESO» de la tarjeta (2026-11-06 y 2026-11-23).** `Paso1Cliente.tsx`,
   `cliente-tela.css`, `src/lib/erp/reconocer-cliente.ts`, `bridge/clientes-rapido.ts`.
+
+## 2026-12-28 · V13 · comentario 13: «Calibrar» con la foto del modelo
+
+- **Diego:** «Agrega un botón para recalibrar textos y logos para la prenda que estamos editando; "calibrar" debe ser
+  una skill que la plataforma tenga, para hacer un análisis de la foto individual del modelo que están trabajando y
+  asignar CORRECTAMENTE las posiciones del texto y logos con respecto a ESA foto, para que sea aún más precisa la
+  previsualización.»
+- **Cambio:** botón «Calibrar» en el estudio de bordado, bajo las vistas, para la prenda y la vista que se ven
+  (`CalibrarConFoto.tsx`). Analiza en el navegador la foto de esa vista (silueta por canal alfa / fondo casi blanco →
+  eje, cuello, hombros, axilas, mangas; `calibracion/calibrar-con-foto.ts`) y reubica cada logotipo/texto puesto ahí:
+  pecho a media distancia entre el eje y el costado y 18 cm bajo el hombro alto (cm con el torso de ESA foto), manga
+  9 cm bajo la costura del hombro sobre su eje, puño 5 cm antes del borde, espalda y nuca al eje real, cuello
+  simétrico al eje; lo demás sólo se alinea al eje y se mete a la tela. Enseña antes (○) y después (●) sobre la foto
+  con «Aplicar» / «Ajustar a mano» (el arrastre de «Recalibrar» del 2026-12-16) / «Deshacer». Lo aplicado se guarda
+  como el ajuste por modelo × vista × clave de siempre (`unitam:calibracion-ajustes`). Sólo mueve el dibujo: clave,
+  medida, precio y lo que viaja al NT no cambian. Sin torso legible (manga larga pegada que tapa la axila) no se
+  inventa: pecho y manga sólo se alinean al eje. Las distancias en cm son supuesto declarado (el ERP no trae la
+  distancia al cuello). «Recalibrar» de la hoja del pedido sigue igual.

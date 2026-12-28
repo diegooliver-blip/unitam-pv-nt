@@ -175,6 +175,7 @@ import { arteConHilos, useArtesConHilos } from "@/lib/arte-con-hilos";
 import { coloresQueSeVen } from "@/lib/hilo-por-prenda";
 import { tecnicaDelTipo } from "@/components/erp/bordado/portal/realista/bordado-realista";
 import { BordadoCompuesto } from "./BordadoCompuesto";
+import { CalibrarConFoto } from "./CalibrarConFoto";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { Bloque, DireccionDelEstudio } from "./Bloque";
@@ -7587,6 +7588,10 @@ export function Editor({
               );
             })}
           </div>
+        )}
+        {/* «CALIBRAR» CON LA FOTO DE ESTA VISTA (Diego, 2026-12-28, comentario 13). */}
+        {foto && renglonEnLaPrenda && (
+          <CalibrarConFoto foto={foto} vista={vistaMostrada} renglon={renglonEnLaPrenda} />
         )}
         <p className="mt-2 text-center text-[11px] leading-snug text-muted-foreground">
           {el && !seVeDesdeAqui && enLaPrenda.length > 0 ? (
