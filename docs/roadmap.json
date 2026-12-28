@@ -1063,6 +1063,10 @@
     {
       "fecha": "2026-12-28T06:30:00-06:00",
       "texto": "V12 · noche del 27 al 28-dic (sin el servidor, sin carpeta de instaladores). ERP leído sólo con SELECT: Usp_InsPedidoPv v4.9 instalado desde el 16-dic e idéntico al del repo; pedidos de la plataforma ya caen en su sucursal (NORTE 13, EJÉRCITO 2, PRUEBAS 6); faltan el cambio B de spu_Pedidos_Ins_Upd (consecutivo sin candado) y Usp_InsSolicitudLogoPv v1 (hoja docs/erp/PARA-SISTEMAS-2026-12-28.md). Pruebas: hoja del tamaño medida contra lo visible, «Falta en la firma» debajo de la firma, hilos sin la barra encima, fila del arreglo que se acomoda; regresión completa iPad 558/12 y 1920 556/17 (ayer 548/22 y 546/27); repetidas sin carga quedan 4: v51 (línea base), v72 zona bajo el dedo (decisión: ¿cámara quieta al arrastrar?), v58 (causa hallada: la imagen que mejora cambiaba el número del logotipo; arreglada) y v125 intermitente. Probador de telas regenerado con la tanda del 23-dic. Laboratorio: útil para bordar 18.0 % (14.3 % el 2-nov; mandato 100 %)."
+    },
+    {
+      "fecha": "2026-12-28T08:55:00-06:00",
+      "texto": "V12 EN PRODUCCIÓN (Vercel, 28-dic 08:50, por orden de Diego): main avanzó sin conflictos a la V12 (69f5d943, 128 commits) y https://unitam-pv-nt.vercel.app sirve index-BrBQc834.js. Grafo al día: 25 060 nodos, 61 034 aristas, 608 comunidades; el código se reconstruyó completo y de los documentos de la V12 se agregaron 119 nodos nuevos sin pisar los anteriores. El servidor de IIS sigue sin tocar y la carpeta INSTALADORES V12 sin armar."
     }
   ]
 }
