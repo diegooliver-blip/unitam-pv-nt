@@ -46,6 +46,10 @@ Pendientes con causa a la vista:
   («LA IMAGEN QUE MEJORA NO CAMBIA EL NÚMERO»): la huella nueva hereda el lugar y el «tomado» de la vieja. v58 pasa
   4 de 4 (iPad y 1920), v67 4 de 4.
 
+Regresión final sobre `cd7af5c0` (28-dic, 06:35): bajo carga iPad 555/15 y 1920 553/20 (las mismas familias de
+siempre: relevo del QR, tiempos, v125); repetidas sin carga queda **1 real: `v51`** (de la línea base). v125 «salir
+con cambios» pasó 3 de 3 al repetirla; v58 y v72 pasaron. Reglas solas: sólo `vector-entrenamiento-recorte`.
+
 Laboratorio del logotipo (banco de 330 casos, 28-dic): **«útil para bordar» 18.0 %** (14.3 % el 2-nov; el mandato
 es 100 %); 35.3 % donde el banco tiene máscara verdadera para juzgar. Detección correcta 72.7 % (meta 97 %),
 determinismo 100 %, p95 14.7 s por caso (meta 20 s).
