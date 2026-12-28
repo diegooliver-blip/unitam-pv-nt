@@ -3794,7 +3794,8 @@ ni la misma plataforma».
 - **Si el ERP no contesta, no se levanta con lista privilegiada ni con precio de copia** cuando el servidor tiene
   acceso directo al ERP.
 - **El inicio de sesión no bloquea cuentas por fallos que llegan de internet**: tope por equipo, tope global y
-  retardo creciente. Cerrar sesión revoca la firma en el bridge y limpia el borrador de la tablet.
+  retardo creciente. Cerrar sesión revoca la firma en el bridge y limpia el borrador de la tablet *(lo del
+  borrador lo sustituye la entrada del 2026-12-28 «el pedido a medias no se pierde»)*.
 - **El pedido pendiente de envío caduca a las 72 h**, avisando desde 24 h antes y dejando constancia; la firma del
   cliente se borra del disco de la tablet cuando el ERP confirma.
 - **Entradas con tope:** «Pegar lista» (200 000 caracteres, 2 000 textos, 300 por renglón; lo que pasa se avisa),
@@ -3972,3 +3973,19 @@ Reglas nuevas: **C44** sólo «Continuar» avanza; **C45** Ancho × Largo siempr
   tanda (sustituye la prohibición del v25 en ese punto): modelo IS-Net (Apache-2.0) local, revisión automática y
   ninguna foto entra al carrusel sin aprobación de Diego en la galería de revisión.
 - **26 · «Quitar posición» no cambia de pestaña.**
+
+## 2026-12-28 · V13 · El pedido a medias no se pierde (comentario 9)
+
+- Diego: «Si se llega a ir el internet, se apaga la computadora o algo pasa, el pedido NO SE GUARDA; debería irse
+  guardando todo de manera automática para que no se pierda.»
+- **Cerrar sesión, la sesión vencida, perder internet o apagar la computadora NO borran el pedido a medias.** Sustituye
+  «Cerrar sesión… limpia el borrador de la tablet» (2026-12-14) y vuelve a lo del 2026-12-07 («Cerrar sesión no
+  borra el pedido a medias»). Sólo lo borran: levantarlo con su copia escrita, descartarlo a sabiendas («Empezar
+  otro» con su confirmación) o la caducidad (`src/lib/retomar-borrador.ts`, `borraElBorrador`).
+- **El borrador dura 72 h** (antes 8 h): sobrevive a una noche con la computadora apagada y a un fin de semana.
+- **Al abrir en otra pestaña se ofrece:** «Tienes un pedido sin terminar de <cliente>, hace N min» con «Retomar» y
+  «Empezar otro». La firma no se restaura (hay que volver a firmar, como desde el 2026-10).
+- **Indicador discreto en el pie:** «Guardado ✓ hace X s»; sin internet, «Sin conexión: se guarda en este equipo»;
+  «No se pudo guardar en este equipo» si falla.
+- Si localStorage está lleno, el borrador suelta las copias del ERP (`unitam:erp:*`) antes de rendirse; si la copia
+  del pedido levantado no cabe, el borrador vuelve al disco.

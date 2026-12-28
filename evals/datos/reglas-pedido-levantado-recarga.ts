@@ -200,11 +200,15 @@ console.log("\nConfirmado por el ERP: la firma sale del disco; al salir, lo envi
   comprobar("al salir, el ya ENVIADO se va de la tablet", b.getItem(LLAVE_POR_ENVIAR) === null);
   const sesion = readFileSync("src/lib/sesion.ts", "utf8");
   comprobar(
-    "«Cerrar sesión» y la sesión vencida limpian borrador y lo enviado",
+    /* 2026-12-28 (comentario 9): el BORRADOR ya no se va con la sesión; lo
+     * enviado sí. `reglas-retomar-borrador.ts` cuida lo del borrador. */
+    "«Cerrar sesión» y la sesión vencida limpian lo enviado (el borrador se queda)",
     /escribir\(null\);\s*if \(!opciones\.porRechazo\) limpiarLoDelCliente\(\);/.test(sesion) &&
       /alRechazarLaSesion\(\(\) => cerrarSesion\(\{ porRechazo: true \}\)\)/.test(sesion) &&
       /if \(sesionVencida\(crudo, Date\.now\(\)\)\) \{\s*retirarVencida\(\);/.test(sesion) &&
-      /olvidarBorrador\(\);\s*olvidarSiYaSeEnvio\(\);/.test(sesion),
+      /if \(borraElBorrador\("cerrar-sesion"\)\) olvidarBorrador\(\);\s*olvidarSiYaSeEnvio\(\);/.test(
+        sesion,
+      ),
   );
 }
 
@@ -396,8 +400,9 @@ console.log("\n«Así se va a bordar» sobrevive a la recarga (auditoría 2026-1
 }
 
 console.log("\nEl borrador ofrecido caduca aunque esté en memoria (auditoría 2026-11)");
-comprobar("a las 7 h sigue vigente", borradorVigente({ en: 0 }, 7 * 3_600_000));
-comprobar("a las 8 h y un segundo ya no", !borradorVigente({ en: 0 }, 8 * 3_600_000 + 1_000));
+/* 2026-12-28 (comentario 9): de 8 h a 72 h; tras apagar en la noche sigue. */
+comprobar("a las 16 h sigue vigente", borradorVigente({ en: 0 }, 16 * 3_600_000));
+comprobar("a las 72 h y un segundo ya no", !borradorVigente({ en: 0 }, 72 * 3_600_000 + 1_000));
 
 console.log(
   fallas === 0 ? "\nPedido levantado tras recarga: todas pasan.\n" : `\n${fallas} fallas.\n`,

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { guardarSucursal } from "@/lib/bordado";
 import { olvidarBorrador } from "@/lib/borrador";
 import { olvidarSiYaSeEnvio } from "@/lib/pedido-levantado";
+import { borraElBorrador } from "@/lib/retomar-borrador";
 import {
   alRechazarLaSesion,
   fijarIdentidad,
@@ -92,14 +93,19 @@ export function nombreParaMostrar(nombre: string): string {
     .replace(/(^|[\s\-/.])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase());
 }
 
-/** AL SALIR, LA TABLET NO SE QUEDA CON LO DEL CLIENTE (2026-12-14 ·
- *  seguridad; la tablet es compartida). Al «Cerrar sesión» y al vencer la
- *  sesión se van el borrador (con sus imágenes) y el pedido ya enviado. Un
- *  pedido PENDIENTE de envío se queda: sólo lo manda quien lo levantó y tiene
- *  su propia caducidad (`pedido-levantado.ts`). */
+/** AL SALIR (2026-12-14 · seguridad; la tablet es compartida) se va el pedido
+ *  YA ENVIADO. Un pedido PENDIENTE de envío se queda: sólo lo manda quien lo
+ *  levantó y tiene su propia caducidad (`pedido-levantado.ts`).
+ *
+ *  EL PEDIDO A MEDIAS SE QUEDA (Diego, 2026-12-28, comentario 9: «se apaga la
+ *  computadora… el pedido NO SE GUARDA»). Aquí se borraba también el borrador:
+ *  al volver al día siguiente la sesión de 12 h ya había vencido y, al cargar
+ *  este módulo, `retirarVencida` se llevaba el pedido. Cerrar o perder la sesión
+ *  no borra el borrador (`borraElBorrador`, `retomar-borrador.ts`); caduca solo
+ *  a las 72 h. */
 export function limpiarLoDelCliente(): void {
   try {
-    olvidarBorrador();
+    if (borraElBorrador("cerrar-sesion")) olvidarBorrador();
     olvidarSiYaSeEnvio();
   } catch {
     /* sin almacenamiento no hay nada que limpiar */

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { RotateCcw, Trash2, UserPlus, UserRoundCheck } from "lucide-react";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { usePedido } from "@/lib/pedido-erp";
-import { haceCuanto } from "@/lib/borrador";
+import { tituloDelOfrecimiento } from "@/lib/retomar-borrador";
 import { nombreParaMostrar, useSesion } from "@/lib/sesion";
 import type { LucideIcon } from "lucide-react";
 import "./bienvenida.css";
@@ -100,16 +100,18 @@ export function Paso0Bienvenida({
               style={{ maxWidth: "min(26rem, 88vw)", padding: "20px 18px 14px" }}
             >
               <span className="tela-etiqueta__ojal" aria-hidden="true" />
-              <span className="tela-etiqueta__titulo">Quedó un pedido a medias</span>
-              <span className="text-[0.95rem] font-semibold text-[var(--tela-tinta)]">
-                {borrador.encabezado.cliente || "Sin cliente capturado"}
-                <span className="font-normal text-[var(--tela-texto-2)]">
-                  {" · "}
-                  {borrador.partidas.length}{" "}
-                  {borrador.partidas.length === 1 ? "partida" : "partidas"}
-                  {" · "}
-                  {haceCuanto(borrador.en)}
-                </span>
+              {/* 2026-12-28 (comentario 9): «Tienes un pedido sin terminar de
+               * <cliente>, hace N min — Retomar / Empezar otro». */}
+              <span className="tela-etiqueta__titulo" data-testid="borrador-ofrecido">
+                {tituloDelOfrecimiento(
+                  { en: borrador.en, cliente: borrador.encabezado.cliente },
+                  Date.now(),
+                )}
+              </span>
+              <span className="text-[0.95rem] font-normal text-[var(--tela-texto-2)]">
+                {borrador.partidas.length}{" "}
+                {borrador.partidas.length === 1 ? "partida guardada" : "partidas guardadas"} en
+                este equipo
               </span>
               <span className="text-xs leading-snug text-[var(--tela-texto-2)]">
                 Si lo retomas habrá que volver a firmar.
@@ -118,22 +120,24 @@ export function Paso0Bienvenida({
                 <button
                   type="button"
                   onClick={() => {
-                    /* Si ya caducó (más de ocho horas) no se retoma nada. */
+                    /* Si ya caducó (más de 72 horas) no se retoma nada. */
                     if (retomarBorrador()) onRetomar(borrador.encabezado.registrado);
                   }}
                   className="tela-chip"
                   aria-pressed="true"
+                  data-testid="borrador-retomar"
                 >
                   <RotateCcw className="size-4" aria-hidden />
-                  Retomar ese pedido
+                  Retomar
                 </button>
                 <button
                   type="button"
                   onClick={() => setPorDescartar({ tipo: "descartar" })}
                   className="tela-chip"
+                  data-testid="borrador-empezar-otro"
                 >
                   <Trash2 className="size-4" aria-hidden />
-                  Descartarlo
+                  Empezar otro
                 </button>
               </span>
             </div>
@@ -195,7 +199,7 @@ export function Paso0Bienvenida({
           }`}
           detalle={
             porDescartar.tipo === "elegir"
-              ? "Empezar otro pedido borra de la tablet el que quedó a medias. Para seguirlo, toca «Conservar» y luego «Retomar ese pedido»."
+              ? "Empezar otro pedido borra de la tablet el que quedó a medias. Para seguirlo, toca «Conservar» y luego «Retomar»."
               : "Se borra de la tablet y no se puede recuperar."
           }
           seguro="Conservar"
