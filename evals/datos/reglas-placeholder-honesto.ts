@@ -1,5 +1,12 @@
 import { PRENDAS, CLASE_PENDIENTE } from "@/lib/catalogo-oficial";
 import { CENSO } from "@/lib/procedencia";
+import { FOTOS, esFotoProvisional, fotoDe } from "@/lib/fotos";
+import { FOTOS_PROVISIONALES } from "@/lib/fotos-provisionales";
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const RAIZ = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 /* LA REGLA DURA DEL PLACEHOLDER HONESTO, FIJADA · `CLAUDE.md`.
  *
@@ -79,7 +86,6 @@ comprobar(
 console.log("\nLa foto que falta se declara como hueco, no se rellena");
 /* 251 de 593 no tienen foto: las fotos (Drive de mercadotecnia + acervo) cubren 342 modelos.
  * Lo que la regla exige no es tener la foto, es no fingirla. */
-const sinFoto = p.filter((x) => !x.foto);
 /* 2026-12-04 · PRE-01: 264 de 606 (los artículos nuevos entran sin foto; 6 son
  * el calzado que volvió al catálogo). */
 /* 2026-12-11 · tanda de 30 modelos: 236 de 608 (las fotos cubren 372). */
@@ -89,10 +95,48 @@ const sinFoto = p.filter((x) => !x.foto);
  * foto con sus 4 vistas (Fort Lauder: King Ranch, pescador MC/ML y Ultra Light) y las 2 polos
  * PLCSCFLS64 pasan de frente de tienda a 4 vistas: 193 de 608. Ese mismo día, decididas contra IV00101
  * (orden de Diego: decidir sin esperar), entran CACSMCID0311C (la «-A» azul rey, única pescador MC azul rey) y PLCSDFLS6401D, y PLCSDFLS6410D pasa a 4 vistas (los «juegos quirúrgicos» JQH son la polo dama Fort Lauder: etiqueta y emblema FL): 191. */
-comprobar("191 modelos sin foto", sinFoto.length === 191, String(sinFoto.length));
+/* 2026-12-28 · ORDEN DE DIEGO: fotos PROVISIONALES marcadas («para que no se queden vacíos los
+ * productos sin foto»). Siguen siendo 191 sin foto REAL; la provisional se acepta SÓLO si va marcada:
+ * `origen: "provisional"`, procedencia declarada y «Foto de referencia» en pantalla
+ * (`esFotoProvisional` → MarcaFotoReferencia). 31 de un modelo hermano, 151 del dibujo del ERP, 9 sin nada. */
+const sinFotoReal = p.filter((x) => !FOTOS[x.sku]);
+comprobar("191 modelos sin foto real", sinFotoReal.length === 191, String(sinFotoReal.length));
+const provisionales = sinFotoReal.filter((x) => x.foto !== "");
 comprobar(
-  "y su campo queda VACIO, no con una imagen de relleno",
-  sinFoto.every((x) => x.foto === ""),
+  "toda prenda sin foto real o queda VACIA o su imagen es provisional y marcada",
+  sinFotoReal.every(
+    (x) => x.foto === "" || (esFotoProvisional(x.sku) && fotoDe(x.sku)?.origen === "provisional"),
+  ),
+);
+comprobar(
+  "cada provisional declara de dónde sale (modelo-hermano / erp-referencia / modelo-mismo-tipo)",
+  provisionales.every((x) =>
+    /^(modelo-hermano:[A-Z0-9]{13}|erp-referencia|modelo-mismo-tipo:[A-Z0-9]{13})$/.test(
+      FOTOS_PROVISIONALES[x.sku]?.procedencia ?? "",
+    ),
+  ),
+);
+comprobar(
+  "ninguna foto real se marca como provisional (la real manda)",
+  Object.values(FOTOS).every((f) => f.origen !== "provisional") &&
+    Object.keys(FOTOS_PROVISIONALES).every((k) => !FOTOS[k]),
+);
+comprobar(
+  "las imágenes provisionales existen en public/",
+  provisionales.every(
+    (x) =>
+      fotoDe(x.sku)!.vistas.every(([, src]) => existsSync(join(RAIZ, "public", src))) &&
+      existsSync(join(RAIZ, "public", fotoDe(x.sku)!.mini)),
+  ),
+);
+comprobar(
+  "182 con provisional y 9 vacías",
+  provisionales.length === 182,
+  String(provisionales.length),
+);
+comprobar(
+  "las vacías siguen con el campo VACIO, no con una imagen de relleno",
+  sinFotoReal.filter((x) => !esFotoProvisional(x.sku)).every((x) => x.foto === ""),
 );
 comprobar(
   "ninguna foto apunta a un placeholder generico",

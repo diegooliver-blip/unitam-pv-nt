@@ -1,5 +1,5 @@
 import { PRENDAS } from "@/lib/catalogo-oficial";
-import { fotoDe } from "@/lib/fotos";
+import { fotoDe, modeloDeLaImagen } from "@/lib/fotos";
 import { desplazamientoDeLaPosicion, PCT_POR_CM_FRENTE } from "@/lib/mapa-de-posiciones";
 import type { VistaDeLaPrenda } from "@/lib/mapa-de-posiciones";
 import type { PosicionPrevia } from "@/lib/bordado";
@@ -95,7 +95,8 @@ export function modeloDeLaFoto(sku: string | undefined): string | null {
     PRENDAS.find((p) => p.sku.trim().toUpperCase() === s) ??
     PRENDAS.find((p) => s.startsWith(p.sku.trim().toUpperCase()));
   const modelo = prenda?.foto || s.slice(0, 13);
-  return fotoDe(modelo) ? modelo : null;
+  /* Foto provisional de un modelo hermano (2026-12-28): valen las medidas de la foto que se ve. */
+  return fotoDe(modelo) ? modeloDeLaImagen(modelo) : null;
 }
 
 /** Las medidas de la foto de este modelo en esa vista, si la foto existe y se midió. */
@@ -192,7 +193,8 @@ export function lugarEnElModelo(
   const esPuno = zona === "punoDer" || zona === "punoIzq";
   const deLado = esPuno
     ? lado?.puno
-    : (mangaCortaEnLaLateral(sku, vistaLado, lado) ?? mangaSinMedirEnLaLateral(sku, vistaLado, lado));
+    : (mangaCortaEnLaLateral(sku, vistaLado, lado) ??
+      mangaSinMedirEnLaLateral(sku, vistaLado, lado));
   const deFrente = frente?.[zona];
   /* Puño que la foto lateral corta por abajo (blusas: sólo se ve su orilla de
    * arriba): si el frente lo trae entero, gana el frente. */
@@ -285,8 +287,9 @@ function mangaSinMedirEnLaLateral(
   if (manga !== "corta" && manga !== "larga") return null;
   const fam = (modeloDeLaFoto(sku) ?? "").slice(0, 2);
   return (
-    MANGA_LATERAL_DE_FAMILIA.get(`${fam}|${vista === "Lateral derecho" ? "der" : "izq"}|${manga}`) ??
-    null
+    MANGA_LATERAL_DE_FAMILIA.get(
+      `${fam}|${vista === "Lateral derecho" ? "der" : "izq"}|${manga}`,
+    ) ?? null
   );
 }
 
