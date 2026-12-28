@@ -12,14 +12,14 @@
   "nombre": "colorNombre es el color del catálogo; vacío en el ERP = null (hueco declarado), la pantalla nombra la tela por la prenda"
  },
  "conteo": {
-  "prendasConFoto": 399,
-  "conTejido": 313,
-  "excluidas": 86,
-  "colores": 150,
+  "prendasConFoto": 417,
+  "conTejido": 314,
+  "excluidas": 103,
+  "colores": 152,
   "porTejido": {
    "pique": {
-    "colores": 31,
-    "skus": 60
+    "colores": 33,
+    "skus": 61
    },
    "jersey": {
     "colores": 23,
@@ -1575,8 +1575,20 @@
    "motivo": "el SKU padre BAHSLD0I65 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
   },
   {
+   "sku": "BLCSKR0D0316D",
+   "motivo": "sin tela en el ERP y el tipo «BLUSA FORTLAUDER KING RANCH ML» no dice el tejido"
+  },
+  {
+   "sku": "BLCSKR0D03U1D",
+   "motivo": "sin tela en el ERP y el tipo «BLUSA FORTLAUDER KING RANCH ML» no dice el tejido"
+  },
+  {
    "sku": "BLCSMC0A2203D",
    "motivo": "el SKU padre BLCSMC0A22 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSMCID0310D",
+   "motivo": "sin tela en el ERP y el tipo «BLUSA PESCADOR FORTLAUDER MANGA CORTA» no dice el tejido"
   },
   {
    "sku": "BLCSML0A2138D",
@@ -1589,6 +1601,14 @@
   {
    "sku": "BLCSML0A2979D",
    "motivo": "el SKU padre BLCSML0A29 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSMLID0301D",
+   "motivo": "sin tela en el ERP y el tipo «BLUSA PESCADOR FORTLAUDER MANGA LARGA» no dice el tejido"
+  },
+  {
+   "sku": "BLCSMLID0316D",
+   "motivo": "sin tela en el ERP y el tipo «BLUSA PESCADOR FORTLAUDER MANGA LARGA» no dice el tejido"
   },
   {
    "sku": "BLCSMLIE6786D",
@@ -1659,6 +1679,22 @@
    "motivo": "telas del ERP sin tejido del render: TELA RAYA BAMBOO AZUL CLARO  #08 T0999 - 60% POL, 37.8% VIS- BAM, 2.2% SPAN. | TERMOFLEX SU60410 BLANCO"
   },
   {
+   "sku": "CACSKR0D0316C",
+   "motivo": "sin tela en el ERP y el tipo «CAMISA PESCADOR FORTLAUDER KING RANCH ML» no dice el tejido"
+  },
+  {
+   "sku": "CACSKR0D03L8C",
+   "motivo": "sin tela en el ERP y el tipo «CAMISA PESCADOR FORTLAUDER KING RANCH ML» no dice el tejido"
+  },
+  {
+   "sku": "CACSKR0D03U1C",
+   "motivo": "sin tela en el ERP y el tipo «CAMISA PESCADOR FORTLAUDER KING RANCH ML» no dice el tejido"
+  },
+  {
+   "sku": "CACSKR0D03V2C",
+   "motivo": "sin tela en el ERP y el tipo «CAMISA PESCADOR FORTLAUDER KING RANCH ML» no dice el tejido"
+  },
+  {
    "sku": "CACSMC0A2203C",
    "motivo": "el SKU padre CACSMC0A22 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
   },
@@ -1667,12 +1703,44 @@
    "motivo": "el SKU padre CACSMC0A29 trae telas de tejidos distintos (oxford, popelina); no se elige una"
   },
   {
+   "sku": "CACSMCID0301C",
+   "motivo": "sin tela en el ERP y el tipo «CAMISA PESCADOR FORTLAUDER MC» no dice el tejido"
+  },
+  {
+   "sku": "CACSMCID0311C",
+   "motivo": "sin tela en el ERP y el tipo «CAMISA PESCADOR FORTLAUDER MC» no dice el tejido"
+  },
+  {
    "sku": "CACSML0A2138C",
    "motivo": "el SKU padre CACSML0A21 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
   },
   {
+   "sku": "CACSMLID0301C",
+   "motivo": "sin tela en el ERP y el tipo «CAMISA PESCADOR FORTLAUDER ML» no dice el tejido"
+  },
+  {
+   "sku": "CACSMLID0310C",
+   "motivo": "sin tela en el ERP y el tipo «CAMISA PESCADOR FORTLAUDER ML» no dice el tejido"
+  },
+  {
+   "sku": "CACSMLID0316C",
+   "motivo": "sin tela en el ERP y el tipo «CAMISA PESCADOR FORTLAUDER ML» no dice el tejido"
+  },
+  {
+   "sku": "CACSMLID03U1C",
+   "motivo": "sin tela en el ERP y el tipo «CAMISA PESCADOR FORTLAUDER ML» no dice el tejido"
+  },
+  {
    "sku": "CACSMLIE6786C",
    "motivo": "telas del ERP sin tejido del render: TERMOFLEX SU60410 BLANCO | TELA USA BLUE 8X8  (MIL RAYAS)"
+  },
+  {
+   "sku": "CACSPULD0301C",
+   "motivo": "sin tela en el ERP y el tipo «CAMISA PESCADOR FORTLAUDER KING RANCH ML» no dice el tejido"
+  },
+  {
+   "sku": "CACSPULD0310C",
+   "motivo": "sin tela en el ERP y el tipo «CAMISA PESCADOR FORTLAUDER KING RANCH ML» no dice el tejido"
   },
   {
    "sku": "CAEJSCBS67S4C",
@@ -1941,7 +2009,7 @@
   {
    "id": "pique-PLCSCFLS6401C",
    "tejido": "pique",
-   "colorHex": "#212327",
+   "colorHex": "#232832",
    "colorNombre": "Negro",
    "prenda": "PLAYERA POLO FORT LAUDER CAB-NEGRO-CH",
    "procedencia": {
@@ -1956,12 +2024,15 @@
      "y1": 0.56
     }
    },
-   "mismoColorEn": []
+   "mismoColorEn": [
+    "PLCSDFLS6401D",
+    "PLCSTPCJ6310C"
+   ]
   },
   {
    "id": "pique-PLCSCFLS6410C",
    "tejido": "pique",
-   "colorHex": "#1A263F",
+   "colorHex": "#23365D",
    "colorNombre": "Azul Marino",
    "prenda": "PLAYERA POLO FORT LAUDER CAB-AZUL MARINO-CH",
    "procedencia": {
@@ -1977,10 +2048,8 @@
     }
    },
    "mismoColorEn": [
-    "PLCSCPPJ6210C",
-    "PLCSDFLS6410D",
-    "PLCSDPPJ6210D",
-    "PLCSMLPJ6210C"
+    "PLCSMLCJ6311C",
+    "PLCSTPCJ6311C"
    ]
   },
   {
@@ -2008,6 +2077,29 @@
    ]
   },
   {
+   "id": "pique-PLCSCPPJ6210C",
+   "tejido": "pique",
+   "colorHex": "#232C4C",
+   "colorNombre": "Azul Marino",
+   "prenda": "PLAYERA COMFORT SUPER SOFT 50P/50A CAB-AZUL MARINO-CH",
+   "procedencia": {
+    "sku": "PLCSCPPJ6210C",
+    "tipoTelaErp": "TELA PIQUE NAPOLES PEINADO 50% ALG / 50% POL BLANCO | TELA PIQUE NAPOLES PEINADO 50% ALG / 50% POL GRIS JASPE | TELA PIQUE NAPOLES PEINADO 50% ALG / 50% POL MARINO | TELA PIQUE NAPOLES PEINADO 50% ALG / 50% POL NEGRO",
+    "foto": "/prendas/PLCSCPPJ6210C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSCPPJ62: piqué de playera polo",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "PLCSMLPJ6210C",
+    "PLCSPDPD0910D"
+   ]
+  },
+  {
    "id": "pique-PLCSCPPJ6241C",
    "tejido": "pique",
    "colorHex": "#CDCCCB",
@@ -2029,6 +2121,48 @@
     "PLCSDPPJ6241D",
     "PLCSTPDJ6302D"
    ]
+  },
+  {
+   "id": "pique-PLCSDFLS6410D",
+   "tejido": "pique",
+   "colorHex": "#18263E",
+   "colorNombre": "Azul Marino",
+   "prenda": "PLAYERA POLO FORT LAUDER DAMA-AZUL MARINO-CH",
+   "procedencia": {
+    "sku": "PLCSDFLS6410D",
+    "tipoTelaErp": null,
+    "foto": "/prendas/PLCSDFLS6410D-frente.webp",
+    "tejidoPorque": "tipo de prenda del ERP «PLAYERA POLO FORT LAUDER DAMA» (sin tela en viTelasArticulo): playera / gorra tipo polo (pvcattiptela 16 y 18)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "PLCSTPDJ6310D"
+   ]
+  },
+  {
+   "id": "pique-PLCSDPPJ6210D",
+   "tejido": "pique",
+   "colorHex": "#0C1F41",
+   "colorNombre": "Azul Marino",
+   "prenda": "PLAYERA COMFORT SUPER SOFT 50P/50A DAMA-AZUL MARINO-CH",
+   "procedencia": {
+    "sku": "PLCSDPPJ6210D",
+    "tipoTelaErp": "TELA PIQUE NAPOLES PEINADO 50% ALG / 50% POL BLANCO | TELA PIQUE NAPOLES PEINADO 50% ALG / 50% POL GRIS JASPE | TELA PIQUE NAPOLES PEINADO 50% ALG / 50% POL MARINO | TELA PIQUE NAPOLES PEINADO 50% ALG / 50% POL NEGRO",
+    "foto": "/prendas/PLCSDPPJ6210D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSDPPJ62: piqué de playera polo",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
   },
   {
    "id": "pique-PLCSMCRD1001U",
@@ -2110,33 +2244,7 @@
      "y1": 0.56
     }
    },
-   "mismoColorEn": [
-    "PLCSTPCJ6310C",
-    "PLCSTPDJ6310D"
-   ]
-  },
-  {
-   "id": "pique-PLCSMLCJ6311C",
-   "tejido": "pique",
-   "colorHex": "#21356E",
-   "colorNombre": "Azul Rey",
-   "prenda": "PLAYERA TIPO POLO ML UNITAM 50P/50A CAB-AZUL REY-CH",
-   "procedencia": {
-    "sku": "PLCSMLCJ6311C",
-    "tipoTelaErp": "TELA PIQUE NAPOLES 50/50 ALG/POL GRIS JASPE | TELA PIQUE NAPOLES 50/50 ALG/POL MARINO | TELA PIQUE NAPOLES 50/50 ALG/POL NEGRO | TELA PIQUE NAPOLES 50/50 ALG/POL REY | TELA PIQUE NAPOLES 50/50 ALG/POL ROJO | TELA PIQUE NAPOLES P/PLAYERA 50/50 ALG/POL BLANCO",
-    "foto": "/prendas/PLCSMLCJ6311C-frente.webp",
-    "tejidoPorque": "viTelasArticulo del SKU padre PLCSMLCJ63: piqué de playera polo",
-    "zonaMedida": {
-     "x0": 0.56,
-     "x1": 0.72,
-     "y0": 0.36,
-     "y1": 0.56
-    }
-   },
-   "mismoColorEn": [
-    "PLCSTPCJ6311C",
-    "PLCSTPDJ6311D"
-   ]
+   "mismoColorEn": []
   },
   {
    "id": "pique-PLCSMLCJ6341C",
@@ -2273,26 +2381,6 @@
     "tipoTelaErp": "TELA PIQUE PRINCIPE POL 100% 200GR/M2 AZUL ACERO COBALTO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 BLANCO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 GRIS CARBON #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 MARINO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 NEGRO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 ROJO ESCARLATA #2035",
     "foto": "/prendas/PLCSPCPD09S6C-frente.webp",
     "tejidoPorque": "viTelasArticulo del SKU padre PLCSPCPD09 trae popelina y pique; el tipo de prenda del ERP «PLAYERA POLO PRIME CABALLERO» decide pique",
-    "zonaMedida": {
-     "x0": 0.56,
-     "x1": 0.72,
-     "y0": 0.36,
-     "y1": 0.56
-    }
-   },
-   "mismoColorEn": []
-  },
-  {
-   "id": "pique-PLCSPDPD0910D",
-   "tejido": "pique",
-   "colorHex": "#252D5B",
-   "colorNombre": "Azul Marino",
-   "prenda": "PLAYERA PRIME TIPO POLO 100% POL DAMA-AZUL MARINO-CH",
-   "procedencia": {
-    "sku": "PLCSPDPD0910D",
-    "tipoTelaErp": "TELA PIQUE PRINCIPE POL 100% 200GR/M2 AZUL ACERO COBALTO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 BLANCO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 GRIS CARBON #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 MARINO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 NEGRO #2035 | TELA PIQUE PRINCIPE POL 100% 200GR/M2 ROJO ESCARLATA #2035",
-    "foto": "/prendas/PLCSPDPD0910D-frente.webp",
-    "tejidoPorque": "viTelasArticulo del SKU padre PLCSPDPD09 trae pique y popelina; el tipo de prenda del ERP «PLAYERA POLO PRIME DAMA» decide pique",
     "zonaMedida": {
      "x0": 0.56,
      "x1": 0.72,
@@ -2549,6 +2637,26 @@
     "tipoTelaErp": "TELA PIQUE NAPOLES 50/50 ALG/POL AMARILLO | TELA PIQUE NAPOLES 50/50 ALG/POL CELESTE | TELA PIQUE NAPOLES 50/50 ALG/POL CORAL | TELA PIQUE NAPOLES 50/50 ALG/POL GRIS JASPE | TELA PIQUE NAPOLES 50/50 ALG/POL LILA | TELA PIQUE NAPOLES 50/50 ALG/POL MARINO | TELA PIQUE NAPOLES 50/50 ALG/POL NARANJA | TELA PIQUE NAPOLES 50/50 ALG/POL NEGRO | TELA PIQUE NAPOLES 50/50 ALG/POL REY | TELA PIQUE NAPOLES 50/50 ALG/POL ROJO | TELA PIQUE NAPOLES 50/50 ALG/POL ROSA | TELA PIQUE NAPOLES 50/50 ALG/POL VERDE | TELA PIQUE NAPOLES 50/50 ALG/POL VINO | TELA PIQUE NAPOLES P/PLAYERA 50/50 ALG/POL BLANCO",
     "foto": "/prendas/PLCSTPCJ63L7C-frente.webp",
     "tejidoPorque": "viTelasArticulo del SKU padre PLCSTPCJ63: piqué de playera polo",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "pique-PLCSTPDJ6311D",
+   "tejido": "pique",
+   "colorHex": "#20397C",
+   "colorNombre": "Azul Rey",
+   "prenda": "PLAYERA TIPO POLO UNITAM 50P/50A DAMA AZUL REY CH",
+   "procedencia": {
+    "sku": "PLCSTPDJ6311D",
+    "tipoTelaErp": "TELA PIQUE NAPOLES 50/50 ALG/POL AMARILLO | TELA PIQUE NAPOLES 50/50 ALG/POL CELESTE | TELA PIQUE NAPOLES 50/50 ALG/POL CORAL | TELA PIQUE NAPOLES 50/50 ALG/POL GRIS JASPE | TELA PIQUE NAPOLES 50/50 ALG/POL LILA | TELA PIQUE NAPOLES 50/50 ALG/POL MARINO | TELA PIQUE NAPOLES 50/50 ALG/POL NARANJA | TELA PIQUE NAPOLES 50/50 ALG/POL NEGRO | TELA PIQUE NAPOLES 50/50 ALG/POL REY | TELA PIQUE NAPOLES 50/50 ALG/POL ROJO | TELA PIQUE NAPOLES 50/50 ALG/POL ROSA | TELA PIQUE NAPOLES 50/50 ALG/POL VERDE | TELA PIQUE NAPOLES 50/50 ALG/POL VINO | TELA PIQUE NAPOLES P/PLAYERA 50/50 ALG/POL BLANCO",
+    "foto": "/prendas/PLCSTPDJ6311D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSTPDJ63: piqué de playera polo",
     "zonaMedida": {
      "x0": 0.56,
      "x1": 0.72,
