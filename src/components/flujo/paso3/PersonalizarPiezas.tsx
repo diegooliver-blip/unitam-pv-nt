@@ -3,6 +3,7 @@ import { Layers, X } from "lucide-react";
 import type { Partida } from "@/lib/calculo";
 import { usePedido } from "@/lib/pedido-erp";
 import { abrirEnDonde } from "@/lib/resolver-alarma";
+import { textoDeLoQueSeEdita } from "./PersonalizarPorGrupos";
 import { posicionDeClave } from "@/lib/mapa-de-posiciones";
 import {
   claveDeEdicion,
@@ -45,8 +46,17 @@ export function PersonalizarPiezas({
   cabecera: ReactNode;
 }) {
   const [abierta, setAbierta] = useState(false);
+  /* Elegir OTRA prenda desde la hoja la cierra: se quiere ver esa prenda en el
+   * estudio, no la tabla encima de ella. */
+  /* Lo mismo al elegir qué GRUPO se edita (separar o «editar» un grupo): se
+   * cierra para bordar ese grupo en la prenda. */
+  const llave = `${partida.id}${claveDeEdicion(partida)}`;
+  const [deLaPartida, setDeLaPartida] = useState(llave);
+  if (deLaPartida !== llave) {
+    setDeLaPartida(llave);
+    setAbierta(false);
+  }
   const conGrupos = partida.renglones.some(tieneGrupos);
-  const enEdicion = tallaEnEdicion(partida);
   return (
     <>
       <button
@@ -57,15 +67,18 @@ export function PersonalizarPiezas({
       >
         <Layers aria-hidden className="size-3.5" />
         Personalizar piezas
-        {conGrupos && (
-          <span
-            data-testid="personalizar-piezas-editando"
-            className="font-normal text-muted-foreground"
-          >
-            · editando {enEdicion ? "una talla" : "el grupo activo"}
-          </span>
-        )}
       </button>
+      {/* SIEMPRE A LA VISTA (DEFINIDO 2026-12-09): a qué piezas le cae lo que se
+       * ponga en el estudio, también con la hoja cerrada. */}
+      {conGrupos && (
+        <p
+          data-testid="personalizar-piezas-editando"
+          role="status"
+          className="h-8 shrink-0 rounded-lg border border-primary bg-primary/10 px-2.5 text-xs leading-[30px] font-semibold whitespace-nowrap text-foreground"
+        >
+          {textoDeLoQueSeEdita(partida)}
+        </p>
+      )}
       {abierta && (
         <HojaDePiezas
           /* Otra prenda o cambio de grupos desde la cabecera: la tabla se vuelve a leer. */

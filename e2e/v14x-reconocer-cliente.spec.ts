@@ -73,13 +73,34 @@ const FICHA = {
   masDomicilios: false,
 };
 
+/* El bridge de las pruebas (puerto 8799 o el proxy /api/puente), como v123:
+ * sin `/erp/health` sana la tablet da al ERP por caído y busca en la copia. */
+const BRIDGE = (u: URL) => u.port === "8799" || u.pathname.startsWith("/api/puente/");
 async function simularBridge(page: Page) {
-  await page.route(/\/erp\/clientes\?/, (r) =>
-    r.fulfill({ json: { datos: [CLIENTE, SIN_SUCURSAL], origen: "vivo", al } }),
-  );
-  await page.route(/\/erp\/cliente\/FICTICIO01/, (r) =>
-    r.fulfill({ json: { datos: FICHA, origen: "vivo", al } }),
-  );
+  await page.route(BRIDGE, async (r) => {
+    const p = new URL(r.request().url()).pathname.replace(/^\/api\/puente/, "");
+    if (p === "/erp/health")
+      return r.fulfill({
+        json: {
+          datos: {
+            ok: true,
+            sql: true,
+            version: null,
+            latenciaMs: 5,
+            desdeSnapshot: false,
+            revisado: al,
+            aviso: null,
+          },
+          origen: "vivo",
+          al,
+        },
+      });
+    if (p === "/erp/clientes")
+      return r.fulfill({ json: { datos: [CLIENTE, SIN_SUCURSAL], origen: "vivo", al } });
+    if (p.startsWith("/erp/cliente/FICTICIO01"))
+      return r.fulfill({ json: { datos: FICHA, origen: "vivo", al } });
+    return r.fulfill({ status: 404, json: { error: "sin simular" } });
+  });
 }
 
 for (const vista of [

@@ -59,12 +59,28 @@ const llevaActual = (page: Page) => page.getByTestId("personalizacion-de-la-pren
 const opcionDePrenda = (page: Page, sku: string) =>
   page.locator(`[data-testid="prenda-del-estudio-opcion"][data-modelo="${sku}"]`);
 
+/* 2026-12-28 (C5/C12): «Prenda» y «Lleva» viven en la hoja «Personalizar piezas». */
+async function abrirHoja(page: Page) {
+  const hoja = page.getByTestId("personalizar-piezas");
+  if (!(await hoja.isVisible())) await page.getByTestId("personalizar-piezas-abrir").click();
+  await expect(hoja).toBeVisible();
+}
+async function cerrarHoja(page: Page) {
+  const hoja = page.getByTestId("personalizar-piezas");
+  if (await hoja.isVisible()) await page.getByTestId("personalizar-piezas-cerrar").click();
+  await expect(hoja).toBeHidden();
+}
+
+/** Elegir otra prenda cierra la hoja; se vuelve a abrir para leer «Prenda/Lleva». */
 async function elegirPrenda(page: Page, sku: string) {
+  await abrirHoja(page);
   await page.getByTestId("prenda-del-estudio-abrir").click();
   await expect(opcionDePrenda(page, sku)).toBeVisible();
   const partida = (await opcionDePrenda(page, sku).getAttribute("data-partida")) ?? "";
   await opcionDePrenda(page, sku).click();
   await expect(page.getByTestId("prenda-activa")).toHaveAttribute("data-partida", partida);
+  await expect(page.getByTestId("personalizar-piezas")).toBeHidden();
+  await abrirHoja(page);
 }
 
 const captura = (page: Page, nombre: string) =>
@@ -144,6 +160,7 @@ test("la segunda prenda toma su propia personalización sin salir del estudio", 
   /* Prenda 1 · logotipo A en el pecho izquierdo = Personalización 1. */
   await subir(page, "#c0392b", "logo-a.png");
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
+  await abrirHoja(page);
   await expect(page.getByTestId("prenda-del-estudio")).toBeVisible();
   const primera = (await prendaActual(page).textContent()) ?? "";
   await expect(llevaActual(page)).toHaveText("Personalización 1");
@@ -174,6 +191,7 @@ test("la segunda prenda toma su propia personalización sin salir del estudio", 
   await expect(page.getByTestId("personalizacion-propia")).toContainText("Personalización 2");
   await captura(page, "3-lista-lleva-abierta.png");
   await page.getByTestId("personalizacion-propia").click();
+  await cerrarHoja(page);
 
   /* Se le sube OTRO logotipo y se pone en su pecho. */
   const nuevo = page.getByTestId("subir-nuevo-bordado");
@@ -190,6 +208,7 @@ test("la segunda prenda toma su propia personalización sin salir del estudio", 
   await expect(
     page.locator('[data-testid="posicion-ocupada-en-la-prenda"][data-puesta]').first(),
   ).toBeVisible();
+  await abrirHoja(page);
   await expect(llevaActual(page)).toHaveText("Personalización 2");
   const juegoB = await puestos(page);
   expect(juegoB).toBeTruthy();
@@ -203,6 +222,7 @@ test("la segunda prenda toma su propia personalización sin salir del estudio", 
   await expect(prendaActual(page)).toHaveText(primera);
   await expect(llevaActual(page)).toHaveText("Personalización 1");
   expect(await puestos(page)).toBe(juegoA);
+  await abrirHoja(page);
   await page.getByTestId("prenda-del-estudio-abrir").click();
   await expect(opcionDePrenda(page, SKU_2)).toContainText("Personalización 2");
   await page.keyboard.press("Escape");
@@ -233,6 +253,7 @@ test("el carrito abre el estudio en esa prenda: tamaño o hilos", async ({ page 
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
 
   /* La segunda, igual que la 1: las dos llevan bordado. */
+  await abrirHoja(page);
   await page.getByTestId("prenda-del-estudio-abrir").click();
   const id1 = (await opcionDePrenda(page, SKU_1).getAttribute("data-partida")) ?? "";
   const id2 = (await opcionDePrenda(page, SKU_2).getAttribute("data-partida")) ?? "";
@@ -241,6 +262,7 @@ test("el carrito abre el estudio en esa prenda: tamaño o hilos", async ({ page 
   await page.getByTestId("personalizacion-de-la-prenda-abrir").click();
   await page.getByTestId("personalizacion-igual-1").click();
   await expect(llevaActual(page)).toHaveText("Igual que la Personalización 1");
+  await cerrarHoja(page);
 
   const fila = (id: string) =>
     carrito(page).locator(`[data-testid="carrito-partida"][data-partida="${id}"]`);

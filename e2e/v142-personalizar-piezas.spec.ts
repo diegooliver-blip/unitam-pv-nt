@@ -1,12 +1,39 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import {
   abrirTalla,
+  aceptarLogotipo,
   clienteNuevo,
   colocarTexto,
   cruzarElMarcado,
   elegirTexto,
   letraYColorDelTexto,
+  logotipoListo,
+  sinCompuertaPorOmision,
 } from "./entrar";
+import { pngDeLogo } from "./logo-de-prueba";
+
+const ENTRADA = '[data-testid="de-donde-sale"] input[type="file"]';
+/** Sube un logotipo nuevo desde el estudio («+ Nuevo bordado»), como v113. */
+async function subirOtroLogotipo(page: Page, color: string, nombre: string) {
+  await page.getByTestId("subir-nuevo-bordado").click();
+  await expect(page.getByTestId("ventana-subir-nuevo-bordado")).toBeVisible();
+  const arte = await pngDeLogo(page, {
+    ancho: 600,
+    alto: 600,
+    x: 180,
+    y: 200,
+    w: 240,
+    h: 180,
+    color,
+  });
+  await page.setInputFiles(ENTRADA, {
+    name: nombre,
+    mimeType: "image/png",
+    buffer: Buffer.from(arte.split(",")[1]!, "base64"),
+  });
+  await expect(logotipoListo(page)).toBeVisible({ timeout: 120_000 });
+  await aceptarLogotipo(page);
+}
 
 /* V142 · «PERSONALIZAR PIEZAS» (comentarios 5, 6, 11 y «quitar Personalizar
  * por grupos» de Diego, 2026-12-28).
@@ -23,9 +50,14 @@ import {
  *     renglones y su logotipo.
  *   (Escrito sin correr: lo corre la verificación de la integración.) */
 
-test.beforeEach(({ page }) => cruzarElMarcado(page));
+test.beforeEach(async ({ page }) => {
+  await cruzarElMarcado(page);
+  /* Prueba de textos: la compuerta «Logotipo · Texto» la contesta ella. */
+  await sinCompuertaPorOmision(page);
+});
 
 test("10 piezas, 3 renglones distintos cada una y 2 logotipos", async ({ page }) => {
+  test.setTimeout(420_000);
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill("10");
@@ -33,6 +65,9 @@ test("10 piezas, 3 renglones distintos cada una y 2 logotipos", async ({ page })
   await elegirTexto(page, "LG006A");
   await colocarTexto(page);
   await letraYColorDelTexto(page);
+  /* Dos logotipos en el pedido (los ofrece la columna «Logotipo»). */
+  await subirOtroLogotipo(page, "#c0392b", "logo-a.png");
+  await subirOtroLogotipo(page, "#1f4fbf", "logo-b.png");
 
   /* 1 · La barra del estudio, limpia. */
   await expect(page.getByTestId("grupos-abrir")).toHaveCount(0);
