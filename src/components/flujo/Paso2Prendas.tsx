@@ -49,6 +49,7 @@ import { abrirFotoDesdeLaTarjeta, recordarFotoDeLaTarjeta, volarConHilo } from "
 import { listaErp, precioDelRenglon, tablaDeLaRespuesta } from "@/server/pedidos/precio-vivo";
 import { HistorialDePedidos } from "./HistorialDePedidos";
 import { BotonBuscadorDeLogotipos } from "@/components/flujo/BotonBuscadorDeLogotipos";
+import { BotonSuperFastDeHoy } from "@/components/flujo/BotonSuperFastDeHoy";
 import { BotonPedidoDesdeArchivo } from "./pedido-desde-archivo/PedidoDesdeArchivo";
 import { TarjetaPrenda } from "./TarjetaPrenda";
 import { FichaPrenda } from "./FichaPrenda";
@@ -689,6 +690,7 @@ export function Paso2Prendas({
             />
           </label>
           <BotonBuscadorDeLogotipos />
+          <BotonSuperFastDeHoy donde="catalogo" />
           <BotonPedidoDesdeArchivo
             onAgregado={(piezas) =>
               setAgregado((a) => ({

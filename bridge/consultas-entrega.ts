@@ -113,6 +113,106 @@ export async function calendarioSuperFast(): Promise<{
   return { ahoraServidor: ahora.slice(0, 19), horaDeCorte: 16, dias };
 }
 
+/* ── EL CUPO SUPER FAST DE HOY (Diego, 2026-12-28) ─────────────────────────
+ *
+ * El NT NO cuenta pedidos: cuenta PIEZAS. `spValidaSF` (BD viva, leído con
+ * sys.sql_modules) suma `pvpedkitlog.cantidad` del pedido por tipo
+ * (`pvcatborimp.tipo` B/G/P = bordado; el resto = impresión) y lo compara con
+ * `pvTopeSF.Tope − pvTopeSF.Acumulado` del día (`Fecha`, `Tipo` B/I). El cupo
+ * es NACIONAL: `pvTopeSF` no tiene sucursal. Lo usado se apunta en
+ * `pvTopeSFDet` (Fecha, Pedido, Tipo, Ctd, Aplica) y, al aplicar (`Aplica = 1`),
+ * se suma a `Acumulado`. Sin fila de hoy en `pvTopeSF` NO se supone el 500 que
+ * el SP tiene escrito a mano al crearla: el límite va `null` («sin dato»). */
+
+/** `pvTopeSF` de HOY (servidor SQL), por tipo, con la hora del servidor. */
+export const SQL_SUPER_FAST_HOY = `SELECT TOP 4 RTRIM(t.Tipo) AS tipo, SUM(t.Tope) AS tope, SUM(t.Acumulado) AS acumulado
+FROM pvTopeSF t
+WHERE t.Fecha = CONVERT(DATE, GETDATE()) AND RTRIM(t.Tipo) IN ('B', 'I')
+GROUP BY RTRIM(t.Tipo)`;
+
+/** `pvTopeSFDet` de HOY: pedidos Super Fast aplicados y por confirmar. */
+export const SQL_SUPER_FAST_PEDIDOS_HOY = `SELECT TOP 1
+  COUNT(DISTINCT CASE WHEN d.Aplica = 1 THEN d.Pedido END) AS aplicados,
+  COUNT(DISTINCT CASE WHEN ISNULL(d.Aplica, 0) = 0 THEN d.Pedido END) AS porConfirmar
+FROM pvTopeSFDet d
+WHERE d.Fecha = CONVERT(DATE, GETDATE())`;
+
+export type CupoDeUnTipo = {
+  /** `pvTopeSF.Tope` de hoy; `null` = el ERP no tiene fila de hoy. */
+  limiteDelDia: number | null;
+  /** `pvTopeSF.Acumulado` de hoy (piezas ya comprometidas). */
+  usadosHoy: number;
+  /** Tope − Acumulado (nunca < 0), y 0 pasadas las 16:00 como lo pinta el
+   *  rayito (`Spu_SuperFastInfo`); `null` si no hay límite. */
+  quedan: number | null;
+};
+
+export type CupoSuperFastDeHoy = {
+  /** Hora del servidor SQL, `YYYY-MM-DDTHH:mm:ss`. */
+  consultadoEn: string;
+  fecha: string;
+  horaDeCorte: number;
+  pasoElCorte: boolean;
+  unidad: "piezas";
+  /** Lo que pidió Diego, del cupo que decide el Super Fast: el de bordados. */
+  limiteDelDia: number | null;
+  usadosHoy: number;
+  quedan: number | null;
+  bordados: CupoDeUnTipo;
+  impresiones: CupoDeUnTipo;
+  /** Pedidos Super Fast de hoy en todo el país (`pvTopeSFDet`). */
+  pedidosHoy: number;
+  pedidosPorConfirmar: number;
+};
+
+/** Pura: arma la respuesta con lo que contestó el SQL. */
+export function armarCupoDeHoy(
+  ahoraServidor: string,
+  topes: readonly Fila[],
+  pedidos: Fila | undefined,
+): CupoSuperFastDeHoy {
+  const ahora = txt(ahoraServidor);
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(ahora))
+    throw new Error("hora-servidor: el SQL no devolvió GETDATE()");
+  const pasoElCorte = Number(ahora.slice(11, 13)) >= 16;
+  const deTipo = (t: "B" | "I"): CupoDeUnTipo => {
+    const f = topes.find((x) => txt(x["tipo"]).toUpperCase() === t);
+    if (!f || f["tope"] == null)
+      return { limiteDelDia: null, usadosHoy: num(f?.["acumulado"]), quedan: null };
+    const limite = num(f["tope"]);
+    const usados = num(f["acumulado"]);
+    return {
+      limiteDelDia: limite,
+      usadosHoy: usados,
+      quedan: pasoElCorte ? 0 : Math.max(0, limite - usados),
+    };
+  };
+  const bordados = deTipo("B");
+  return {
+    consultadoEn: ahora.slice(0, 19),
+    fecha: ahora.slice(0, 10),
+    horaDeCorte: 16,
+    pasoElCorte,
+    unidad: "piezas",
+    limiteDelDia: bordados.limiteDelDia,
+    usadosHoy: bordados.usadosHoy,
+    quedan: bordados.quedan,
+    bordados,
+    impresiones: deTipo("I"),
+    pedidosHoy: num(pedidos?.["aplicados"]),
+    pedidosPorConfirmar: num(pedidos?.["porConfirmar"]),
+  };
+}
+
+export async function cupoSuperFastDeHoy(): Promise<CupoSuperFastDeHoy> {
+  const [hora, topes, pedidos] = await Promise.all([
+    correr(consulta("hora-servidor", SQL_HORA_SERVIDOR, [], 5_000)),
+    correr(consulta("super-fast-hoy", SQL_SUPER_FAST_HOY)),
+    correr(consulta("super-fast-pedidos-hoy", SQL_SUPER_FAST_PEDIDOS_HOY)),
+  ]);
+  return armarCupoDeHoy(txt(hora[0]?.["ahora"]), topes, pedidos[0]);
+}
+
 export async function festivos(ctx: Pick<Peticion, "query">) {
   const desde = (ctx.query.get("desde") ?? "").trim();
   if (desde && !/^\d{4}-\d{2}-\d{2}$/.test(desde))
@@ -147,6 +247,13 @@ export const rutas: Ruta[] = [
     /* Acumulado cambia durante el día: un minuto, como la existencia. */
     ttlMs: MIN,
     manejar: () => calendarioSuperFast(),
+  },
+  {
+    plantilla: "/super-fast/hoy",
+    scope: "existencias:leer",
+    /* «Revisar» tiene que ver lo de ahora: sin caché del bridge. */
+    ttlMs: 0,
+    manejar: () => cupoSuperFastDeHoy(),
   },
   {
     plantilla: "/festivos",

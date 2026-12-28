@@ -5,6 +5,11 @@ import { medidaEnTexto as medidaCm } from "@/lib/medida-del-logotipo-cm";
 import { AsiSeBordaCadaNombre } from "@/components/flujo/cierre/AsiSeBordaCadaNombre";
 import { MiniDeTexto } from "@/components/flujo/cierre/MiniDePersonalizacion";
 import { EditorDePartida } from "@/components/EditorDePartida";
+import {
+  AvisoDelCupoSuperFast,
+  BotonSuperFastDeHoy,
+  useRevisionSuperFast,
+} from "@/components/flujo/BotonSuperFastDeHoy";
 import { ZoomAlCursor } from "@/components/ZoomAlCursor";
 import { BordadoCompuesto } from "@/components/flujo/paso3/BordadoCompuesto";
 import { bordadosDeRenglon, partidasConBordado } from "@/lib/calculo";
@@ -134,6 +139,8 @@ export function HojaDelPedido() {
    * el pedido: lo guardado y lo que viaja al ERP siguen con el IVA de la sucursal.
    * Sin IVA el total mostrado es el subtotal que ya calcula la hoja. */
   const [conIva, setConIva] = useState(true);
+  /* Con Super Fast, ¿queda cupo hoy? (Diego, 2026-12-28). */
+  const revisionSuperFast = useRevisionSuperFast();
   /* Los renglones del resumen siguen al interruptor (2026-11-24): con IVA cada
    * uno va con IVA y suman el total; sin IVA, como los trae la hoja. */
   const vista = importesDelResumen(resumen, conIva);
@@ -629,6 +636,8 @@ export function HojaDelPedido() {
               <small>+$40 por logotipo · +$50 por digitalización (IVA incluido)</small>
             </span>
           </label>
+          {/* Cuánto Super Fast queda hoy en el país (Diego, 2026-12-28). */}
+          <BotonSuperFastDeHoy donde="hoja" />
           <label className="hoja-resumen__lista">
             <span>Lista de precios para todo</span>
             <select
@@ -657,6 +666,7 @@ export function HojaDelPedido() {
             </select>
           </label>
         </div>
+        <AvisoDelCupoSuperFast revision={revisionSuperFast} />
         <table className="hoja-tabla hoja-tabla--resumen">
           <thead>
             <tr>

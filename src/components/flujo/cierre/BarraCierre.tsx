@@ -18,6 +18,10 @@ import { irAAlarma } from "@/lib/alarmas/ir";
 import { TarjetaDeAlarma } from "@/components/alertas/TarjetaDeAlarma";
 import { PantallaDeEnvio } from "@/components/flujo/cierre/PantallaDeEnvio";
 import { MENSAJE_ENVIANDO, navegadorAutomatizado } from "@/lib/pantalla-de-envio";
+import {
+  AvisoDelCupoSuperFast,
+  useRevisionSuperFast,
+} from "@/components/flujo/BotonSuperFastDeHoy";
 
 /** Atrás, levantar el pedido y todo lo que dice por qué todavía no se puede. */
 export function BarraCierre({
@@ -40,6 +44,11 @@ export function BarraCierre({
   faltaDigi: ReturnType<typeof faltanDigitalizaciones>;
 }) {
   const { encabezado: e, confirmar, levantando, errorAlLevantar } = usePedido();
+  /* SIN CUPO SUPER FAST NO SE LEVANTA (Diego, 2026-12-28): si el pedido lleva
+   * Super Fast y el ERP dice que hoy ya no queda (o no cabe), el botón se
+   * apaga y se dice por qué. Si la consulta falla, se avisa y NO se bloquea
+   * (el ERP lo vuelve a revisar al facturar: `lib/erp/cupo-super-fast.ts`). */
+  const superFast = useRevisionSuperFast();
   /* El rechazo del servidor salía abajo del pliegue (1536×730) y parecía que
    * «Levantar» no hacía nada (entrenamiento de pedidos, 2026-10-27). */
   const avisoRef = useRef<HTMLDivElement>(null);
@@ -70,7 +79,7 @@ export function BarraCierre({
         <button
           type="button"
           onClick={() => void confirmar()}
-          disabled={impedimentos.length > 0 || levantando}
+          disabled={impedimentos.length > 0 || superFast.bloquea || levantando}
           aria-busy={levantando}
           aria-describedby={impedimentos.length > 0 ? "falta-para-levantar" : undefined}
           data-avanza="si"
@@ -103,6 +112,7 @@ export function BarraCierre({
           )}
         </div>
       )}
+      <AvisoDelCupoSuperFast revision={superFast} />
       {faltaStock.length > 0 && (
         <p
           role="alert"

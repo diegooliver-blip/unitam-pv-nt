@@ -62,6 +62,7 @@ export type Ruta = { plantilla: string; scope: Scope; ttlMs: number; manejar(ctx
 | `GET /sucursales` | sucursales:leer | `spu_pvCatSucursal_Lkp` sin `PassOrig` | idem |
 | `GET /hilos` | hilos:leer | `pvcatcolor` activos (clave, nombre, RGB) | idem |
 | `GET /super-fast/calendario` | existencias:leer | `Spu_SuperFastInfo @Aplica=0` sin PIVOT: `pvTopeSF` desde hoy, Resta por día y tipo B/I, corte de las 16:00 con `GETDATE()` del servidor SQL → `{ ahoraServidor, horaDeCorte, dias[] }` (v44 · P8B) | `bridge/consultas-entrega.ts` |
+| `GET /super-fast/hoy` | existencias:leer | Cupo Super Fast de HOY, nacional y en piezas: `pvTopeSF` de hoy (Tope, Acumulado por tipo B/I) + pedidos del día de `pvTopeSFDet`; 0 desde las 16:00; sin fila de hoy → límite `null` → `{ consultadoEn, limiteDelDia, usadosHoy, quedan, bordados, impresiones, pedidosHoy, pedidosPorConfirmar }` (V13, 2026-12-28) | `bridge/consultas-entrega.ts` |
 | `GET /festivos?desde=YYYY-MM-DD` | sucursales:leer | `Usp_ObtenerFestivos` (`pvDiasFestivos`) desde la fecha (o hoy del servidor) | idem |
 | `GET /sucursales/contacto` | sucursales:leer | `spu_pvCatSucursal_Domicilio_Lkp` para todas, SÓLO clave, nombre, telefono1, telefono2 | idem |
 | posiciones, logotipos, historial, flete | (existentes) | SP actuales de la lista blanca | router (alias) |
