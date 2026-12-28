@@ -768,14 +768,6 @@ export function Paso4Cerrar({
             )}
             {hayBordado && !rechazoDelErp && (
               <>
-                {/* 2026-12-14 (orden de Diego) · con un texto bordado sin terminar
-                 * no se firma: el motivo se dice aquí, tocable, y lleva a ese
-                 * texto (`textos/texto-incompleto.ts`). */}
-                <FaltaEnFirma
-                  impedimentos={impedimentos.map((m) =>
-                    textosSinTerminar.includes(m.que) ? { ...m, paso: "firma" as const } : m,
-                  )}
-                />
                 {textosSinTerminar.length > 0 ? (
                   <p
                     role="status"
@@ -788,6 +780,15 @@ export function Paso4Cerrar({
                 ) : (
                   <SeccionFirma evidenciaFirma={evidenciaFirma} />
                 )}
+                {/* Debajo de la firma (C44, 2026-12-23): al irse no la mueve.
+                 * 2026-12-14 (orden de Diego) · con un texto bordado sin terminar
+                 * no se firma: el motivo se dice aquí, tocable, y lleva a ese
+                 * texto (`textos/texto-incompleto.ts`). */}
+                <FaltaEnFirma
+                  impedimentos={impedimentos.map((m) =>
+                    textosSinTerminar.includes(m.que) ? { ...m, paso: "firma" as const } : m,
+                  )}
+                />
               </>
             )}
             {levantar}

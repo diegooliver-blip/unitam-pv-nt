@@ -1983,8 +1983,14 @@ export function Editor({
       const hoja = ed.querySelector<HTMLElement>(
         ":scope > .estudio-entrevista > [data-testid='paso-4']",
       );
+      /* CONTRA LO VISIBLE, NO CONTRA LA PÁGINA SIN DESPLAZAR (2026-12-28): la
+       * barra va pegada al pie de la VENTANA, así que el alto que le toca a la
+       * hoja es el de su tope en pantalla hasta la barra. Sumarle `corrido` le
+       * quitaba a la hoja justo lo desplazado: a 1536×730, con el momento corrido
+       * 79 px, la hoja medía 271 con 350 libres y se desplazaba por dentro
+       * (v110-5, v51, v52, v73). Se vuelve a medir al desplazar. */
       const cabe = hoja
-        ? `${Math.max(0, Math.floor(topeBarra - 8 - (hoja.getBoundingClientRect().top + corrido)))}px`
+        ? `${Math.max(0, Math.floor(topeBarra - 8 - hoja.getBoundingClientRect().top))}px`
         : "";
       if (ed.style.getPropertyValue("--hasta-la-barra") !== cabe)
         if (cabe) ed.style.setProperty("--hasta-la-barra", cabe);
@@ -2000,10 +2006,13 @@ export function Editor({
     const entrevista = ed.querySelector<HTMLElement>(":scope > .estudio-entrevista");
     if (entrevista) ro.observe(entrevista);
     window.addEventListener("resize", medir);
+    const alDesplazar = () => requestAnimationFrame(medir);
+    (padre ?? window).addEventListener("scroll", alDesplazar, { passive: true });
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
       window.removeEventListener("resize", medir);
+      (padre ?? window).removeEventListener("scroll", alDesplazar);
       ed.style.removeProperty("--bajo-la-barra");
       ed.style.removeProperty("--hasta-la-barra");
       ed.style.removeProperty("--prenda-hasta-la-barra");

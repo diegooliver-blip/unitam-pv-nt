@@ -156,9 +156,18 @@
   gap: var(--space-3);
 }
 .arreglo__fila {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  /* Medida a su ancho y los hilos con lo que sobre; si a los hilos les
+   * tocaran menos de 200 px (iPad, 2026-12-28: 185) bajan a su propio
+   * renglón a todo lo ancho, en vez de apretarse (pantalla-completa). */
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-3);
+}
+.arreglo__fila > .arreglo__bloque:first-child {
+  flex: 0 0 auto;
+}
+.arreglo__fila > .arreglo__bloque + .arreglo__bloque {
+  flex: 1 1 200px;
 }
 .arreglo__bloque {
   display: flex;
@@ -215,7 +224,9 @@
   color: var(--color-neutral-500);
   background: transparent;
   border: 1px solid var(--color-neutral-200);
-  transition: background-color 160ms ease, color 160ms ease;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
 }
 .arreglo__candado[data-cerrado="si"] {
   color: var(--color-unitam-navy);
@@ -347,9 +358,6 @@
   .arreglo {
     grid-template-columns: minmax(0, 1.1fr) minmax(340px, 1fr);
     min-height: 0;
-  }
-  .arreglo__fila {
-    grid-template-columns: auto minmax(0, 1fr);
   }
   .arreglo__hilos li {
     padding: 4px;

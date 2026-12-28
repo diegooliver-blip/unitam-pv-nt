@@ -326,6 +326,9 @@ test("con prendas en el carrito pregunta UNA vez: solo el logotipo o con las pre
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
   /* Una prenda real del catálogo (PB10680 no es un SKU del catálogo). */
   await alCarrito(page, "CACSML0A2203C", 2);
+  /* La tarjeta sólo va en el catálogo sin búsqueda (o buscando «digit»,
+   * `conDigi` de Paso2Prendas): se borra lo buscado. */
+  await page.getByPlaceholder(/Buscar: playera, polo/i).fill("");
   await page.getByTestId("tarjeta-digitalizacion").click();
   const pregunta = page.getByTestId("digitalizacion-camino");
   await expect(pregunta).toContainText(

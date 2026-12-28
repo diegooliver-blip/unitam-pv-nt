@@ -164,5 +164,10 @@ test("«Agregar otro logotipo» y «Continuar con la imagen del cliente» desde 
   await page.getByText("Arte del cliente").first().click();
   await expect(arreglo).toBeVisible({ timeout: 15_000 });
   await arreglo.getByTestId("arreglo-imagen-del-cliente").click();
+  /* C44 (TANDA 2, gana sobre lo de antes): usar la imagen del cliente se queda
+   * en el arreglo; sólo «Continuar» avanza. */
+  await page.waitForTimeout(800);
+  await expect(arreglo).toBeVisible();
+  await arreglo.getByTestId("arreglo-continuar").click();
   await expect(arreglo).toHaveCount(0, { timeout: 20_000 });
 });

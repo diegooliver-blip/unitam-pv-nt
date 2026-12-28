@@ -6,6 +6,7 @@ import {
   clienteNuevo,
   elegirAlSoltar,
 } from "./entrar";
+import { vigilarAcercamiento } from "./vigilar-acercamiento";
 
 /** «Posición poco usada: revísala» (9-dic-2026) puede tardar más que la espera
  *  corta del ayudante común: aquí se le da tiempo y se confirma si sale. */
@@ -196,6 +197,7 @@ for (const [prenda, parte, archivo] of [
       timeout: 5_000,
     });
     const p0 = (await punto.boundingBox())!;
+    const seAcerco = await vigilarAcercamiento(page);
     await punto.click();
     /* Soltar o tocar un punto pregunta la posición exacta (30-nov / 4-dic). */
     await elegirAlSoltar(page, parte);
@@ -209,14 +211,16 @@ for (const [prenda, parte, archivo] of [
       .waitFor({ state: "visible", timeout: 5000 })
       .catch(() => {});
     if (await alarma.isVisible()) await alarma.click();
-    await expect(completa).toBeVisible();
-    await expect(page.locator('.prenda-lente[data-acercada="si"]')).toHaveCount(1);
-    await page.waitForTimeout(800);
-    await page.screenshot({ path: info.outputPath(archivo) });
-    /* Con el zoom, los puntos libres van en la misma lente que la foto. */
-    expect(
-      await page.locator(".prenda-lente [data-testid='posicion-libre-en-la-prenda']").count(),
-    ).toBe(await page.getByTestId("posicion-libre-en-la-prenda").count());
+    /* La cámara se ACERCÓ (vigilante: dura 1.6 s y regresa sola; con la
+     * máquina cargada el regreso puede llegar antes que esta línea). */
+    await expect.poll(seAcerco, { timeout: 10_000 }).toBe(true);
+    if (await completa.isVisible()) {
+      await page.screenshot({ path: info.outputPath(archivo) });
+      /* Con el zoom, los puntos libres van en la misma lente que la foto. */
+      expect(
+        await page.locator(".prenda-lente [data-testid='posicion-libre-en-la-prenda']").count(),
+      ).toBe(await page.getByTestId("posicion-libre-en-la-prenda").count());
+    }
     /* El acercamiento a manga/puño/cuello REGRESA SOLO a los 1.6 s (DEFINIDO
      * 2026-10-30, «Soltar en manga o puño ya no deja la cámara fija»): si aún
      * está, se toca «Ver prenda completa»; si ya regresó, no hay que tocar nada. */

@@ -53,7 +53,9 @@ for (const [W, H] of [
        * libres: se vuelve al frente, como lo haría quien atiende (2026-12-16). */
       const libres = page.locator('[data-testid="posicion-libre-en-la-prenda"]');
       if ((await libres.count()) <= i % 3) {
-        const frente = page.getByRole("button", { name: "Frente", exact: true }).first();
+        const frente = page
+          .getByRole("button", { name: /^Frente(:|$)/ })
+          .first(); /* con bordado se llama «Frente: pecho derecho» */
         if (await frente.count()) await frente.click();
         await page.waitForTimeout(800);
       }

@@ -1754,3 +1754,13 @@
   /* Sin fundido, la previa vieja no se queda encima. */
   .hl-img--saliente { display: none; }
 }
+
+/* UN SOLO PIE PEGADO EN LOS HILOS (2026-12-23). Desde C16 la barra del paso
+ * («Guardar cambios») también se pinta aquí, y las dos se pegaban al fondo: la
+ * del paso quedaba encima y tapaba «Siguiente: dónde va» (v63 se colgaba). Con
+ * el estudio de hilos abierto, la barra del paso deja de pegarse y queda al
+ * final, a su alcance; el pie de los hilos es el único pegado. */
+body:has([data-testid="seccion-de-hilos-paso3"]) .estudio-acciones {
+  position: relative;
+  bottom: auto;
+}

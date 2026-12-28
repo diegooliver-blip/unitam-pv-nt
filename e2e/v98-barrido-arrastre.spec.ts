@@ -209,6 +209,13 @@ async function barridoDeLogotipos(page: Page, tag: string) {
 
   /* 4 · Puesto → zona ocupada por otro logotipo: intercambian. */
   if (clave1 && clave2) {
+    /* Poner en el cuello acerca la cámara 1.6 s y regresa sola (DEFINIDO
+     * 2026-10-30): se mide y se arrastra con la prenda completa, no a media
+     * vuelta (a 1920 el destino se movía bajo el dedo). */
+    await expect(page.locator('.prenda-lente[data-acercada="si"]')).toHaveCount(0, {
+      timeout: 5_000,
+    });
+    await page.waitForTimeout(400);
     const a4 = await puestas(page);
     await arrastrar(page, marca(page, clave1), await centro(marca(page, clave2)));
     if (await menu(page).isVisible()) await page.keyboard.press("Escape");

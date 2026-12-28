@@ -44,7 +44,13 @@ async function subir(page: Page, color: string, nombre: string) {
   const hilos = page.getByTestId("hilos-continuar");
   const siguiente = page.getByTestId("siguiente-al-tamano");
   await expect(siguiente.or(seguir).or(hilos).first()).toBeVisible({ timeout: 15_000 });
-  if (await seguir.isVisible()) await seguir.click();
+  if (await seguir.isVisible()) {
+    await seguir.click();
+    /* [Usar] lleva a los hilos (o, sin ellos, al estudio): se espera a que
+     * salga uno de los dos antes de decidir (antes se preguntaba demasiado
+     * pronto y se esperaba un «Siguiente» que en los hilos no existe). */
+    await expect(hilos.or(siguiente).first()).toBeVisible({ timeout: 30_000 });
+  }
   if (await hilos.isVisible()) {
     await expect(hilos).toBeEnabled({ timeout: 15_000 });
     await hilos.click();

@@ -709,7 +709,10 @@
   .estudio-editor.estudio-editor[data-estudio="si"][data-subpaso]
     > .estudio-entrevista
     > [data-testid="paso-4"] {
-    max-height: calc(var(--alto-estudio) - var(--bajo-la-barra, 0px) - 132px);
+    /* 2026-12-23: el alto REAL hasta la barra (lo mide el editor) cuando lo hay; la
+     * cuenta fija dejaba ~66 px vacíos sobre la barra a 1536×730 y el panel se
+     * desplazaba por dentro (v110-5, v52, v73). */
+    max-height: var(--hasta-la-barra, calc(var(--alto-estudio) - var(--bajo-la-barra, 0px) - 132px));
   }
 }
 /* 1536×730: la prenda no crece bajo la barra (≥ 462 de alto, como antes). */
@@ -794,7 +797,10 @@
   .estudio-editor.estudio-editor[data-estudio="si"][data-subpaso]
     > .estudio-entrevista
     > [data-testid="paso-4"] {
-    max-height: calc(var(--alto-estudio) - var(--bajo-la-barra, 0px) - 112px);
+    /* 2026-12-23: el alto REAL hasta la barra (lo mide el editor) cuando lo hay; la
+     * cuenta fija dejaba ~66 px vacíos sobre la barra a 1536×730 y el panel se
+     * desplazaba por dentro (v110-5, v52, v73). */
+    max-height: var(--hasta-la-barra, calc(var(--alto-estudio) - var(--bajo-la-barra, 0px) - 112px));
   }
 }
 @media (min-width: 1600px) {

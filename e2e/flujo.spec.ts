@@ -142,7 +142,15 @@ test("ningún control interactivo baja de 44 px", async ({ page }) => {
       /* 43.5 de tolerancia. La emulación de iPad escala la página por ~0.995,
        * así que un control con min-height de 44 px se mide en 43.8. No es que
        * el control sea chico: es la regla del navegador midiendo. */
-      if (r.height < 43.5)
+      /* La ZONA DE TOQUE cuenta, no sólo el dibujo (2026-12-28): el interruptor
+       * Touch/PC del pie se dibuja de 24 px y crece a 48 con un «::after»
+       * absoluto (interruptor-de-uso.css), para no engordar el pie. */
+      const tras = getComputedStyle(el, "::after");
+      const extra =
+        tras.content !== "none" && tras.position === "absolute"
+          ? Math.max(0, -parseFloat(tras.top) || 0) + Math.max(0, -parseFloat(tras.bottom) || 0)
+          : 0;
+      if (r.height + extra < 43.5)
         fuera.push(
           `${el.tagName} "${(el.textContent ?? "").trim().slice(0, 30)}" ${r.height.toFixed(1)}px`,
         );

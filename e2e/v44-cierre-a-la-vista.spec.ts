@@ -87,8 +87,11 @@ test("v44 R1: el cierre se recorre sin desplazar a mano y la firma se lee limpia
    * firma está bajo la hoja, en la misma pantalla. */
   await expect(page.getByTestId("cierre-continuar")).toHaveCount(0);
   await expect(page.getByTestId("cierre-subpaso")).toHaveAttribute("data-pasos", "pedido firma");
-  await page.getByTestId("cierre-firmar").scrollIntoViewIfNeeded();
+  /* Se trae a la vista la casilla, que es el primer toque de la firma (la
+   * sección entera, con el aviso debajo desde C44, ya no cabe y centrarla
+   * dejaba la casilla arriba del borde). */
   const casilla = page.getByTestId("consentimiento-casilla");
+  await page.locator("label").filter({ has: casilla }).scrollIntoViewIfNeeded();
   await enLaPantalla(page, page.locator("label").filter({ has: casilla }), "casilla");
 
   /* H04 · sin jerga del equipo. */
@@ -127,10 +130,17 @@ test("v44 R1: el cierre se recorre sin desplazar a mano y la firma se lee limpia
   await enLaPantalla(page, levantar, "levantar");
 
   /* V44-M01 · las observaciones no se llevan el foco ni tapan «Levantar». */
+  /* C44 (TANDA 2, gana sobre V44-M01): abrir las observaciones NO mueve la
+   * pantalla; tampoco se lleva el foco. «Levantar» queda a un desplazamiento. */
+  const corrido = () =>
+    page.evaluate(() => document.querySelector(".armazon__momento")?.scrollTop ?? scrollY);
+  const antes = await corrido();
   await page.getByRole("button", { name: /ver observaciones y aviso legal/i }).click();
   const obs = page.getByLabel("Observaciones del pedido");
   await expect(obs).toBeVisible();
   await expect(obs).not.toBeFocused();
+  expect(Math.abs((await corrido()) - antes)).toBeLessThanOrEqual(1);
+  await levantar.scrollIntoViewIfNeeded();
   await enLaPantalla(page, levantar, "levantar tras observaciones");
 });
 

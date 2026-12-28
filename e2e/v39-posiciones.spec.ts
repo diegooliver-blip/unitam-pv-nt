@@ -10,6 +10,7 @@ import {
   aceptarRecodificacionSiAparece,
   botonUsarLogotipo,
 } from "./entrar";
+import { vigilarAcercamiento } from "./vigilar-acercamiento";
 
 /* v39 · CADA POSICIÓN SE APLICA, Y SE VE.
  *
@@ -181,10 +182,12 @@ test("el cuello acerca la prenda y señala dónde va el bordado", async ({ page 
   await alDondeVa(page);
   const lente = page.locator(".prenda-lente").first();
   await expect(lente).not.toHaveAttribute("data-acercada", "si");
+  const seAcerco = await vigilarAcercamiento(page);
   await page.locator('button[data-punto-parte="Cuello izquierdo"]').click();
   /* Tocar pregunta la posición exacta (2026-12-04): se elige la más usada. */
   await elegirAlSoltar(page, null);
-  await expect(lente).toHaveAttribute("data-acercada", "si");
+  /* Dura 1.6 s y regresa solo: se pregunta si OCURRIÓ, no si sigue. */
+  await expect.poll(seAcerco, { timeout: 10_000 }).toBe(true);
   await expect(ocupada(page, "Cuello izquierdo")).toHaveCount(1);
   await expect(page.getByRole("button", { name: /^Cuello izquierdo:/ }).first()).toBeVisible();
 });
