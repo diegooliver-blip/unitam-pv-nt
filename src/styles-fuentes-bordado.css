@@ -1,0 +1,63 @@
+/* Fuentes de la VISTA PREVIA de las letras de bordado del ERP (pvcatletras).
+ * Catálogo, origen y licencia de cada archivo: src/lib/fuentes-de-bordado.ts.
+ * Todas OFL-1.1, servidas desde public/fuentes-bordado/ (sin CDN). No son de la
+ * interfaz: no van en tokens.css. Un solo archivo por estilo con peso 100-900,
+ * así el 700 del canvas (texto-a-bordado-navegador.ts) usa el archivo tal cual
+ * en vez de engrosar una letra sintética. La regla espejo es
+ * evals/datos/reglas-fuentes-de-bordado.ts. */
+
+@font-face {
+  font-family: "Bordado Normal";
+  src: url("/fuentes-bordado/normal-archivo.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Bordado Cursiva";
+  src: url("/fuentes-bordado/cursiva-norican.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Bordado Script6";
+  src: url("/fuentes-bordado/script6-great-vibes.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Bordado Especial";
+  src: url("/fuentes-bordado/especial-lora.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Bordado Sager";
+  src: url("/fuentes-bordado/sager-bitter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Bordado Sm Cooper";
+  src: url("/fuentes-bordado/cooper-caprasimo.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Bordado Western";
+  src: url("/fuentes-bordado/western-rye.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}

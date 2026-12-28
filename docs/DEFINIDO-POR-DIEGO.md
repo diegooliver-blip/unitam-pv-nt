@@ -3990,3 +3990,16 @@ Reglas nuevas: **C44** sólo «Continuar» avanza; **C45** Ancho × Largo siempr
   RFC», «CLIENTES NUEVOS», «A QUIEN CORRESPONDA», nombre igual a la clave): juntan a cientos de clientes de paso
   (1-EJE: 3 028 ventas, $2 M). `esCuentaDeMostrador`. Eval `reglas-distribuidor-por-compras`.
 - Necesita el bridge nuevo en el servidor de la sucursal para valer allá (el servidor actual juzga como antes).
+
+## 2026-12-28 · V13 · comentario 4: cada letra del ERP con su tipografía, la cursiva de verdad cursiva
+
+Diego: «Revisa las tipografías y que sí se esté aplicando el cambio de cada una, ya que la tipografía que muestra
+como cursiva no cambia con respecto a las demás; haz que se vea más cursiva la letra, realmente como la usan en el
+ERP.»
+
+- Cada estilo de `pvcatletras` (Normal, Cursiva, Script6, Especial, Sager, Sm Cooper, Western) se previsualiza con su
+  propia fuente servida desde `public/fuentes-bordado/` (OFL-1.1, sin CDN), nunca con una genérica del sistema
+  (`cursive` era Comic Sans MS en Windows). La Cursiva es una script ligada e inclinada (Norican); Script6, una
+  script formal distinta (Great Vibes). Son sustitutas declaradas: «tipografía aproximada», no la de la máquina.
+  Especial y Sager quedan con forma «sin confirmar» hasta tener una muestra bordada. Catálogo en
+  `src/lib/fuentes-de-bordado.ts`; regla `evals/datos/reglas-fuentes-de-bordado.ts`.

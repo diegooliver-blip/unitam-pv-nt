@@ -262,9 +262,20 @@ console.log("\nCaja del texto");
 }
 
 console.log("\nLetra de la previa y zona");
-comprobar("letra cursiva → cursive", familiaDeLaPrevia("Cursiva 10mm") === "cursive");
-comprobar("sin letra, fuente Cursiva → cursive", familiaDeLaPrevia(null, "Cursiva") === "cursive");
-comprobar("sin letra, Normal → inherit", familiaDeLaPrevia(null, "Normal") === "inherit");
+/* 28-dic (comentario 4 de Diego): ya no la genérica `cursive` (Comic Sans MS
+ * en Windows), sino la fuente servida de cada letra (fuentes-de-bordado.ts). */
+comprobar(
+  "letra cursiva → su fuente servida, no la genérica",
+  familiaDeLaPrevia("Cursiva 10mm") === '"Bordado Cursiva", cursive',
+);
+comprobar(
+  "sin letra, fuente Cursiva → Bordado Cursiva",
+  familiaDeLaPrevia(null, "Cursiva") === '"Bordado Cursiva", cursive',
+);
+comprobar(
+  "sin letra, Normal → Bordado Normal",
+  familiaDeLaPrevia(null, "Normal") === '"Bordado Normal", sans-serif',
+);
 comprobar(
   "misma fila = misma zona",
   mismaZona({ nombre: "Pecho izquierdo" }, { nombre: "Pecho izquierdo" }) &&

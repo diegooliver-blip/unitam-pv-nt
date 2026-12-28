@@ -4,7 +4,8 @@ import { Check, ClipboardList, Minus, Plus, Trash2, Wand2, X } from "lucide-reac
 import { fotoDe } from "@/lib/fotos";
 import { vistaDeLaPosicion } from "@/lib/mapa-de-posiciones";
 import { posicionesParaDibujar } from "@/lib/calibracion-de-dibujo";
-import { mismaZona, relacionConElLogo } from "@/lib/texto-junto-al-logo";
+import { familiaDeLaPrevia, mismaZona, relacionConElLogo } from "@/lib/texto-junto-al-logo";
+import { esEstiloCursivo, estiloDeLetra } from "@/lib/fuentes-de-bordado";
 import {
   SEPARACION_MAX_CM,
   SEPARACION_MIN_CM,
@@ -239,15 +240,9 @@ function VistaEnVivo({
 const sePuedeElegir = (h: (typeof HILOS_DEL_ESTUDIO)[number]) =>
   h.disponible && cveColorDelErp(h.clave) != null;
 
-/** Familia de la VISTA PREVIA de cada letra del ERP. Aproximada: la puntada
- *  real vive en la máquina; esto sólo ayuda a distinguirlas en pantalla. */
-function familiaAprox(f: FuenteDeTexto): string {
-  const n = f.nombre.toLowerCase();
-  if (/cursiva|script/.test(n)) return "cursive";
-  if (/western|cooper/.test(n)) return "serif";
-  if (/especial|sager/.test(n)) return "Georgia, serif";
-  return "inherit";
-}
+/** Familia de la VISTA PREVIA de cada letra del ERP: su fuente servida
+ *  (`fuentes-de-bordado.ts`), la misma que la previa en la prenda. */
+const familiaAprox = (f: FuenteDeTexto): string => familiaDeLaPrevia(f.nombre);
 
 /** El nombre de la letra sin su alto («Normal Chica 7mm» → «Normal Chica»): el
  *  alto ya va aparte en el botón (NV-12). */
@@ -420,7 +415,7 @@ export function TextoCompleto({
     lista3[i] = { ...efectivo(i), ...cambio };
     const f = fuenteDeTexto(lista3[0]?.tipoLetra);
     /* La previa de la prenda dibuja con «Normal» o «Cursiva»: sigue al renglón 1. */
-    const fuente = f && familiaAprox(f) === "cursive" ? "Cursiva" : "Normal";
+    const fuente = f && esEstiloCursivo(estiloDeLetra(f.nombre)) ? "Cursiva" : "Normal";
     onCambiar({ ...t, porRenglon: lista3, fuente });
   };
   const quitar = (i: number) => {

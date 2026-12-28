@@ -38,6 +38,48 @@
         "value": "geist",
         "createdAt": "2026-12-16T16:39:54.755Z",
         "reason": "CLAUDE.md del proyecto: no se inventan tipografías, todo sale de packages/design-system/tokens.css, que fija Geist como tipografía de marca; la línea ya existía"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "bordado normal",
+        "createdAt": "2026-12-28T16:31:51.030Z",
+        "reason": "orden de la tarea (comentario 4 de Diego): fuente de vista previa del catálogo de letras de bordado del ERP, no de la interfaz; no va en tokens.css"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "bordado cursiva",
+        "createdAt": "2026-12-28T16:31:51.253Z",
+        "reason": "orden de la tarea (comentario 4 de Diego): fuente de vista previa del catálogo de letras de bordado del ERP, no de la interfaz; no va en tokens.css"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "bordado script6",
+        "createdAt": "2026-12-28T16:31:51.468Z",
+        "reason": "orden de la tarea (comentario 4 de Diego): fuente de vista previa del catálogo de letras de bordado del ERP, no de la interfaz; no va en tokens.css"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "bordado especial",
+        "createdAt": "2026-12-28T16:31:51.678Z",
+        "reason": "orden de la tarea (comentario 4 de Diego): fuente de vista previa del catálogo de letras de bordado del ERP, no de la interfaz; no va en tokens.css"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "bordado sager",
+        "createdAt": "2026-12-28T16:31:51.894Z",
+        "reason": "orden de la tarea (comentario 4 de Diego): fuente de vista previa del catálogo de letras de bordado del ERP, no de la interfaz; no va en tokens.css"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "bordado sm cooper",
+        "createdAt": "2026-12-28T16:31:52.229Z",
+        "reason": "orden de la tarea (comentario 4 de Diego): fuente de vista previa del catálogo de letras de bordado del ERP, no de la interfaz; no va en tokens.css"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "bordado western",
+        "createdAt": "2026-12-28T16:31:52.535Z",
+        "reason": "orden de la tarea (comentario 4 de Diego): fuente de vista previa del catálogo de letras de bordado del ERP, no de la interfaz; no va en tokens.css"
       }
     ]
   }
