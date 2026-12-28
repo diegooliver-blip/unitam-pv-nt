@@ -8,7 +8,9 @@ import {
   cruzarElMarcado,
   cruzarLosHilos,
   marcarDesdeElCarrito,
-  ubicarElTexto, pasarTuLogo } from "./entrar";
+  ubicarElTexto,
+  pasarTuLogo,
+} from "./entrar";
 
 /* v110 · LOS NUEVE COMENTARIOS DEL 9-DIC-2026, a 1536×730, contra un build ya
  * levantado:
@@ -576,10 +578,25 @@ test("7 · personalizar por grupos: separar 3 de 10; resumen en el carrito y en 
 }) => {
   test.setTimeout(180_000);
   await alEstudio(page, "CACSML0A2203C", 10);
-  const grupos = page.getByTestId("grupos-de-piezas");
-  const barra = page.getByTestId("grupos-abrir");
+  /* 2026-12-28 (C5/C12): los grupos viven en la hoja «Personalizar piezas»; en la
+   * barra del estudio sólo queda su botón y, con grupos, «Editando: …». */
+  const botonHoja = page.getByTestId("personalizar-piezas-abrir");
+  const hojaDePiezas = page.getByTestId("personalizar-piezas");
   const panel = page.getByTestId("grupos-panel");
-  await expect(grupos).toBeVisible();
+  const abrirGrupos = async () => {
+    if (!(await hojaDePiezas.isVisible())) await botonHoja.click();
+    await expect(hojaDePiezas).toBeVisible();
+    if (!(await panel.isVisible())) await page.getByTestId("grupos-abrir").click();
+    await expect(panel).toBeVisible();
+  };
+  const leerResumen = async () => {
+    await botonHoja.click();
+    const r = await page.getByTestId("grupos-resumen").innerText();
+    await page.getByTestId("personalizar-piezas-cerrar").click();
+    await expect(hojaDePiezas).toBeHidden();
+    return r;
+  };
+  await expect(botonHoja).toBeVisible();
   /* Cuánto alto le quita al estudio, cerrado. */
   const medir = () =>
     page.evaluate(() => {
@@ -590,10 +607,10 @@ test("7 · personalizar por grupos: separar 3 de 10; resumen en el carrito y en 
         return { top: Math.round(r.top), bottom: Math.round(r.bottom), alto: Math.round(r.height) };
       };
       return {
-        barra: caja('[data-testid="grupos-de-piezas"]'),
+        barra: caja('[data-testid="personalizar-piezas-abrir"]'),
         panel: caja('[data-testid="grupos-panel"]'),
         prenda: caja('[data-testid="prenda-activa"]'),
-        editando: caja('[data-testid="grupos-editando"]'),
+        editando: caja('[data-testid="personalizar-piezas-editando"]'),
         pie: caja(".estudio-acciones"),
         ventana: innerHeight,
       };
@@ -602,11 +619,10 @@ test("7 · personalizar por grupos: separar 3 de 10; resumen en el carrito y en 
   const cerrado = await medir();
   console.log("V110-7 CERRADO", JSON.stringify(cerrado));
   await cap(page, "07-grupos-cerrado");
-  expect(cerrado.barra!.alto, "cerrada, la barra mide ≤ 36 px").toBeLessThanOrEqual(36);
+  expect(cerrado.barra!.alto, "el botón de la hoja mide ≤ 36 px").toBeLessThanOrEqual(36);
 
-  /* Abierto: un panel que flota; el estudio no se mueve. */
-  await barra.click();
-  await expect(panel).toBeVisible();
+  /* Abierto: la hoja flota encima; el estudio no se mueve. */
+  await abrirGrupos();
   const mas = panel.getByRole("button", { name: "Separar una pieza más" }).first();
   await mas.click();
   await mas.click();
@@ -624,13 +640,14 @@ test("7 · personalizar por grupos: separar 3 de 10; resumen en el carrito y en 
   await expect(igual).toContainText("Separar 3 · empezar igual que este grupo");
   await expect(sinBordado).toContainText("Separar 3 · empezar sin bordado");
   await sinBordado.click();
-  await expect(panel).toBeHidden();
-  const editando = page.getByTestId("grupos-editando");
+  /* Elegir el grupo cierra la hoja: se borda ese grupo en la prenda. */
+  await expect(hojaDePiezas).toBeHidden();
+  const editando = page.getByTestId("personalizar-piezas-editando");
   await expect(editando).toBeVisible();
   await expect(editando).toContainText(/Editando: 3 piezas de /);
   await expect(editando).toContainText("los demás grupos no cambian");
   console.log("V110-7 EDITANDO", await editando.innerText());
-  console.log("V110-7 RESUMEN", await page.getByTestId("grupos-resumen").innerText());
+  console.log("V110-7 RESUMEN", await leerResumen());
   /* El grupo nuevo NO regresa a «1 Logotipo»: sigue en el estudio y el
    * logotipo que ya está en el pedido se puede usar con un toque. */
   await enElEstudio(page);
@@ -648,7 +665,7 @@ test("7 · personalizar por grupos: separar 3 de 10; resumen en el carrito y en 
   await confirmarPosicionPocoUsada(page);
   await expect(page.locator("button.prenda-marca")).toHaveCount(1);
   await page.waitForTimeout(700);
-  const resumen = await page.getByTestId("grupos-resumen").innerText();
+  const resumen = await leerResumen();
   console.log("V110-7 RESUMEN CON LOGOTIPO", resumen);
   expect(resumen).toMatch(/7 sin bordado/);
   expect(resumen).toMatch(/3 con logotipo A/);
@@ -661,16 +678,18 @@ test("7 · personalizar por grupos: separar 3 de 10; resumen en el carrito y en 
     await expect.soft(ficha).toContainText("3 pz");
   } else console.log("V110-7 FICHA no está a la vista");
   /* El grupo de 7 se abre con un toque y sigue SIN bordado. */
-  await barra.click();
+  await abrirGrupos();
   await panel.locator('li:not([data-editando="si"]) [data-testid="grupo-editar"]').first().click();
+  await expect(hojaDePiezas).toBeHidden();
   await expect(editando).toContainText(/Editando: 7 piezas de /);
   await enElEstudio(page);
   await expect(page.locator("button.prenda-marca")).toHaveCount(0);
   await page.waitForTimeout(700);
   await cap(page, "07-grupo-de-7-sin-bordado");
   /* Y de regreso al de 3: su logotipo sigue puesto. */
-  await barra.click();
+  await abrirGrupos();
   await panel.locator('li:not([data-editando="si"]) [data-testid="grupo-editar"]').first().click();
+  await expect(hojaDePiezas).toBeHidden();
   await expect(editando).toContainText(/Editando: 3 piezas de /);
   await expect(page.locator("button.prenda-marca")).toHaveCount(1);
   const b = await borrador(page);

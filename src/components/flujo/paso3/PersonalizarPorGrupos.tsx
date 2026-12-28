@@ -31,6 +31,23 @@ const BOTON =
 const BOTON_CHICO =
   "grid size-11 place-items-center rounded-lg border border-border bg-card text-base font-bold text-foreground disabled:opacity-40";
 
+/** «Editando: 3 piezas de 36 — los demás grupos no cambian»: a qué piezas le cae
+ *  lo que se pone en el estudio (2026-12-09: SIEMPRE A LA VISTA). Lo usa también
+ *  el botón «Personalizar piezas», que vive fuera de la hoja (2026-12-28). */
+export function textoDeLoQueSeEdita(partida: Partida): string {
+  const tallas = resumenPorTalla(partida);
+  const enEdicion = tallaEnEdicion(partida);
+  const piezas = tallas
+    .filter((t) => (enEdicion ? t.sku === enEdicion : true))
+    .map((t) => {
+      const g = t.grupos.find((x) => x.activo);
+      const n = g?.cantidad ?? 0;
+      return `${n} ${n === 1 ? "pieza" : "piezas"} de ${t.talla}`;
+    })
+    .join(" · ");
+  return `Editando: ${piezas}${tallas.some((t) => t.grupos.length > 1) ? " — los demás grupos no cambian" : ""}`;
+}
+
 export function PersonalizarPorGrupos({
   partida,
   onVerTalla,
@@ -116,16 +133,7 @@ export function PersonalizarPorGrupos({
             role="status"
             className="h-8 shrink-0 rounded-lg border border-primary bg-primary/10 px-2.5 text-xs leading-[30px] font-semibold whitespace-nowrap text-foreground"
           >
-            Editando:{" "}
-            {tallas
-              .filter((t) => (enEdicion ? t.sku === enEdicion : true))
-              .map((t) => {
-                const g = t.grupos.find((x) => x.activo);
-                const piezas = g?.cantidad ?? 0;
-                return `${piezas} ${piezas === 1 ? "pieza" : "piezas"} de ${t.talla}`;
-              })
-              .join(" · ")}
-            {tallas.some((t) => t.grupos.length > 1) && " — los demás grupos no cambian"}
+            {textoDeLoQueSeEdita(partida)}
           </p>
         )}
         <span
