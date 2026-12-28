@@ -3972,3 +3972,14 @@ Reglas nuevas: **C44** sólo «Continuar» avanza; **C45** Ancho × Largo siempr
   tanda (sustituye la prohibición del v25 en ese punto): modelo IS-Net (Apache-2.0) local, revisión automática y
   ninguna foto entra al carrusel sin aprobación de Diego en la galería de revisión.
 - **26 · «Quitar posición» no cambia de pestaña.**
+
+- **2026-12-28 · «Personalizar piezas» sustituye a «Personalizar por grupos» en la barra del estudio** (comentarios
+  5, 6, 11 y «quita "PERSONALIZAR POR GRUPOS"… que esté escondido todo en un solo menú que se active con un botón»).
+  La barra del estudio ya no enseña «Prenda: … / Lleva: Personalización N» ni «Personalizar por grupos»: un solo
+  botón «Personalizar piezas» abre una hoja con (a) la prenda y su personalización, (b) los grupos por talla (lo que
+  hacían, sigue igual) y (c) la TABLA DE PIEZAS: una fila por pieza con su talla, su logotipo (entre los del pedido)
+  y sus 3 renglones (el NT guarda 3: nombre, depto, texto3), Tab/Enter, pegar desde Excel o WhatsApp que se reparte
+  fila por fila, «Igual para todas», «Rellenar hacia abajo» y el agrupado de filas idénticas. Al aplicar viaja la
+  estructura de siempre: `nombresPorPieza` por grupo y un grupo de piezas por logotipo distinto en cada talla
+  (`lib/personalizacion/tabla-de-piezas.ts`). Las entradas del 2026-12-09 sobre grupos siguen vigentes en lo que
+  hacen; esta cambia DÓNDE viven. Los montos no se tocan.

@@ -147,6 +147,15 @@ export function textoDeVista(t: TextoBordado): TextoBordado {
   if (!nombre) return t;
   const lineas = t.texto.split("\n");
   lineas[0] = nombre;
+  /* 2026-12-28 (comentario 11): los renglones 2 y 3 PROPIOS de la pieza
+   * también se ven; vacíos, los del texto común (como armar.ts los envía). */
+  for (const i of [1, 2]) {
+    const suyo = (t.nombresPorPieza?.[k!]?.textos[i] ?? "").trim();
+    if (suyo) {
+      while (lineas.length <= i) lineas.push("");
+      lineas[i] = suyo;
+    }
+  }
   return { ...t, texto: lineas.join("\n") };
 }
 

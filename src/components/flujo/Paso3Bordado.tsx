@@ -46,6 +46,7 @@ import { logotipoParaAsignar, posicionesVacias, type PosicionVacia } from "@/lib
 import { bancoDelPedido, huellaDeLogotipo } from "@/lib/banco-de-logotipos";
 import { empezoBordado, type Partida } from "@/lib/calculo";
 import { PersonalizarPorGrupos } from "./paso3/PersonalizarPorGrupos";
+import { PersonalizarPiezas } from "./paso3/PersonalizarPiezas";
 import { claveDeEdicion, renglonesPorGrupo } from "@/lib/personalizacion/grupos-de-piezas";
 import { PrendaDelEstudio } from "./paso3/PrendaDelEstudio";
 import {
@@ -642,29 +643,41 @@ export function Paso3Bordado({
            * sólo dentro del estudio (DEFINIDO 2026-10-28), no en «1 Logotipo»,
            * y nunca con un arte a medio recibir. Cambiar de prenda CONSERVA lo
            * suyo; empezar de cero es «Su propia personalización». */}
+          {/* 2026-12-28 (comentarios 5, 6, 11 y «quitar Personalizar por grupos»
+           * de Diego): «Prenda / Lleva» y los grupos ya no están en la barra del
+           * estudio; viven dentro de la hoja «Personalizar piezas», junto a la
+           * tabla de piezas (logotipo y 3 renglones por pieza). */}
           <div className="relative z-30 flex flex-wrap items-start gap-x-2">
-            {enEstudio && !arteEnCurso && !enHilos && (
-              <div>
-                <PrendaDelEstudio
-                  partidas={prendasDelPedido}
-                  activa={partida}
-                  onPrenda={(p) => irAPrenda(p, false)}
-                  onIgualar={(origenId) =>
-                    escribirPersonalizacion(
-                      igualarPersonalizacion(partidas, partida.id, origenId),
-                      partida.id,
-                    )
-                  }
-                  onPropia={() =>
-                    escribirPersonalizacion(
-                      empezarPersonalizacionPropia(partidas, partida.id),
-                      partida.id,
-                    )
-                  }
-                />
-              </div>
-            )}
-            <PersonalizarPorGrupos partida={partida} onVerTalla={setSkuVisto} />
+            <PersonalizarPiezas
+              partida={partida}
+              partidas={partidas}
+              cabecera={
+                <>
+                  {enEstudio && !arteEnCurso && !enHilos && (
+                    <div>
+                      <PrendaDelEstudio
+                        partidas={prendasDelPedido}
+                        activa={partida}
+                        onPrenda={(p) => irAPrenda(p, false)}
+                        onIgualar={(origenId) =>
+                          escribirPersonalizacion(
+                            igualarPersonalizacion(partidas, partida.id, origenId),
+                            partida.id,
+                          )
+                        }
+                        onPropia={() =>
+                          escribirPersonalizacion(
+                            empezarPersonalizacionPropia(partidas, partida.id),
+                            partida.id,
+                          )
+                        }
+                      />
+                    </div>
+                  )}
+                  <PersonalizarPorGrupos partida={partida} onVerTalla={setSkuVisto} />
+                </>
+              }
+            />
           </div>
           {barraDelLogo && (
             <PasosDelLogo
