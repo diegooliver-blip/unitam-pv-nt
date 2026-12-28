@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { PRENDAS } from "@/lib/catalogo-oficial";
-import { fotoDe } from "@/lib/fotos";
+import { esFotoProvisional, fotoDe } from "@/lib/fotos";
 import { encuadreEnVista } from "@/lib/bordado";
 import { ELECCION_INICIAL } from "@/lib/calculo";
 import { vistaDeLaPosicion } from "@/lib/mapa-de-posiciones";
@@ -92,7 +92,9 @@ async function main() {
   let punosSinLugar = 0;
   const sinMedidaEj: string[] = [];
   for (const prenda of PRENDAS) {
-    const foto = prenda.foto ? fotoDe(prenda.foto) : null;
+    /* 2026-12-28 (C2): la «Foto de referencia» es de otro modelo o del ERP y no
+     * tiene medidas propias: aquí sólo se juzgan fotos del modelo. */
+    const foto = prenda.foto && !esFotoProvisional(prenda.foto) ? fotoDe(prenda.foto) : null;
     if (!foto || prenda.sku.startsWith("GO")) continue;
     for (const x of posicionesDeLaPrenda(prenda.sku, { soloBordado: true }).posiciones) {
       const clave = `${x.linea}${x.sublinea}${x.clave}`;

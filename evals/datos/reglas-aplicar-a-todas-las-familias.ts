@@ -141,7 +141,11 @@ let celdaRespetada = 0;
  *  y 7 sin punto en su foto (BAHSMCCC4202D 0801BA, JQCSDCPB55xx 0803RE). Todas
  *  pechos laterales; el arreglo es del dibujo (obstáculos/puntos), no de la
  *  equivalencia. Un caso nuevo sube la cifra y truena: no se esconde. */
-const TOPE_SIN_LUGAR_EN_EL_DIBUJO = 133;
+/* 2026-12-28 (C2, fotos provisionales): 133 → 166. Los 42 nuevos son de modelos
+ * que estrenan «Foto de referencia» (la del hermano o la muestra del ERP): esa
+ * imagen no tiene puntos propios y la posición se declara sin lugar. Sin ellos
+ * quedan 124. Al llegar su foto real, la cifra baja sola. */
+const TOPE_SIN_LUGAR_EN_EL_DIBUJO = 166;
 const sinLugarEnElDibujo: string[] = [];
 /** (c) D1, cierre ronda 3 (2026-11-18): el destino NO tiene el nivel del origen
  *  (bolsa sellándola 0803Q3, altura de la bastilla 0803MB, lado de la bolsa
@@ -158,7 +162,8 @@ const sinLugarEnElDibujo: string[] = [];
  *  de los modelos con foto del 11-dic y casi todos «sin punto en su foto»: las polos de tienda
  *  (PLCSCTPS64, PLCSDTPS64, PLCSCPPJ62, PLCSDPPJ62, PLCSTPCJ6302C) sólo tienen foto de frente,
  *  así que su espalda no tiene dónde dibujarse; el resto es Polo Prime dama. */
-const TOPE_SIN_LUGAR_OTRO_NIVEL = 104;
+/* 2026-12-28 (C2): 104 → 112; los 8 nuevos son de fotos provisionales (sin ellos, 104). */
+const TOPE_SIN_LUGAR_OTRO_NIVEL = 112;
 const sinLugarOtroNivel: string[] = [];
 /** Casos que la regla vieja marcaba y D1/D2 dan por buenos (se informan). */
 const cambiosD1 = { b: 0, d: 0, e: 0, g: 0 };

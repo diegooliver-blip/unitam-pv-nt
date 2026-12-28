@@ -38,7 +38,7 @@ export function ExistenciasNacionales({
     const esta = ++vuelta.current;
     setConsultando(true);
     setFallo(null);
-    void existenciasNacionales({ data: { sku13: sku, sucursal: propia } })
+    void existenciasNacionales({ data: { sku13: sku } })
       .then((r) => {
         if (vuelta.current === esta) setRespuesta(r);
       })

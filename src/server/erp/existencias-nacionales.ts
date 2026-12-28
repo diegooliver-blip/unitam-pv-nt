@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { ExistenciaEnSucursal, Sku13 } from "@/lib/erp/api-v1/catalogo";
 import type { ContactoNacional, UbicacionNacional } from "@/lib/erp/existencias-nacionales";
-import { sucursalEnForma } from "@/lib/erp/sucursal-de-consulta";
+import { consultaConSucursal } from "@/lib/erp/sucursal-de-consulta";
 import { contextoDePlataforma } from "@/server/plataforma/contexto";
 import { validarCon } from "@/server/plataforma/errores";
 
@@ -36,17 +36,15 @@ const motivo = (que: string, e: unknown) =>
 
 export const existenciasNacionales = createServerFn({ method: "GET" })
   .middleware([contextoDePlataforma])
-  .inputValidator(
-    validarCon(z.strictObject({ sku13: Sku13, sucursal: z.string().max(40).optional() })),
-  )
+  .inputValidator(validarCon(z.strictObject({ sku13: Sku13 })))
   .handler(async ({ data }): Promise<RespuestaNacional> => {
     const { llamarApi, sobre, seg, TIMEOUTS_MS } = await import("./cliente-api.server");
-    const sucursal = sucursalEnForma(data.sucursal);
-    const query = sucursal ? { sucursal } : undefined;
+    /* La sucursal es la fija del servidor (`consultaConSucursal`), nunca la del
+     * navegador (reglas-erp-proxy). */
     const motivos: string[] = [];
     const [ex, con, ubi] = await Promise.all([
       llamarApi(`/existencias/${seg(data.sku13)}`, {
-        ...(query ? { query } : {}),
+        query: consultaConSucursal("existenciasNacionales"),
         esquema: sobre(z.array(ExistenciaEnSucursal)),
         timeoutMs: TIMEOUTS_MS.catalogo,
         nullSi404: true,
@@ -54,14 +52,14 @@ export const existenciasNacionales = createServerFn({ method: "GET" })
         .then((r) => (r ? r.datos : []))
         .catch((e: unknown) => (motivos.push(motivo("existencias", e)), null)),
       llamarApi("/sucursales/contacto", {
-        ...(query ? { query } : {}),
+        query: consultaConSucursal("existenciasNacionales"),
         esquema: sobre(Contactos),
         timeoutMs: TIMEOUTS_MS.detalle,
       })
         .then((r) => r?.datos ?? null)
         .catch((e: unknown) => (motivos.push(motivo("teléfonos", e)), null)),
       llamarApi("/sucursales/ubicacion", {
-        ...(query ? { query } : {}),
+        query: consultaConSucursal("existenciasNacionales"),
         esquema: sobre(Ubicaciones),
         timeoutMs: TIMEOUTS_MS.detalle,
         nullSi404: true,
