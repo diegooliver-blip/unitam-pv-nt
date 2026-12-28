@@ -2,6 +2,7 @@ import type { AvisoConfirmado } from "@/lib/avisos-prenda/registro";
 import type { DigitalizacionSuelta } from "@/lib/digitalizacion-suelta";
 import type { DigitalizacionSueltaSolicitada } from "@/server/pedidos/contrato";
 import { serieDelEnvio } from "@/lib/erp/identidad";
+import { claveDelEncabezado } from "@/lib/clave-cliente";
 import { listaValida } from "@/lib/precios";
 import type { Encabezado, Entrega, Opciones, Partida } from "@/lib/calculo";
 import { cuentaComoBordado } from "@/lib/calculo";
@@ -239,7 +240,8 @@ export function solicitudSinFirma(
     agente: e.agente,
     cliente: {
       nombre: e.cliente,
-      clave: e.clienteClave,
+      /* La misma clave que juzga el candado del cliente nuevo (comentario 12). */
+      clave: claveDelEncabezado(e),
       registrado: e.registrado,
       rfc: e.rfc,
       regimenFiscal: e.regimenFiscal,

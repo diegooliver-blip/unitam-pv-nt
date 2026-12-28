@@ -1,3 +1,4 @@
+import { claveDelEncabezado } from "@/lib/clave-cliente";
 import { eleccionDeSuelta, type DigitalizacionSuelta } from "@/lib/digitalizacion-suelta";
 import { aLlavesDelSp } from "@/lib/erp/pedido-pv/llaves-del-sp";
 import {
@@ -263,7 +264,7 @@ export function altasDeLasPartidas(
     const alNt = arteAlNtDe(e);
     const base = entradaDesdeEleccion(e, {
       cliente: {
-        clave: enc.clienteClave,
+        clave: claveDelEncabezado(enc),
         esMostrador: esMostrador(enc.rfc) || enc.tipoPersona === "mostrador",
       },
       sucursal: enc.sucursal,

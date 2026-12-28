@@ -1,4 +1,4 @@
-import { claveBaseDelNombre } from "@/lib/clave-cliente";
+import { claveDelEncabezado } from "@/lib/clave-cliente";
 import { altaDelClienteNuevo, type ClienteDeLaSolicitud } from "@/lib/erp/pedido-pv/alta-cliente";
 
 /* CLIENTE NUEVO: EL NOMBRE AL FINAL (comentario 14 de sucursal, 2026-12-21).
@@ -28,7 +28,7 @@ export function clienteDeLaSolicitud(e: ClienteDelEncabezado): ClienteDeLaSolici
    * libre lo pone el bridge contra el ERP, así que su falta no es un dato que
    * la colaboradora tenga que capturar. */
   const nombre = e.cliente ?? "";
-  const clave = (e.clienteClave ?? "").trim() || (e.registrado ? "" : claveBaseDelNombre(nombre));
+  const clave = claveDelEncabezado(e);
   return {
     nombre,
     clave,

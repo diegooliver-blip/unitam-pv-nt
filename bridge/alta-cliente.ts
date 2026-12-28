@@ -52,7 +52,14 @@ export interface AccesoAltaCliente {
 }
 
 export type ResultadoAlta =
-  | { ok: true; clave: string; modo: "real" | "ensayo" | "repetido" }
+  | {
+      ok: true;
+      clave: string;
+      modo: "real" | "ensayo" | "repetido";
+      /** La huella «mismo cliente» (base, nombre, contacto): la bitácora la
+       *  guarda para que un reintento tras reiniciar el bridge la reconozca. */
+      mismos?: string;
+    }
   | { ok: false; status: number; mensaje: string; detalles?: string[] };
 
 export interface OpcionesAlta {
@@ -115,6 +122,19 @@ export async function darDeAltaAntesDelPedido(
 
   if (p.rfc !== RFC_MOSTRADOR) {
     const otros = await op.acceso.clientesConRfc(p.rfc);
+    /* EL MISMO CLIENTE QUE ESTE CAMINO YA DIO DE ALTA (comentario 12,
+     * 2026-12-28). «Corregir pedido» tras un pedido rechazado vuelve con otra
+     * llave; si el bridge se reinició en medio, ya no lo recuerda y el RFC
+     * —que él mismo registró con la clave base o con base-N— lo frenaba con
+     * «ya está registrado». Mismo RFC y la clave que sale de su nombre: es él;
+     * se reutiliza sin otro EXEC. Cualquier otra clave con ese RFC sigue
+     * rechazándose (búscalo en la base). */
+    const suyo = otros.find((o) => !o.suspendido && esDeLaBase(o.clave, clave));
+    if (suyo) {
+      op.hechas.set(idempotencia, suyo.clave);
+      op.hechas.set(mismos, suyo.clave);
+      return { ok: true, clave: suyo.clave, modo: "repetido", mismos };
+    }
     if (otros.some((o) => o.suspendido))
       return {
         ok: false,
@@ -151,7 +171,17 @@ export async function darDeAltaAntesDelPedido(
     };
   op.hechas.set(idempotencia, libre);
   op.hechas.set(mismos, libre);
-  return { ok: true, clave: libre, modo: "real" };
+  return { ok: true, clave: libre, modo: "real", mismos };
+}
+
+/** ¿`clave` es la base o una de sus claves con sufijo (`resolverClaveLibre`:
+ *  BASE, BASE-2…, recortando la base para caber en 15)? */
+export function esDeLaBase(clave: string, base: string): boolean {
+  const c = clave.trim().toUpperCase();
+  const b = base.trim().toUpperCase();
+  if (c === b) return true;
+  const m = /^(.+)-(\d+)$/.exec(c);
+  return !!m && Number(m[2]) >= 2 && b.startsWith(m[1]!);
 }
 
 /* ── Acceso real (lecturas siempre; el EXEC sólo lo llama `real`) ───────── */
