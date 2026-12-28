@@ -4108,3 +4108,14 @@ resumen del pedido.»
   medida, precio y lo que viaja al NT no cambian. Sin torso legible (manga larga pegada que tapa la axila) no se
   inventa: pecho y manga sólo se alinean al eje. Las distancias en cm son supuesto declarado (el ERP no trae la
   distancia al cuello). «Recalibrar» de la hoja del pedido sigue igual.
+
+- **2026-12-28 · «Personalizar piezas» sustituye a «Personalizar por grupos» en la barra del estudio** (comentarios
+  5, 6, 11 y «quita "PERSONALIZAR POR GRUPOS"… que esté escondido todo en un solo menú que se active con un botón»).
+  La barra del estudio ya no enseña «Prenda: … / Lleva: Personalización N» ni «Personalizar por grupos»: un solo
+  botón «Personalizar piezas» abre una hoja con (a) la prenda y su personalización, (b) los grupos por talla (lo que
+  hacían, sigue igual) y (c) la TABLA DE PIEZAS: una fila por pieza con su talla, su logotipo (entre los del pedido)
+  y sus 3 renglones (el NT guarda 3: nombre, depto, texto3), Tab/Enter, pegar desde Excel o WhatsApp que se reparte
+  fila por fila, «Igual para todas», «Rellenar hacia abajo» y el agrupado de filas idénticas. Al aplicar viaja la
+  estructura de siempre: `nombresPorPieza` por grupo y un grupo de piezas por logotipo distinto en cada talla
+  (`lib/personalizacion/tabla-de-piezas.ts`). Las entradas del 2026-12-09 sobre grupos siguen vigentes en lo que
+  hacen; esta cambia DÓNDE viven. Los montos no se tocan.
