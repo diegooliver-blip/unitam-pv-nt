@@ -22,6 +22,7 @@
 @import "./styles-alta-costura.css";
 @import "./styles-fluidez.css";
 @import "./styles-sesion.css";
+@import "./styles-fuentes-bordado.css";
 
 @custom-variant dark (&:is(.dark *));
 

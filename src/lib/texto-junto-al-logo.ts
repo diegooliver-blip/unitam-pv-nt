@@ -22,6 +22,7 @@
  *
  * Puro: sin React ni DOM. Eval espejo: `evals/datos/reglas-texto-junto-al-logo.ts`. */
 
+import { estiloDeLetra, familiaCssDe } from "@/lib/fuentes-de-bordado";
 import {
   FUENTE_POR_OMISION,
   fuenteDeTexto,
@@ -162,23 +163,19 @@ export function cajaDelTextoJuntoAlLogo(entrada: {
   };
 }
 
-/** Familia de la VISTA PREVIA de una letra del ERP. Aproximada: la puntada
- *  real vive en la máquina; esto sólo ayuda a distinguirlas en pantalla. Es la
- *  misma regla que `familiaAprox` de `TextoCompleto.tsx` (la pantalla de
- *  captura), aquí sin React para que la previa de la prenda la comparta. Sin
- *  letra del ERP, la fuente de la previa («Normal»/«Cursiva»). */
+/** Familia CSS de la VISTA PREVIA de una letra del ERP: su fuente servida
+ *  (`fuentes-de-bordado.ts`, aproximada: la puntada real vive en la máquina).
+ *  La comparten la captura (`TextoCompleto.tsx`), la previa en la prenda, el
+ *  canvas del bordado y el PDF. Sin letra del ERP, la fuente de la previa
+ *  («Normal»/«Cursiva»). Antes devolvía genéricas (`cursive` = Comic Sans MS en
+ *  Windows): la cursiva no se distinguía (comentario 4 de Diego, 28-dic). */
 export function familiaDeLaPrevia(
   nombreDeLetra: string | null | undefined,
   fuente: "Normal" | "Cursiva" | string = "Normal",
 ): string {
-  if (nombreDeLetra) {
-    const n = nombreDeLetra.toLowerCase();
-    if (/cursiva|script/.test(n)) return "cursive";
-    if (/western|cooper/.test(n)) return "serif";
-    if (/especial|sager/.test(n)) return "Georgia, serif";
-    return "inherit";
-  }
-  return fuente === "Cursiva" ? "cursive" : "inherit";
+  const e =
+    estiloDeLetra(nombreDeLetra) ?? (fuente === "Cursiva" ? "cursiva" : "normal");
+  return familiaCssDe(e);
 }
 
 /** Dos posiciones están en la misma zona (mismo pecho, misma manga) cuando

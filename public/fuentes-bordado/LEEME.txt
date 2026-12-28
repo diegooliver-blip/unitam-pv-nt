@@ -1,0 +1,17 @@
+Fuentes de la VISTA PREVIA de las letras de bordado del ERP (pvcatletras).
+No son las de la máquina de bordar: son sustitutas libres, declaradas como
+«tipografía aproximada». Catálogo y razones: src/lib/fuentes-de-bordado.ts.
+@font-face: src/styles-fuentes-bordado.css. Regla: evals/datos/reglas-fuentes-de-bordado.ts.
+
+Origen: github.com/google/fonts, rama main (2026-12-28). Licencia de todas:
+SIL Open Font License 1.1 (textos en licencias/). Recorte a Latin-1
+(U+0020-007E, U+00A0-00FF) y, en las variables, instancia fija, con fontTools
+(pyftsubset/instancer) a woff2.
+
+  normal-archivo.woff2       Archivo      ofl/archivo/Archivo[wdth,wght].ttf  wght 600 wdth 100  ERP: Normal
+  cursiva-norican.woff2      Norican      ofl/norican/Norican-Regular.ttf                       ERP: Cursiva
+  script6-great-vibes.woff2  Great Vibes  ofl/greatvibes/GreatVibes-Regular.ttf                 ERP: Script6
+  especial-lora.woff2        Lora         ofl/lora/Lora[wght].ttf             wght 600          ERP: Especial (forma sin confirmar)
+  sager-bitter.woff2         Bitter       ofl/bitter/Bitter[wght].ttf         wght 600          ERP: Sager (forma sin confirmar)
+  cooper-caprasimo.woff2     Caprasimo    ofl/caprasimo/Caprasimo-Regular.ttf                   ERP: Sm Cooper
+  western-rye.woff2          Rye          ofl/rye/Rye-Regular.ttf                               ERP: Western

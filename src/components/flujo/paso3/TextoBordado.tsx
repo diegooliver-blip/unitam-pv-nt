@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { ElegirDeLista } from "@/components/ElegirDeLista";
+import { familiaCssDe } from "@/lib/fuentes-de-bordado";
 import { anchoParaTextoCm, textoCabe } from "@/lib/restricciones-logotipo";
 import { Maximize2, Search, X } from "lucide-react";
 import { formatoMXN, type Lista } from "@/lib/precios";
@@ -439,7 +440,7 @@ export function Texto({
                 ? "border-primary bg-brand-50 text-primary"
                 : "border-border bg-card text-muted-foreground"
             }`}
-            style={f === "Cursiva" ? { fontFamily: "cursive" } : undefined}
+            style={f === "Cursiva" ? { fontFamily: familiaCssDe("cursiva") } : undefined}
           >
             {f}
           </button>
