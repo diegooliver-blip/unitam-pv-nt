@@ -81,9 +81,10 @@ negocio ya verificadas en producción, pero **no su código**.
 - **La cuenta manda desde el 2026-12-07** (orden de Diego: «ya no hay NADA hardcodeado, ya todo va a
   ser REAL»): usuario, vendedor, sucursal de consulta y sucursal del pedido salen de quien inició
   sesión (`src/lib/erp/identidad.ts`). El bridge sólo escribe un pedido con la sesión firmada de esa
-  persona y si el ERP le tiene asignada esa sucursal (`bridge/pedido-pv.ts`, `autorizar`). Mientras el
-  ERP no tenga instalado `Usp_InsPedidoPv` v4.8 (lo instala Sistemas), el pedido cae en PRUEBAS y la
-  pantalla lo dice.
+  persona y si el ERP le tiene asignada esa sucursal (`bridge/pedido-pv.ts`, `autorizar`). Sistemas
+  instaló `Usp_InsPedidoPv` v4.9 el 2026-12-16 (idéntica a `docs/erp/Usp_InsPedidoPv.v4.9.sql`): desde
+  el 17-dic los pedidos caen en su sucursal real. Lo que aún falta en el ERP vive en
+  `docs/erp/PARA-SISTEMAS-2026-12-28.md`.
 - **No hay precio único por partida.** El precio es lista × SKU × talla; las tallas extendidas
   cuestan más en 98 de 128 combinaciones.
 - **Los montos nunca vienen del cliente.** El servidor los calcula.
