@@ -4020,3 +4020,21 @@ usándolos (no saben dónde están poniendo el bordado).»
   `npx tsx scripts/fotos-provisionales.ts`. Nunca `fotos:generar`.
 - Quedan vacíos («Foto pendiente») los que el ERP no liga a ningún tipo de prenda con dibujo: 7 de calzado,
   `GOCSFL0A2815U` y `PAHS000D0602D`.
+
+## 2026-12-28 · V13 · comentario 3: «Super Fast de hoy» (cupo diario nacional)
+
+Diego: «Integra un botón con la función de REVISIÓN DE CUÁNTOS PEDIDOS SUPER FAST quedan por día: por día hay
+cierta cantidad de Super Fast para todas las sucursales a nivel nacional, y se debe verificar antes de poder
+mandar el pedido que aún queden Super Fast disponibles. Mete ese botón en el catálogo y en la hoja final del
+resumen del pedido.»
+
+- **Botón «Super Fast de hoy»** en el catálogo (junto a «Buscador de logotipos») y en la hoja final del pedido
+  (junto a la casilla Super Fast). Al tocarlo pregunta al ERP y abre una ventanita con: quedan hoy, límite del
+  día, usadas hoy, pedidos Super Fast de hoy y la hora de la consulta (la del servidor SQL).
+- **El cupo es el del ERP, en PIEZAS con bordado y nacional**: `pvTopeSF` (Fecha, Tipo B/I, Tope, Acumulado) de
+  hoy; los pedidos del día de `pvTopeSFDet`. Desde las 16:00 lo de hoy es 0, como el rayito del NT. Sin fila de
+  hoy en `pvTopeSF` se dice «Límite diario sin dato en el ERP» y no se supone ningún número.
+- **Sin cupo no se levanta**: si el pedido lleva Super Fast y quedan 0 (o el pedido no cabe en lo que queda),
+  «Levantar el pedido» se apaga y dice por qué y qué hacer (quitar el Super Fast).
+- **Si la consulta falla, avisa y NO bloquea** (criterio del agente, a confirmar por Diego): el ERP lo vuelve a
+  revisar al facturar (`spValidaSF`) y, si ya no cabe, lo recorre al siguiente día con lugar.
