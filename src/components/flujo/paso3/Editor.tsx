@@ -219,7 +219,7 @@ import {
   cuadrosDeAterrizaje,
   cuadrosDeRegreso,
 } from "./LogotiposParaAsignar";
-import { InterruptorDeLupa, LupaQueSigue, useLupaEncendida } from "./LupaQueSigue";
+import { BotonDeLupa, InterruptorDeLupa, LupaQueSigue, useLupaEncendida } from "./LupaQueSigue";
 import { useArrastreDelLogo } from "./useArrastreDelLogo";
 import { useMantenerPresionado } from "@/lib/touch/useMantenerPresionado";
 import {
@@ -2658,7 +2658,10 @@ export function Editor({
       c === desde || !conContenido(renglon.elecciones[c]) || estacionadas.has(c);
     const libres = zona.filter((p) => libreParaTexto(p.clave));
     const exactaLibre = exacta ? libres.find((p) => p.clave === exacta) : undefined;
-    if (alSoltar && !exactaLibre && libres.filter((p) => p.clave !== desde).length > 1) {
+    /* 2026-12-28 (comentario 10): un texto YA PUESTO que se mueve SIEMPRE pregunta
+     * la posición exacta (con al menos una libre); uno nuevo, como antes. */
+    const otrasLibres = libres.filter((p) => p.clave !== desde).length;
+    if (alSoltar && (desde ? otrasLibres >= 1 : !exactaLibre && otrasLibres > 1)) {
       setSinPrincipal(null);
       setMenuCtx(null);
       setMenuLupa(null);
@@ -3747,8 +3750,15 @@ export function Editor({
     desde: string | null = null,
   ) => {
     const [nombre, exacta] = parte.split("#") as [string, string | undefined];
-    if (!al || exacta || logoEnParte(parte) || soloTextoEnParte(parte)) return false;
-    if (logoLibresDelPunto(parte, desde).length < 2) return false;
+    if (!al || logoEnParte(parte) || soloTextoEnParte(parte)) return false;
+    /* SIEMPRE QUE SE MUEVE, SE PREGUNTA LA POSICIÓN EXACTA (Diego, 2026-12-28,
+     * comentario 10: «SIEMPRE que se mueva un texto, bordado, logo o lo que sea a
+     * otra posición, preguntar exactamente qué posición»). Un bordado YA PUESTO
+     * (`desde`) que se suelta en otra zona abre el menú de posiciones aunque haya
+     * una sola libre o se haya soltado sobre un punto exacto. Desde la bandeja
+     * (logotipo nuevo) sigue como antes: pregunta con dos o más libres. */
+    const libres = logoLibresDelPunto(parte, desde);
+    if (desde ? libres.length < 1 : exacta || libres.length < 2) return false;
     setSinPrincipal(null);
     setMenuCtx(null);
     setMenuLupa(null);
@@ -7592,6 +7602,13 @@ export function Editor({
         {/* «CALIBRAR» CON LA FOTO DE ESTA VISTA (Diego, 2026-12-28, comentario 13). */}
         {foto && renglonEnLaPrenda && (
           <CalibrarConFoto foto={foto} vista={vistaMostrada} renglon={renglonEnLaPrenda} />
+        )}
+        {/* LA LUPA, APAGADA POR OMISIÓN (Diego, 2026-12-28, comentario 7): este botón
+         * la enciende; también sigue en el clic derecho. */}
+        {foto && subpaso === "tamano" && (
+          <div className="mt-2 flex justify-center">
+            <BotonDeLupa encendida={lupaEncendida} onAlternar={alternarLupa} />
+          </div>
         )}
         <p className="mt-2 text-center text-[11px] leading-snug text-muted-foreground">
           {el && !seVeDesdeAqui && enLaPrenda.length > 0 ? (

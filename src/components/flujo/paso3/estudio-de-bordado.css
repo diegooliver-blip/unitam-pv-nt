@@ -2516,3 +2516,27 @@ body:has([data-testid="estudio-de-arreglo"]) .agregar-otro {
     max-height: min(560px, calc(100vh - 16px));
   }
 }
+
+/* ── EL BOTÓN DE LA LUPA BAJO LAS VISTAS (Diego, 2026-12-28, comentario 7) ──
+ * Apagada por omisión; en touch no hay clic derecho, así que se enciende aquí. */
+.estudio-boton-lupa {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--tela-borde);
+  border-radius: var(--radius-control);
+  background: var(--tela-fondo);
+  color: var(--tela-tinta);
+  font: 500 0.8125rem/1 var(--tela-letra-trabajo);
+  cursor: pointer;
+}
+.estudio-boton-lupa > svg {
+  color: var(--tela-azure);
+}
+.estudio-boton-lupa[data-encendida="si"] {
+  border-color: var(--tela-azure);
+  background: var(--tela-navy-suave);
+  font-weight: 600;
+}

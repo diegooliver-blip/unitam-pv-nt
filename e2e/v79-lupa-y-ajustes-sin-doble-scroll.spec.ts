@@ -158,7 +158,7 @@ for (const tam of [
   });
 }
 
-test("v79: la lupa se apaga y se enciende desde el clic derecho, y se recuerda", async ({
+test("v79: la lupa nace apagada, se enciende con su botón, se apaga y enciende desde el clic derecho, y se recuerda", async ({
   page,
 }, info) => {
   test.slow();
@@ -170,7 +170,8 @@ test("v79: la lupa se apaga y se enciende desde el clic derecho, y se recuerda",
     await page.mouse.move(b.x + b.width * 0.3, b.y + b.height * 0.75);
     await page.mouse.move(b.x + b.width * 0.32, b.y + b.height * 0.76);
   };
-  /* Por omisión, encendida (como siempre). La lupa sólo vive con la cámara en
+  /* 2026-12-28 (C7): por omisión APAGADA; el botón «Lupa» bajo las vistas la
+   * enciende (touch no tiene clic derecho). La lupa sólo vive con la cámara en
    * reposo: si la prenda sigue acercada tras colocar (regresa sola en 1.6 s,
    * DEFINIDO 30-oct), se espera a que regrese. */
   const verLupa = () =>
@@ -178,6 +179,12 @@ test("v79: la lupa se apaga y se enciende desde el clic derecho, y se recuerda",
       await pasar();
       await expect(lupa).toBeVisible({ timeout: 1_000 });
     }).toPass({ timeout: 12_000 });
+  await pasar();
+  await expect(lupa).toHaveCount(0);
+  const botonLupa = page.getByTestId("boton-lupa");
+  await expect(botonLupa).toHaveAttribute("aria-pressed", "false");
+  await botonLupa.click();
+  await expect(botonLupa).toHaveAttribute("aria-pressed", "true");
   await verLupa();
 
   /* Clic derecho sobre la prenda (fuera de puntos y bordados). */

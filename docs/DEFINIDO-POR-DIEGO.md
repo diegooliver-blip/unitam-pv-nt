@@ -4119,3 +4119,18 @@ resumen del pedido.»
   estructura de siempre: `nombresPorPieza` por grupo y un grupo de piezas por logotipo distinto en cada talla
   (`lib/personalizacion/tabla-de-piezas.ts`). Las entradas del 2026-12-09 sobre grupos siguen vigentes en lo que
   hacen; esta cambia DÓNDE viven. Los montos no se tocan.
+
+## 2026-12-28 · Lupa apagada, mover siempre pregunta, hoja final más grande (comentarios 7, 10 y 14)
+
+- **7 · La lupa nace apagada.** «Quita la lupa del estudio de bordado por default, solo deja una opción para
+  activarla.» Sólo se enciende si alguien la encendió en ese equipo; se enciende con el botón «Lupa» bajo las vistas
+  (en touch no hay clic derecho) y sigue también en el clic derecho. Sustituye «por omisión, encendida» (24-nov).
+  `LupaQueSigue.tsx` (`BotonDeLupa`), e2e `v79`.
+- **10 · Mover siempre pregunta la posición exacta.** «SIEMPRE que se mueva un texto, bordado, logo o lo que sea, a
+  otra posición, preguntar exactamente qué posición.» Un bordado o texto YA PUESTO que se arrastra a otra zona abre
+  el menú de posiciones de esa zona aunque haya una sola libre o se suelte sobre un punto exacto (antes caía solo en
+  la principal). Un logotipo nuevo desde la bandeja sigue como antes. Así, pasar un texto de pecho derecho superior
+  a pecho izquierdo inferior es un arrastre y un toque. `Editor.tsx` (`preguntarAlSoltar`, `colocarTextoEnZona`).
+- **14 · La hoja del resumen, más grande.** «La letra se ve muy chiquita, hazle zoom un 10-15 %.» En pantalla pasa
+  del 80 % al 90 % (+12.5 %); impresa y en el documento sigue a su tamaño. Ajusta la entrada del 2026-12-16.
+  `hoja-del-pedido.css`.

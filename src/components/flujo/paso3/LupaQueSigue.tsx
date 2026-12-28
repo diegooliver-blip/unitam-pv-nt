@@ -98,16 +98,19 @@ export function LupaQueSigue(props: Omit<ComponentProps<typeof BordadoCompuesto>
  * datos bloqueados) funciona igual, sólo no se recuerda. */
 const LLAVE_LUPA = "unitam.estudio.lupa";
 
+/* APAGADA POR OMISIÓN (Diego, 2026-12-28, comentario 7: «quita la lupa por
+ * default, solo deja una opción para activarla»). Sólo se enciende si alguien la
+ * encendió en este equipo. */
 function leerLupa(): boolean {
   try {
-    return window.localStorage.getItem(LLAVE_LUPA) !== "apagada";
+    return window.localStorage.getItem(LLAVE_LUPA) === "encendida";
   } catch {
-    return true;
+    return false;
   }
 }
 
 export function useLupaEncendida(): [boolean, () => void] {
-  const [encendida, setEncendida] = useState(true);
+  const [encendida, setEncendida] = useState(false);
   useEffect(() => setEncendida(leerLupa()), []);
   const alternar = useCallback(() => {
     setEncendida((v) => {
@@ -121,6 +124,30 @@ export function useLupaEncendida(): [boolean, () => void] {
     });
   }, []);
   return [encendida, alternar];
+}
+
+/** El botón visible bajo las vistas (touch no tiene clic derecho). */
+export function BotonDeLupa({
+  encendida,
+  onAlternar,
+}: {
+  encendida: boolean;
+  onAlternar: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={encendida}
+      data-testid="boton-lupa"
+      className="estudio-boton-lupa"
+      data-encendida={encendida ? "si" : "no"}
+      title={encendida ? "Apagar la lupa" : "Encender la lupa ×2.5 que sigue al dedo"}
+      onClick={onAlternar}
+    >
+      <Search className="size-4" aria-hidden />
+      <span>{encendida ? "Lupa encendida" : "Lupa"}</span>
+    </button>
+  );
 }
 
 /** El renglón compacto del menú contextual: icono de lupa + estado. */

@@ -17,15 +17,17 @@
 }
 /* MÁS DE LEJOS (Diego, 2026-12-16, pantalla touch: «se ve muy de cerca… como al
  * 80 % de zoom en Chrome se ve bien»): la hoja entera se pinta al 80 % en
- * pantalla. Al imprimir y en el documento va a su tamaño. */
+ * pantalla. Al imprimir y en el documento va a su tamaño.
+ * 2026-12-28 (comentario 14, «la letra se ve muy chiquita, hazle zoom un 10-15 %»):
+ * 80 % → 90 % (+12.5 %). */
 .hoja-pedido .recalibrar-boton {
   min-height: 48px;
 }
 @media screen and (min-width: 1101px) {
   .hoja-pedido {
-    zoom: 0.8;
+    zoom: 0.9;
   }
-  /* Lo que se toca no se achica: 55 px × 0.8 = 44 px reales bajo el dedo. */
+  /* Lo que se toca no se achica: 55 px × 0.9 = 49 px reales bajo el dedo. */
   .hoja-pedido :is(button, summary, select) {
     min-height: 55px;
   }
