@@ -73,6 +73,7 @@ import {
   type Borrador,
 } from "@/lib/borrador";
 import { registrarVaciadoDelBorrador } from "@/lib/recarga-por-chunk";
+import { borraElBorrador } from "@/lib/retomar-borrador";
 import { olvidarRelevoDelPedido } from "@/lib/relevo-del-pedido";
 import { guardarPorEnviar, leerPorEnviar, olvidarPorEnviar } from "@/lib/pedido-levantado";
 import { avisoDelCobro, huellaDelCobro } from "@/lib/cierre";
@@ -417,14 +418,19 @@ export type AlmacenDeGuardado = {
   leer: () => EstadoDeGuardado;
   poner: (e: EstadoDeGuardado) => void;
   oir: (f: () => void) => () => void;
+  /** Cuándo quedó escrito el último guardado (`null` = todavía ninguno). */
+  leerEn: () => number | null;
 };
 export function crearAlmacenDeGuardado(): AlmacenDeGuardado {
   let estado: EstadoDeGuardado = "guardado";
+  let en: number | null = null;
   const oyentes = new Set<() => void>();
   return {
     leer: () => estado,
+    leerEn: () => en,
     poner: (e) => {
       if (e === estado) return;
+      if (e === "guardado" && estado === "guardando") en = Date.now();
       estado = e;
       for (const o of oyentes) o();
     },
@@ -440,6 +446,12 @@ export function useEstadoDeGuardado(): EstadoDeGuardado {
   const a = useContext(ContextoDeGuardado);
   if (!a) throw new Error("useEstadoDeGuardado debe usarse dentro de <PedidoProvider>");
   return useSyncExternalStore(a.oir, a.leer, a.leer);
+}
+/** Cuándo quedó escrito el último guardado del borrador (`null` = ninguno). */
+export function useUltimoGuardado(): number | null {
+  const a = useContext(ContextoDeGuardado);
+  if (!a) throw new Error("useUltimoGuardado debe usarse dentro de <PedidoProvider>");
+  return useSyncExternalStore(a.oir, a.leerEn, a.leerEn);
 }
 
 let contador = 0;
@@ -1282,12 +1294,18 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     };
     const alSalir = () => void guardarBorradorPendiente();
     window.addEventListener("pagehide", alSalir);
+    /* 2026-12-28 · Al perder internet se escribe lo pendiente YA: lo que sigue
+     * suele ser un corte de luz o un cierre. */
+    window.addEventListener("offline", alSalir);
+    window.addEventListener("beforeunload", alSalir);
     document.addEventListener("visibilitychange", alOcultar);
     /* v50 · Antes de recargar por un chunk viejo, el borrador pendiente se
      * escribe y se esperan sus imágenes. */
     const quitar = registrarVaciadoDelBorrador(guardarBorradorPendiente);
     return () => {
       window.removeEventListener("pagehide", alSalir);
+      window.removeEventListener("offline", alSalir);
+      window.removeEventListener("beforeunload", alSalir);
       document.removeEventListener("visibilitychange", alOcultar);
       quitar();
       /* La pantalla de error del raíz desmonta el proveedor: lo pendiente se
@@ -1415,6 +1433,20 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   const confirmar = useCallback((): Promise<ResultadoDeConfirmar> => {
     /* Dos toques seguidos comparten la MISMA llamada: el segundo no sale. */
     if (vuelo.current) return vuelo.current;
+    /* 2026-12-28 (comentario 9) · Si la copia del pedido levantado NO cupo, el
+     * borrador vuelve al disco: era lo único que quedaba en la tablet y una
+     * recarga sin internet perdía el pedido entero. */
+    const volverAGuardarElBorrador = () =>
+      void guardarBorradorConResultado({
+        encabezado,
+        opciones,
+        partidas,
+        entrega,
+        observaciones,
+        pagos,
+        ...(digitalizaciones.length > 0 ? { digitalizaciones } : {}),
+        ...(avisosConfirmados.length > 0 ? { avisosConfirmados } : {}),
+      });
     const llamada = (async (): Promise<ResultadoDeConfirmar> => {
       setLevantando(true);
       setErrorAlLevantar(null);
@@ -1492,6 +1524,8 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
               envio: { estado: "pendiente" },
             });
             setSinCopiaEnTablet(!copiado);
+            if (!borraElBorrador(copiado ? "levantado-con-copia" : "levantado-sin-copia"))
+              volverAGuardarElBorrador();
             setCronometro((c) =>
               c.inicio !== null && c.fin === null ? { ...c, fin: Date.now() } : c,
             );
@@ -1531,6 +1565,8 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
           envio: { estado: "pendiente" },
         });
         setSinCopiaEnTablet(!copiado);
+        if (!borraElBorrador(copiado ? "levantado-con-copia" : "levantado-sin-copia"))
+          volverAGuardarElBorrador();
         setCronometro((c) => (c.inicio !== null && c.fin === null ? { ...c, fin: Date.now() } : c));
         return { ok: true, folio: r.folio };
       } finally {

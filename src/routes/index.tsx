@@ -22,6 +22,7 @@ import {
 import { bordadosDeRenglon } from "@/lib/calculo";
 import { Paso0Bienvenida } from "@/components/flujo/Paso0Bienvenida";
 import { CompuertaDeSesion } from "@/components/sesion/InicioDeSesion";
+import { IndicadorDeGuardado } from "@/components/IndicadorDeGuardado";
 import {
   fijarNodo,
   NAVEGAR_A,
@@ -739,6 +740,8 @@ function Flujo() {
             </span>
             <span>Serie {suc?.serie}</span>
             <AvisoDelErp />
+            {/* 2026-12-28 (comentario 9): el pedido se guarda solo, y se dice. */}
+            {hayCaptura && !folio && <IndicadorDeGuardado />}
             {/* Los avisos de la tablet viven UNA vez, aquí, no en cada pantalla,
              * y se corrigen aquí mismo: sucursal y quién atiende abren su
              * selector (auditoría UX, punto 2). */}

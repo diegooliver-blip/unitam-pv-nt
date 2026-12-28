@@ -10,6 +10,7 @@ import {
   leerArtes,
   olvidarArtes,
 } from "@/lib/borrador-imagenes";
+import { borradorSigueVigente } from "@/lib/retomar-borrador";
 
 /* El borrador del pedido, guardado en la tablet.
  *
@@ -60,10 +61,11 @@ import {
  * antes dejaba el borrador ANTERIOR y al recargar se retomaba una captura más
  * vieja sin avisar. Mejor ninguno que uno viejo.
  *
- * Cuándo se borra: al confirmar el pedido, al empezar uno nuevo, y solo por
- * caducidad. La tablet es compartida: un borrador de ayer no debe aparecerle
- * al cliente de hoy, así que caduca en ocho horas —un turno de mostrador— y
- * al vencer se borra sin preguntar.
+ * Cuándo se borra (2026-12-28, comentario 9, `retomar-borrador.ts`): al
+ * levantar el pedido con su copia escrita, al descartarlo a sabiendas, y por
+ * caducidad a las 72 h. Cerrar sesión, la sesión vencida, perder internet o
+ * apagar la computadora YA NO lo borran: antes «Cerrar sesión» y la sesión
+ * vencida (12 h) se lo llevaban, y caducaba a las 8 h.
  */
 
 const LLAVE = "unitam:borrador";
@@ -72,7 +74,41 @@ const LLAVE = "unitam:borrador";
  * otra se descarta en vez de restaurarse a medias. */
 export const VERSION_BORRADOR = 2;
 const VERSION = VERSION_BORRADOR;
-const HORAS_DE_VIDA = 8;
+/* 2026-12-28 (comentario 9): de 8 h a 72 h (`retomar-borrador.ts`). A las 8 h
+ * el pedido de la tarde ya no estaba tras apagar la computadora en la noche. */
+
+/** Las copias del ERP (`bridge-cliente.ts`) se vuelven a bajar solas; el pedido
+ *  no. Si localStorage está lleno, se sueltan (de la más pesada a la más
+ *  ligera) antes de rendirse: el mismo remedio que `sesion.ts` aplica a la
+ *  sesión desde el 2026-12-07. */
+const PREFIJO_COPIAS_DEL_ERP = "unitam:erp:";
+function escribirLiberando(valor: string): void {
+  try {
+    localStorage.setItem(LLAVE, valor);
+    return;
+  } catch (e) {
+    let copias: { k: string; peso: number }[] = [];
+    try {
+      copias = Object.keys(localStorage)
+        .filter((k) => k.startsWith(PREFIJO_COPIAS_DEL_ERP))
+        .map((k) => ({ k, peso: localStorage.getItem(k)?.length ?? 0 }))
+        .sort((x, y) => y.peso - x.peso);
+    } catch {
+      throw e;
+    }
+    for (const c of copias) {
+      localStorage.removeItem(c.k);
+      try {
+        localStorage.setItem(LLAVE, valor);
+        console.warn("[borrador] se liberaron copias del ERP para guardar el pedido.");
+        return;
+      } catch {
+        /* sigue soltando */
+      }
+    }
+    throw e;
+  }
+}
 
 export type Borrador = {
   v: number;
@@ -304,14 +340,14 @@ export function guardarBorradorConResultado(
       return Promise.resolve("guardado");
     }
     const { disco, porId } = armarDisco(b, b.partidas);
-    localStorage.setItem(LLAVE, JSON.stringify(disco));
+    escribirLiberando(JSON.stringify(disco));
     if (!porId) return Promise.resolve("guardado");
     /* Sin IndexedDB: la tabla en localStorage, si cabe. Si no cabe, el JSON se
      * queda sin imágenes y al retomar se avisa que hay que volver a subirlas.
      * El pedido no se pierde. */
     const enLocalStorage = (): ResultadoDeGuardado => {
       try {
-        localStorage.setItem(LLAVE, JSON.stringify({ ...disco, artes: porId }));
+        escribirLiberando(JSON.stringify({ ...disco, artes: porId }));
         return "guardado";
       } catch {
         console.warn("[borrador] las imágenes no caben en el disco; el pedido sí se guardó.");
@@ -328,7 +364,7 @@ export function guardarBorradorConResultado(
         if (n >= Object.keys(porId).length) return enLocalStorage();
         return guardarArtes(ligero.porId ?? {}).then(() => {
           try {
-            localStorage.setItem(LLAVE, JSON.stringify(ligero.disco));
+            escribirLiberando(JSON.stringify(ligero.disco));
             console.warn("[borrador] se guardó sin la foto original del cliente.");
             return "sin-foto" as const;
           } catch {
@@ -401,11 +437,10 @@ function sinProceso(partidas: readonly Partida[], conservarPuntada = false): Par
   }));
 }
 
-/** ¿Sigue vigente? La caducidad de ocho horas se revisa también con el
- *  borrador ya en memoria: una tablet que se queda toda la noche en la
- *  bienvenida no debe ofrecer (ni retomar) el pedido de ayer. */
+/** ¿Sigue vigente? La caducidad (72 h desde el 2026-12-28; antes 8 h) se revisa
+ *  también con el borrador ya en memoria. */
 export function borradorVigente(b: Pick<Borrador, "en">, ahora = Date.now()): boolean {
-  return ahora - b.en <= HORAS_DE_VIDA * 3_600_000;
+  return borradorSigueVigente(b.en, ahora);
 }
 
 type Crudo = Omit<BorradorEnDisco, "pagos"> & { pagos?: unknown };
