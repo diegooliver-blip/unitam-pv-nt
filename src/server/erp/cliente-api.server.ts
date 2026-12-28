@@ -125,7 +125,22 @@ export type DependenciasDelCliente = {
   fetch: typeof fetch;
   env: Record<string, string | undefined>;
   registrar: (linea: Record<string, unknown>) => void;
+  /** La sesión de la tablet en esta petición (cabecera X-Unitam-Sesion). */
+  firma: () => string | null;
 };
+
+/** La firma de la sesión que trae la petición en curso, o `null` fuera de una. */
+async function firmaDeLaPeticion(): Promise<string | null> {
+  try {
+    const [{ getRequest }, { CABECERA_DE_SESION }] = await Promise.all([
+      import("@tanstack/react-start/server"),
+      import("@/lib/erp/sesion-firmada"),
+    ]);
+    return getRequest().headers.get(CABECERA_DE_SESION);
+  } catch {
+    return null;
+  }
+}
 
 const RUTA_SANA = /^\/[A-Za-z0-9/_\-.%]*$/;
 
@@ -146,7 +161,54 @@ export function crearClienteApi(dep: Partial<DependenciasDelCliente> = {}) {
     if (!RUTA_SANA.test(ruta) || ruta.includes("..")) {
       throw new ErrorDePlataforma("INTERNO");
     }
-    const entorno = leerEntornoApiErp(dep.env ?? process.env);
+    /* EL SERVIDOR DE IIS NO TIENE API CON LLAVE (2026-12-28, V12). Ahí el bridge vive
+     * en la misma máquina (ERP_BRIDGE_URL_INTERNA, la escribe INSTALAR) y valida la
+     * sesión de la tablet. Sin este camino, cada función de servidor nueva que usaba
+     * `llamarApi` contestaba SERVICIO_NO_CONFIGURADO sólo en la sucursal (el cupo
+     * Super Fast y las existencias nacionales de la V12, reproducido en el simulador
+     * de IIS); en Vercel y en las pruebas sí servían. Sólo consultas (GET): un POST
+     * no se desvía. Con la API configurada no cambia nada. */
+    const envDelCliente = dep.env ?? process.env;
+    if (op.cuerpo === undefined) {
+      const B = await import("./bridge-interno.server");
+      if (!B.hayApiConLlave(envDelCliente) && B.baseDelBridgeInterno(envDelCliente)) {
+        const firma = dep.firma ? dep.firma() : await firmaDeLaPeticion();
+        if (firma) {
+          const query: Record<string, string> = {};
+          for (const [k, v] of Object.entries(op.query ?? {}))
+            if (v !== undefined && v !== null && v !== "") query[k] = String(v);
+          const t0 = Date.now();
+          try {
+            const r = await B.leerDelBridgeInterno(
+              ruta,
+              {
+                query,
+                esquema: op.esquema,
+                timeoutMs: op.timeoutMs,
+                ...(op.nullSi404 ? { nullSi404: true } : {}),
+                firma,
+              },
+              { env: envDelCliente, ...(dep.fetch ? { fetch: dep.fetch } : {}) },
+            );
+            registrar({
+              ruta: ruta.replace(/\/[^/]*\d[^/]*/g, "/:id"),
+              camino: "bridge-local",
+              ms: Date.now() - t0,
+            });
+            return r;
+          } catch (e) {
+            registrar({
+              ruta: ruta.replace(/\/[^/]*\d[^/]*/g, "/:id"),
+              camino: "bridge-local",
+              fallo: e instanceof Error ? e.message.slice(0, 80) : "desconocido",
+              ms: Date.now() - t0,
+            });
+            throw new ErrorDePlataforma("INTERNO", MENSAJE_SIN_ERP);
+          }
+        }
+      }
+    }
+    const entorno = leerEntornoApiErp(envDelCliente);
     const qs = new URLSearchParams();
     for (const [k, v] of Object.entries(op.query ?? {})) {
       if (v !== undefined && v !== null && v !== "") qs.set(k, String(v));
