@@ -21,6 +21,35 @@ Lo decidido por Diego está en `docs/DEFINIDO-POR-DIEGO.md`, secciones «2026-12
 
   Esas fallas ya estaban en el servidor; la V12 se mide contra ellas.
 
+### Regresión de la V12 (28-dic, madrugada; compilación de `9cd65c17`)
+
+| Prueba | Pasan | Fallan en la corrida completa | Fallan repetidas sin carga |
+|---|---|---|---|
+| Reglas | todas menos 5 | `bordado-realista`, `combinaciones-de-hilo-en-pantalla`, `motor-bordado-hd` (tiempo), `probador-telas`, `vector-entrenamiento-recorte` | sólo `vector-entrenamiento-recorte` (conocida; las 3 de tiempo pasan solas; `probador-telas` tenía el índice viejo, regenerado en `7d2efcc1`) |
+| RENO | 106 de 108 | las mismas 2 de la línea base | — |
+| e2e iPad | 558 | 12 | 2: `v51` 1536×730 (ya fallaba en la línea base), `v72` «zona arriba del dedo» |
+| e2e 1920×1080 | 556 | 17 | 2: `v58` (ya fallaba en la línea base; ver abajo), `v125` «10 idas y vueltas» (intermitente: 6 de 6 al repetirla) |
+
+Contra la línea base: `flujo` y `momentos` 44 px, `v52` cinco logos y `v98` barrido, que fallaban en el servidor,
+ya pasan. `tiempo-4-1` sola: 3 de 3, logotipo en pantalla en ~1.6 s (meta 3 s).
+
+Pendientes con causa a la vista:
+- **`v51` · hoja del tamaño a 1536×730:** ~440 px de contenido para ~271 de alto. No se arregla apretando márgenes:
+  pide rediseñar la columna (decisión de diseño).
+- **`v72` · el nombre de la zona bajo el dedo:** la cámara se mueve mientras se arrastra y los puntos verdes se
+  quedan con la medida de antes («Cuello izquierdo» con el dedo en el pecho derecho). Volver a medir durante el
+  arrastre arregla esta prueba y rompe «espalda: cada región cae en su principal». Hace falta decidir si la
+  cámara se queda quieta mientras se arrastra.
+- **`v58` · subir otro bordado (1920):** causa hallada el 28-dic: cuando la imagen del logotipo 1 mejoraba (HD,
+  recorte) después de subir el 2, cambiaba de huella, se iba al final de la tira y pasaba a llamarse «· 2».
+  Lo mismo le pasaba al logotipo «tomado»: se guarda por huella y se soltaba solo. Arreglado en `Editor.tsx`
+  («LA IMAGEN QUE MEJORA NO CAMBIA EL NÚMERO»): la huella nueva hereda el lugar y el «tomado» de la vieja. v58 pasa
+  4 de 4 (iPad y 1920), v67 4 de 4.
+
+Laboratorio del logotipo (banco de 330 casos, 28-dic): **«útil para bordar» 18.0 %** (14.3 % el 2-nov; el mandato
+es 100 %); 35.3 % donde el banco tiene máscara verdadera para juzgar. Detección correcta 72.7 % (meta 97 %),
+determinismo 100 %, p95 14.7 s por caso (meta 20 s).
+
 ## Notas de versión por comentario
 
 | # | Qué cambia | Dónde vive | Dónde se prueba | Pendiente |

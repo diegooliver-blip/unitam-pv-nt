@@ -1289,6 +1289,22 @@ export function Editor({
   } | null>(null);
   /** El orden en que llegaron los logotipos (sus huellas). Ver `logotipos`. */
   const ordenDeLlegada = useRef<string[]>([]);
+  /* Las posiciones de cada huella en la vuelta anterior (ver abajo, «LA TIRA NO
+   * SE REACOMODA»): sirven para reconocer al mismo logotipo cuando su imagen
+   * mejora y la huella cambia. */
+  const clavesDeLaHuella = useRef(new Map<string, string[]>());
+  /** Huella vieja → nueva del mismo logotipo, para que el «tomado» la siga. */
+  const huellaQueMejoro = useRef(new Map<string, string>());
+  /* El logotipo tomado sigue tomado cuando su imagen mejora (2026-12-28, v58):
+   * el «tomado» se guarda por huella y la huella cambia con la imagen. */
+  useEffect(() => {
+    const mapa = huellaQueMejoro.current;
+    if (!mapa.size) return;
+    let n = logoSel;
+    while (n && mapa.has(n)) n = mapa.get(n)!;
+    mapa.clear();
+    if (n !== logoSel) setLogoSel(n);
+  });
   /** El cajón que abrió «Agregar otro logotipo» y la posición de donde se vino. */
   const antesDeOtro = useRef<{ clave: string; enfocada: string } | null>(null);
   /* Lo que se pinta en la prenda: sin el cajón provisional del 4.1 (ver
@@ -3302,7 +3318,31 @@ export function Editor({
      * veía al 1 «sin posición» y al 2 «en Pecho izquierdo», tomado. El orden
      * es el de llegada: cada logotipo conserva su lugar y su número. */
     const orden = ordenDeLlegada.current;
-    for (const h of grupos.keys()) if (!orden.includes(h)) orden.push(h);
+    /* LA IMAGEN QUE MEJORA NO CAMBIA EL NÚMERO (2026-12-28, e2e v58 a 1920).
+     * La huella del arte del cliente es su imagen, y la imagen se reemplaza
+     * cuando llega la versión mejorada (HD, recorte aplicado). La huella nueva
+     * se iba al final: si el 1 mejoraba después de subir el 2, el 1 pasaba a
+     * ser «· 2». Ahora la huella nueva toma el lugar de la que dejó de estar en
+     * esas mismas posiciones: es el mismo logotipo. */
+    const vistas = clavesDeLaHuella.current;
+    for (const [h, g] of grupos) {
+      if (orden.includes(h)) continue;
+      const claves = new Set(g.posiciones.map((x) => x.clave));
+      const i = orden.findIndex(
+        (o) => !grupos.has(o) && (vistas.get(o) ?? []).some((c) => claves.has(c)),
+      );
+      if (i >= 0) {
+        huellaQueMejoro.current.set(orden[i]!, h);
+        orden[i] = h;
+      } else orden.push(h);
+    }
+    for (const [h, g] of grupos)
+      vistas.set(
+        h,
+        g.posiciones.map((x) => x.clave),
+      );
+    /* Sin acumular imágenes viejas: sólo lo que sigue en el orden. */
+    for (const h of [...vistas.keys()]) if (!orden.includes(h)) vistas.delete(h);
     return [...grupos.values()].sort((a, b) => orden.indexOf(a.huella) - orden.indexOf(b.huella));
   })();
   /* EL BANCO DEL PEDIDO (Diego, 2026-10-23; `banco-de-logotipos.ts`). La
