@@ -1,0 +1,115 @@
+/* TIENDA O ALMACÉN (2026-12-30) · la segunda cara de la rejilla de tallas y la
+ * columnas «De tienda» y «De almacén» de la hoja del pedido. Colores: los tokens de siempre. */
+.surtido-paso {
+  display: grid;
+  grid-template-columns: 34px minmax(24px, 1fr) 34px;
+  align-items: center;
+}
+.surtido-paso__campo {
+  width: 100%;
+  min-width: 0;
+  height: 26px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  text-align: center;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+.surtido-paso__campo:focus-visible {
+  outline: 2px solid var(--tela-azure);
+}
+.surtido-celda__talla {
+  flex: 0 0 40px;
+  display: grid;
+  place-items: center;
+  border-radius: calc(var(--tela-radio-s) - 1px) 0 0 calc(var(--tela-radio-s) - 1px);
+  background: var(--tela-navy);
+  color: var(--tela-fondo);
+  font-family: var(--tela-letra-pregunta);
+  font-weight: 600;
+}
+.surtido-celda__tienda,
+.surtido-celda__almacen {
+  display: grid;
+  grid-template-rows: 28px 13px;
+  align-items: center;
+  text-align: center;
+}
+.surtido-celda__tienda {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.surtido-celda__almacen {
+  flex: 0 0 48px;
+  border-left: 1px dashed var(--tela-borde);
+}
+.surtido-celda__almacen b {
+  font-size: 1.0625rem;
+}
+.surtido-celda small {
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 10px;
+  line-height: 1;
+  color: var(--tela-texto-2);
+}
+.surtido-atajo {
+  min-height: 32px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tela-navy);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+/* «Existencias» y «N de tienda · N de almacén»: enlaces chicos a la vista. La
+ * altura de 44 px de todo botón se cambia aquí por área invisible para el dedo. */
+.enlace-existencias,
+.enlace-surtido {
+  position: relative;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.prendas-hoja button.enlace-existencias,
+.prendas-hoja button.enlace-surtido,
+.prendas-hoja button.surtido-atajo {
+  min-width: 0;
+  min-height: 0;
+}
+.prendas-hoja button.surtido-atajo {
+  min-height: 32px;
+}
+.enlace-existencias {
+  font-size: 11px;
+  color: var(--tela-texto-2);
+}
+.enlace-existencias::after,
+.enlace-surtido::after {
+  content: "";
+  position: absolute;
+  inset: -14px -10px;
+}
+/* En la hoja del pedido. */
+.hoja-tabla--tallas .surtido-paso {
+  width: 100px;
+  margin-left: auto;
+}
+.hoja-surtido__nota {
+  margin: 6px 0 0;
+  font-size: 0.75rem;
+  color: var(--hoja-tenue);
+}
+table.hoja-tabla--tallas th:first-child,
+table.hoja-tabla--tallas td:first-child {
+  width: 12%;
+}
+/* En teléfono las seis columnas no caben: la tabla se desliza, no se encima. */
+.hoja-tallas__marco {
+  overflow-x: auto;
+}
+.hoja-tabla--tallas {
+  min-width: 600px;
+}

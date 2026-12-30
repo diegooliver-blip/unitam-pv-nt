@@ -193,33 +193,37 @@ export const EsquemaDigitalizacionSuelta = z
   );
 export type DigitalizacionSueltaSolicitada = z.infer<typeof EsquemaDigitalizacionSuelta>;
 
-export const EsquemaRenglon = z.strictObject({
-  sku: texto(20).min(1),
-  talla: texto(10).min(1),
-  cantidad: z.number().int().min(1).max(999), // = CANTIDAD_MAXIMA_DEL_CAMPO (estado-de-talla.ts)
-  manga: z.enum(["Original", "Larga", "Corta"]),
-  recorte: z.boolean(),
-  /* El NT no tiene máximo de posiciones por prenda (`SIN_REGLA_EN_EL_NT`,
-   * restricciones-posiciones.ts:115). El tope sólo protege al servidor: con 6
-   * se rechazaba un pedido industrial real (camisa con 4 logotipos y 3 textos,
-   * v46 1-dic, «bordados: too_big»). */
-  bordados: z.array(EsquemaBordado).max(40),
-}).superRefine((r, ctx) => {
-  /* C47 · UNA POSICIÓN, UN BORDADO (comentario 18, 2026-12-21). Dos bordados
-   * con la misma posición en el mismo renglón se perdían en silencio al
-   * volverse `Record` (`calcular.ts`, `Object.fromEntries`: gana el último).
-   * Se rechaza con un mensaje de mostrador. */
-  const vistas = new Set<string>();
-  r.bordados.forEach((b, i) => {
-    if (vistas.has(b.posicion))
-      ctx.addIssue({
-        code: "custom",
-        path: ["bordados", i, "posicion"],
-        message: `La posición ${b.posicion} de la talla ${r.talla} trae dos bordados: una posición lleva un solo bordado.`,
-      });
-    vistas.add(b.posicion);
+export const EsquemaRenglon = z
+  .strictObject({
+    sku: texto(20).min(1),
+    talla: texto(10).min(1),
+    cantidad: z.number().int().min(1).max(999), // = CANTIDAD_MAXIMA_DEL_CAMPO (estado-de-talla.ts)
+    /** Piezas de tienda que eligió la colaboradora (`surtido.ts`, 2026-12-30). */
+    deTienda: z.number().int().min(0).max(999).optional(),
+    manga: z.enum(["Original", "Larga", "Corta"]),
+    recorte: z.boolean(),
+    /* El NT no tiene máximo de posiciones por prenda (`SIN_REGLA_EN_EL_NT`,
+     * restricciones-posiciones.ts:115). El tope sólo protege al servidor: con 6
+     * se rechazaba un pedido industrial real (camisa con 4 logotipos y 3 textos,
+     * v46 1-dic, «bordados: too_big»). */
+    bordados: z.array(EsquemaBordado).max(40),
+  })
+  .superRefine((r, ctx) => {
+    /* C47 · UNA POSICIÓN, UN BORDADO (comentario 18, 2026-12-21). Dos bordados
+     * con la misma posición en el mismo renglón se perdían en silencio al
+     * volverse `Record` (`calcular.ts`, `Object.fromEntries`: gana el último).
+     * Se rechaza con un mensaje de mostrador. */
+    const vistas = new Set<string>();
+    r.bordados.forEach((b, i) => {
+      if (vistas.has(b.posicion))
+        ctx.addIssue({
+          code: "custom",
+          path: ["bordados", i, "posicion"],
+          message: `La posición ${b.posicion} de la talla ${r.talla} trae dos bordados: una posición lleva un solo bordado.`,
+        });
+      vistas.add(b.posicion);
+    });
   });
-});
 
 export const EsquemaPartida = z.strictObject({
   /** Id de la partida en la tablet: amarra la evidencia de la firma a ella. */

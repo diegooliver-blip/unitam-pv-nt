@@ -147,7 +147,7 @@ export function conModeloNuevo(p: Partida, nueva: Prenda): CambioDeModelo {
       continue;
     }
     /* La marca del ERP era del SKU anterior: con otro modelo ya no vale. */
-    const { tallaDelErp: _delModeloAnterior, ...resto } = r;
+    const { tallaDelErp: _delModeloAnterior, deTienda: _deOtraPrenda, ...resto } = r;
     renglones.push({
       ...resto,
       sku: `${nueva.sku}-${r.talla}`,

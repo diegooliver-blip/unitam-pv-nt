@@ -337,7 +337,7 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   el paso 2 (orden de Diego 2026-10-07, «no quiero que se muestre ahí el precio del ERP, sólo
   como el precio unitario de ese modelo… sólo 1 vez para todas las tallas»): UNA línea «Precio
   unitario $X» por modelo/lista encima de las tallas, sin la palabra ERP ni «hace N min», con
-  «Actualizar precios» discreto al lado. $X es el precio base (el menor de sus tallas); sólo la
+  «Actualizar precios» discreto al lado (*quitado por Diego el 2026-12-30*). $X es el precio base (el menor de sus tallas); sólo la
   caja de la talla que cuesta distinto lleva «+$N», y si todas cuestan igual ninguna lleva marca.
   Sin ERP, «Precio de la lista del 10-sep» en ámbar. Sigue sin conteos ni tabla en las tallas.
 - 2026-10-07 · **Sin login por ahora: JBARRIOS / PRUEBAS, existencias de NORTE; posiciones,
@@ -4171,5 +4171,23 @@ resumen del pedido.»
 - **Protección:** `bridge/requisitos-del-alta.ts` es la lista única de permisos y la usan la salud, la revisión y el
   comprobador del instalador; `reglas-requisitos-del-alta` la coteja contra el texto vivo del SP;
   `reglas-cliente-nuevo-al-final` fija el paso; `e2e/v123` recorre el camino entero en pantalla y va en cada entrega.
-- **Aprobado y en espera (30-dic):** prendas con sólo texto bordado, todas a ALM PT como el ERP. No se integra hasta que
-  Diego lo diga.
+- **Texto bordado a ALM PT:** aprobado el 30-dic e integrado el mismo día con «Tienda o almacén» (abajo).
+
+## 2026-12-30 · Tienda o almacén: lo decide quien levanta
+
+Orden de Diego: «que puedan decidir cuántas de esas prendas de CADA modelo se va a tomar de tienda y cuántas de almacén,
+el usuario debe de especificar y en el resumen del pedido estaría bien que se pudiera integrar también». Contesta REV-1.
+
+- **Fuera «Actualizar precios»** de la ficha. **«Existencias» es un enlace chico**, en la caja del precio (sustituye el botón
+  grande del 15-dic; el dedo conserva su área).
+- **La rejilla de tallas tiene dos caras:** «¿Qué tallas y cuántas?» y «¿De dónde salen?». Si hay algo que decidir, el primer
+  toque en «Agregar al pedido» enseña la segunda y el siguiente confirma. Se mueve la cifra de tienda; almacén es el resto.
+  Atajos: «Máximo de tienda», «Todo de almacén», «Cambiar tallas». Con 9 tallas cabe sin desplazar a 1536×730.
+- **La propuesta** es la de siempre: de tienda lo que alcance. Si la tienda no tiene, si el pedido lleva cinta o si el ERP no
+  contesta, no se pregunta: va a almacén y el pie de la ficha dice por qué.
+- «¿Qué tallas y cuántas?» sigue sin conteos (6-oct); «hay N» sólo sale en «¿De dónde salen?», donde hace falta para decidir.
+- **En el resumen:** columnas «De tienda» y «De almacén», editables, con sus totales.
+- **Regla del ERP:** nunca más de tienda que lo que hay; con logotipo, **texto bordado** o cinta, todo sale de ALM PT.
+- «Personalizar logotipo» no pregunta: lo bordado sale de almacén. Si al final la prenda va lisa, se decide en el resumen.
+- Vive en `src/lib/surtido.ts`; `RenglonTalla.deTienda` viaja en la solicitud y llega a `cant_tienda` / `cant_almpt`. No cambia
+  ningún monto. Pruebas: `reglas-surtido-tienda-almacen` y `e2e/v140`.

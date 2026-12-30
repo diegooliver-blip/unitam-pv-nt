@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import {
+import { agregarDeLaFicha,
   abrirTalla,
   aceptarLogotipo,
   alTamanoEnLaPrenda,
@@ -44,7 +44,7 @@ export async function hojaConLogotipo(
       await page.getByLabel(new RegExp(`Cantidad exacta talla ${talla}$`, "i")).fill(String(piezas));
     }
   }
-  await page.getByTestId("agregar-al-pedido").click();
+  await agregarDeLaFicha(page);
   await cerrarFicha(page);
   await page.getByTestId("ver-pedido-y-continuar").click();
   await personalizarDelCarrito(page.getByTestId("panel-del-pedido")).click();

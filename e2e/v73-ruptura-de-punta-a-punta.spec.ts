@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import {
+import { agregarDeLaFicha,
   TITULO_DEL_COMPROBANTE,
   abrirTalla,
   aceptarRecodificacionSiAparece,
@@ -343,7 +343,7 @@ test("10 · pedido grande (3 familias × 4 tallas) llega al folio en tiempo razo
         .nth(i)
         .fill(String(10 + i));
     }
-    await page.getByTestId("agregar-al-pedido").click();
+    await agregarDeLaFicha(page);
     await expect(page.getByTestId("catalogo-agregado")).toContainText("Agregado al pedido");
   }
   await alCierreSinBordado(page);

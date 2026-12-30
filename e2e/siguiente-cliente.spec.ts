@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import {
+import { agregarDeLaFicha,
   abrirAltaClasica,
   TITULO_DEL_COMPROBANTE,
   clienteNuevo,
@@ -37,7 +37,7 @@ async function pedidoLevantado(page: Page) {
   await (await abrirTalla(page)).fill("25");
   /* «Este pedido lleva bordado» salió del estudio (Diego, 2026-12-02): que el
    * pedido vaya sin bordado se decide en el carrito, con «Pagar ahora». */
-  await page.getByTestId("agregar-al-pedido").click();
+  await agregarDeLaFicha(page);
   await page.getByTestId("ver-pedido-y-continuar").click();
   await page.getByTestId("panel-del-pedido").getByTestId("pagar-ahora").click();
 

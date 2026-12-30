@@ -110,7 +110,7 @@ ok(
   !e34.habilitada &&
     e34.motivo === "sin-precio" &&
     e34.leyenda.includes("MAYOREO") &&
-    e34.leyenda.includes("actualizar precios"),
+    !e34.leyenda.includes("actualizar"),
   "34 en MAYOREO: sin precio → deshabilitada con leyenda",
 );
 ok(e34.precio === null, "sin precio no se rellena con 0");

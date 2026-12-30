@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { alCarrito, clienteNuevo } from "./entrar";
+import { agregarDeLaFicha, alCarrito, clienteNuevo } from "./entrar";
 
 /* Carrito → «Pagar ahora» → la hoja del pedido (el camino de v58). */
 async function hastaLaHoja(page: Page, piezas: number) {
@@ -52,7 +52,7 @@ test("agregar una prenda desde el resumen, con Deshacer", async ({ page }) => {
   const campo = ventana.locator("input[inputmode='numeric']:not([disabled])").first();
   await campo.fill("3");
   await expect(ventana.getByTestId("subtotal-ficha")).not.toHaveText(/\$0\.00/);
-  await ventana.getByTestId("agregar-al-pedido").click();
+  await agregarDeLaFicha(ventana);
 
   /* Se agregó sin salir del resumen y lo de antes quedó igual. */
   await expect(ventana).toBeHidden();

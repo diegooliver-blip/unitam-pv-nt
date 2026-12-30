@@ -1,7 +1,7 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import {
+import { agregarDeLaFicha,
   TITULO_DEL_COMPROBANTE,
   cruzarElMarcado,
   clienteNuevo,
@@ -161,7 +161,7 @@ test("un pedido sin bordado no inventa una entrega a Diseño", async ({ page }, 
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill("25");
-  await page.getByTestId("agregar-al-pedido").click();
+  await agregarDeLaFicha(page);
 
   /* Sin interruptor «este pedido lleva bordado» desde el 2026-11-23: la prenda
    * va lisa mientras el estudio no le defina un bordado; se pasa a pagar desde

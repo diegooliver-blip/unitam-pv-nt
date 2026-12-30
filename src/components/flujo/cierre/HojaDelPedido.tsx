@@ -57,6 +57,7 @@ import { BotonRecalibrar, RecalibrarPrenda } from "./RecalibrarPrenda";
 import { AgregarAlResumen } from "./AgregarAlResumen";
 import { fuenteDeExistenciasDe } from "@/lib/agregar-en-el-resumen";
 import { useArticuloDelErp } from "@/lib/erp/bridge-cliente";
+import { PasoDeTienda, useSurtido } from "@/components/flujo/SurtidoPorTalla";
 import { listaValida } from "@/lib/precios";
 import type { Partida } from "@/lib/calculo";
 
@@ -364,45 +365,16 @@ export function HojaDelPedido() {
                       </p>
                     )}
 
-                    <table className="hoja-tabla" data-testid="hoja-tallas">
-                      <thead>
-                        <tr>
-                          <th>Talla</th>
-                          <th>Precio unitario</th>
-                          <th>Cantidad</th>
-                          <th>Subtotal</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {v.tallas.map((t) => (
-                          <tr key={t.sku}>
-                            <td>{t.talla}</td>
-                            <td>{formatoMXN(t.unitario)}</td>
-                            <td>
-                              {editable ? (
-                                <Cantidad
-                                  valor={t.cantidad}
-                                  talla={t.talla}
-                                  onCambiar={(c) =>
-                                    actualizarRenglon(v.partida.id, t.sku, { cantidad: c })
-                                  }
-                                />
-                              ) : (
-                                n(t.cantidad)
-                              )}
-                            </td>
-                            <td>{formatoMXN(t.subtotal)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                      <tfoot>
-                        <tr>
-                          <th colSpan={2}>Subtotal de prendas</th>
-                          <td>{n(v.piezas)}</td>
-                          <td>{formatoMXN(v.subtotalPrendas)}</td>
-                        </tr>
-                      </tfoot>
-                    </table>
+                    <TablaDeTallas
+                      v={v}
+                      editable={editable}
+                      onCantidad={(sku, cantidad) =>
+                        actualizarRenglon(v.partida.id, sku, { cantidad })
+                      }
+                      onTienda={(sku, deTienda) =>
+                        actualizarRenglon(v.partida.id, sku, { deTienda })
+                      }
+                    />
 
                     {v.personalizaciones.length > 0 && (
                       <table
@@ -814,6 +786,102 @@ function PersonalizarPiezaConExistencias({
     [partida.modelo, partida.lista, articulo],
   );
   return <BotonPersonalizarPieza partida={partida} onBordado={onBordado} existencia={existencia} />;
+}
+
+/* LAS TALLAS Y DE DÓNDE SALEN (Diego, 2026-12-30: «en el resumen del pedido
+ * estaría bien que se pudiera integrar también»). «De tienda» y «De almacén» usan la misma regla
+ * que la ficha y que el pedido al ERP (`lib/surtido.ts`). */
+function TablaDeTallas({
+  v,
+  editable,
+  onCantidad,
+  onTienda,
+}: {
+  v: VarianteDeLaHoja;
+  editable: boolean;
+  onCantidad: (sku: string, n: number) => void;
+  onTienda: (sku: string, n: number) => void;
+}) {
+  const { filas, cargando, conErp } = useSurtido(v.partida);
+  const de = (sku: string) => filas.find((f) => f.sku === sku);
+  const tienda = filas.reduce((a, f) => a + f.tienda, 0);
+  const bordadas = filas.reduce((a, f) => a + f.porBordado, 0);
+  /* Ya levantado, la existencia de hoy no dice de dónde salió: sólo se enseña
+   * lo que se eligió. */
+  const seSabe = editable ? conErp : filas.every((f) => f.elegido != null);
+  return (
+    <>
+      <div className="hoja-tallas__marco">
+        <table className="hoja-tabla hoja-tabla--tallas" data-testid="hoja-tallas">
+          <thead>
+            <tr>
+              <th>Talla</th>
+              <th>Precio unitario</th>
+              <th>Cantidad</th>
+              <th>De tienda</th>
+              <th>De almacén</th>
+              <th>Subtotal</th>
+            </tr>
+          </thead>
+          <tbody>
+            {v.tallas.map((t) => {
+              const f = de(t.sku);
+              return (
+                <tr key={t.sku}>
+                  <td>{t.talla}</td>
+                  <td>{formatoMXN(t.unitario)}</td>
+                  <td>
+                    {editable ? (
+                      <Cantidad
+                        valor={t.cantidad}
+                        talla={t.talla}
+                        onCambiar={(c) => onCantidad(t.sku, c)}
+                      />
+                    ) : (
+                      n(t.cantidad)
+                    )}
+                  </td>
+                  <td data-testid="hoja-de-tienda">
+                    {!f || !seSabe ? (
+                      "—"
+                    ) : editable && f.max > f.min ? (
+                      <PasoDeTienda
+                        talla={t.talla}
+                        tienda={f.tienda}
+                        min={f.min}
+                        max={f.max}
+                        onCambiar={(x) => onTienda(t.sku, x)}
+                      />
+                    ) : (
+                      n(f.tienda)
+                    )}
+                  </td>
+                  <td data-testid="hoja-de-almacen">{f && seSabe ? n(f.almacen) : "—"}</td>
+                  <td>{formatoMXN(t.subtotal)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th colSpan={2}>Subtotal de prendas</th>
+              <td>{n(v.piezas)}</td>
+              <td>{seSabe ? n(tienda) : "—"}</td>
+              <td>{seSabe ? n(v.piezas - tienda) : "—"}</td>
+              <td>{formatoMXN(v.subtotalPrendas)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      {editable && (bordadas > 0 || (!conErp && !cargando)) && (
+        <p className="hoja-surtido__nota" data-testid="hoja-surtido-nota">
+          {bordadas > 0
+            ? "Lo que lleva bordado o cinta sale completo de almacén."
+            : "El ERP no contestó cuántas hay en tienda; lo que no se eligió sale de almacén."}
+        </p>
+      )}
+    </>
+  );
 }
 
 /* LA CANTIDAD DE UNA TALLA, EN SU RENGLÓN: − / + como en el carrito. Escribe en

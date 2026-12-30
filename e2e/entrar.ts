@@ -447,6 +447,19 @@ export async function clienteNuevo(page: Page, nombre = "CLIENTE DE PRUEBA"): Pr
 
 /** Busca `sku` en el catálogo, abre su hoja, pone `piezas` en la primera
  *  talla y lo manda al carrito. */
+/** «Agregar al pedido». Si la tienda tiene piezas, el primer toque pregunta de
+ *  dónde salen (Diego, 2026-12-30) y el segundo confirma la propuesta. */
+export async function agregarDeLaFicha(page: Page | Locator): Promise<void> {
+  const boton = page.getByTestId("agregar-al-pedido");
+  await boton.click();
+  const deDonde = await page
+    .getByTestId("rejilla-surtido")
+    .waitFor({ state: "visible", timeout: 600 })
+    .then(() => true)
+    .catch(() => false);
+  if (deDonde) await boton.click();
+}
+
 export async function alCarrito(page: Page, sku: string, piezas = 2): Promise<void> {
   await buscador(page).fill(sku);
   const talla = page.getByLabel(/Cantidad exacta talla/i).first();
@@ -460,7 +473,7 @@ export async function alCarrito(page: Page, sku: string, piezas = 2): Promise<vo
   await abrirTalla(page);
   await expect(talla).toBeVisible();
   await talla.fill(String(piezas));
-  await page.getByTestId("agregar-al-pedido").click();
+  await agregarDeLaFicha(page);
   /* «Al carrito» cierra la ficha sola (Diego, 2026-10-19) y el catálogo
    * avisa lo que entró. `cerrarFicha` no falla si ya se cerró. */
   await expect(page.getByTestId("catalogo-agregado")).toContainText("Agregado al pedido");

@@ -299,6 +299,10 @@ export type RenglonTalla = {
    * la existencia se declara sin verificar en vez de inventarse.
    * Ver src/lib/existencia.ts */
   disponibilidad?: import("@/lib/existencia").Disponibilidad;
+  /** 2026-12-30 · Piezas que la colaboradora decidió tomar de TIENDA; el resto
+   *  sale de almacén (`surtido.ts`). Ausente = nadie lo ha decidido: va la
+   *  propuesta (de tienda lo que alcance). No cambia ningún monto. */
+  deTienda?: number;
   /** Talla vigente sin existencia en tienda ni almacén al elegirla (ERP en
    * vivo): el pedido se guarda como cotización, no se levanta.
    * `estado-de-talla.ts` R12 · Diego 2026-10-06. */

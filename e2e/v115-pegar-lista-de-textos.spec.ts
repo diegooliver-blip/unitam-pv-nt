@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import {
+import { agregarDeLaFicha,
   abrirTalla,
   borradorGuardado,
   cerrarFicha,
@@ -85,7 +85,7 @@ async function alCarritoPorTallas(page: Page, sku: string, piezas: number[]): Pr
     await campo.fill(String(n));
     tallas.push(talla);
   }
-  await page.getByTestId("agregar-al-pedido").click();
+  await agregarDeLaFicha(page);
   await expect(page.getByTestId("catalogo-agregado")).toContainText("Agregado al pedido");
   await cerrarFicha(page);
   await borradorGuardado(page, sku);

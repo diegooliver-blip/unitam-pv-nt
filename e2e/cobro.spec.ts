@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import {
+import { agregarDeLaFicha,
   TITULO_DEL_COMPROBANTE,
   clienteNuevo,
   cobrarLoDeHoy,
@@ -21,7 +21,7 @@ async function pedidoHastaElCierre(page: Page) {
   /* Veinticinco piezas en un solo gesto: la cantidad por talla ya no son
    * burbujas que suman, es un campo donde se escribe el número. */
   await (await abrirTalla(page)).fill("25");
-  await page.getByTestId("agregar-al-pedido").click();
+  await agregarDeLaFicha(page);
   /* «Al carrito» agrega la prenda sin abrir el estudio (2026-12-15):
    * ya no lo abre: se queda en el catálogo para seguir agregando prendas. */
 

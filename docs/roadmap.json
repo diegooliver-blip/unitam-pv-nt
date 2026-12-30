@@ -1079,6 +1079,10 @@
     {
       "fecha": "2026-12-30T15:50:00-06:00",
       "texto": "CLIENTE NUEVO (30-dic): tres causas encadenadas. (1) «Pagar ahora» no dejaba llegar a «¿A nombre de quién?» porque faltaba el nombre que ahí se pide; reproducido en Vercel y en IIS, corregido (frenaAntesDelCierre). (2) El usuario del bridge no puede escribir en SEGURIDAD..pvClienteSAT y spu_GuardaCliente siempre escribe ahí: PENDIENTE de Sistemas, docs/erp/PERMISO-ALTA-DE-CLIENTES.sql. (3) La salud y la revisión previa no lo decían, y por el puente la revisión se saltaba: ahora se dice antes de cobrar, por las dos rutas. Batería 332/333 (sólo vector-entrenamiento-recorte, de la línea base), ahora reanudable si algo la corta. e2e v123 (3 de 3) corrido por primera vez, con bridge simulado; falta un alta real cuando exista el permiso. En IIS llega con el paquete siguiente."
+    },
+    {
+      "fecha": "2026-12-30T18:30:00-06:00",
+      "texto": "TIENDA O ALMACÉN (30-dic, REV-1): en la ficha de la prenda se decide por talla cuántas piezas salen de tienda y cuántas de almacén, y el resumen lo enseña y lo deja cambiar (columnas De tienda / De almacén). Llega al ERP en cant_tienda y cant_almpt, topado por la existencia. Las prendas con sólo texto bordado ya van completas a ALM PT, como en el ERP. Fuera «Actualizar precios»; «Existencias» es un enlace chico. e2e v140 con ERP simulado; sin pedido real levantado. En IIS llega con el paquete siguiente."
     }
   ]
 }

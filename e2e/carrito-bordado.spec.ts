@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import {
+import { agregarDeLaFicha,
   elegirTexto,
   sinCompuertaPorOmision,
   clienteNuevo,
@@ -62,7 +62,7 @@ test("Al carrito cierra la ficha y el catálogo conserva su scroll", async ({ pa
     .getByLabel(/Cantidad exacta talla/i)
     .first()
     .fill("1");
-  await page.getByTestId("agregar-al-pedido").click();
+  await agregarDeLaFicha(page);
   await expect(page.getByTestId("catalogo-agregado")).toContainText("Agregado al pedido");
   await expect(page.getByTestId("catalogo-agregado")).toContainText("1 pieza");
   await expect(page.locator("section.prendas-hoja")).toHaveCount(0);

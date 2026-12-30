@@ -11,6 +11,7 @@ import type { Consentimiento } from "@/lib/evidencia-firma";
 import type { EvidenciaArmada } from "@/lib/evidencia-preview";
 import { sha256DeDataUrl, sha256Hex } from "@/lib/evidencia-preview";
 import { redondear } from "@/lib/centavos";
+import { deTiendaPorGrupo } from "@/lib/surtido";
 import type { Pago } from "@/lib/pago";
 import { leerError } from "@/server/plataforma/errores";
 import {
@@ -116,12 +117,13 @@ function partidaSolicitada(p: Partida): PartidaSolicitada {
       : {}),
     express: p.express,
     mc: p.mc,
-    renglones: renglonesPorGrupo(p.renglones) // cada grupo de piezas, un renglón de su SKU
+    renglones: deTiendaPorGrupo(renglonesPorGrupo(p.renglones)) // cada grupo de piezas, un renglón de su SKU
       .filter((r) => r.cantidad > 0)
       .map((r) => ({
         sku: r.sku,
         talla: r.talla,
         cantidad: r.cantidad,
+        ...(r.deTienda != null ? { deTienda: Math.min(r.deTienda, r.cantidad) } : {}),
         manga: r.manga,
         recorte: r.recorte,
         bordados: Object.entries(r.elecciones)

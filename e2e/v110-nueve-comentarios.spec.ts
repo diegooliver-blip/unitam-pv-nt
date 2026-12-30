@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { pngDeLogo } from "./logo-de-prueba";
-import {
+import { agregarDeLaFicha,
   abrirTalla,
   alCarrito,
   clienteNuevo,
@@ -316,7 +316,7 @@ test("4 · aviso de hilo contra prenda: logotipo negro subido sobre prenda negra
     .first();
   await negra.locator("button").first().click();
   await (await abrirTalla(page)).fill("2");
-  await page.getByTestId("agregar-al-pedido").click();
+  await agregarDeLaFicha(page);
   await expect(page.getByTestId("catalogo-agregado")).toContainText("Agregado al pedido");
   await page.waitForTimeout(800);
   const b0 = await borrador(page);

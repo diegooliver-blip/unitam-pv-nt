@@ -17,7 +17,10 @@ import "./catalogo-alta-costura.css";
 import { abrirFotoDesdeLaTarjeta, volarConHilo } from "./vuelo-al-carrito";
 import { listaErp, precioDelRenglon, tablaDeLaRespuesta } from "@/server/pedidos/precio-vivo";
 import { BotonExistencias } from "./ExistenciasDeLaPrenda";
-import { useArticuloDelErpActualizable, usePreciosDelModelo } from "@/lib/erp/bridge-cliente";
+import { useArticuloDelErp, usePreciosDelModelo } from "@/lib/erp/bridge-cliente";
+import { usePedido } from "@/lib/pedido-erp";
+import { hayDeLaTalla, limitesDeTienda, repartir, tiendaYaTomada } from "@/lib/surtido";
+import { RejillaDeSurtido } from "./SurtidoPorTalla";
 import {
   avisosDeTalla,
   estadoDeCapturaDeTalla,
@@ -92,7 +95,7 @@ export function FichaPrenda({
 
   /* v41 · 7-D. EXISTENCIAS por talla del ERP (`/erp/articulo`). Sólo eso: su
    * precio (spu_PedidoPartida_Sel) ya no se enseña. */
-  const consultaArticulo = useArticuloDelErpActualizable(prenda.sku);
+  const consultaArticulo = useArticuloDelErp(prenda.sku);
   const articulo = consultaArticulo.r?.datos ?? null;
   /* EL PRECIO: `/api/v1/precios` con la lista del ERP, la MISMA ruta y la MISMA
    * cuenta (`precio-vivo.ts`) con que cobra el servidor. Si no, el pedido se
@@ -102,10 +105,6 @@ export function FichaPrenda({
     () => tablaDeLaRespuesta(prenda.sku, lista, consultaPrecios.r),
     [prenda.sku, lista, consultaPrecios.r],
   );
-  const actualizarPrecios = () => {
-    consultaArticulo.actualizar();
-    consultaPrecios.actualizar();
-  };
 
   /* Un renglón por talla, con el precio del tramo que le toca en esta lista.
    * `precio` es el de la Lista OFICIAL (el que se cobra hoy). El precio del
@@ -209,6 +208,55 @@ export function FichaPrenda({
   const piezas = marcadas.reduce((a, s) => a + (cant[s.sku] ?? 0), 0);
   const prendas = marcadas.reduce((a, s) => a + (cant[s.sku] ?? 0) * s.precio, 0);
   const piezasContadas = useContador(piezas);
+
+  /* TIENDA O ALMACÉN (Diego, 2026-12-30): «el usuario debe de especificar».
+   * La rejilla tiene dos caras: cuántas, y de dónde salen. «Agregar» enseña la
+   * segunda si hay algo que decidir, con la propuesta puesta (de tienda lo que
+   * alcance); el siguiente toque la confirma. Si la tienda no tiene ninguna, o
+   * el ERP no contesta, no hay decisión que pedir: va a almacén y se dice. */
+  const { partidas, opciones } = usePedido();
+  const [cara, setCara] = useState<"cuantas" | "de-donde">("cuantas");
+  const [deTienda, setDeTienda] = useState<Record<string, number>>({});
+  const tomadas = useMemo(
+    () => tiendaYaTomada(partidas, prenda.sku, opciones, (t) => hayDeLaTalla(articulo?.tallas, t)),
+    [partidas, prenda.sku, opciones, articulo],
+  );
+  const porSurtir = marcadas.map((s) => {
+    const total = hayDeLaTalla(articulo?.tallas, s.talla);
+    const hay = total && {
+      ...total,
+      tienda: opciones.incluirCinta ? 0 : Math.max(0, total.tienda - (tomadas.get(s.talla) ?? 0)),
+    };
+    const cantidad = cant[s.sku] ?? 0;
+    return {
+      sku: s.sku,
+      talla: s.talla,
+      cantidad,
+      hay,
+      tienda: repartir(cantidad, deTienda[s.sku], hay).tienda,
+    };
+  });
+  const hayQueDecidir = porSurtir.some((t) => {
+    if (!t.hay) return false;
+    const l = limitesDeTienda(t.cantidad, t.hay);
+    return l.max > l.min;
+  });
+  const enDeDonde = cara === "de-donde" && hayQueDecidir;
+  const piezasDeTienda = porSurtir.reduce((a, t) => a + t.tienda, 0);
+  const todasDe = (origen: "tienda" | "almacen") =>
+    setDeTienda(
+      Object.fromEntries(
+        porSurtir.map((t) => {
+          const l = limitesDeTienda(t.cantidad, t.hay);
+          return [t.sku, origen === "tienda" ? l.max : l.min];
+        }),
+      ),
+    );
+  const limpiar = () => {
+    setCant({});
+    setDeTienda({});
+    setCara("cuantas");
+  };
   /* La confirmación de «Al carrito» ya no vive aquí: la ficha se cierra al
    * agregar y el aviso lo da el catálogo (Diego, 2026-10-19). */
 
@@ -225,6 +273,10 @@ export function FichaPrenda({
         recorte: false,
         elecciones: {},
         disponibilidad: SIN_VERIFICAR,
+        /* Sólo lo que se vio y se decidió; si no, queda la propuesta. */
+        ...(enDeDonde || deTienda[s.sku] != null
+          ? { deTienda: porSurtir.find((t) => t.sku === s.sku)?.tienda ?? 0 }
+          : {}),
         ...(s.soloCotizacion ? { soloCotizacion: true } : {}),
       };
     });
@@ -405,19 +457,12 @@ export function FichaPrenda({
                    * propio sumaba 52 px y la ficha de 9 tallas volvía a desplazarse
                    * a 1536×730 (DEFINIDO: «TODO sin desplazar aunque se pidan 9»). */}
                   <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
-                    <button
-                      type="button"
-                      onClick={actualizarPrecios}
-                      className="text-[11px] font-semibold text-[var(--tela-texto-2)] underline underline-offset-2"
-                    >
-                      Actualizar precios
-                    </button>
                     <BotonExistencias
                       sku={prenda.sku}
                       descripcion={modelo.descripcion}
                       etiquetaDeTalla={(t) => ETIQUETA.get(t)}
                       ordenDeTalla={(t) => ORDEN.get(t)}
-                      className="inline-flex min-h-11 items-center self-start rounded-[var(--tela-radio-s)] border border-[var(--tela-navy)] px-4 text-sm font-semibold text-[var(--tela-navy)]"
+                      className="enlace-existencias"
                     />
                   </div>
                 </div>
@@ -432,7 +477,7 @@ export function FichaPrenda({
                   descripcion={modelo.descripcion}
                   etiquetaDeTalla={(t) => ETIQUETA.get(t)}
                   ordenDeTalla={(t) => ORDEN.get(t)}
-                  className="mt-2 inline-flex min-h-11 items-center self-start rounded-[var(--tela-radio-s)] border border-[var(--tela-navy)] px-4 text-sm font-semibold text-[var(--tela-navy)]"
+                  className="enlace-existencias mt-3 self-start"
                 />
               )}
 
@@ -443,17 +488,45 @@ export function FichaPrenda({
                   data-testid="encabezado-de-tallas"
                   className="prendas-tallas__encabezado mt-2 flex min-h-8 items-center gap-2"
                 >
-                  <p className="text-sm font-semibold">¿Qué tallas y cuántas?</p>
+                  <p className="text-sm font-semibold">
+                    {enDeDonde ? "¿De dónde salen?" : "¿Qué tallas y cuántas?"}
+                  </p>
                   {/* v51: la pista vive sólo mientras no hay nada capturado. */}
                   {piezas === 0 && (
                     <p className="text-xs text-[var(--tela-texto-2)]">
                       Toca el número para escribirlo
                     </p>
                   )}
-                  {piezas > 0 && (
+                  {enDeDonde && (
+                    <span className="ml-auto flex flex-wrap items-center">
+                      <button
+                        type="button"
+                        className="surtido-atajo"
+                        onClick={() => todasDe("tienda")}
+                      >
+                        Máximo de tienda
+                      </button>
+                      <button
+                        type="button"
+                        className="surtido-atajo"
+                        onClick={() => todasDe("almacen")}
+                      >
+                        Todo de almacén
+                      </button>
+                      <button
+                        type="button"
+                        className="surtido-atajo"
+                        data-testid="surtido-volver"
+                        onClick={() => setCara("cuantas")}
+                      >
+                        Cambiar tallas
+                      </button>
+                    </span>
+                  )}
+                  {piezas > 0 && !enDeDonde && (
                     <button
                       type="button"
-                      onClick={() => setCant({})}
+                      onClick={limpiar}
                       className="ml-auto min-h-8 px-2 text-xs font-semibold text-[var(--tela-texto-2)] underline underline-offset-2"
                     >
                       Limpiar
@@ -479,7 +552,13 @@ export function FichaPrenda({
                * mostrador. Cada talla es una celda: la talla (con «+$N» si
                * cuesta más y «Quedan N» si quedan pocas) y debajo − cantidad +.
                * La cantidad se escribe o se ajusta ahí mismo; nada se despliega. */}
-              {skus.length > 0 && (
+              {enDeDonde && (
+                <RejillaDeSurtido
+                  tallas={porSurtir}
+                  onCambiar={(sku, n) => setDeTienda((d) => ({ ...d, [sku]: n }))}
+                />
+              )}
+              {skus.length > 0 && !enDeDonde && (
                 <div role="group" aria-label="Tallas" className="prendas-celdas">
                   {skus.map((s) => {
                     const n = cant[s.sku] ?? 0;
@@ -601,27 +680,28 @@ export function FichaPrenda({
                 </p>
               )}
               {/* LEYENDA: sólo de lo que esta prenda sí trae. */}
-              {(skus.some((s) => extraDeTalla(s.precio)) ||
-                skus.some((s) => avisosDeTalla(s.captura, 0).pocas)) && (
-                <p className="prendas-tallas__leyenda">
-                  {skus.some((s) => extraDeTalla(s.precio)) && (
-                    <span>
-                      <span className="prendas-tallas__muestra" data-tipo="extra">
-                        +$
+              {!enDeDonde &&
+                (skus.some((s) => extraDeTalla(s.precio)) ||
+                  skus.some((s) => avisosDeTalla(s.captura, 0).pocas)) && (
+                  <p className="prendas-tallas__leyenda">
+                    {skus.some((s) => extraDeTalla(s.precio)) && (
+                      <span>
+                        <span className="prendas-tallas__muestra" data-tipo="extra">
+                          +$
+                        </span>
+                        esa talla cuesta más que {formatoMXN(precioBase)}
                       </span>
-                      esa talla cuesta más que {formatoMXN(precioBase)}
-                    </span>
-                  )}
-                  {skus.some((s) => avisosDeTalla(s.captura, 0).pocas) && (
-                    <span>
-                      <span className="prendas-tallas__muestra" data-tipo="pocas">
-                        Quedan
+                    )}
+                    {skus.some((s) => avisosDeTalla(s.captura, 0).pocas) && (
+                      <span>
+                        <span className="prendas-tallas__muestra" data-tipo="pocas">
+                          Quedan
+                        </span>
+                        últimas piezas en existencia
                       </span>
-                      últimas piezas en existencia
-                    </span>
-                  )}
-                </p>
-              )}
+                    )}
+                  </p>
+                )}
 
               {/* R12 · AVISOS DE EXISTENCIA (estado-de-talla.ts): avisan, no
                * bloquean. Juntos bajo la rejilla, con su talla, para que las
@@ -675,14 +755,42 @@ export function FichaPrenda({
               </div>
             ) : (
               <div className="min-w-0 flex-1">
-                <p
-                  key={piezas}
-                  className="flip-num text-[13px] font-semibold text-[var(--tela-texto-2)] tabular-nums"
-                >
-                  {Math.round(piezasContadas)}{" "}
-                  {Math.round(piezasContadas) === 1 ? "pieza" : "piezas"} · {marcadas.length}{" "}
-                  {marcadas.length === 1 ? "talla" : "tallas"}
-                </p>
+                <div className="flex flex-wrap items-center gap-x-3">
+                  <p
+                    key={piezas}
+                    className="flip-num text-[13px] font-semibold text-[var(--tela-texto-2)] tabular-nums"
+                  >
+                    {Math.round(piezasContadas)}{" "}
+                    {Math.round(piezasContadas) === 1 ? "pieza" : "piezas"} · {marcadas.length}{" "}
+                    {marcadas.length === 1 ? "talla" : "tallas"}
+                  </p>
+                  {piezas > 0 && (
+                    <p
+                      className="text-[13px] text-[var(--tela-texto-2)] tabular-nums"
+                      data-testid="surtido-ficha"
+                    >
+                      {hayQueDecidir ? (
+                        <button
+                          type="button"
+                          className="enlace-surtido"
+                          onClick={() => setCara(enDeDonde ? "cuantas" : "de-donde")}
+                        >
+                          {piezasDeTienda} de tienda · {piezas - piezasDeTienda} de almacén
+                        </button>
+                      ) : articulo ? (
+                        piezasDeTienda > 0 ? (
+                          `${piezasDeTienda} de tienda · ${piezas - piezasDeTienda} de almacén`
+                        ) : opciones.incluirCinta ? (
+                          "Todo de almacén: el pedido lleva cinta"
+                        ) : (
+                          "Todo de almacén: la tienda no tiene de estas tallas"
+                        )
+                      ) : (
+                        "Todo de almacén: el ERP no contestó cuántas hay en tienda"
+                      )}
+                    </p>
+                  )}
+                </div>
                 {/* El monto NO se anima (04-camino-rapido): se lee tal cual. */}
                 <p
                   className="prendas-hoja__titulo text-2xl tabular-nums"
@@ -697,11 +805,16 @@ export function FichaPrenda({
               type="button"
               disabled={piezas === 0}
               onClick={() => {
+                /* Primero se decide de dónde salen; el siguiente toque agrega. */
+                if (hayQueDecidir && !enDeDonde) {
+                  setCara("de-donde");
+                  return;
+                }
                 volarConHilo(fotoRef.current);
                 onAgregar(renglones(), false);
                 /* Se limpia lo capturado (un segundo toque no duplica) y la
                  * ficha se cierra sola (Diego, 2026-10-19). */
-                setCant({});
+                limpiar();
                 cerrar();
               }}
               className="tela-boton-hilo"

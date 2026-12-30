@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import {
+import { agregarDeLaFicha,
   TITULO_DEL_COMPROBANTE,
   clienteNuevo,
   cobrarLoDeHoy,
@@ -24,7 +24,7 @@ test("tras levantar el pedido aparece el envío al punto de venta y en pruebas n
   /* Sin bordado se cierra desde el carrito: la casilla «Este pedido lleva
    * bordado» del estudio ya no existe (la prenda lleva bordado cuando el
    * estudio le define uno). */
-  await page.getByTestId("agregar-al-pedido").click();
+  await agregarDeLaFicha(page);
   await page.getByTestId("ver-pedido-y-continuar").click();
   await page.getByTestId("panel-del-pedido").getByRole("button", { name: "Pagar ahora" }).click();
 

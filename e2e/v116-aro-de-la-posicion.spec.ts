@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import {
+import { agregarDeLaFicha,
   aceptarLogotipo,
   cerrarFicha,
   clienteNuevo,
@@ -62,7 +62,7 @@ async function agregar(page: Page, sku: string, tallas: string[], piezas = 2): P
     await expect(campo).toBeVisible();
     await campo.fill(String(piezas));
   }
-  await page.getByTestId("agregar-al-pedido").click();
+  await agregarDeLaFicha(page);
   await expect(page.getByTestId("catalogo-agregado")).toContainText("Agregado al pedido");
   await cerrarFicha(page);
   return true;

@@ -18,7 +18,7 @@
  *       LibExi: la talla queda deshabilitada como «Agotado».
  *  R6 · Precio: el NT busca `lpListaDePrecio = lista AND lpSKU = sku`; si no
  *       hay renglón devuelve 0 SIN aviso (ProductosPedido.cs:197-215). La
- *       leyenda «sin precio en la lista X — actualizar precios» es de la
+ *       leyenda «sin precio en la lista X» es de la
  *       PLATAFORMA (no del NT): un monto 0 no se cobra ni se inventa.
  *  R7 · Programada: columna «Progr.» = `CtdPlan` (UscSelectorProducto
  *       .Designer.cs:331-336) y sus OPs cuelgan de la talla
@@ -192,7 +192,7 @@ export function estadoDeCapturaDeTalla(
       ...base,
       habilitada: false,
       motivo: "sin-precio",
-      leyenda: `Sin precio en la lista ${lista} — actualizar precios`,
+      leyenda: `Sin precio en la lista ${lista}`,
       leyendaDelNt: false,
       tope: null,
     };

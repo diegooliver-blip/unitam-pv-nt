@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { abrirTalla, clienteNuevo, cruzarElMarcado, irAlCierre } from "./entrar";
+import { agregarDeLaFicha, abrirTalla, clienteNuevo, cruzarElMarcado, irAlCierre } from "./entrar";
 
 /* v43 · EL CÓDIGO DEL PEDIDO SIEMPRE A LA VISTA EN EL RESUMEN (Diego,
  * 2026-10-15). Antes de levantar no hay folio del ERP: se enseña el código
@@ -15,7 +15,7 @@ async function hastaElCierre(page: Page) {
   /* Sin bordado se cierra desde el carrito: la casilla «Este pedido lleva
    * bordado» del estudio ya no existe (la prenda lleva bordado cuando el
    * estudio le define uno). */
-  await page.getByTestId("agregar-al-pedido").click();
+  await agregarDeLaFicha(page);
   await page.getByTestId("ver-pedido-y-continuar").click();
   await page.getByTestId("panel-del-pedido").getByRole("button", { name: "Pagar ahora" }).click();
 }

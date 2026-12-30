@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { TITULO_DEL_COMPROBANTE, clienteNuevo, abrirTalla, irAlCierre } from "./entrar";
+import { agregarDeLaFicha, TITULO_DEL_COMPROBANTE, clienteNuevo, abrirTalla, irAlCierre } from "./entrar";
 
 /* El cobro del cierre, en la pantalla real.
  *
@@ -27,7 +27,7 @@ async function pedidoHastaElCierre(page: Page) {
   /* Pedido SIN bordado (lo que aquí se prueba es el cobro). El interruptor
    * «este pedido lleva bordado» del estudio ya no existe: la prenda va al
    * carrito lisa y de ahí «Pagar ahora» abre el cierre. */
-  await page.getByTestId("agregar-al-pedido").click();
+  await agregarDeLaFicha(page);
   await page.getByTestId("ver-pedido-y-continuar").click();
   await page.getByTestId("panel-del-pedido").getByRole("button", { name: "Pagar ahora" }).click();
   await expect(
