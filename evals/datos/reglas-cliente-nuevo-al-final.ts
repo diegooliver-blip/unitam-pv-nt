@@ -3,9 +3,12 @@ import { claveBaseDelNombre, claveValida, resolverClaveLibre } from "@/lib/clave
 import {
   conClaveDelCliente,
   faltaDelClienteNuevo,
+  frenaAntesDelCierre,
   nombreNormalizado,
   posiblesDuplicados,
 } from "@/lib/cliente-nuevo-al-final";
+import { evaluarPedido } from "@/lib/reglas/catalogo";
+import { encabezado, entrega, opciones, partidas } from "./fixture-plan-al-nt";
 import { altaDelClienteNuevo } from "@/lib/erp/pedido-pv/alta-cliente";
 import { darDeAltaAntesDelPedido, type AccesoAltaCliente } from "../../bridge/alta-cliente";
 
@@ -233,8 +236,53 @@ comprobar(
     .join() === "JUAN",
 );
 
-console.log(fallas === 0 ? "\nCliente nuevo al final: todas pasan.\n" : `\n${fallas} fallas.\n`);
-process.exit(fallas === 0 ? 0 : 1);
+comprobar(
+  "la revisión antes de cobrar también va por el puente (Vercel fuera de la PC del ERP)",
+  /rutaAlBridge\s*\.pedir\("\/erp\/pedido-pv\/revisar"/.test(
+    leer("src/components/flujo/cierre/RevisionDelErp.tsx"),
+  ) && !/vigente\(\) === "puente"/.test(leer("src/components/flujo/cierre/RevisionDelErp.tsx")),
+);
+
+console.log("\nDe las prendas a «¿A nombre de quién?» (2026-12-30: el paso estaba tapado)");
+{
+  const pedido = (e: object, ps = partidas) =>
+    evaluarPedido({
+      encabezado: { ...encabezado, prioridad: 0, ...e } as never,
+      partidas: ps,
+      totales: { prendas: 0, subtotal: 0, iva: 0, total: 0 } as never,
+      entrega,
+      firma: null,
+      opciones,
+      pagos: [],
+      erpConectado: true,
+    });
+  const frenos = (e: { registrado: boolean } & object, ps = partidas) =>
+    pedido(e, ps)
+      .filter((a) => frenaAntesDelCierre(a, e.registrado))
+      .map((a) => a.id);
+  const sinNombre = { cliente: "", clienteClave: "", registrado: false };
+  comprobar(
+    "la alerta del cliente sin nombre sigue existiendo (si cambia de id, esto avisa)",
+    pedido(sinNombre).some((a) => a.id === "cierre.cliente" && a.nivel === "bloquea"),
+  );
+  comprobar(
+    "cliente nuevo con prendas y sin nombre: PASA al cierre, que es donde se pide",
+    frenos(sinNombre).length === 0,
+    frenos(sinNombre).join(),
+  );
+  comprobar(
+    "sin quien atiende, sin prendas o registrado sin nombre: sigue frenando",
+    frenos({ ...sinNombre, agente: "" }).includes("cierre.agente") &&
+      frenos(sinNombre, []).length > 0 &&
+      frenos({ ...sinNombre, registrado: true }).includes("cierre.cliente"),
+  );
+  comprobar(
+    "«Pagar ahora» usa esa regla y ninguna otra copia",
+    /alertas\.some\(\(a\) => frenaAntesDelCierre\(a, encabezado\.registrado\)\)/.test(
+      leer("src/routes/index.tsx"),
+    ),
+  );
+}
 
 /* Integración 2026-12-21: de quién es la clave con que se consulta al ERP. */
 {
@@ -246,5 +294,8 @@ process.exit(fallas === 0 ? 0 : 1);
   console.log(
     `${bien ? "  ok  " : " FALLA "} la clave propuesta de un cliente nuevo no consulta logotipos de nadie; la de un registrado sí`,
   );
-  if (!bien) process.exitCode = 1;
+  if (!bien) fallas++;
 }
+
+console.log(fallas === 0 ? "\nCliente nuevo al final: todas pasan.\n" : `\n${fallas} fallas.\n`);
+process.exit(fallas === 0 ? 0 : 1);

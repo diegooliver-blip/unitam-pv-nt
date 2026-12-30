@@ -7,8 +7,9 @@
  * fallar cuando les falta algo que no es del repo; esos avisos se muestran
  * (p. ej. `reglas-detector-logotipo.ts` sin `public/modelos/detector-logotipo.onnx`
  * se salta la parte con red). */
-import { readdirSync } from "node:fs";
-import { spawn } from "node:child_process";
+import { mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { cpus } from "node:os";
 
 const archivos = readdirSync("evals/datos")
@@ -48,18 +49,78 @@ const MIDEN_TIEMPO = new Set([
   "reglas-svg-seguro.ts",
 ]);
 const resultados = new Array(archivos.length);
-const enParalelo = archivos.map((_, i) => i).filter((i) => !MIDEN_TIEMPO.has(archivos[i]));
-const solas = archivos.map((_, i) => i).filter((i) => MIDEN_TIEMPO.has(archivos[i]));
+
+/* SI ALGO LA CORTA, SIGUE DONDE IBA (Diego, 2026-12-30). Cada módulo se guarda
+ * al terminar. La corrida siguiente retoma SÓLO si la anterior quedó a medias
+ * y el código es el mismo (commit + cambios + archivos nuevos); con cualquier
+ * cambio, o si la anterior terminó, se corre todo. Lo que falló se repite
+ * siempre. `--desde-cero` ignora lo guardado. */
+const AVANCE = "node_modules/.cache/bateria-avance.json";
+function huellaDelCodigo() {
+  const git = (...a) => execFileSync("git", a, { maxBuffer: 1024 ** 3 });
+  const h = createHash("sha256").update(process.version).update(git("rev-parse", "HEAD"));
+  h.update(git("diff", "HEAD", "--binary", "--", ".", ":!graphify-out"));
+  const nuevos = git(
+    "ls-files",
+    "-z",
+    "--others",
+    "--exclude-standard",
+    "--",
+    ".",
+    ":!graphify-out",
+  );
+  for (const n of nuevos.toString("utf8").split("\0").filter(Boolean)) {
+    const e = statSync(n);
+    h.update(`${n}|${e.size}|${e.mtimeMs}`);
+  }
+  return h.digest("hex");
+}
+const huella = huellaDelCodigo();
+let avance = { huella, terminada: false, modulos: {} };
+if (!process.argv.includes("--desde-cero")) {
+  try {
+    const previo = JSON.parse(readFileSync(AVANCE, "utf8"));
+    if (previo.huella === huella && previo.terminada === false) avance = previo;
+  } catch {
+    /* sin avance guardado: se corre todo */
+  }
+}
+function guardarAvance() {
+  mkdirSync("node_modules/.cache", { recursive: true });
+  writeFileSync(`${AVANCE}.tmp`, JSON.stringify(avance));
+  renameSync(`${AVANCE}.tmp`, AVANCE);
+}
+for (const [i, a] of archivos.entries())
+  if (avance.modulos[a]?.status === 0) resultados[i] = avance.modulos[a];
+let hechos = resultados.filter(Boolean).length;
+if (hechos > 0) console.log(`Retoma: ${hechos} de ${archivos.length} ya habían pasado.`);
+async function correrYGuardar(i) {
+  const t = Date.now();
+  resultados[i] = avance.modulos[archivos[i]] = await correr(archivos[i]);
+  guardarAvance();
+  hechos += 1;
+  console.log(
+    `[${hechos}/${archivos.length}] ${resultados[i].status === 0 ? "ok   " : "FALLA"} ${archivos[i]} ${((Date.now() - t) / 1000).toFixed(0)} s`,
+  );
+}
+const enParalelo = archivos
+  .map((_, i) => i)
+  .filter((i) => !resultados[i] && !MIDEN_TIEMPO.has(archivos[i]));
+const solas = archivos
+  .map((_, i) => i)
+  .filter((i) => !resultados[i] && MIDEN_TIEMPO.has(archivos[i]));
 let siguiente = 0;
 await Promise.all(
   Array.from({ length: Math.min(PARALELO, enParalelo.length) }, async () => {
     while (siguiente < enParalelo.length) {
-      const i = enParalelo[siguiente++];
-      resultados[i] = await correr(archivos[i]);
+      await correrYGuardar(enParalelo[siguiente++]);
     }
   }),
 );
-for (const i of solas) resultados[i] = await correr(archivos[i]);
+for (const i of solas) await correrYGuardar(i);
+avance.terminada = true;
+guardarAvance();
+console.log("");
 
 let fallas = 0;
 let total = 0;

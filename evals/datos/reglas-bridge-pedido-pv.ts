@@ -287,8 +287,9 @@ comprobar(
     clienteNuevo: { cualquier: "cosa" },
   });
   comprobar(
-    "revisar: ni SP, ni imágenes, ni alta de cliente aunque el cuerpo los traiga",
-    r.status === 200 && r.cuerpo.ok && !tocado,
+    /* 2026-12-30: antes aprobaba (200) un alta imposible y se caía ya cobrado. */
+    "revisar: ni SP ni imágenes aunque el cuerpo los traiga, y un alta que no se puede dar se rechaza ahí",
+    r.status === 400 && !r.cuerpo.ok && r.cuerpo.error.tipo === "cliente" && !tocado,
   );
   const luego = await soloLectura.manejar({
     idempotencia: "prueba-revisar-2",

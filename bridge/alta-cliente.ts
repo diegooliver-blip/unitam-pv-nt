@@ -9,6 +9,11 @@ import { RFC_MOSTRADOR } from "@/lib/sat";
 import { resolverClaveLibre } from "@/lib/clave-cliente";
 import { poolFirmeSql, type PoolFirme } from "./pool-firme";
 import type { ConfigSql } from "./config";
+import {
+  MENSAJE_ALTA_SIN_PERMISO,
+  requisitosFaltantes,
+  SQL_REQUISITOS_DEL_ALTA,
+} from "./requisitos-del-alta";
 
 /* EL ALTA DEL CLIENTE NUEVO, ANTES DE SU PEDIDO · `spu_GuardaCliente`.
  *
@@ -35,7 +40,10 @@ import type { ConfigSql } from "./config";
  *   7. EXEC spu_GuardaCliente SÓLO con `real`. Sin él es ENSAYO: todo lo
  *      anterior corre (lecturas), el SP no; y un pedido REAL con un alta en
  *      ensayo no sale (quedaría colgado de una clave que no existe).
- * La primera alta real la autoriza Diego: ERP_ALTA_CLIENTE_REAL=1. */
+ * La primera alta real la autoriza Diego: ERP_ALTA_CLIENTE_REAL=1.
+ *
+ * `soloRevisar` (2026-12-30): lo mismo SIN escribir ni recordar nada, para la
+ * revisión previa al cobro (`POST /erp/pedido-pv/revisar`). */
 
 export const esAltaReal = (env: Record<string, string | undefined> = process.env) =>
   ["1", "true", "si", "sí"].includes((env["ERP_ALTA_CLIENTE_REAL"] ?? "").trim().toLowerCase());
@@ -47,6 +55,9 @@ export interface AccesoAltaCliente {
   clientesConRfc(rfc: string): Promise<{ clave: string; suspendido: boolean }[]>;
   /** pvcatsucursal.PaqCodigoPostal; "" si no hay. */
   cpDeSucursal(sucursal: string): Promise<string>;
+  /** Los permisos que el SP necesita y el usuario del bridge no tiene
+   *  (`requisitos-del-alta.ts`); vacío = puede. Sólo lee. */
+  permisosFaltantes?(): Promise<string[]>;
   /** EXEC spu_GuardaCliente → `@error` y `Mensaje`. */
   guardar(p: AltaClienteNt): Promise<{ error: number; mensaje: string }>;
 }
@@ -74,6 +85,7 @@ export async function darDeAltaAntesDelPedido(
   crudo: unknown,
   cveCte: string,
   op: OpcionesAlta,
+  soloRevisar = false,
 ): Promise<ResultadoAlta> {
   const f = AltaClienteNtZ.safeParse(crudo);
   if (!f.success)
@@ -111,6 +123,17 @@ export async function darDeAltaAntesDelPedido(
   }
 
   const acceso = op.acceso;
+  /* Antes que nada más: sin estos permisos el SP deshace TODA alta. */
+  if (op.real && acceso.permisosFaltantes) {
+    const faltan = await acceso.permisosFaltantes();
+    if (faltan.length)
+      return {
+        ok: false,
+        status: 503,
+        mensaje: MENSAJE_ALTA_SIN_PERMISO,
+        detalles: faltan.map((f) => `Para Sistemas: al usuario del bridge le falta ${f}`),
+      };
+  }
   const libre = await resolverClaveLibre(clave, (c) => acceso.claveExiste(c));
   if (!libre)
     return {
@@ -131,8 +154,10 @@ export async function darDeAltaAntesDelPedido(
      * rechazándose (búscalo en la base). */
     const suyo = otros.find((o) => !o.suspendido && esDeLaBase(o.clave, clave));
     if (suyo) {
-      op.hechas.set(idempotencia, suyo.clave);
-      op.hechas.set(mismos, suyo.clave);
+      if (!soloRevisar) {
+        op.hechas.set(idempotencia, suyo.clave);
+        op.hechas.set(mismos, suyo.clave);
+      }
       return { ok: true, clave: suyo.clave, modo: "repetido", mismos };
     }
     if (otros.some((o) => o.suspendido))
@@ -161,6 +186,7 @@ export async function darDeAltaAntesDelPedido(
   }
 
   if (!op.real) return { ok: true, clave: libre, modo: "ensayo" };
+  if (soloRevisar) return { ok: true, clave: libre, modo: "real" };
 
   const r = await op.acceso.guardar(p);
   if (r.error !== 0)
@@ -229,6 +255,13 @@ export class AccesoAltaClienteSql implements AccesoAltaCliente {
         ),
     );
     return String(r.recordset[0]?.cp ?? "");
+  }
+
+  async permisosFaltantes(): Promise<string[]> {
+    const r = await this.firme.leer((pool) =>
+      pool.request().query<Record<string, unknown>>(SQL_REQUISITOS_DEL_ALTA),
+    );
+    return requisitosFaltantes(r.recordset[0]);
   }
 
   async guardar(p: AltaClienteNt): Promise<{ error: number; mensaje: string }> {

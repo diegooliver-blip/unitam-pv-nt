@@ -31,6 +31,20 @@ GRANT VIEW DEFINITION ON OBJECT::dbo.Usp_InsPedidoPv TO [pvnt_lectura], [pvnt_es
 /* Los UNICOS que escriben: solo el usuario de escritura. */
 GRANT EXECUTE ON OBJECT::dbo.Usp_InsPedidoPv   TO [pvnt_escritura];
 GRANT EXECUTE ON OBJECT::dbo.spu_GuardaCliente TO [pvnt_escritura];
+/* El alta de clientes tambien escribe en UNITA y SEGURIDAD: ahi hacen falta permisos
+ * propios (ver el final). Sin ellos NINGUN cliente nuevo se da de alta (30-dic-2026). */
 /* Que el de lectura NO pueda escribir aunque herede algo: */
 DENY INSERT, UPDATE, DELETE, ALTER ON SCHEMA::dbo TO [pvnt_lectura];
+GO
+USE [UNITA];
+CREATE USER [pvnt_escritura] FOR LOGIN [pvnt_escritura];
+GRANT SELECT, INSERT ON OBJECT::dbo.RM00101 TO [pvnt_escritura];
+GRANT INSERT ON OBJECT::dbo.RM00102 TO [pvnt_escritura];
+GRANT INSERT ON OBJECT::dbo.RM00106 TO [pvnt_escritura];
+GRANT EXECUTE ON OBJECT::dbo.zDP_RM00103SI TO [pvnt_escritura];
+GRANT EXECUTE ON OBJECT::dbo.z_Pkv_CteHistorico_Insert TO [pvnt_escritura];
+GO
+USE [SEGURIDAD];
+CREATE USER [pvnt_escritura] FOR LOGIN [pvnt_escritura];
+GRANT SELECT, INSERT, DELETE ON OBJECT::dbo.pvClienteSAT TO [pvnt_escritura];
 GO

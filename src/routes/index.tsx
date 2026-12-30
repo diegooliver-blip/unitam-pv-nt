@@ -1,3 +1,4 @@
+import { frenaAntesDelCierre } from "@/lib/cliente-nuevo-al-final";
 import { LLAVE_LUGAR, leerLugarDelCamino } from "@/lib/lugar-del-camino";
 import { TEXTOS } from "@/lib/textos";
 import { createFileRoute } from "@tanstack/react-router";
@@ -214,11 +215,9 @@ function Flujo() {
   function pagar() {
     /* LO OBLIGATORIO DE CLIENTE Y PRENDAS ANTES DE AVANZAR (punto 4, 2026-10-14):
      * si una regla del catálogo frena esos pasos, no se avanza: se abre el
-     * panel de alertas con todo lo que falta y cada una lleva a su lugar. */
-    if (
-      alertas.some((a) => a.nivel === "bloquea" && (a.paso === "cliente" || a.paso === "prendas"))
-    )
-      return abrirAlertas();
+     * panel de alertas con todo lo que falta y cada una lleva a su lugar. El
+     * nombre de un cliente nuevo no frena aquí: lo pide el cierre al entrar. */
+    if (alertas.some((a) => frenaAntesDelCierre(a, encabezado.registrado))) return abrirAlertas();
     /* Con el bordado apagado no se manda a bordar nada: sería un ciclo sin
      * salida entre «Revisar y cerrar» y el estudio. */
     const falta = opciones.incluirLogo ? marcadasSinBordado(partidas)[0] : undefined;

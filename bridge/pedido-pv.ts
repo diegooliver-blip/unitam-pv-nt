@@ -1412,6 +1412,28 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
     return null;
   }
 
+  const altaEnEnsayo = (clave: string) =>
+    falla(
+      409,
+      "cliente",
+      `El cliente nuevo ${clave} pasó todas las revisiones, pero su alta en el NT está en ensayo (la primera alta real la autoriza Diego: ERP_ALTA_CLIENTE_REAL=1). No se mandó el pedido.`,
+    );
+
+  /* EL ALTA TAMBIÉN SE REVISA ANTES DE COBRAR (2026-12-30): `revisar` aprobaba
+   * el pedido de un cliente nuevo sin mirar si se podía dar de alta, y el
+   * rechazo salía con la venta cobrada y firmada. Mismo código del alta, sin EXEC. */
+  async function revisarAlta(j: JsonPedidoPv, nuevo: unknown): Promise<SalidaPedidoPv | null> {
+    const a = await darDeAltaAntesDelPedido(
+      "revision",
+      nuevo,
+      j.general.cve_cte,
+      { acceso: op.alta?.acceso ?? null, real: op.alta?.real ?? false, hechas: altasHechas },
+      true,
+    );
+    if (!a.ok) return falla(a.status, "cliente", a.mensaje, a.detalles);
+    return a.modo === "ensayo" && !op.ensayo ? altaEnEnsayo(a.clave) : null;
+  }
+
   async function enviar(c: CuerpoPedidoPv): Promise<SalidaPedidoPv> {
     let j = c.json;
     const rechazo = await revisarSinEscribir(j, c.sesion, c.clienteNuevo !== undefined);
@@ -1435,18 +1457,20 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
         anotar({ idempotencia: c.idempotencia, errorAlta: msg });
         return falla(502, "sql", mensajeDelErp("El ERP no dio de alta al cliente", e, msg));
       }
-      if (!a.ok) return falla(a.status, "cliente", a.mensaje, a.detalles);
+      if (!a.ok) {
+        /* Queda en la bitácora (sin datos del cliente): hasta el 2026-12-30 un
+         * alta rechazada no dejaba rastro y no se veía que fallaban todas. */
+        if (a.status >= 500)
+          anotar({ idempotencia: c.idempotencia, errorAlta: a.mensaje, detalles: a.detalles });
+        console.error(`[pedido-pv] ${c.idempotencia}: alta de cliente rechazada (${a.status})`);
+        return falla(a.status, "cliente", a.mensaje, a.detalles);
+      }
       if (a.modo === "real" || a.modo === "repetido")
         anotar({
           idempotencia: c.idempotencia,
           alta: { clave: a.clave, ...(a.mismos ? { mismos: a.mismos } : {}) },
         });
-      if (a.modo === "ensayo" && !op.ensayo)
-        return falla(
-          409,
-          "cliente",
-          `El cliente nuevo ${a.clave} pasó todas las revisiones, pero su alta en el NT está en ensayo (la primera alta real la autoriza Diego: ERP_ALTA_CLIENTE_REAL=1). No se mandó el pedido.`,
-        );
+      if (a.modo === "ensayo" && !op.ensayo) return altaEnEnsayo(a.clave);
       cliente = { clave: a.clave, alta: a.modo };
       /* El pedido cuelga de la clave que el ERP dejó libre, no de la base. */
       j = conClaveDelCliente(j, j.general.cve_cte, a.clave);
@@ -1772,11 +1796,15 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
           "El pedido no tiene la forma que espera el punto de venta.",
           p.error.issues.slice(0, 12).map((i) => `${i.path.join(".")}: ${i.message}`),
         ) as SalidaRevisionPv;
-      const rechazo = await revisarSinEscribir(
-        p.data.json,
-        p.data.sesion,
-        p.data.clienteNuevo !== undefined ? true : null,
-      );
+      const rechazo =
+        (await revisarSinEscribir(
+          p.data.json,
+          p.data.sesion,
+          p.data.clienteNuevo !== undefined ? true : null,
+        )) ??
+        (p.data.clienteNuevo !== undefined
+          ? await revisarAlta(p.data.json, p.data.clienteNuevo)
+          : null);
       if (rechazo) return rechazo as SalidaRevisionPv;
       return { status: 200, cuerpo: { ok: true, revisado: true } };
     },

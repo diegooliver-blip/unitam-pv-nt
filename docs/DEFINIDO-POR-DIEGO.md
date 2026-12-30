@@ -4153,3 +4153,23 @@ resumen del pedido.»
 - **Protección:** `reglas-cliente-nuevo-de-punta-a-punta` recorre tablet → servidor → bridge (revisión y envío con alta)
   para mostrador y para factura, con clave ocupada, reintento y bridge reiniciado. Para valer en sucursal hace falta
   instalar el paquete nuevo (sitio + bridge) en el servidor de IIS.
+
+## 2026-12-30 · Cliente nuevo: «haga lo que haga, no sirve»
+
+- **Orden de Diego:** identificar por qué falla la venta a cliente nuevo, solucionarlo y blindarlo para que no vuelva a
+  pasar.
+- **Causas, tres y encadenadas:** (1) «Pagar ahora» no avanzaba porque faltaba el nombre, y el nombre se pide en la
+  pantalla siguiente: el candado del 14-oct siguió puesto cuando el nombre pasó al final (21-dic). Reproducido en Vercel
+  y en el servidor de IIS. (2) El alta no puede salir: `spu_GuardaCliente` escribe en `SEGURIDAD..pvClienteSAT` y el
+  usuario del bridge no puede abrir esa base. Lo arregla Sistemas (`docs/erp/PERMISO-ALTA-DE-CLIENTES.sql`). (3) Nada lo
+  decía a tiempo: la salud del bridge contestaba que sí podía, la revisión previa no miraba el alta, y por el puente ni
+  siquiera se hacía.
+- **Regla:** el nombre de un cliente nuevo NO frena de las prendas al cierre (`frenaAntesDelCierre`); quien atiende, las
+  prendas y los datos de un registrado sí. Sin nombre y contacto no se levanta nada, igual que antes.
+- **Regla:** si el ERP no puede dar de alta, se dice ANTES de cobrar, con la salida (alta en el escritorio y buscarlo en
+  «Ya es cliente») y el permiso exacto que falta. Vale por ruta directa y por el puente.
+- **Protección:** `bridge/requisitos-del-alta.ts` es la lista única de permisos y la usan la salud, la revisión y el
+  comprobador del instalador; `reglas-requisitos-del-alta` la coteja contra el texto vivo del SP;
+  `reglas-cliente-nuevo-al-final` fija el paso; `e2e/v123` recorre el camino entero en pantalla y va en cada entrega.
+- **Aprobado y en espera (30-dic):** prendas con sólo texto bordado, todas a ALM PT como el ERP. No se integra hasta que
+  Diego lo diga.

@@ -212,7 +212,7 @@ const config: ConfigDeEscritura = {
 const sanear = (s: string) => sanearMensaje(s, CFG);
 {
   const m = new Mundo();
-  m.guion = [{ recordset: [{ uno: 1, puede: 1, alta: 0 }] }];
+  m.guion = [{ recordset: [{ uno: 1, puede: 1, r0: 0 }] }];
   const r = await salidaSaludEscritura(nuevo(m), config, sanear);
   comprobar(
     "pool ok + puede ejecutar → 200",
@@ -221,13 +221,13 @@ const sanear = (s: string) => sanearMensaje(s, CFG);
 }
 {
   const m = new Mundo();
-  m.guion = [{ recordset: [{ uno: 1, puede: 0, alta: 0 }] }];
+  m.guion = [{ recordset: [{ uno: 1, puede: 0, r0: 0 }] }];
   const r = await salidaSaludEscritura(nuevo(m), config, sanear);
   comprobar("sin permiso de EXECUTE → 503", r.status === 503 && !r.cuerpo.ok);
 }
 {
   const m = new Mundo();
-  m.guion = [{ recordset: [{ uno: 1, puede: 1, alta: 0 }] }];
+  m.guion = [{ recordset: [{ uno: 1, puede: 1, r0: 0 }] }];
   const r = await salidaSaludEscritura(nuevo(m), { ...config, altaClienteReal: true }, sanear);
   comprobar("alta real sin permiso de spu_GuardaCliente → 503", r.status === 503);
 }

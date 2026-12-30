@@ -15,8 +15,8 @@ import { leerRevisionDelErp, MOTIVO_SIN_REVISION_DEL_ERP, type RevisionDelErp } 
  * `POST /erp/pedido-pv/revisar`: el bridge corre la revisión del envío (forma,
  * sucursal, listas, montos contra IV00108, posiciones) y NO escribe nada. Con
  * un rechazo cierto, el cierre lo dice aquí, con sus causas, y no deja cobrar
- * ni firmar. Sin bridge a la mano (otra red, puente, bridge viejo) no se frena
- * a ciegas: se dice y el pedido sigue el camino de siempre.
+ * ni firmar. Sin bridge a la mano (sin red, bridge viejo) no se frena a
+ * ciegas: se dice y el pedido sigue el camino de siempre.
  *
  * La regla (qué es rechazo y qué no) vive en `cierre.ts: leerRevisionDelErp`. */
 
@@ -42,11 +42,8 @@ export function useRevisionDelErp(activa: boolean): RevisionDelErp {
   const [estado, setEstado] = useState<RevisionDelErp>({ estado: "revisando" });
   useEffect(() => {
     if (!activa) return;
-    if (!URL_DEL_BRIDGE || rutaAlBridge.vigente() === "puente") {
-      setEstado({
-        estado: "sin-respuesta",
-        motivo: "esta tablet no alcanza el enlace del ERP directamente",
-      });
+    if (!URL_DEL_BRIDGE) {
+      setEstado({ estado: "sin-respuesta", motivo: "esta tablet no tiene enlace con el ERP" });
       return;
     }
     setEstado({ estado: "revisando" });
@@ -54,12 +51,15 @@ export function useRevisionDelErp(activa: boolean): RevisionDelErp {
     let vivo = true;
     const tope = window.setTimeout(() => ctl.abort(), TOPE_DE_LA_REVISION_MS);
     const espera = window.setTimeout(() => {
-      fetch(`${URL_DEL_BRIDGE}/erp/pedido-pv/revisar`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: cuerpo,
-        signal: ctl.signal,
-      })
+      /* Por la ruta vigente, directa o por el puente (2026-12-30): antes las
+       * tablets del puente se saltaban la revisión y el rechazo salía ya cobrado. */
+      rutaAlBridge
+        .pedir("/erp/pedido-pv/revisar", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: cuerpo,
+          signal: ctl.signal,
+        })
         .then(async (res) => leerRevisionDelErp(res.status, await res.json().catch(() => null)))
         .catch((): RevisionDelErp => ({
           estado: "sin-respuesta",
@@ -104,8 +104,10 @@ export function RechazoDelErpAntesDeCobrar({
         </ul>
       )}
       <p className="mt-2 text-xs">
-        Corrígelo antes de cobrar{queHacerConElRechazo(revision.tipo) ? "" : "."}
-        {queHacerConElRechazo(revision.tipo)
+        {/* «cliente»: el mensaje ya dice la salida; no hay prenda que quitar. */}
+        {revision.tipo === "cliente" ? "No cobres todavía." : "Corrígelo antes de cobrar"}
+        {revision.tipo === "cliente" || queHacerConElRechazo(revision.tipo) ? "" : "."}
+        {revision.tipo !== "cliente" && queHacerConElRechazo(revision.tipo)
           ? ": quita o cambia en el pedido la prenda o el bordado de la lista. Si no se puede, avisa a Sistemas y enséñales esta lista."
           : ""}
       </p>

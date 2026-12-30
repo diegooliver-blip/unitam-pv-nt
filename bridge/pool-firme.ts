@@ -1,3 +1,4 @@
+import { COLUMNAS_DE_REQUISITOS, requisitosFaltantes } from "./requisitos-del-alta";
 import sql from "mssql";
 import { configDelPool } from "./sql";
 import type { ConfigSql } from "./config";
@@ -170,7 +171,10 @@ export interface PoolConsultable extends PoolMinimo {
 export interface SaludDeEscritura {
   pool: "ok" | "falla";
   puedeEjecutar: boolean;
+  /** El EXECUTE del SP y TODO lo que toca en otras bases (2026-12-30). */
   puedeAltaCliente?: boolean;
+  /** Lo que falta para dar de alta clientes; ausente si no falta nada. */
+  faltaParaAlta?: string[];
   latenciaMs: number;
   descartes: number;
   error?: string;
@@ -178,7 +182,7 @@ export interface SaludDeEscritura {
 
 export const SQL_SALUD_ESCRITURA = `SELECT 1 AS uno,
        HAS_PERMS_BY_NAME('dbo.Usp_InsPedidoPv', 'OBJECT', 'EXECUTE') AS puede,
-       HAS_PERMS_BY_NAME('dbo.spu_GuardaCliente', 'OBJECT', 'EXECUTE') AS alta`;
+       ${COLUMNAS_DE_REQUISITOS}`;
 
 /** SELECT 1 + permiso de EXECUTE por el MISMO pool de escritura. Sólo lee. */
 export async function saludDeEscritura<P extends PoolConsultable>(
@@ -190,13 +194,17 @@ export async function saludDeEscritura<P extends PoolConsultable>(
     const r = await pool.leer((p) =>
       p
         .request()
-        .query<{ uno: number; puede: number | null; alta: number | null }>(SQL_SALUD_ESCRITURA),
+        .query<{ uno: number; puede: number | null } & Record<string, unknown>>(
+          SQL_SALUD_ESCRITURA,
+        ),
     );
     const f = r.recordset[0];
+    const faltan = op.altaReal ? requisitosFaltantes(f) : [];
     return {
       pool: Number(f?.uno) === 1 ? "ok" : "falla",
       puedeEjecutar: Number(f?.puede ?? 0) === 1,
-      ...(op.altaReal ? { puedeAltaCliente: Number(f?.alta ?? 0) === 1 } : {}),
+      ...(op.altaReal ? { puedeAltaCliente: faltan.length === 0 } : {}),
+      ...(faltan.length ? { faltaParaAlta: faltan } : {}),
       latenciaMs: Date.now() - inicio,
       descartes: pool.descartes,
     };

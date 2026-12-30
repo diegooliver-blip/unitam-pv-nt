@@ -1075,6 +1075,10 @@
     {
       "fecha": "2026-12-28T14:35:00-06:00",
       "texto": "INSTALADORES V12 ARMADA (28-dic tarde, por orden de Diego): Escritorio\\INSTALADORES V12 + zip de 245 MB, para actualizar la V11.3 del servidor. El instalador es byte por byte el de la V11.3 (el único que corrió bien en el servidor real); cambian sitio (index-CsmgBwBI.js) y bridge; Node 24.19.0, msi y .env los mismos (claude_sistemas, llave del QR comprobadas por huella). La carpeta se probó tal cual detrás del simulador de IIS con el ERP real y una sesión firmada (e2e/iis.config.ts): encontró que el cupo Super Fast y las existencias nacionales decían «No se pudo consultar» sólo detrás de IIS (sin ERP_API_URL); arreglado en llamarApi (consulta al bridge local con la sesión, sólo GET) con la regla reglas-llamar-api-en-iis; 4 de 4 en verde después. Sin nada obligatorio en el SQL; opcional Usp_InsSolicitudLogoPv v1 y el cambio B de folio. Instructivo de una página: PARA LA ING DULCE.txt. Copia de regreso: Escritorio\\INSTALADORES V11.3 (para regresar)."
+    },
+    {
+      "fecha": "2026-12-30T15:50:00-06:00",
+      "texto": "CLIENTE NUEVO (30-dic): tres causas encadenadas. (1) «Pagar ahora» no dejaba llegar a «¿A nombre de quién?» porque faltaba el nombre que ahí se pide; reproducido en Vercel y en IIS, corregido (frenaAntesDelCierre). (2) El usuario del bridge no puede escribir en SEGURIDAD..pvClienteSAT y spu_GuardaCliente siempre escribe ahí: PENDIENTE de Sistemas, docs/erp/PERMISO-ALTA-DE-CLIENTES.sql. (3) La salud y la revisión previa no lo decían, y por el puente la revisión se saltaba: ahora se dice antes de cobrar, por las dos rutas. Batería 332/333 (sólo vector-entrenamiento-recorte, de la línea base), ahora reanudable si algo la corta. e2e v123 (3 de 3) corrido por primera vez, con bridge simulado; falta un alta real cuando exista el permiso. En IIS llega con el paquete siguiente."
     }
   ]
 }

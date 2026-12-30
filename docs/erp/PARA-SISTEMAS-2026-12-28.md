@@ -12,6 +12,13 @@ la base.
 Efecto visible: desde el 17-dic los pedidos de la plataforma (`Id_Origen = 6`) ya caen en su sucursal.
 Al 28-dic: NORTE 13 (5 activos), EJERCITO 2, PRUEBAS 6.
 
+## URGENTE (30-dic-2026): permiso para dar de alta clientes
+
+- Script: `docs/erp/PERMISO-ALTA-DE-CLIENTES.sql` (trae comprobación y cómo deshacerlo).
+- Qué falta: SELECT, INSERT y DELETE en `SEGURIDAD.dbo.pvClienteSAT` para el usuario del bridge. Hoy ni siquiera
+  puede abrir esa base (Msg 916), y `spu_GuardaCliente` siempre escribe ahí.
+- Efecto: ningún cliente nuevo se puede dar de alta desde la plataforma. No hay que reinstalar nada después de darlo.
+
 ## Falta, en este orden
 
 1. **El cambio B de `spu_Pedidos_Ins_Upd`: que el escritorio tampoco repita folio.**

@@ -48,6 +48,20 @@ export function faltaDelClienteNuevo(e: ClienteDelEncabezado, codigoPostal: stri
   return altaDelClienteNuevo(clienteDeLaSolicitud(e), codigoPostal).pendientes.map((p) => p.motivo);
 }
 
+/** ¿Esta alerta impide pasar de las prendas al cierre? Frena lo obligatorio de
+ *  Cliente y Prendas (2026-10-14), MENOS el nombre de un cliente nuevo: ése se
+ *  pide en «¿A nombre de quién?», que es la primera pantalla del cierre. Del
+ *  2026-12-21 al 2026-12-30 frenaba también ahí y ningún cliente nuevo podía
+ *  llegar a la pantalla donde se captura su nombre. Sin nombre no se levanta
+ *  nada: lo exige esa pantalla y otra vez el cierre. */
+export function frenaAntesDelCierre(
+  a: { id: string; nivel: string; paso: string },
+  registrado: boolean,
+): boolean {
+  if (a.nivel !== "bloquea" || (a.paso !== "cliente" && a.paso !== "prendas")) return false;
+  return !(a.id === "cierre.cliente" && !registrado);
+}
+
 /** El motivo único del candado del cierre: lleva a «¿A nombre de quién?». */
 export function motivoClienteNuevoIncompleto(faltas: readonly string[]): string {
   return `Faltan los datos del cliente nuevo: ${faltas.join(" ")} Captúralos en «${TITULO_A_NOMBRE_DE_QUIEN}».`;

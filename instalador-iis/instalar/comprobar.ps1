@@ -153,6 +153,7 @@ $det = ""
 try { if ($r -and $r.Content) { $det = ($r.Content -replace "\s+", " ") } } catch {}
 if ($cod -eq 200) { Ok "Bridge puede ESCRIBIR pedidos en el ERP (/erp/salud-escritura)" }
 elseif ($cod -eq 404) { Falla "El bridge no tiene /erp/salud-escritura (es anterior a V7)" "copia bridge\dist\bridge.mjs de este paquete y corre COMPROBAR.cmd -Reiniciar bridge" }
+elseif ($det -match '"puedeEjecutar":true' -and $det -match '"puedeAltaCliente":false') { Falla "Los pedidos SI pasan, pero NINGUN CLIENTE NUEVO se puede dar de alta: $det" "Sistemas: dar al usuario del bridge los permisos de faltaParaAlta (docs\erp\PERMISO-ALTA-DE-CLIENTES.sql)" }
 else { Falla "El bridge NO puede escribir pedidos (codigo $cod) $det" "usuario SQL sin EXECUTE sobre Usp_InsPedidoPv, o conexion de escritura caida: COMPROBAR.cmd -Reiniciar bridge" }
 
 # V8: el tope de consultas del bridge. Hasta V7 eran 240 por minuto y por equipo:
