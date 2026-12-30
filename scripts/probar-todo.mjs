@@ -56,19 +56,14 @@ const resultados = new Array(archivos.length);
  * cambio, o si la anterior terminó, se corre todo. Lo que falló se repite
  * siempre. `--desde-cero` ignora lo guardado. */
 const AVANCE = "node_modules/.cache/bateria-avance.json";
+/* Fuera de la huella: el grafo y lo que una regla vuelve a generar al correr
+ * (`reglas-probador-telas.ts`); si contara, la propia batería se invalidaría. */
+const FUERA = [":!graphify-out", ":!datos-reales/derivados/probador-telas.json"];
 function huellaDelCodigo() {
   const git = (...a) => execFileSync("git", a, { maxBuffer: 1024 ** 3 });
   const h = createHash("sha256").update(process.version).update(git("rev-parse", "HEAD"));
-  h.update(git("diff", "HEAD", "--binary", "--", ".", ":!graphify-out"));
-  const nuevos = git(
-    "ls-files",
-    "-z",
-    "--others",
-    "--exclude-standard",
-    "--",
-    ".",
-    ":!graphify-out",
-  );
+  h.update(git("diff", "HEAD", "--binary", "--", ".", ...FUERA));
+  const nuevos = git("ls-files", "-z", "--others", "--exclude-standard", "--", ".", ...FUERA);
   for (const n of nuevos.toString("utf8").split("\0").filter(Boolean)) {
     const e = statSync(n);
     h.update(`${n}|${e.size}|${e.mtimeMs}`);
