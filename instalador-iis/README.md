@@ -18,6 +18,8 @@ Hasta la V7 estos archivos vivían sólo en la carpeta del Escritorio; desde la 
 
 ## Armar la carpeta
 
+Guion completo, de principio a fin: `docs/ARMAR-CARPETA-IIS.md`. `lanzar-carpeta.mjs` levanta la carpeta para probarla.
+
 En **PowerShell**, desde la raíz del repo:
 
 ```powershell

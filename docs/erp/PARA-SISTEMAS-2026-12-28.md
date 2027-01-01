@@ -32,3 +32,8 @@ Al 28-dic: NORTE 13 (5 activos), EJERCITO 2, PRUEBAS 6.
    - Estado: **no existe** en la base.
    - Mientras falte, la tablet guarda las solicitudes y dice que esperan a Sistemas. Nada se pierde,
      pero tampoco llegan al NT.
+
+## No pide nada en el SQL (30-dic-2026)
+
+- «Tienda o almacén» por talla: usa `cant_tienda` y `cant_almpt`, que la v4.9 ya recibe.
+- Para armar la carpeta de IIS: `docs/ARMAR-CARPETA-IIS.md`.

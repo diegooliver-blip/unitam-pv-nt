@@ -42,6 +42,9 @@ negocio ya verificadas en producción, pero **no su código**.
    Ojo: el grafo indexa `src/`, `evals/`, `docs/` y `datos-reales/`; **`conocimiento/` hay
    que leerla directo.**
 
+**«Arma la carpeta» (INSTALADORES Vn para IIS):** seguir `docs/ARMAR-CARPETA-IIS.md` de principio a fin; ahí
+está también lo que tiene que correr Sistemas. Sólo se arma cuando Diego lo pide.
+
 ## Reglas duras
 
 - **Lo que Diego definió está bloqueado.** `docs/DEFINIDO-POR-DIEGO.md` es la lista. Nada de

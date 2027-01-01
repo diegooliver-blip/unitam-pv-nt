@@ -9,3 +9,10 @@ modelos/
 evals/logos-de-prueba/
 habilidades/codigo-funcion-recorte/fuente/evals/
 public/*.png
+# Salidas de pruebas, capturas sueltas y licencias de letras (2026-12-31)
+test-results-*/
+e2e-v48-tmp/
+scripts/vista-fiel/salida/
+scripts/vista-fiel/salida-hd/
+public/fuentes-bordado/licencias/
+ERROR*.png
